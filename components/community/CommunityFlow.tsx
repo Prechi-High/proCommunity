@@ -1,12 +1,14 @@
 import { useMemo, useState } from "react";
 import * as ImagePicker from "expo-image-picker";
+import { LinearGradient } from "expo-linear-gradient";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Image, Pressable, ScrollView, Share, Text, TextInput, View, useWindowDimensions } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 import {
-  ActionButton,
   AppShell,
+  ActionButton,
   ContentSkeleton,
   FilterChips,
   MediaFrame,
@@ -14,19 +16,31 @@ import {
 } from "@/components/unmask-ui";
 import { PersonAvatar } from "@/components/unmask-ui/PersonAvatar";
 import {
+  ArrowLeft,
+  Bell,
   BookmarkSimple,
   Camera,
+  CaretDown,
+  CaretRight,
   ChatCircle,
   Check,
   DotsThree,
+  Drop,
+  Eye,
   Heart,
+  Lightbulb,
   MagnifyingGlass,
+  PencilSimple,
+  Play,
   Plus,
   ShareNetwork,
   SlidersHorizontal,
+  Sparkle,
+  Sun,
+  ThumbsUp,
   UsersThree,
 } from "@/components/icons";
-import { colors, fonts } from "@/constants/theme";
+import { fonts, colors } from "@/constants/theme";
 import * as living from "@/lib/living/api";
 import * as clarity from "@/lib/clarity/api";
 import * as community from "@/lib/community-v2/api";
@@ -182,12 +196,13 @@ export function CommunityHub() {
       .sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
   }, [catalog.data, questions.data, questionStats.data, experiences.data, filter, search]);
 
-  const categoryIcon = (name: Filter) => {
-    if (name === "All") return <UsersThree size={18} color="#FFF" weight="regular" />;
-    if (name === "Skincare") return <Text style={{ fontSize: 17 }}>▢</Text>;
-    if (name === "Makeup") return <Text style={{ fontSize: 17 }}>♢</Text>;
-    if (name === "Hair") return <Text style={{ fontSize: 17 }}>◕</Text>;
-    return <Text style={{ fontSize: 17 }}>□</Text>;
+  const categoryIcon = (name: Filter, active: boolean) => {
+    const color = active ? "#FFF" : "#241329";
+    if (name === "All") return <UsersThree size={16} color={color} />;
+    if (name === "Skincare") return <Drop size={16} color={color} />;
+    if (name === "Makeup") return <Sparkle size={16} color={color} />;
+    if (name === "Hair") return <UsersThree size={16} color={color} />;
+    return <Sun size={16} color={color} />;
   };
 
   return (
@@ -213,8 +228,8 @@ export function CommunityHub() {
                 style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
               >
                 <View style={{ position: "relative" }}>
-                  <Text style={{ fontSize: 31, lineHeight: 34, color: "#1D1020" }}>♧</Text>
-                  <View style={{ position: "absolute", right: -1, top: 0, width: 10, height: 10, borderRadius: 5, backgroundColor: "#F26C62" }} />
+                  <Bell size={26} color="#1D1020" />
+                  <View style={{ position: "absolute", right: -2, top: -1, width: 8, height: 8, borderRadius: 4, backgroundColor: "#F26C62" }} />
                 </View>
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel="Your profile" onPress={() => router.push("/you")}>
@@ -230,6 +245,7 @@ export function CommunityHub() {
             <View style={{ flex: 1, gap: 4 }}>
               <Text style={{ fontFamily: fonts.bold, fontSize: 31, lineHeight: 35, color: "#241329", letterSpacing: -0.8 }}>
                 The Community
+                <Text style={{ color: "#F07A62" }}> ✦</Text>
               </Text>
               <Text style={{ fontFamily: fonts.regular, fontSize: 16, lineHeight: 21, color: "#5D5360" }}>
                 Ask, share and get real answers from Unmaskers who actually use the products.
@@ -279,7 +295,7 @@ export function CommunityHub() {
                     flexDirection: "row", alignItems: "center", gap: 8,
                   }}
                 >
-                  {categoryIcon(f)}
+                  {categoryIcon(f, active)}
                   <Text style={{ fontFamily: fonts.semibold, fontSize: 14.5, color: active ? "#FFF" : "#241329" }}>{f}</Text>
                 </Pressable>
               );
@@ -310,109 +326,78 @@ export function CommunityHub() {
 
           {questions.isLoading || experiences.isLoading ? <ContentSkeleton rows={2} /> : null}
 
-          {rows.map((row) => (
+          {rows.map((row) => {
+            const preview = row.kind === "question" ? questionStats.data?.[row.id]?.preview : undefined;
+            return (
             <Pressable
               key={`${row.kind}-${row.id}`}
               onPress={() => router.push(row.href as Href)}
               style={({ pressed }) => ({
-                borderRadius: 27, backgroundColor: "#FFFBFA", borderWidth: 1, borderColor: "#E7DCDD",
-                padding: 16, gap: 12, opacity: pressed ? 0.96 : 1,
+                borderRadius: 28, backgroundColor: "#FFFBFA", borderWidth: 1, borderColor: "#E7DCDD",
+                padding: 14, gap: 12, opacity: pressed ? 0.96 : 1,
               })}
             >
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                <PersonAvatar id={row.authorId || row.author} name={row.author} size={44} />
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontFamily: fonts.semibold, fontSize: 15.5, color: "#241329" }}>{row.author}</Text>
-                  <Text style={{ fontFamily: fonts.regular, fontSize: 12.5, color: "#746B76" }}>
-                    {timeAgo(row.createdAt)}
-                  </Text>
+              <View style={{ flexDirection: "row", gap: 12, alignItems: "flex-start" }}>
+                <View style={{ width: 108, height: 132, borderRadius: 18, overflow: "hidden", backgroundColor: "#F6E7EE" }}>
+                  {row.productImage ? <Image source={{ uri: row.productImage }} style={{ width: "100%", height: "100%" }} resizeMode="cover" /> : <MediaFrame uri={row.productImage} label={row.productName || "Product"} ratio={0.8} corners={false} />}
                 </View>
-                <DotsThree size={22} color="#2B1A2C" weight="bold" />
-              </View>
-
-              <View style={{ flexDirection: "row", gap: 14 }}>
-                {row.productImage ? (
-                  <View style={{ width: 132, height: 132, borderRadius: 20, overflow: "hidden" }}>
-                    <MediaFrame uri={row.productImage} label={row.productName || "Product"} ratio={1} />
+                <View style={{ flex: 1, gap: 8, minWidth: 0 }}>
+                  <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
+                    <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: 18, lineHeight: 23, color: "#241329" }}>{row.title}</Text>
+                    <DotsThree size={20} color="#2B1A2C" weight="bold" />
                   </View>
-                ) : null}
-                <View style={{ flex: 1, gap: 9, justifyContent: "center" }}>
-                  <Text style={{ fontFamily: fonts.bold, fontSize: 21, lineHeight: 26, color: "#241329" }}>
-                    {row.title}
-                  </Text>
-                  {row.productName ? (
-                    <Text style={{ fontFamily: fonts.semibold, fontSize: 13.5, color: "#6E183C" }}>
-                      {row.productBrand ? `${row.productBrand} · ` : ""}{row.productName}
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                    <PersonAvatar id={row.authorId || row.author} name={row.author} size={28} />
+                    <Text style={{ fontFamily: fonts.semibold, fontSize: 13, color: "#241329" }}>{row.author}</Text>
+                    <Text style={{ fontFamily: fonts.regular, fontSize: 12, color: "#8A8088" }}>· {timeAgo(row.createdAt)}</Text>
+                  </View>
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+                    {[row.skin, row.duration, row.frequency].filter(Boolean).map((chip) => (
+                      <View key={String(chip)} style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: "#F6E8F1" }}>
+                        <Text style={{ fontFamily: fonts.medium, fontSize: 11.5, color: "#6E3058" }}>{chip}</Text>
+                      </View>
+                    ))}
+                  </View>
+                  {row.kind === "question" ? (
+                    <Text style={{ fontFamily: fonts.semibold, fontSize: 13, color: "#3C2C3D" }}>
+                      {row.answers || 0} answers
                     </Text>
                   ) : null}
                 </View>
               </View>
 
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-                {row.skin ? (
-                  <View style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: "#F5E5EC" }}>
-                    <Text style={{ fontFamily: fonts.medium, fontSize: 12.5, color: "#6E183C" }}>{row.skin}</Text>
+              {preview ? (
+                <View style={{ borderRadius: 16, backgroundColor: "#FDECEF", padding: 12, flexDirection: "row", gap: 10 }}>
+                  <PersonAvatar id={preview.user_id} name={preview.author_name} size={32} />
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={{ fontFamily: fonts.semibold, fontSize: 13, color: "#241329" }}>{preview.author_name} · {timeAgo(preview.created_at)}</Text>
+                    <Text numberOfLines={3} style={{ fontFamily: fonts.regular, fontSize: 13.5, lineHeight: 19, color: "#3C2C3D" }}>{preview.body}</Text>
                   </View>
-                ) : null}
-                {row.duration ? (
-                  <View style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: "#F5E5EC" }}>
-                    <Text style={{ fontFamily: fonts.medium, fontSize: 12.5, color: "#6E183C" }}>{row.duration}</Text>
-                  </View>
-                ) : null}
-                {row.frequency ? (
-                  <View style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: "#F5E5EC" }}>
-                    <Text style={{ fontFamily: fonts.medium, fontSize: 12.5, color: "#6E183C" }}>{row.frequency}</Text>
-                  </View>
-                ) : null}
-              </View>
+                </View>
+              ) : null}
 
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
-                {row.kind === "question" ? (
-                  <>
-                    <ChatCircle size={19} color="#6E183C" />
-                    <Text style={{ fontFamily: fonts.semibold, fontSize: 13, color: "#3C2C3D" }}>
-                      {row.answers || 0} answers
-                    </Text>
-                    {row.answers ? (
-                      <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: "#E45C57" }}>
-                        · {row.answers > 0 ? "active" : ""}
-                      </Text>
-                    ) : null}
-                  </>
-                ) : (
-                  <>
-                    <Heart size={19} color="#D95B68" />
-                    <Text style={{ fontFamily: fonts.semibold, fontSize: 13, color: "#3C2C3D" }}>
-                      {row.helpful || 0} helpful
-                    </Text>
-                  </>
-                )}
-                <View style={{ flex: 1 }} />
-                <Pressable
-                  onPress={(e) => { e.stopPropagation(); router.push(row.kind === "question" ? `/question/${row.id}` as Href : `/story/${row.id}` as Href); }}
-                  style={{ paddingHorizontal: 16, paddingVertical: 9, borderRadius: 999, backgroundColor: "#73164D" }}
-                >
-                  <Text style={{ fontFamily: fonts.semibold, fontSize: 13.5, color: "#FFF" }}>
-                    {row.kind === "question" ? "Answer" : "View"}
-                  </Text>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <Pressable onPress={() => router.push((row.kind === "question" ? `/question/${row.id}?reply=1` : row.href) as Href)} style={{ paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, backgroundColor: "#6E1848", flexDirection: "row", alignItems: "center", gap: 6 }}>
+                  <ChatCircle size={15} color="#FFF" />
+                  <Text style={{ fontFamily: fonts.semibold, fontSize: 13, color: "#FFF" }}>{row.kind === "question" ? "Answer" : "View"}</Text>
                 </Pressable>
+                {row.kind === "question" ? (
+                  <Pressable onPress={() => router.push(row.href as Href)} style={{ paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, borderWidth: 1, borderColor: "#2A1C2C", flexDirection: "row", alignItems: "center", gap: 6 }}>
+                    <Text style={{ fontFamily: fonts.semibold, fontSize: 13, color: "#241329" }}>View thread</Text>
+                    <CaretRight size={14} color="#241329" />
+                  </Pressable>
+                ) : null}
+                <Pressable onPress={() => Share.share({ message: row.title }).catch(() => undefined)} style={{ flexDirection: "row", alignItems: "center", gap: 4, marginLeft: 4 }}>
+                  <ShareNetwork size={16} color="#241329" />
+                  <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: "#241329" }}>Share</Text>
+                </Pressable>
+                <View style={{ flex: 1 }} />
+                <Heart size={18} color="#E15B6A" />
+                <Text style={{ fontFamily: fonts.semibold, fontSize: 13, color: "#E15B6A" }}>{row.helpful || 0}</Text>
               </View>
-
-              {row.kind === "question" && questionStats.data?.[row.id]?.preview ? (() => {
-                const preview = questionStats.data[row.id]?.preview;
-                if (!preview) return null;
-                return (
-                  <View style={{ borderRadius: 18, backgroundColor: "#FCEBED", padding: 13, flexDirection: "row", gap: 10 }}>
-                    <PersonAvatar id={preview.user_id} name={preview.author_name} size={38} />
-                    <View style={{ flex: 1, gap: 3 }}>
-                      <Text style={{ fontFamily: fonts.semibold, fontSize: 13.5, color: "#241329" }}>{preview.author_name}</Text>
-                      <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: "#3C2C3D" }}>{preview.body}</Text>
-                    </View>
-                  </View>
-                );
-              })() : null}
             </Pressable>
-          ))}
+            );
+          })}
 
           {!rows.length && !questions.isLoading && !experiences.isLoading ? (
             <StatusMessage title="Nothing here yet." detail="Be the first to ask the community a question." />
@@ -424,7 +409,7 @@ export function CommunityHub() {
 }
 
 export function CommunityQuestionScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, reply } = useLocalSearchParams<{ id: string; reply?: string }>();
   const router = useRouter();
   const qc = useQueryClient();
   const profile = useAppStore((s) => s.profile);
@@ -437,6 +422,15 @@ export function CommunityQuestionScreen() {
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [answering, setAnswering] = useState(reply === "1");
+  const [skin, setSkin] = useState("Dry");
+  const [duration, setDuration] = useState("45 days");
+  const [frequency, setFrequency] = useState("Every night");
+  const [routine, setRoutine] = useState("Night only");
+  const [photoUri, setPhotoUri] = useState("");
+  const [sortHelpful, setSortHelpful] = useState(true);
+  const { width } = useWindowDimensions();
+  const pad = width < 390 ? 14 : 18;
 
   const send = async () => {
     if (!uid) {
@@ -446,13 +440,35 @@ export function CommunityQuestionScreen() {
     if (!body.trim() || busy || !id) return;
     setBusy(true); setError("");
     try {
+      let attached: string | undefined;
+      if (photoUri && q.data?.product_id) {
+        const photoPath = await community.uploadPhoto(photoUri);
+        const exp = await clarity.saveExperience({
+          product_id: q.data.product_id,
+          body: body.trim(),
+          duration,
+          frequency,
+          usage_status: "Currently using",
+          skin_type: skin,
+          visibility: "public",
+          photo_path: photoPath,
+          goal: "",
+          outcome: "Not stated",
+          uncertainty: "",
+          context: routine,
+          acquisition: "Prefer not to say",
+          would_rebuy: "Not stated",
+        });
+        attached = exp.id;
+      }
       await living.addAnswer({
         question_id: id,
         body: body.trim(),
-        duration: "",
-        context: q.data?.context || "",
+        duration,
+        context: `${skin}. ${routine}.`,
         acquisition: "not_stated",
         uncertainty: "",
+        attached_experience_id: attached || null,
       });
       setBody("");
       await qc.invalidateQueries({ queryKey: ["community-question-answers", id] });
@@ -461,113 +477,176 @@ export function CommunityQuestionScreen() {
     } finally { setBusy(false); }
   };
 
+  const item = product.data?.[0];
+  const list = [...(answers.data || [])].sort((a, b) => sortHelpful ? ((b.helpful_count || 0) - (a.helpful_count || 0)) : (+new Date(b.created_at) - +new Date(a.created_at)));
+  const helpfulTotal = list.reduce((n, a) => n + (a.helpful_count || 0), 0);
+  const pick = async () => {
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.85 });
+    if (!r.canceled && r.assets[0]?.uri) setPhotoUri(r.assets[0].uri);
+  };
+  const toggleFollow = async () => {
+    if (!uid || !q.data?.product_id) { router.push("/(auth)/sign-in" as Href); return; }
+    if (isFollowing) await living.unfollow("product", q.data.product_id);
+    else await living.follow("product", q.data.product_id);
+    await qc.invalidateQueries({ queryKey: ["subscriptions"] });
+  };
+
   return (
-    <AppShell back navigation notify title="Community question" ambient="socialNight">
-      <View style={{ gap: 18 }}>
-        {q.isLoading ? <ContentSkeleton rows={4} /> : null}
-        {q.data ? (
-          <>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-              <PersonAvatar id={q.data.user_id} name={q.data.author_name} size={48} />
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontFamily: fonts.semibold, fontSize: 16, color: colors.ink }}>{q.data.author_name}</Text>
-                <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.inkSoft }}>{timeAgo(q.data.created_at)} · Community question</Text>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#FBF6F3" }} edges={["top"]}>
+      <View style={{ flex: 1, width: "100%", maxWidth: 760, alignSelf: "center" }}>
+        <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: pad, minHeight: 52 }}>
+          <Pressable onPress={() => answering ? setAnswering(false) : router.back()} style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: "#F6E8EA", alignItems: "center", justifyContent: "center" }}>
+            <ArrowLeft size={20} color="#1A1220" />
+          </Pressable>
+          <Text style={{ flex: 1, textAlign: "center", fontFamily: fonts.bold, fontSize: 26, color: "#161018", letterSpacing: -0.6 }}>Unmask<Text style={{ color: "#E07A86" }}>*</Text></Text>
+          <Pressable style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: "#F6E8EA", alignItems: "center", justifyContent: "center" }}>
+            <DotsThree size={22} color="#1A1220" weight="bold" />
+          </Pressable>
+        </View>
+        <ScrollView contentContainerStyle={{ paddingHorizontal: pad, paddingBottom: 36, gap: 14 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+          {q.isLoading ? <ContentSkeleton rows={4} /> : null}
+          {q.data && answering ? (
+            <>
+              <Text style={{ fontFamily: fonts.bold, fontSize: width < 380 ? 30 : 36, color: "#171018", letterSpacing: -0.8 }}>Share your experience</Text>
+              <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, color: "#6E656C", marginTop: -6 }}>Answer the question with your real experience and help other Unmaskers make better choices.</Text>
+              {item ? (
+                <View style={{ flexDirection: "row", gap: 12, alignItems: "center", padding: 12, borderRadius: 22, backgroundColor: "#F7EEF6" }}>
+                  <View style={{ width: 84, height: 84, borderRadius: 16, overflow: "hidden", backgroundColor: "#F3D7EA" }}>
+                    {item.image_url ? <Image source={{ uri: item.image_url }} style={{ width: "100%", height: "100%" }} /> : null}
+                  </View>
+                  <View style={{ flex: 1, gap: 4 }}>
+                    <Text style={{ fontFamily: fonts.bold, fontSize: 17, color: "#171018" }}>{item.name}</Text>
+                    <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: "#6E656C" }}>{item.category || "Product"} · {item.brand || "For your routine"}</Text>
+                    <View style={{ alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: "#EBD4F0" }}>
+                      <Text style={{ fontFamily: fonts.semibold, fontSize: 12, color: "#6A3A78" }}>Product in question</Text>
+                    </View>
+                  </View>
+                </View>
+              ) : null}
+              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                <Text style={{ fontFamily: fonts.bold, fontSize: 18, color: "#171018" }}>Your context</Text>
+                <Text style={{ fontFamily: fonts.semibold, fontSize: 13, color: "#E36A55" }}>Edit context</Text>
               </View>
-              <Pressable onPress={() => {}}><DotsThree size={22} color={colors.inkSoft} weight="bold" /></Pressable>
-            </View>
-
-            <Text style={{ fontFamily: fonts.serifBold, fontSize: 34, lineHeight: 39, color: colors.ink }}>
-              {q.data.body}
-            </Text>
-
-            {q.data.product_id ? (
-              <Pressable onPress={() => router.push(`/product/${q.data!.product_id}` as Href)}>
-                <ProductCard row={{
-                  id: "product", kind: "question", author: "", title: "", productId: q.data.product_id,
-                  productName: product.data?.[0]?.name, productBrand: product.data?.[0]?.brand || undefined,
-                  productImage: product.data?.[0]?.image_url, createdAt: "",
-                  href: "",
-                }} />
-              </Pressable>
-            ) : null}
-
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 9 }}>
-              {[
-                q.data.skin_type ? `Skin type · ${q.data.skin_type}` : null,
-                q.data.context ? "Context added" : null,
-              ].filter(Boolean).map((x) => (
-                <View key={x} style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: "#F4E7F1" }}>
-                  <Text style={{ fontFamily: fonts.medium, fontSize: 12.5, color: colors.brandDeep }}>{x}</Text>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                <Choice label="Skin type" value={skin} options={["Dry","Oily","Combination","Normal","Sensitive"]} onChange={setSkin} />
+                <Choice label="Duration" value={duration} options={["7 days","21 days","45 days","6 weeks"]} onChange={setDuration} />
+                <Choice label="Frequency" value={frequency} options={["Once daily","Every night","2x daily"]} onChange={setFrequency} />
+                <Choice label="Routine" value={routine} options={["Morning","Night only","Morning & Evening"]} onChange={setRoutine} />
+              </View>
+              <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                <Text style={{ fontFamily: fonts.bold, fontSize: 18, color: "#171018" }}>Your answer</Text>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                  <Lightbulb size={14} color="#E36A55" />
+                  <Text style={{ fontFamily: fonts.semibold, fontSize: 12, color: "#E36A55" }}>Tips for a helpful answer</Text>
                 </View>
-              ))}
-            </View>
-
-            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 6 }}>
-              <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: colors.ink }}>{answers.data?.length || 0} Answers</Text>
-              <Pressable style={{ paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, borderWidth: 1, borderColor: colors.line }}>
-                <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: colors.ink }}>Most helpful⌄</Text>
-              </Pressable>
-            </View>
-
-            {answers.data?.map((a) => {
-              const brandAnswer = Boolean((a as any).is_brand || (a as any).author_type === "brand");
-              return (
-                <View key={a.id} style={{
-                  borderRadius: 22, padding: 16, gap: 10,
-                  backgroundColor: brandAnswer ? "#F7EAF7" : colors.white,
-                  borderWidth: 1, borderColor: colors.line,
-                }}>
-                  {brandAnswer ? (
-                    <View style={{ alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: "#D8B4E4" }}>
-                      <Text style={{ fontFamily: fonts.semibold, fontSize: 12, color: colors.brandDeep }}>Brand response</Text>
-                    </View>
-                  ) : null}
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                    <PersonAvatar id={a.user_id} name={a.author_name} size={42} />
-                    <View style={{ flex: 1 }}>
-                      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                        <Text style={{ fontFamily: fonts.semibold, fontSize: 16, color: colors.ink }}>{a.author_name}</Text>
-                        {brandAnswer ? <Check size={17} color={colors.brandDeep} weight="bold" /> : null}
-                      </View>
-                      <Text style={{ fontFamily: fonts.regular, fontSize: 12, color: colors.inkSoft }}>{timeAgo(a.created_at)}</Text>
-                    </View>
-                    <DotsThree size={20} color={colors.inkSoft} weight="bold" />
+              </View>
+              <View style={{ minHeight: 140, borderRadius: 18, borderWidth: 1, borderColor: "#E4DADF", backgroundColor: "#FFF", padding: 14 }}>
+                <TextInput value={body} onChangeText={setBody} multiline maxLength={1000} placeholder="Yes. I have dry skin and used it every night…" placeholderTextColor="#8A8088" style={{ minHeight: 100, fontFamily: fonts.regular, fontSize: 16, lineHeight: 23, color: "#171018", textAlignVertical: "top" }} />
+                <Text style={{ alignSelf: "flex-end", fontFamily: fonts.regular, fontSize: 12, color: "#8A8088" }}>{body.length}/1,000</Text>
+              </View>
+              <View style={{ flexDirection: "row", gap: 10 }}>
+                {photoUri ? (
+                  <View style={{ width: 88, height: 88, borderRadius: 16, overflow: "hidden" }}>
+                    <Image source={{ uri: photoUri }} style={{ width: "100%", height: "100%" }} />
+                    <Pressable onPress={() => setPhotoUri("")} style={{ position: "absolute", right: 4, top: 4, width: 22, height: 22, borderRadius: 11, backgroundColor: "#FFF", alignItems: "center", justifyContent: "center" }}><Text>×</Text></Pressable>
                   </View>
-                  <Text style={{ fontFamily: fonts.regular, fontSize: 16, lineHeight: 24, color: colors.ink }}>{a.body}</Text>
-                  <View style={{ flexDirection: "row", gap: 18, alignItems: "center" }}>
-                    <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: colors.inkSoft }}>♡ {(a as any).helpful_count || 0}</Text>
-                    <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: colors.inkSoft }}>Helpful</Text>
-                    <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: colors.inkSoft }}>Reply</Text>
-                  </View>
-                </View>
-              );
-            })}
-
-            <Pressable onPress={() => router.push(`/contribute?product=${q.data?.product_id || ""}&community=1` as Href)} style={{
-              borderRadius: 999, paddingVertical: 16, alignItems: "center", backgroundColor: colors.coral,
-            }}>
-              <Text style={{ fontFamily: fonts.bold, fontSize: 17, color: "#FFF" }}>Share your experience →</Text>
-            </Pressable>
-
-            <View style={{ borderRadius: 20, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, padding: 14, gap: 10 }}>
-              <Text style={{ fontFamily: fonts.semibold, fontSize: 16, color: colors.ink }}>Your answer</Text>
-              <TextInput
-                value={body}
-                onChangeText={setBody}
-                placeholder="Tell them what happened with the product…"
-                placeholderTextColor={colors.inkSoft}
-                multiline
-                style={{ minHeight: 110, borderWidth: 1, borderColor: colors.line, borderRadius: 16, padding: 14, fontFamily: fonts.regular, fontSize: 15, color: colors.ink }}
-              />
+                ) : null}
+                <Pressable onPress={() => void pick()} style={{ width: 96, height: 96, borderRadius: 16, borderWidth: 1, borderStyle: "dashed", borderColor: "#C9A8D4", alignItems: "center", justifyContent: "center", gap: 4 }}>
+                  <Camera size={22} color="#6E3C76" />
+                  <Text style={{ fontFamily: fonts.medium, fontSize: 11, color: "#6E3C76", textAlign: "center" }}>Add photo{"\n"}(optional)</Text>
+                </Pressable>
+              </View>
               {error ? <StatusMessage kind="error" title="Answer not posted" detail={error} /> : null}
-              <ActionButton label="Post answer" pending={busy} disabled={body.trim().length < 2} onPress={() => void send()} />
-            </View>
-          </>
-        ) : null}
+              <GradientButton label={busy ? "Posting…" : "Post answer"} disabled={body.trim().length < 2 || busy} onPress={() => void send()} />
+            </>
+          ) : q.data ? (
+            <>
+              <View style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: "#F3E4F4" }}>
+                <ChatCircle size={14} color="#6A3A78" />
+                <Text style={{ fontFamily: fonts.semibold, fontSize: 12, color: "#6A3A78" }}>Community Question</Text>
+              </View>
+              <Text style={{ fontFamily: fonts.bold, fontSize: width < 380 ? 28 : 34, lineHeight: width < 380 ? 34 : 40, color: "#141018", letterSpacing: -0.8 }}>{q.data.body}</Text>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                <PersonAvatar id={q.data.user_id} name={q.data.author_name} size={44} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: "#171018" }}>{q.data.author_name}</Text>
+                  <Text style={{ fontFamily: fonts.regular, fontSize: 12.5, color: "#7A7078" }}>{timeAgo(q.data.created_at)}{q.data.skin_type ? ` · in ${q.data.skin_type}` : ""}</Text>
+                </View>
+                <Pressable onPress={() => void toggleFollow()} style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: "#F6E8F1", flexDirection: "row", alignItems: "center", gap: 4 }}>
+                  <Plus size={14} color="#6A3A78" />
+                  <Text style={{ fontFamily: fonts.semibold, fontSize: 13, color: "#6A3A78" }}>{isFollowing ? "Following" : "Follow"}</Text>
+                </Pressable>
+              </View>
+              {item ? (
+                <Pressable onPress={() => router.push(`/product/${item.id}` as Href)} style={{ flexDirection: "row", gap: 12, alignItems: "center", padding: 12, borderRadius: 22, backgroundColor: "#FFF", borderWidth: 1, borderColor: "#EFE4E6" }}>
+                  <View style={{ width: 78, height: 78, borderRadius: 16, overflow: "hidden", backgroundColor: "#F6E7EE" }}>
+                    {item.image_url ? <Image source={{ uri: item.image_url }} style={{ width: "100%", height: "100%" }} /> : null}
+                  </View>
+                  <View style={{ flex: 1, gap: 4 }}>
+                    <Text style={{ fontFamily: fonts.bold, fontSize: 16, color: "#171018" }}>{item.name}</Text>
+                    <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: "#7A7078" }}>{item.category || "Product"}{item.brand ? ` · ${item.brand}` : ""}</Text>
+                    <View style={{ alignSelf: "flex-start", paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: "#E4D5DC" }}>
+                      <Text style={{ fontFamily: fonts.semibold, fontSize: 12.5, color: "#3A2A36" }}>View product  →</Text>
+                    </View>
+                  </View>
+                  <BookmarkSimple size={20} color="#241329" />
+                </Pressable>
+              ) : null}
+              {(q.data.skin_type || q.data.context) ? (
+                <View style={{ borderRadius: 18, backgroundColor: "#F7EEF8", padding: 12, gap: 8 }}>
+                  <Text style={{ fontFamily: fonts.semibold, fontSize: 14, color: "#6A3A78" }}>My context</Text>
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                    {[q.data.skin_type, q.data.context].filter(Boolean).map((x) => (
+                      <View key={String(x)} style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: "#FFF" }}>
+                        <Text style={{ fontFamily: fonts.medium, fontSize: 12.5, color: "#5C345C" }}>{x}</Text>
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              ) : null}
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                <Text style={{ fontFamily: fonts.semibold, fontSize: 14, color: "#3A2A36" }}>{list.length} Answers</Text>
+                <Text style={{ fontFamily: fonts.semibold, fontSize: 14, color: "#E15B6A" }}>{helpfulTotal} Helpful</Text>
+              </View>
+              <GradientButton label="Share your experience" onPress={() => setAnswering(true)} />
+              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                <Text style={{ fontFamily: fonts.bold, fontSize: 22, color: "#171018" }}>Answers ({list.length})</Text>
+                <Pressable onPress={() => setSortHelpful((v) => !v)} style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: "#F6EEEF", flexDirection: "row", alignItems: "center", gap: 4 }}>
+                  <Text style={{ fontFamily: fonts.medium, fontSize: 12.5, color: "#3A2A36" }}>{sortHelpful ? "Most helpful" : "Newest"}</Text>
+                  <CaretDown size={12} color="#3A2A36" />
+                </Pressable>
+              </View>
+              {list.map((a) => {
+                const brandAnswer = Boolean(a.is_brand || a.author_type === "brand");
+                return (
+                  <View key={a.id} style={{ borderRadius: 22, padding: 14, gap: 8, backgroundColor: brandAnswer ? "#F6EAF8" : "#FFF", borderWidth: 1, borderColor: "#EFE4E6" }}>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                      <PersonAvatar id={a.user_id} name={a.author_name} size={40} />
+                      <View style={{ flex: 1 }}>
+                        <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                          <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: "#171018" }}>{a.author_name}</Text>
+                          {brandAnswer ? <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: "#E4C4EE" }}><Text style={{ fontFamily: fonts.semibold, fontSize: 11, color: "#6A3A78" }}>Brand Response</Text></View> : <Check size={14} color="#7A4E86" />}
+                        </View>
+                        <Text style={{ fontFamily: fonts.regular, fontSize: 12, color: "#7A7078" }}>{[a.duration, a.context].filter(Boolean).join(" · ") || timeAgo(a.created_at)}</Text>
+                      </View>
+                      <View style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: "#F8E3F0", flexDirection: "row", alignItems: "center", gap: 4 }}>
+                        <ThumbsUp size={13} color="#6A3A78" />
+                        <Text style={{ fontFamily: fonts.semibold, fontSize: 12, color: "#6A3A78" }}>Helpful ({a.helpful_count || 0})</Text>
+                      </View>
+                    </View>
+                    <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, color: "#241329" }}>{a.body}</Text>
+                  </View>
+                );
+              })}
+              {!list.length ? <Text style={{ fontFamily: fonts.regular, color: "#7A7078" }}>No answers yet. Share what happened for you.</Text> : null}
+            </>
+          ) : null}
+        </ScrollView>
       </View>
-    </AppShell>
+    </SafeAreaView>
   );
 }
+
 
 export function CommunityAskComposer() {
   const router = useRouter();
@@ -635,7 +714,7 @@ export function CommunityAskComposer() {
     <AppShell back navigation flush scroll={false} ambient="page" hideHeader>
       <View style={{ flex: 1, backgroundColor: "#FEF4F2" }}>
         <ScrollView
-          contentContainerStyle={{ paddingHorizontal: 34, paddingTop: 8, paddingBottom: 140, gap: 18 }}
+          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 140, gap: 16 }}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
@@ -1051,3 +1130,35 @@ export function CommunityExperienceDetail() {
     </AppShell>
   );
 }
+
+function Choice({ label, value, options, onChange }: { label: string; value: string; options: string[]; onChange: (v: string) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={{ width: "48%", minWidth: 140, flexGrow: 1 }}>
+      <Pressable onPress={() => setOpen((v) => !v)} style={{ borderRadius: 16, backgroundColor: "#F6EAF3", padding: 10, gap: 4 }}>
+        <Text style={{ fontFamily: fonts.medium, fontSize: 11, color: "#6A5070" }}>{label}</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: "#FFF", borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8 }}>
+          <Text style={{ fontFamily: fonts.semibold, fontSize: 13, color: "#241329" }}>{value}</Text>
+          <CaretDown size={12} color="#241329" />
+        </View>
+      </Pressable>
+      {open ? options.map((option) => (
+        <Pressable key={option} onPress={() => { onChange(option); setOpen(false); }} style={{ paddingVertical: 8, paddingHorizontal: 12 }}>
+          <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: "#241329" }}>{option}</Text>
+        </Pressable>
+      )) : null}
+    </View>
+  );
+}
+
+function GradientButton({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
+  return (
+    <Pressable onPress={onPress} disabled={disabled} style={{ opacity: disabled ? 0.55 : 1, borderRadius: 999, overflow: "hidden" }}>
+      <LinearGradient colors={["#7A2458", "#E36A62"]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={{ minHeight: 54, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8 }}>
+        <Text style={{ fontFamily: fonts.bold, fontSize: 16, color: "#FFF" }}>{label}</Text>
+        <CaretRight size={16} color="#FFF" />
+      </LinearGradient>
+    </Pressable>
+  );
+}
+
