@@ -52,11 +52,14 @@ export interface PulseMoment {
   momentBeat?: string;
   timeline?: string;
   skinType?: string;
+  concern?: string;
+  result?: string;
   usageFrequency?: string;
   usageDuration?: string;
   occasion?: string;
   likes: number;
   comments: number;
+  viewsCount?: number;
   thread: PulseComment[];
   verified?: boolean;
   timeLabel: string;
@@ -72,6 +75,12 @@ export interface Product {
   category: string;
   domain: BeautyDomain;
   heroImageUrl: string;
+  subtitle?: string;
+  gallery?: string[];
+  skinTypes?: string[];
+  concerns?: string[];
+  price?: number;
+  priceTier?: "$" | "$$" | "$$$";
   description: string;
   rating: number;
   ratingCount: number;
@@ -81,6 +90,8 @@ export interface Product {
   whereToBuy: { store: string; note: string }[];
   searchCount?: number;
   activeUsersCount: number;
+  experiencesCount?: number;
+  questionsCount?: number;
 }
 
 export interface CommunityAnswer {
@@ -88,14 +99,18 @@ export interface CommunityAnswer {
   questionId: string;
   author: string;
   authorId: string;
+  authorAvatar?: string;
+  authorSkinType?: string;
   body: string;
   duration?: string;
   context?: string;
   helpfulCount: number;
+  commentsCount?: number;
   isBrand?: boolean;
   brandId?: string;
   attachedJourneyId?: string;
   attachedJourneyTitle?: string;
+  journeyDurationLabel?: string;
   createdAt: string;
 }
 
@@ -103,19 +118,23 @@ export interface CommunityQuestion {
   id: string;
   author: string;
   authorId: string;
+  authorAvatar?: string;
   title: string;
   body: string;
   productId?: string;
   productName?: string;
   productBrand?: string;
+  productSubtitle?: string;
   productImage?: string;
   ritualId?: string;
   journeyId?: string;
   circleId?: string;
   skinType?: string;
+  tags?: string[];
   context?: string;
   category: BeautyDomain;
   helpful: number;
+  answersCountLabel?: number;
   views: number;
   createdAt: string;
   answers: CommunityAnswer[];
@@ -125,17 +144,24 @@ export interface CommunityExperience {
   id: string;
   author: string;
   authorId: string;
+  avatar?: string;
   title: string;
   body: string;
   productId: string;
   productName: string;
   productBrand: string;
   productImage: string;
+  beforePhoto?: string;
+  afterPhoto?: string;
+  beforeLabel?: string;
+  afterLabel?: string;
   journeyId?: string;
   skinType?: string;
   duration?: string;
   frequency?: string;
   helpful: number;
+  likesCount?: number;
+  commentsCount?: number;
   createdAt: string;
   category: BeautyDomain;
 }
@@ -147,17 +173,23 @@ export interface JourneyMilestone {
   date: string;
   status: string;
   photo?: string;
+  isCurrent?: boolean;
 }
 
 export interface TrackedJourney {
   id: string;
   title: string;
+  subtitle?: string;
   authorName: string;
   authorId: string;
+  authorAvatar?: string;
+  heroImage?: string;
   productId: string;
   productName: string;
   brand: string;
+  productsLabel?: string;
   image: string;
+  secondaryImage?: string;
   ritualId?: string;
   status: "currently_using" | "paused" | "finished";
   usageDuration: string;

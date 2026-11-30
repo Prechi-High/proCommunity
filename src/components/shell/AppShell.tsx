@@ -39,9 +39,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const activeRoute = contextStack.length === 0 ? route : null;
 
   return (
-    <div className="min-h-screen bg-[#FFFFFF] dark:bg-[#40010B] text-[#111111] dark:text-[#F7F5F4] flex flex-col lg:flex-row">
+    <div className="min-h-screen bg-[#FFFFFF] dark:bg-[#0A0607] text-[#111111] dark:text-[#F5F3F2] flex flex-col lg:flex-row">
       {/* Desktop Persistent Left Rail */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 xl:w-72 shrink-0 sticky top-0 h-screen border-r border-[#E8E7E5] dark:border-[#65101B] bg-[#FFFFFF] dark:bg-[#40010B] px-5 py-6 justify-between">
+      <aside className="hidden lg:flex lg:flex-col lg:w-64 xl:w-72 shrink-0 sticky top-0 h-screen border-r border-[#E8E7E5] dark:border-[#261C1F] bg-[#FFFFFF] dark:bg-[#0A0607] px-5 py-6 justify-between">
         <div className="space-y-8">
           <button
             type="button"
@@ -61,14 +61,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                   onClick={() => setRoute(id)}
                   className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-[12px] flex items-center gap-3 text-[15px] transition-colors cursor-pointer whitespace-nowrap ${
                     active
-                      ? "bg-[#F9F8F7] dark:bg-[#51010F] text-[#690719] dark:text-[#F7F5F4] font-semibold"
-                      : "text-[#6B6B6B] dark:text-[#AAA4A5] hover:text-[#111111] dark:hover:text-[#F7F5F4] hover:bg-[#F9F8F7]/60 dark:hover:bg-[#51010F]/60 font-medium"
+                      ? "bg-[#F9F8F7] dark:bg-[#1B1316] text-[#690719] dark:text-[#F5F3F2] font-semibold"
+                      : "text-[#6B6B6B] dark:text-[#8E8788] hover:text-[#111111] dark:hover:text-[#F5F3F2] hover:bg-[#F9F8F7]/60 dark:hover:bg-[#120C0E] font-medium"
                   }`}
                 >
                   <Icon
                     size={20}
                     strokeWidth={active ? 2.3 : 1.8}
-                    className={active ? "text-[#690719] dark:text-[#E78796]" : ""}
+                    className={active ? "text-[#690719] dark:text-[#F5F3F2]" : ""}
                   />
                   <span>{label}</span>
                 </button>
@@ -79,25 +79,25 @@ export function AppShell({ children }: { children: ReactNode }) {
           <button
             type="button"
             onClick={() => setCreateSheetOpen(true)}
-            className="w-full min-h-[46px] px-4 py-2.5 rounded-[12px] bg-[#690719] hover:bg-[#801126] dark:bg-[#C65767] dark:hover:bg-[#E78796] text-white dark:text-[#40010B] text-[14px] font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+            className="w-full min-h-[46px] px-4 py-2.5 rounded-[12px] bg-[#690719] hover:bg-[#801126] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2] text-[14px] font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
           >
             <Plus size={18} strokeWidth={2.2} />
             <span>Create</span>
           </button>
         </div>
 
-        <div className="space-y-2 pt-4 border-t border-[#E8E7E5] dark:border-[#65101B]">
+        <div className="space-y-2 pt-4 border-t border-[#E8E7E5] dark:border-[#261C1F]">
           <button
             type="button"
             onClick={() => setNotificationsOpen(true)}
-            className="w-full min-h-[44px] px-3 py-2 rounded-[12px] flex items-center justify-between text-[14px] font-medium text-[#6B6B6B] dark:text-[#AAA4A5] hover:bg-[#F9F8F7] dark:hover:bg-[#51010F] hover:text-[#111111] dark:hover:text-[#F7F5F4] cursor-pointer"
+            className="w-full min-h-[44px] px-3 py-2 rounded-[12px] flex items-center justify-between text-[14px] font-medium text-[#6B6B6B] dark:text-[#A8A1A2] hover:bg-[#F9F8F7] dark:hover:bg-[#120C0E] hover:text-[#111111] dark:hover:text-[#F5F3F2] cursor-pointer"
           >
             <span className="inline-flex items-center gap-3">
               <Bell size={18} />
               <span>Notifications</span>
             </span>
             {unreadCount > 0 ? (
-              <span className="text-[12px] font-semibold text-[#690719] dark:text-[#E78796] tabular-nums">
+              <span className="text-[12px] font-semibold text-[#690719] dark:text-[#D1687A] tabular-nums">
                 {unreadCount}
               </span>
             ) : null}
@@ -106,7 +106,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <button
             type="button"
             onClick={() => navigateContext({ type: "settings" })}
-            className="w-full min-h-[44px] px-3 py-2 rounded-[12px] flex items-center gap-3 text-[14px] font-medium text-[#6B6B6B] dark:text-[#AAA4A5] hover:bg-[#F9F8F7] dark:hover:bg-[#51010F] hover:text-[#111111] dark:hover:text-[#F7F5F4] cursor-pointer"
+            className="w-full min-h-[44px] px-3 py-2 rounded-[12px] flex items-center gap-3 text-[14px] font-medium text-[#6B6B6B] dark:text-[#A8A1A2] hover:bg-[#F9F8F7] dark:hover:bg-[#120C0E] hover:text-[#111111] dark:hover:text-[#F5F3F2] cursor-pointer"
           >
             <Settings size={18} />
             <span>Settings</span>
@@ -115,18 +115,18 @@ export function AppShell({ children }: { children: ReactNode }) {
           <button
             type="button"
             onClick={() => setRoute("profile")}
-            className="w-full min-h-[52px] px-3 py-2 rounded-[12px] flex items-center gap-3 text-left hover:bg-[#F9F8F7] dark:hover:bg-[#51010F] cursor-pointer"
+            className="w-full min-h-[52px] px-3 py-2 rounded-[12px] flex items-center gap-3 text-left hover:bg-[#F9F8F7] dark:hover:bg-[#120C0E] cursor-pointer"
           >
             <SafeImage
               src={profile.avatarUrl}
               alt={profile.displayName}
-              className="w-8 h-8 rounded-full object-cover shrink-0 border border-[#E8E7E5] dark:border-[#65101B]"
+              className="w-8 h-8 rounded-full object-cover shrink-0 border border-[#E8E7E5] dark:border-[#261C1F]"
             />
             <div className="min-w-0">
-              <p className="text-[13px] font-semibold text-[#111111] dark:text-[#F7F5F4] truncate">
+              <p className="text-[13px] font-semibold text-[#111111] dark:text-[#F5F3F2] truncate">
                 {profile.displayName}
               </p>
-              <p className="text-[12px] text-[#6B6B6B] dark:text-[#AAA4A5] truncate">
+              <p className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2] truncate">
                 @{profile.handle}
               </p>
             </div>
@@ -137,7 +137,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Main Column */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Quiet Mobile/Tablet Header (<= 52px high) */}
-        <header className="lg:hidden sticky top-0 z-30 h-[52px] px-4 flex items-center justify-between gap-4 bg-[#FFFFFF]/95 dark:bg-[#40010B]/95 backdrop-blur-md border-b border-[#E8E7E5]/80 dark:border-[#65101B]">
+        <header className="lg:hidden sticky top-0 z-30 h-[52px] px-4 flex items-center justify-between gap-4 bg-[#FFFFFF]/95 dark:bg-[#0A0607]/95 backdrop-blur-md border-b border-[#E8E7E5]/80 dark:border-[#261C1F]">
           <button
             type="button"
             onClick={() => setRoute("home")}
@@ -152,7 +152,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 type="button"
                 aria-label="Search Unmask"
                 onClick={() => setRoute("discover")}
-                className="w-11 h-11 rounded-full flex items-center justify-center text-[#111111] dark:text-[#F7F5F4] hover:bg-[#F9F8F7] dark:hover:bg-[#51010F] cursor-pointer"
+                className="w-11 h-11 rounded-full flex items-center justify-center text-[#111111] dark:text-[#F5F3F2] hover:bg-[#F9F8F7] dark:hover:bg-[#1B1316] cursor-pointer"
               >
                 <Search size={20} strokeWidth={1.9} />
               </button>
@@ -162,11 +162,11 @@ export function AppShell({ children }: { children: ReactNode }) {
               type="button"
               aria-label="Notifications"
               onClick={() => setNotificationsOpen(true)}
-              className="relative w-11 h-11 rounded-full flex items-center justify-center text-[#111111] dark:text-[#F7F5F4] hover:bg-[#F9F8F7] dark:hover:bg-[#51010F] cursor-pointer"
+              className="relative w-11 h-11 rounded-full flex items-center justify-center text-[#111111] dark:text-[#F5F3F2] hover:bg-[#F9F8F7] dark:hover:bg-[#1B1316] cursor-pointer"
             >
               <Bell size={20} strokeWidth={1.9} />
               {unreadCount > 0 ? (
-                <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-[#C81E3A] dark:bg-[#E78796] ring-2 ring-[#FFFFFF] dark:ring-[#40010B]" />
+                <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-[#C81E3A] dark:bg-[#B22E46] ring-2 ring-[#FFFFFF] dark:ring-[#0A0607]" />
               ) : null}
             </button>
 
@@ -180,7 +180,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <SafeImage
                   src={profile.avatarUrl}
                   alt={profile.displayName}
-                  className="w-8 h-8 rounded-full object-cover border border-[#690719]/40 dark:border-[#E78796]/50"
+                  className="w-8 h-8 rounded-full object-cover border border-[#690719]/40 dark:border-[#322528]"
                 />
               </button>
             ) : null}
@@ -196,7 +196,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Mobile Primary Bottom Navigation (5 exact destinations, 64px height) */}
       <nav
         aria-label="Mobile navigation"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-[#FFFFFF]/95 dark:bg-[#40010B]/95 backdrop-blur-md border-t border-[#E8E7E5] dark:border-[#65101B] grid grid-cols-5 items-center px-2"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-[#FFFFFF]/95 dark:bg-[#0E080A]/95 backdrop-blur-md border-t border-[#E8E7E5] dark:border-[#261C1F] grid grid-cols-5 items-center px-2"
       >
         {/* 1. Home */}
         <button
@@ -209,15 +209,15 @@ export function AppShell({ children }: { children: ReactNode }) {
             strokeWidth={activeRoute === "home" ? 2.4 : 1.8}
             className={
               activeRoute === "home"
-                ? "text-[#690719] dark:text-[#E78796]"
-                : "text-[#6B6B6B] dark:text-[#AAA4A5]"
+                ? "text-[#690719] dark:text-[#F5F3F2]"
+                : "text-[#6B6B6B] dark:text-[#7E7678]"
             }
           />
           <span
             className={`text-[10px] leading-none whitespace-nowrap ${
               activeRoute === "home"
-                ? "font-semibold text-[#690719] dark:text-[#E78796]"
-                : "font-medium text-[#6B6B6B] dark:text-[#AAA4A5]"
+                ? "font-semibold text-[#690719] dark:text-[#F5F3F2]"
+                : "font-medium text-[#6B6B6B] dark:text-[#7E7678]"
             }`}
           >
             Home
@@ -235,15 +235,15 @@ export function AppShell({ children }: { children: ReactNode }) {
             strokeWidth={activeRoute === "discover" ? 2.4 : 1.8}
             className={
               activeRoute === "discover"
-                ? "text-[#690719] dark:text-[#E78796]"
-                : "text-[#6B6B6B] dark:text-[#AAA4A5]"
+                ? "text-[#690719] dark:text-[#F5F3F2]"
+                : "text-[#6B6B6B] dark:text-[#7E7678]"
             }
           />
           <span
             className={`text-[10px] leading-none whitespace-nowrap ${
               activeRoute === "discover"
-                ? "font-semibold text-[#690719] dark:text-[#E78796]"
-                : "font-medium text-[#6B6B6B] dark:text-[#AAA4A5]"
+                ? "font-semibold text-[#690719] dark:text-[#F5F3F2]"
+                : "font-medium text-[#6B6B6B] dark:text-[#7E7678]"
             }`}
           >
             Discover
@@ -257,10 +257,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           onClick={() => setCreateSheetOpen(true)}
           className="min-h-[48px] flex flex-col items-center justify-center gap-0.5 cursor-pointer"
         >
-          <span className="w-10 h-10 -mt-3 rounded-full bg-gradient-to-b from-[#7E0C22] to-[#560414] dark:from-[#E78796] dark:to-[#C65767] text-white dark:text-[#40010B] flex items-center justify-center shadow-md transition-transform active:scale-95 ring-4 ring-[#FFFFFF] dark:ring-[#40010B]">
+          <span className="w-10 h-10 -mt-3 rounded-full bg-gradient-to-b from-[#7E0C22] to-[#560414] dark:from-[#7A0B20] dark:to-[#5B0616] text-white dark:text-[#F5F3F2] flex items-center justify-center shadow-md transition-transform active:scale-95 ring-4 ring-[#FFFFFF] dark:ring-[#0E080A]">
             <Plus size={20} strokeWidth={2.4} />
           </span>
-          <span className="text-[10px] leading-none font-medium text-[#6B6B6B] dark:text-[#AAA4A5] whitespace-nowrap">
+          <span className="text-[10px] leading-none font-medium text-[#6B6B6B] dark:text-[#7E7678] whitespace-nowrap">
             Create
           </span>
         </button>
@@ -276,15 +276,15 @@ export function AppShell({ children }: { children: ReactNode }) {
             strokeWidth={activeRoute === "ritual" ? 2.4 : 1.8}
             className={
               activeRoute === "ritual"
-                ? "text-[#690719] dark:text-[#E78796]"
-                : "text-[#6B6B6B] dark:text-[#AAA4A5]"
+                ? "text-[#690719] dark:text-[#F5F3F2]"
+                : "text-[#6B6B6B] dark:text-[#7E7678]"
             }
           />
           <span
             className={`text-[10px] leading-none whitespace-nowrap ${
               activeRoute === "ritual"
-                ? "font-semibold text-[#690719] dark:text-[#E78796]"
-                : "font-medium text-[#6B6B6B] dark:text-[#AAA4A5]"
+                ? "font-semibold text-[#690719] dark:text-[#F5F3F2]"
+                : "font-medium text-[#6B6B6B] dark:text-[#7E7678]"
             }`}
           >
             Ritual
@@ -302,15 +302,15 @@ export function AppShell({ children }: { children: ReactNode }) {
             strokeWidth={activeRoute === "profile" ? 2.4 : 1.8}
             className={
               activeRoute === "profile"
-                ? "text-[#690719] dark:text-[#E78796]"
-                : "text-[#6B6B6B] dark:text-[#AAA4A5]"
+                ? "text-[#690719] dark:text-[#F5F3F2]"
+                : "text-[#6B6B6B] dark:text-[#7E7678]"
             }
           />
           <span
             className={`text-[10px] leading-none whitespace-nowrap ${
               activeRoute === "profile"
-                ? "font-semibold text-[#690719] dark:text-[#E78796]"
-                : "font-medium text-[#6B6B6B] dark:text-[#AAA4A5]"
+                ? "font-semibold text-[#690719] dark:text-[#F5F3F2]"
+                : "font-medium text-[#6B6B6B] dark:text-[#7E7678]"
             }`}
           >
             Profile

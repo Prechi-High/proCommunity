@@ -69,14 +69,14 @@
 }
 
 .dark {
-  --unmask-canvas: #40010b;
-  --unmask-surface: #51010f;
-  --unmask-surface-warm: #5e0716;
-  --unmask-text: #f7f5f4;
-  --unmask-muted: #aaa4a5;
-  --unmask-divider: #65101b;
-  --unmask-core: #c65767;
-  --unmask-rich: #e78796;
+  --unmask-canvas: #0a0607;
+  --unmask-surface: #120c0e;
+  --unmask-surface-warm: #1b1316;
+  --unmask-text: #f5f3f2;
+  --unmask-muted: #a8a1a2;
+  --unmask-divider: #261c1f;
+  --unmask-core: #7a0b20;
+  --unmask-rich: #9e2238;
 }
 
 * {
@@ -132,3 +132,36 @@ body,
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
 }
+
+@keyframes unmask-orb-halo {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.26);
+    opacity: 0.95;
+  }
+}
+
+@keyframes unmask-orb-glint {
+  0%,
+  100% {
+    transform: scale(0.96) rotate(0deg);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scale(1.08) rotate(8deg);
+    opacity: 1;
+  }
+}
+
+.unmask-shine-halo {
+  animation: unmask-orb-halo 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.unmask-shine-glint {
+  animation: unmask-orb-glint 2.4s ease-in-out infinite;
+}
+

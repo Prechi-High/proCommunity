@@ -210,10 +210,10 @@ export function HomePage() {
               onClick={() => openMomentComposer("Morning routine")}
               className="w-[66px] shrink-0 flex flex-col items-center gap-1.5 cursor-pointer group"
             >
-              <span className="w-[62px] h-[62px] rounded-full bg-[#F7F2F3] dark:bg-[#51010F] border border-[#EDE3E5] dark:border-[#65101B] flex items-center justify-center transition-transform duration-150 group-hover:scale-[1.03]">
-                <Plus size={22} strokeWidth={2} className="text-[#690719] dark:text-[#E78796]" />
+              <span className="w-[62px] h-[62px] rounded-full bg-[#F7F2F3] dark:bg-[#120C0E] border border-[#EDE3E5] dark:border-[#261C1F] flex items-center justify-center transition-transform duration-150 group-hover:scale-[1.03]">
+                <Plus size={22} strokeWidth={2} className="text-[#690719] dark:text-[#D1687A]" />
               </span>
-              <span className="text-[11.5px] font-medium text-[#111111] dark:text-[#F7F5F4] whitespace-nowrap">
+              <span className="text-[11.5px] font-medium text-[#111111] dark:text-[#F5F3F2] whitespace-nowrap">
                 Your Story
               </span>
             </button>
@@ -225,8 +225,8 @@ export function HomePage() {
                 onClick={() => handleStoryClick(idx)}
                 className="w-[66px] shrink-0 flex flex-col items-center gap-1.5 cursor-pointer group"
               >
-                <span className="w-[62px] h-[62px] rounded-full p-[2px] bg-gradient-to-tr from-[#690719] via-[#9E243B] to-[#DF8B99] transition-transform duration-150 group-hover:scale-[1.03]">
-                  <span className="block w-full h-full rounded-full p-[2px] bg-[#FFFFFF] dark:bg-[#40010B] overflow-hidden">
+                <span className="w-[62px] h-[62px] rounded-full p-[2px] bg-gradient-to-tr from-[#690719] via-[#9E243B] to-[#DF8B99] dark:from-[#7A0B20] dark:via-[#9E2238] dark:to-[#4A1C26] transition-transform duration-150 group-hover:scale-[1.03]">
+                  <span className="block w-full h-full rounded-full p-[2px] bg-[#FFFFFF] dark:bg-[#0A0607] overflow-hidden">
                     {"isBrandLogo" in story && story.isBrandLogo ? (
                       <span className="w-full h-full rounded-full bg-white flex flex-col items-center justify-center px-1">
                         <span className="text-[12px] font-bold tracking-tight text-[#005B9F] leading-none">
@@ -245,12 +245,12 @@ export function HomePage() {
                     )}
                   </span>
                 </span>
-                <span className="inline-flex items-center gap-0.5 text-[11.5px] font-medium text-[#111111] dark:text-[#F7F5F4] max-w-full">
+                <span className="inline-flex items-center gap-0.5 text-[11.5px] font-medium text-[#111111] dark:text-[#F5F3F2] max-w-full">
                   <span className="truncate">{story.label}</span>
                   {story.verified ? (
                     <BadgeCheck
                       size={12}
-                      className="text-[#690719] dark:text-[#E78796] shrink-0 fill-[#690719]/15"
+                      className="text-[#690719] dark:text-[#D1687A] shrink-0 fill-[#690719]/15 dark:fill-[#7A0B20]/30"
                     />
                   ) : null}
                 </span>
@@ -262,9 +262,9 @@ export function HomePage() {
         {/* 2. Community Challenge Banner ("The Routine Reset") */}
         <section
           aria-label="Community Challenge: The Routine Reset"
-          className="relative rounded-[22px] overflow-hidden bg-gradient-to-r from-[#FAF0F2] via-[#F6E4E9] to-[#EBD2D9] dark:from-[#51010F] dark:via-[#5E0716] dark:to-[#47030F] border border-[#EFE2E5] dark:border-[#65101B] min-h-[168px] sm:min-h-[188px] flex items-center"
+          className="relative rounded-[22px] overflow-hidden bg-gradient-to-r from-[#FAF0F2] via-[#F6E4E9] to-[#EBD2D9] dark:from-[#160E10] dark:via-[#120C0E] dark:to-[#0C0708] border border-[#EFE2E5] dark:border-[#261C1F] min-h-[168px] sm:min-h-[188px] flex items-center"
         >
-          {/* Curved Geometric Burgundy Wing on Right */}
+          {/* Curved Geometric Wing on Right */}
           <svg
             aria-hidden="true"
             viewBox="0 0 260 200"
@@ -273,11 +273,11 @@ export function HomePage() {
           >
             <path
               d="M90,0 C30,60 40,145 0,200 L260,200 L260,0 Z"
-              className="fill-[#C99EA7]/40 dark:fill-[#690719]/55"
+              className="fill-[#C99EA7]/40 dark:fill-[#221519]/65"
             />
             <path
               d="M155,0 C115,65 125,145 85,200 L260,200 L260,0 Z"
-              className="fill-[#8E3547]/40 dark:fill-[#40010B]/70"
+              className="fill-[#8E3547]/40 dark:fill-[#0A0607]/85"
             />
           </svg>
 
@@ -288,21 +288,21 @@ export function HomePage() {
               alt="Routine Reset community member"
               className="w-full h-full object-cover object-top"
             />
-            <div className="absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-[#F7E5EA] via-[#F7E5EA]/70 to-transparent dark:from-[#5B0615] dark:via-[#5B0615]/70" />
-            <div className="absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-[#D5B2BB]/80 to-transparent dark:from-[#47030F]/85" />
+            <div className="absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-[#F7E5EA] via-[#F7E5EA]/70 to-transparent dark:from-[#120C0E] dark:via-[#120C0E]/70" />
+            <div className="absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-[#D5B2BB]/80 to-transparent dark:from-[#0C0708]/85" />
           </div>
 
           {/* Left Copy & CTA */}
           <div className="relative z-10 p-4 sm:p-6 max-w-[60%] sm:max-w-[54%] space-y-1.5">
-            <p className="text-[10.5px] sm:text-[11px] font-bold tracking-[0.06em] uppercase text-[#690719] dark:text-[#E78796]">
+            <p className="text-[10.5px] sm:text-[11px] font-bold tracking-[0.06em] uppercase text-[#690719] dark:text-[#D1687A]">
               COMMUNITY CHALLENGE
             </p>
-            <h1 className="text-[24px] sm:text-[30px] font-bold leading-[1.06] tracking-[-0.025em] text-[#4A0613] dark:text-[#F7F5F4] text-balance">
+            <h1 className="text-[24px] sm:text-[30px] font-bold leading-[1.06] tracking-[-0.025em] text-[#4A0613] dark:text-[#F5F3F2] text-balance">
               The
               <br />
               Routine Reset
             </h1>
-            <p className="text-[11.5px] sm:text-[13px] text-[#5B4146] dark:text-[#DECED1] pt-0.5">
+            <p className="text-[11.5px] sm:text-[13px] text-[#5B4146] dark:text-[#A8A1A2] pt-0.5">
               30 days. Real routines. Real results.
             </p>
             <div className="pt-2">
@@ -312,7 +312,7 @@ export function HomePage() {
                   joinPrompt("challenge-routine-reset");
                   if (challengeJoined) setRoute("ritual");
                 }}
-                className="min-h-[38px] px-4 py-2 rounded-full bg-gradient-to-r from-[#6D081B] to-[#4A0410] hover:from-[#801126] hover:to-[#5C0616] dark:from-[#C65767] dark:to-[#E78796] text-white dark:text-[#40010B] text-[12px] sm:text-[12.5px] font-semibold inline-flex items-center gap-1.5 shadow-sm transition-all cursor-pointer whitespace-nowrap"
+                className="min-h-[38px] px-4 py-2 rounded-full bg-gradient-to-r from-[#6D081B] to-[#4A0410] hover:from-[#801126] hover:to-[#5C0616] dark:from-[#7A0B20] dark:to-[#690719] dark:hover:from-[#8F122A] dark:hover:to-[#7A0B20] text-white dark:text-[#F5F3F2] text-[12px] sm:text-[12.5px] font-semibold inline-flex items-center gap-1.5 shadow-sm transition-all cursor-pointer whitespace-nowrap"
               >
                 <span>
                   {challengeJoined ? "In Challenge · Open Ritual" : "Join the Challenge"}
@@ -324,28 +324,28 @@ export function HomePage() {
 
           {/* Far Right Participation Cluster */}
           <div className="relative z-10 ml-auto pr-3.5 sm:pr-5 py-3 flex flex-col items-center text-center shrink-0">
-            <Users size={15} className="text-[#4A0613] dark:text-[#F7F5F4] mb-1" />
-            <span className="text-[15px] sm:text-[16px] font-bold leading-none text-[#2A060D] dark:text-[#F7F5F4] tabular-nums">
+            <Users size={15} className="text-[#4A0613] dark:text-[#F5F3F2] mb-1" />
+            <span className="text-[15px] sm:text-[16px] font-bold leading-none text-[#2A060D] dark:text-[#F5F3F2] tabular-nums">
               {challengeCount.toLocaleString()}
             </span>
-            <span className="text-[10.5px] font-medium text-[#522C34] dark:text-[#E7D8DA] mt-0.5">
+            <span className="text-[10.5px] font-medium text-[#522C34] dark:text-[#A8A1A2] mt-0.5">
               already in
             </span>
             <div className="flex items-center -space-x-2 mt-2">
               <SafeImage
                 src={HOME_VISUALS.avatarAmara}
                 alt="Participant"
-                className="w-6 h-6 rounded-full object-cover ring-2 ring-[#EBD2D9] dark:ring-[#51010F]"
+                className="w-6 h-6 rounded-full object-cover ring-2 ring-[#EBD2D9] dark:ring-[#120C0E]"
               />
               <SafeImage
                 src={HOME_VISUALS.avatarTobi}
                 alt="Participant"
-                className="w-6 h-6 rounded-full object-cover ring-2 ring-[#EBD2D9] dark:ring-[#51010F]"
+                className="w-6 h-6 rounded-full object-cover ring-2 ring-[#EBD2D9] dark:ring-[#120C0E]"
               />
               <SafeImage
                 src={HOME_VISUALS.avatarZara}
                 alt="Participant"
-                className="w-6 h-6 rounded-full object-cover ring-2 ring-[#EBD2D9] dark:ring-[#51010F]"
+                className="w-6 h-6 rounded-full object-cover ring-2 ring-[#EBD2D9] dark:ring-[#120C0E]"
               />
             </div>
           </div>
@@ -365,16 +365,16 @@ export function HomePage() {
                   onClick={() => handleQuickCategory(id)}
                   className={`min-h-[60px] px-1 py-2 rounded-[14px] border flex flex-col items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                     isActive
-                      ? "bg-[#FDF2F4] dark:bg-[#5E0716] border-[#690719] dark:border-[#E78796]"
-                      : "bg-[#FAF8F8] dark:bg-[#51010F] border-[#ECE8E8] dark:border-[#65101B] hover:border-[#690719]/40 dark:hover:border-[#E78796]/50"
+                      ? "bg-[#FDF2F4] dark:bg-[#1B1316] border-[#690719] dark:border-[#7A0B20]"
+                      : "bg-[#FAF8F8] dark:bg-[#120C0E] border-[#ECE8E8] dark:border-[#261C1F] hover:border-[#690719]/40 dark:hover:border-[#3A2B30]"
                   }`}
                 >
                   <Icon
                     size={17}
                     strokeWidth={1.85}
-                    className="text-[#690719] dark:text-[#E78796] shrink-0"
+                    className="text-[#690719] dark:text-[#D1687A] shrink-0"
                   />
-                  <span className="text-[10.5px] sm:text-[11.5px] font-medium text-[#2A1B1D] dark:text-[#F7F5F4] truncate max-w-full">
+                  <span className="text-[10.5px] sm:text-[11.5px] font-medium text-[#2A1B1D] dark:text-[#F5F3F2] truncate max-w-full">
                     {label}
                   </span>
                 </button>
@@ -396,13 +396,13 @@ export function HomePage() {
         {activeCategoryFilter === "questions" ? (
           <section className="space-y-3 pt-1">
             <div className="flex items-center justify-between">
-              <h2 className="text-[15px] font-bold text-[#111111] dark:text-[#F7F5F4]">
+              <h2 className="text-[15px] font-bold text-[#111111] dark:text-[#F5F3F2]">
                 Community Questions
               </h2>
               <button
                 type="button"
                 onClick={() => setActiveCategoryFilter(null)}
-                className="text-[12px] font-semibold text-[#690719] dark:text-[#E78796] cursor-pointer"
+                className="text-[12px] font-semibold text-[#690719] dark:text-[#D1687A] cursor-pointer"
               >
                 Show full feed
               </button>
@@ -419,18 +419,18 @@ export function HomePage() {
         <section aria-label="Happening Now" className="space-y-2.5 pt-1">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <h2 className="text-[16px] font-bold tracking-tight text-[#111111] dark:text-[#F7F5F4]">
+              <h2 className="text-[16px] font-bold tracking-tight text-[#111111] dark:text-[#F5F3F2]">
                 Happening Now
               </h2>
               <span
                 aria-label="Live sessions active"
-                className="w-2.5 h-2.5 rounded-full bg-[#C81E3A] dark:bg-[#E78796]"
+                className="w-2.5 h-2.5 rounded-full bg-[#C81E3A] dark:bg-[#D1687A]"
               />
             </div>
             <button
               type="button"
               onClick={() => navigateContext({ type: "circle", id: featuredCircles[0]?.id ?? "circle-glow" })}
-              className="text-[12.5px] font-semibold text-[#690719] dark:text-[#E78796] inline-flex items-center gap-0.5 cursor-pointer hover:underline"
+              className="text-[12.5px] font-semibold text-[#690719] dark:text-[#D1687A] inline-flex items-center gap-0.5 cursor-pointer hover:underline"
             >
               <span>See all</span>
               <ChevronRight size={14} />
@@ -438,7 +438,7 @@ export function HomePage() {
           </div>
 
           <div className="flex items-stretch gap-2.5 overflow-x-auto no-scrollbar pb-1">
-            {/* Card 1: Live Dark Burgundy Card */}
+            {/* Card 1: Live Session Card */}
             {liveSession ? (
               <button
                 type="button"
@@ -448,14 +448,14 @@ export function HomePage() {
                     navigateContext({ type: "circle", id: liveSession.circleId });
                   }
                 }}
-                className="relative min-w-[238px] sm:min-w-[248px] h-[94px] rounded-[16px] overflow-hidden bg-gradient-to-r from-[#6D081B] via-[#550413] to-[#36020C] text-white p-3.5 text-left flex justify-between shrink-0 cursor-pointer group"
+                className="relative min-w-[238px] sm:min-w-[248px] h-[94px] rounded-[16px] overflow-hidden bg-gradient-to-r from-[#6D081B] via-[#550413] to-[#36020C] dark:from-[#1B1215] dark:via-[#140D10] dark:to-[#0C0708] dark:border dark:border-[#261C1F] text-white p-3.5 text-left flex justify-between shrink-0 cursor-pointer group"
               >
                 <div className="relative z-10 flex flex-col justify-between max-w-[144px]">
-                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-white/90">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-white/90 dark:text-[#D1687A]">
                     <Radio size={12} />
                     <span>Live</span>
                   </span>
-                  <p className="text-[13.5px] font-semibold leading-tight text-white">
+                  <p className="text-[13.5px] font-semibold leading-tight text-white dark:text-[#F5F3F2]">
                     {liveSession.title}
                   </p>
                 </div>
@@ -466,7 +466,7 @@ export function HomePage() {
                     alt={liveSession.title}
                     className="w-full h-full object-cover object-top"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-r from-[#550413] via-[#550413]/35 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-r from-[#550413] via-[#550413]/35 to-transparent dark:from-[#140D10] dark:via-[#140D10]/45" />
                 </div>
 
                 <span className="relative z-10 self-end inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/55 backdrop-blur-xs text-[10.5px] font-semibold text-white tabular-nums">
@@ -490,14 +490,14 @@ export function HomePage() {
                     navigateContext({ type: "circle", id: audioSession.circleId });
                   }
                 }}
-                className="min-w-[232px] sm:min-w-[242px] h-[94px] rounded-[16px] bg-[#FAF8F8] dark:bg-[#51010F] border border-[#ECE8E8] dark:border-[#65101B] p-3.5 text-left flex items-center justify-between gap-2 shrink-0 cursor-pointer hover:border-[#690719]/40 transition-colors"
+                className="min-w-[232px] sm:min-w-[242px] h-[94px] rounded-[16px] bg-[#FAF8F8] dark:bg-[#120C0E] border border-[#ECE8E8] dark:border-[#261C1F] p-3.5 text-left flex items-center justify-between gap-2 shrink-0 cursor-pointer hover:border-[#690719]/40 dark:hover:border-[#3A2B30] transition-colors"
               >
                 <div className="flex flex-col justify-between h-full min-w-0">
-                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#690719] dark:text-[#E78796]">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#690719] dark:text-[#D1687A]">
                     <Mic size={12} />
                     <span>Audio Room</span>
                   </span>
-                  <p className="text-[13.5px] font-semibold leading-tight text-[#111111] dark:text-[#F7F5F4]">
+                  <p className="text-[13.5px] font-semibold leading-tight text-[#111111] dark:text-[#F5F3F2]">
                     {audioSession.title}
                   </p>
                 </div>
@@ -507,20 +507,20 @@ export function HomePage() {
                     <SafeImage
                       src={HOME_VISUALS.avatarAmara}
                       alt="Listener"
-                      className="w-6 h-6 rounded-full object-cover ring-2 ring-[#FAF8F8] dark:ring-[#51010F]"
+                      className="w-6 h-6 rounded-full object-cover ring-2 ring-[#FAF8F8] dark:ring-[#120C0E]"
                     />
                     <SafeImage
                       src={HOME_VISUALS.avatarTobi}
                       alt="Listener"
-                      className="w-6 h-6 rounded-full object-cover ring-2 ring-[#FAF8F8] dark:ring-[#51010F]"
+                      className="w-6 h-6 rounded-full object-cover ring-2 ring-[#FAF8F8] dark:ring-[#120C0E]"
                     />
                     <SafeImage
                       src={HOME_VISUALS.avatarNia}
                       alt="Listener"
-                      className="w-6 h-6 rounded-full object-cover ring-2 ring-[#FAF8F8] dark:ring-[#51010F]"
+                      className="w-6 h-6 rounded-full object-cover ring-2 ring-[#FAF8F8] dark:ring-[#120C0E]"
                     />
                   </div>
-                  <span className="text-[11px] text-[#6B6B6B] dark:text-[#AAA4A5] tabular-nums whitespace-nowrap">
+                  <span className="text-[11px] text-[#6B6B6B] dark:text-[#A8A1A2] tabular-nums whitespace-nowrap">
                     {audioSession.participantsCount} inside
                   </span>
                 </div>
@@ -535,14 +535,14 @@ export function HomePage() {
                   joinRitualSession(ritualSession.id);
                   setRoute("ritual");
                 }}
-                className="min-w-[232px] sm:min-w-[242px] h-[94px] rounded-[16px] bg-[#FAF8F8] dark:bg-[#51010F] border border-[#ECE8E8] dark:border-[#65101B] p-3.5 text-left flex items-center justify-between gap-2 shrink-0 cursor-pointer hover:border-[#690719]/40 transition-colors"
+                className="min-w-[232px] sm:min-w-[242px] h-[94px] rounded-[16px] bg-[#FAF8F8] dark:bg-[#120C0E] border border-[#ECE8E8] dark:border-[#261C1F] p-3.5 text-left flex items-center justify-between gap-2 shrink-0 cursor-pointer hover:border-[#690719]/40 dark:hover:border-[#3A2B30] transition-colors"
               >
                 <div className="flex flex-col justify-between h-full min-w-0">
-                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#690719] dark:text-[#E78796]">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#690719] dark:text-[#D1687A]">
                     <Calendar size={12} />
                     <span>Ritual Session</span>
                   </span>
-                  <p className="text-[13.5px] font-semibold leading-tight text-[#111111] dark:text-[#F7F5F4]">
+                  <p className="text-[13.5px] font-semibold leading-tight text-[#111111] dark:text-[#F5F3F2]">
                     {ritualSession.title}
                   </p>
                 </div>
@@ -552,20 +552,20 @@ export function HomePage() {
                     <SafeImage
                       src={HOME_VISUALS.avatarMaya}
                       alt="Participant"
-                      className="w-6 h-6 rounded-full object-cover ring-2 ring-[#FAF8F8] dark:ring-[#51010F]"
+                      className="w-6 h-6 rounded-full object-cover ring-2 ring-[#FAF8F8] dark:ring-[#120C0E]"
                     />
                     <SafeImage
                       src={HOME_VISUALS.avatarZara}
                       alt="Participant"
-                      className="w-6 h-6 rounded-full object-cover ring-2 ring-[#FAF8F8] dark:ring-[#51010F]"
+                      className="w-6 h-6 rounded-full object-cover ring-2 ring-[#FAF8F8] dark:ring-[#120C0E]"
                     />
                     <SafeImage
                       src={HOME_VISUALS.avatarAmara}
                       alt="Participant"
-                      className="w-6 h-6 rounded-full object-cover ring-2 ring-[#FAF8F8] dark:ring-[#51010F]"
+                      className="w-6 h-6 rounded-full object-cover ring-2 ring-[#FAF8F8] dark:ring-[#120C0E]"
                     />
                   </div>
-                  <span className="text-[11px] text-[#6B6B6B] dark:text-[#AAA4A5] tabular-nums whitespace-nowrap">
+                  <span className="text-[11px] text-[#6B6B6B] dark:text-[#A8A1A2] tabular-nums whitespace-nowrap">
                     {ritualSession.participantsCount} joined
                   </span>
                 </div>
@@ -585,7 +585,7 @@ export function HomePage() {
                   onClick={() =>
                     navigateContext({ type: "creator", id: mayaFeaturedMoment.creatorId })
                   }
-                  className="w-10 h-10 rounded-full overflow-hidden shrink-0 cursor-pointer border border-[#E8E7E5] dark:border-[#65101B]"
+                  className="w-10 h-10 rounded-full overflow-hidden shrink-0 cursor-pointer border border-[#E8E7E5] dark:border-[#261C1F]"
                 >
                   <SafeImage
                     src={mayaFeaturedMoment.face}
@@ -600,16 +600,16 @@ export function HomePage() {
                       onClick={() =>
                         navigateContext({ type: "creator", id: mayaFeaturedMoment.creatorId })
                       }
-                      className="text-[14.5px] font-semibold text-[#111111] dark:text-[#F7F5F4] hover:underline cursor-pointer truncate"
+                      className="text-[14.5px] font-semibold text-[#111111] dark:text-[#F5F3F2] hover:underline cursor-pointer truncate"
                     >
                       {mayaFeaturedMoment.name}
                     </button>
                     <BadgeCheck
                       size={14}
-                      className="text-[#690719] dark:text-[#E78796] shrink-0"
+                      className="text-[#690719] dark:text-[#D1687A] shrink-0"
                     />
                   </div>
-                  <div className="flex items-center gap-1.5 text-[12px] text-[#6B6B6B] dark:text-[#AAA4A5]">
+                  <div className="flex items-center gap-1.5 text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2]">
                     <Users size={11} />
                     <button
                       type="button"
@@ -631,14 +631,14 @@ export function HomePage() {
                 type="button"
                 aria-label="Open moment options"
                 onClick={() => navigateContext({ type: "moment", id: mayaFeaturedMoment.id })}
-                className="w-10 h-10 -mr-2 rounded-full flex items-center justify-center text-[#6B6B6B] dark:text-[#AAA4A5] hover:bg-[#F9F8F7] dark:hover:bg-[#51010F] cursor-pointer"
+                className="w-10 h-10 -mr-2 rounded-full flex items-center justify-center text-[#6B6B6B] dark:text-[#A8A1A2] hover:bg-[#F9F8F7] dark:hover:bg-[#1B1316] cursor-pointer"
               >
                 <MoreHorizontal size={18} />
               </button>
             </div>
 
             {/* Video / Editorial Media Frame */}
-            <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full rounded-[18px] overflow-hidden bg-[#2E1B1E] border border-[#E8E7E5] dark:border-[#65101B]">
+            <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full rounded-[18px] overflow-hidden bg-[#161012] border border-[#E8E7E5] dark:border-[#261C1F]">
               <SafeImage
                 src={mayaFeaturedMoment.media}
                 alt={mayaFeaturedMoment.caption}
@@ -672,9 +672,9 @@ export function HomePage() {
               <button
                 type="button"
                 onClick={() => setRoute("ritual")}
-                className="absolute left-2.5 bottom-2.5 z-10 bg-white/95 dark:bg-[#40010B]/95 backdrop-blur-sm rounded-[12px] p-1 pr-2.5 shadow-md flex items-center gap-2 cursor-pointer hover:scale-[1.01] transition-transform"
+                className="absolute left-2.5 bottom-2.5 z-10 bg-white/95 dark:bg-[#120C0E]/95 backdrop-blur-sm border border-transparent dark:border-[#261C1F] rounded-[12px] p-1 pr-2.5 shadow-md flex items-center gap-2 cursor-pointer hover:scale-[1.01] transition-transform"
               >
-                <div className="flex items-center -space-x-1.5 bg-[#F6F3F3] dark:bg-[#51010F] rounded-[8px] px-1 py-0.5">
+                <div className="flex items-center -space-x-1.5 bg-[#F6F3F3] dark:bg-[#1B1316] rounded-[8px] px-1 py-0.5">
                   <SafeImage
                     src={HOME_VISUALS.cleanserThumb}
                     alt="Cleanser"
@@ -691,14 +691,14 @@ export function HomePage() {
                     className="w-6 h-8 rounded-[4px] object-cover"
                   />
                 </div>
-                <span className="text-[11px] sm:text-[12px] font-semibold text-[#111111] dark:text-[#F7F5F4] inline-flex items-center gap-0.5 whitespace-nowrap">
+                <span className="text-[11px] sm:text-[12px] font-semibold text-[#111111] dark:text-[#F5F3F2] inline-flex items-center gap-0.5 whitespace-nowrap">
                   <span>My Routine (4)</span>
                   <ChevronRight size={13} />
                 </span>
               </button>
 
               {/* Right Frosted Profile Card */}
-              <div className="absolute right-2.5 top-3 z-10 w-[142px] sm:w-[194px] rounded-[14px] bg-[#2D1A1D]/60 backdrop-blur-md border border-white/20 p-2.5 sm:p-3 text-white space-y-1.5 pointer-events-none">
+              <div className="absolute right-2.5 top-3 z-10 w-[142px] sm:w-[194px] rounded-[14px] bg-[#140E10]/70 backdrop-blur-md border border-white/20 p-2.5 sm:p-3 text-white space-y-1.5 pointer-events-none">
                 <div className="flex items-center gap-1.5 text-[10.5px] sm:text-[11.5px] font-semibold">
                   <Users size={11} className="shrink-0 text-white/90" />
                   <span>My Profile</span>
@@ -726,7 +726,7 @@ export function HomePage() {
             {/* Bold Caption */}
             <p
               onClick={() => navigateContext({ type: "moment", id: mayaFeaturedMoment.id })}
-              className="text-[14.5px] sm:text-[15px] font-semibold leading-snug text-[#111111] dark:text-[#F7F5F4] cursor-pointer"
+              className="text-[14.5px] sm:text-[15px] font-semibold leading-snug text-[#111111] dark:text-[#F5F3F2] cursor-pointer"
             >
               {mayaFeaturedMoment.caption}
             </p>
@@ -739,7 +739,7 @@ export function HomePage() {
                   mayaFeaturedMoment.journeyId &&
                   navigateContext({ type: "journey", id: mayaFeaturedMoment.journeyId })
                 }
-                className="min-h-[32px] px-2.5 py-1 rounded-[8px] bg-[#FDF2F4] dark:bg-[#5E0716] border border-[#F0D4DA] dark:border-[#7E2131] text-[12px] font-semibold text-[#690719] dark:text-[#E78796] inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
+                className="min-h-[32px] px-2.5 py-1 rounded-[8px] bg-[#FDF2F4] dark:bg-[#1B1316] border border-[#F0D4DA] dark:border-[#3A2227] text-[12px] font-semibold text-[#690719] dark:text-[#D1687A] inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
               >
                 <TrendingUp size={13} />
                 <span>Journey · Week 4</span>
@@ -750,9 +750,9 @@ export function HomePage() {
                 onClick={() =>
                   navigateContext({ type: "creator", id: mayaFeaturedMoment.creatorId })
                 }
-                className="min-h-[32px] px-2.5 py-1 rounded-[8px] bg-[#F7F6F5] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B] text-[12px] font-medium text-[#4A4445] dark:text-[#D5CCD0] inline-flex items-center gap-1.5 cursor-pointer hover:border-[#690719]/35"
+                className="min-h-[32px] px-2.5 py-1 rounded-[8px] bg-[#F7F6F5] dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] text-[12px] font-medium text-[#4A4445] dark:text-[#A8A1A2] inline-flex items-center gap-1.5 cursor-pointer hover:border-[#690719]/35 dark:hover:border-[#3A2B30]"
               >
-                <Droplet size={12} className="text-[#6B6B6B] dark:text-[#AAA4A5]" />
+                <Droplet size={12} className="text-[#6B6B6B] dark:text-[#A8A1A2]" />
                 <span>Combination Skin</span>
               </button>
             </div>
@@ -763,14 +763,14 @@ export function HomePage() {
                 <button
                   type="button"
                   onClick={() => toggleLikeMoment(mayaFeaturedMoment.id)}
-                  className="min-h-[40px] -ml-1.5 px-1.5 inline-flex items-center gap-1.5 text-[13px] font-medium text-[#111111] dark:text-[#F7F5F4] cursor-pointer tabular-nums"
+                  className="min-h-[40px] -ml-1.5 px-1.5 inline-flex items-center gap-1.5 text-[13px] font-medium text-[#111111] dark:text-[#F5F3F2] cursor-pointer tabular-nums"
                 >
                   <Heart
                     size={18}
                     className={
                       mayaLiked
-                        ? "fill-[#690719] text-[#690719] dark:fill-[#E78796] dark:text-[#E78796]"
-                        : "text-[#4A4445] dark:text-[#D5CCD0]"
+                        ? "fill-[#690719] text-[#690719] dark:fill-[#D1687A] dark:text-[#D1687A]"
+                        : "text-[#4A4445] dark:text-[#A8A1A2]"
                     }
                   />
                   <span>{formatCompactCount(mayaFeaturedMoment.likes).toUpperCase()}</span>
@@ -779,9 +779,9 @@ export function HomePage() {
                 <button
                   type="button"
                   onClick={() => navigateContext({ type: "moment", id: mayaFeaturedMoment.id })}
-                  className="min-h-[40px] px-1.5 inline-flex items-center gap-1.5 text-[13px] font-medium text-[#111111] dark:text-[#F7F5F4] cursor-pointer tabular-nums"
+                  className="min-h-[40px] px-1.5 inline-flex items-center gap-1.5 text-[13px] font-medium text-[#111111] dark:text-[#F5F3F2] cursor-pointer tabular-nums"
                 >
-                  <MessageCircle size={18} className="text-[#4A4445] dark:text-[#D5CCD0]" />
+                  <MessageCircle size={18} className="text-[#4A4445] dark:text-[#A8A1A2]" />
                   <span>{mayaFeaturedMoment.comments}</span>
                 </button>
 
@@ -795,9 +795,9 @@ export function HomePage() {
                       });
                     }
                   }}
-                  className="min-h-[40px] px-1.5 inline-flex items-center gap-1.5 text-[13px] font-medium text-[#111111] dark:text-[#F7F5F4] cursor-pointer tabular-nums"
+                  className="min-h-[40px] px-1.5 inline-flex items-center gap-1.5 text-[13px] font-medium text-[#111111] dark:text-[#F5F3F2] cursor-pointer tabular-nums"
                 >
-                  <Share2 size={17} className="text-[#4A4445] dark:text-[#D5CCD0]" />
+                  <Share2 size={17} className="text-[#4A4445] dark:text-[#A8A1A2]" />
                   <span>102</span>
                 </button>
               </div>
@@ -806,13 +806,13 @@ export function HomePage() {
                 type="button"
                 aria-label={mayaSaved ? "Unsave post" : "Save post"}
                 onClick={() => toggleSaveMoment(mayaFeaturedMoment.id)}
-                className="min-h-[40px] min-w-[40px] -mr-2 flex items-center justify-center text-[#4A4445] dark:text-[#D5CCD0] cursor-pointer"
+                className="min-h-[40px] min-w-[40px] -mr-2 flex items-center justify-center text-[#4A4445] dark:text-[#A8A1A2] cursor-pointer"
               >
                 <Bookmark
                   size={18}
                   className={
                     mayaSaved
-                      ? "fill-[#690719] text-[#690719] dark:fill-[#E78796] dark:text-[#E78796]"
+                      ? "fill-[#690719] text-[#690719] dark:fill-[#D1687A] dark:text-[#D1687A]"
                       : ""
                   }
                 />
@@ -825,10 +825,10 @@ export function HomePage() {
         {featuredQuestion ? (
           <article
             onClick={() => navigateContext({ type: "question", id: featuredQuestion.id })}
-            className="rounded-[18px] bg-[#FFFFFF] dark:bg-[#51010F] border border-[#ECE8E8] dark:border-[#65101B] p-3.5 space-y-3 cursor-pointer hover:border-[#690719]/35 transition-colors"
+            className="rounded-[18px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#ECE8E8] dark:border-[#261C1F] p-3.5 space-y-3 cursor-pointer hover:border-[#690719]/35 dark:hover:border-[#3A2B30] transition-colors"
           >
             <div className="flex items-start gap-3">
-              <div className="w-[88px] h-[88px] rounded-[12px] bg-[#F7F6F5] dark:bg-[#5E0716] overflow-hidden shrink-0 border border-[#ECE8E8] dark:border-[#65101B]">
+              <div className="w-[88px] h-[88px] rounded-[12px] bg-[#F7F6F5] dark:bg-[#1B1316] overflow-hidden shrink-0 border border-[#ECE8E8] dark:border-[#261C1F]">
                 <SafeImage
                   src={featuredQuestion.productImage || HOME_VISUALS.cleanserThumb}
                   alt={featuredQuestion.productName || featuredQuestion.title}
@@ -838,19 +838,19 @@ export function HomePage() {
 
               <div className="flex-1 min-w-0 space-y-1">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#B31D38] dark:text-[#E78796]">
+                  <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#B31D38] dark:text-[#D1687A]">
                     <HelpCircle size={13} />
                     <span>Question</span>
                   </span>
                   <MoreHorizontal
                     size={16}
-                    className="text-[#6B6B6B] dark:text-[#AAA4A5] shrink-0"
+                    className="text-[#6B6B6B] dark:text-[#A8A1A2] shrink-0"
                   />
                 </div>
-                <h3 className="text-[15.5px] font-bold leading-snug text-[#111111] dark:text-[#F7F5F4]">
+                <h3 className="text-[15.5px] font-bold leading-snug text-[#111111] dark:text-[#F5F3F2]">
                   {featuredQuestion.title}
                 </h3>
-                <p className="text-[12px] text-[#6B6B6B] dark:text-[#AAA4A5] flex items-center gap-1.5 flex-wrap tabular-nums">
+                <p className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2] flex items-center gap-1.5 flex-wrap tabular-nums">
                   <span>{featuredQuestion.productBrand || "CeraVe"}</span>
                   <span aria-hidden="true">·</span>
                   <span>{featuredQuestion.productName || "Foaming Cleanser"}</span>
@@ -864,27 +864,27 @@ export function HomePage() {
             </div>
 
             {featuredQuestion.answers[0] ? (
-              <div className="rounded-[12px] bg-[#F7F4F4] dark:bg-[#5E0716] px-3 py-2 flex items-center gap-2.5">
+              <div className="rounded-[12px] bg-[#F7F4F4] dark:bg-[#1B1316] px-3 py-2 flex items-center gap-2.5">
                 <SafeImage
                   src={HOME_VISUALS.avatarMaya}
                   alt={featuredQuestion.answers[0].author}
                   className="w-6 h-6 rounded-full object-cover shrink-0"
                 />
                 <div className="flex-1 min-w-0 flex items-center gap-1.5 text-[12px]">
-                  <span className="font-semibold text-[#111111] dark:text-[#F7F5F4] whitespace-nowrap">
+                  <span className="font-semibold text-[#111111] dark:text-[#F5F3F2] whitespace-nowrap">
                     {featuredQuestion.answers[0].author}
                   </span>
                   <BadgeCheck
                     size={12}
-                    className="text-[#690719] dark:text-[#E78796] shrink-0"
+                    className="text-[#690719] dark:text-[#D1687A] shrink-0"
                   />
-                  <span className="text-[#4A4445] dark:text-[#DECED1] truncate">
+                  <span className="text-[#4A4445] dark:text-[#A8A1A2] truncate">
                     {featuredQuestion.answers[0].body}
                   </span>
                 </div>
                 <ChevronRight
                   size={15}
-                  className="text-[#6B6B6B] dark:text-[#AAA4A5] shrink-0"
+                  className="text-[#6B6B6B] dark:text-[#A8A1A2] shrink-0"
                 />
               </div>
             ) : null}
@@ -895,15 +895,15 @@ export function HomePage() {
         <section aria-label="Hot on Unmask" className="space-y-2.5 pt-1">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5">
-              <Flame size={16} className="text-[#B31D38] dark:text-[#E78796] fill-[#B31D38]/20" />
-              <h2 className="text-[16px] font-bold tracking-tight text-[#111111] dark:text-[#F7F5F4]">
+              <Flame size={16} className="text-[#B31D38] dark:text-[#D1687A] fill-[#B31D38]/20" />
+              <h2 className="text-[16px] font-bold tracking-tight text-[#111111] dark:text-[#F5F3F2]">
                 Hot on Unmask
               </h2>
             </div>
             <button
               type="button"
               onClick={() => setRoute("discover")}
-              className="text-[12.5px] font-semibold text-[#690719] dark:text-[#E78796] inline-flex items-center gap-0.5 cursor-pointer hover:underline"
+              className="text-[12.5px] font-semibold text-[#690719] dark:text-[#D1687A] inline-flex items-center gap-0.5 cursor-pointer hover:underline"
             >
               <span>See all</span>
               <ChevronRight size={14} />
@@ -916,7 +916,7 @@ export function HomePage() {
                 key={card.id}
                 type="button"
                 onClick={() => navigateContext(card.target)}
-                className="min-w-[186px] rounded-[14px] bg-[#FAF8F8] dark:bg-[#51010F] border border-[#ECE8E8] dark:border-[#65101B] p-2 pr-3 flex items-center gap-2.5 text-left shrink-0 cursor-pointer hover:border-[#690719]/40 transition-colors"
+                className="min-w-[186px] rounded-[14px] bg-[#FAF8F8] dark:bg-[#120C0E] border border-[#ECE8E8] dark:border-[#261C1F] p-2 pr-3 flex items-center gap-2.5 text-left shrink-0 cursor-pointer hover:border-[#690719]/40 dark:hover:border-[#3A2B30] transition-colors"
               >
                 <SafeImage
                   src={card.thumb}
@@ -924,10 +924,10 @@ export function HomePage() {
                   className="w-11 h-11 rounded-[10px] object-cover shrink-0"
                 />
                 <div className="min-w-0">
-                  <p className="text-[12.5px] font-semibold text-[#111111] dark:text-[#F7F5F4] truncate">
+                  <p className="text-[12.5px] font-semibold text-[#111111] dark:text-[#F5F3F2] truncate">
                     {card.title}
                   </p>
-                  <p className="text-[11px] text-[#6B6B6B] dark:text-[#AAA4A5] tabular-nums">
+                  <p className="text-[11px] text-[#6B6B6B] dark:text-[#A8A1A2] tabular-nums">
                     {card.meta}
                   </p>
                 </div>
@@ -940,8 +940,8 @@ export function HomePage() {
         <section aria-label="From Your Circles" className="space-y-2.5 pt-1">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5">
-              <Users size={16} className="text-[#690719] dark:text-[#E78796]" />
-              <h2 className="text-[16px] font-bold tracking-tight text-[#111111] dark:text-[#F7F5F4]">
+              <Users size={16} className="text-[#690719] dark:text-[#D1687A]" />
+              <h2 className="text-[16px] font-bold tracking-tight text-[#111111] dark:text-[#F5F3F2]">
                 From Your Circles
               </h2>
             </div>
@@ -951,7 +951,7 @@ export function HomePage() {
                 featuredCircles[0] &&
                 navigateContext({ type: "circle", id: featuredCircles[0].id })
               }
-              className="text-[12.5px] font-semibold text-[#690719] dark:text-[#E78796] inline-flex items-center gap-0.5 cursor-pointer hover:underline"
+              className="text-[12.5px] font-semibold text-[#690719] dark:text-[#D1687A] inline-flex items-center gap-0.5 cursor-pointer hover:underline"
             >
               <span>See all</span>
               <ChevronRight size={14} />
@@ -964,13 +964,13 @@ export function HomePage() {
                 key={circle.id}
                 type="button"
                 onClick={() => navigateContext({ type: "circle", id: circle.id })}
-                className="min-w-[205px] rounded-[14px] bg-[#FAF8F8] dark:bg-[#51010F] border border-[#ECE8E8] dark:border-[#65101B] px-3 py-2.5 flex items-center gap-2.5 text-left shrink-0 cursor-pointer hover:border-[#690719]/40 transition-colors"
+                className="min-w-[205px] rounded-[14px] bg-[#FAF8F8] dark:bg-[#120C0E] border border-[#ECE8E8] dark:border-[#261C1F] px-3 py-2.5 flex items-center gap-2.5 text-left shrink-0 cursor-pointer hover:border-[#690719]/40 dark:hover:border-[#3A2B30] transition-colors"
               >
                 <div className="flex items-center -space-x-2 shrink-0">
                   <SafeImage
                     src={circle.creatorAvatar}
                     alt={circle.creatorName}
-                    className="w-7 h-7 rounded-full object-cover ring-2 ring-[#FAF8F8] dark:ring-[#51010F]"
+                    className="w-7 h-7 rounded-full object-cover ring-2 ring-[#FAF8F8] dark:ring-[#120C0E]"
                   />
                   <SafeImage
                     src={
@@ -981,18 +981,18 @@ export function HomePage() {
                           : HOME_VISUALS.avatarTobi
                     }
                     alt="Circle member"
-                    className="w-7 h-7 rounded-full object-cover ring-2 ring-[#FAF8F8] dark:ring-[#51010F]"
+                    className="w-7 h-7 rounded-full object-cover ring-2 ring-[#FAF8F8] dark:ring-[#120C0E]"
                   />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-[12.5px] font-semibold text-[#111111] dark:text-[#F7F5F4] truncate">
+                  <p className="text-[12.5px] font-semibold text-[#111111] dark:text-[#F5F3F2] truncate">
                     {circle.name}
                   </p>
-                  <p className="text-[11px] text-[#6B6B6B] dark:text-[#AAA4A5] truncate tabular-nums">
+                  <p className="text-[11px] text-[#6B6B6B] dark:text-[#A8A1A2] truncate tabular-nums">
                     {circle.recentActivity}
                   </p>
                 </div>
-                <ChevronRight size={14} className="text-[#6B6B6B] dark:text-[#AAA4A5] shrink-0" />
+                <ChevronRight size={14} className="text-[#6B6B6B] dark:text-[#A8A1A2] shrink-0" />
               </button>
             ))}
           </div>
@@ -1001,9 +1001,9 @@ export function HomePage() {
         {/* 9. Brand Spotlight Banner (CeraVe) */}
         <section
           aria-label="Brand Spotlight: CeraVe"
-          className="relative rounded-[22px] overflow-hidden bg-gradient-to-r from-[#FAF0F2] via-[#F6E4E9] to-[#EAD1D8] dark:from-[#51010F] dark:via-[#5E0716] dark:to-[#44030E] border border-[#EFE2E5] dark:border-[#65101B] min-h-[154px] p-5 sm:p-6 flex items-center justify-between gap-4 mt-1"
+          className="relative rounded-[22px] overflow-hidden bg-gradient-to-r from-[#FAF0F2] via-[#F6E4E9] to-[#EAD1D8] dark:from-[#160E10] dark:via-[#120C0E] dark:to-[#0C0708] border border-[#EFE2E5] dark:border-[#261C1F] min-h-[154px] p-5 sm:p-6 flex items-center justify-between gap-4 mt-1"
         >
-          {/* Curved Geometric Burgundy Backdrop */}
+          {/* Curved Geometric Backdrop */}
           <svg
             aria-hidden="true"
             viewBox="0 0 260 180"
@@ -1012,30 +1012,30 @@ export function HomePage() {
           >
             <path
               d="M95,0 C40,55 45,130 5,180 L260,180 L260,0 Z"
-              className="fill-[#C899A4]/35 dark:fill-[#690719]/50"
+              className="fill-[#C899A4]/35 dark:fill-[#221519]/60"
             />
             <path
               d="M165,0 C125,60 135,130 95,180 L260,180 L260,0 Z"
-              className="fill-[#7C2135]/45 dark:fill-[#40010B]/70"
+              className="fill-[#7C2135]/45 dark:fill-[#0A0607]/85"
             />
           </svg>
 
           <div className="relative z-10 max-w-[58%] space-y-1.5">
-            <p className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-[#690719] dark:text-[#E78796]">
+            <p className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-[#690719] dark:text-[#D1687A]">
               <Award size={13} />
               <span>Brand Spotlight</span>
             </p>
-            <h2 className="text-[26px] sm:text-[30px] font-bold tracking-tight text-[#4A0613] dark:text-[#F7F5F4] leading-none">
+            <h2 className="text-[26px] sm:text-[30px] font-bold tracking-tight text-[#4A0613] dark:text-[#F5F3F2] leading-none">
               CeraVe
             </h2>
-            <p className="text-[11.5px] sm:text-[12.5px] text-[#5B4146] dark:text-[#DECED1] leading-snug">
+            <p className="text-[11.5px] sm:text-[12.5px] text-[#5B4146] dark:text-[#A8A1A2] leading-snug">
               New responses · Product routines · Real results
             </p>
             <div className="pt-2">
               <button
                 type="button"
                 onClick={() => navigateContext({ type: "brand", id: "brand-cerave" })}
-                className="min-h-[38px] px-4 py-2 rounded-full bg-gradient-to-r from-[#6D081B] to-[#4A0410] hover:from-[#801126] hover:to-[#5C0616] dark:from-[#C65767] dark:to-[#E78796] text-white dark:text-[#40010B] text-[12px] font-semibold inline-flex items-center gap-1.5 shadow-sm cursor-pointer whitespace-nowrap"
+                className="min-h-[38px] px-4 py-2 rounded-full bg-gradient-to-r from-[#6D081B] to-[#4A0410] hover:from-[#801126] hover:to-[#5C0616] dark:from-[#7A0B20] dark:to-[#690719] dark:hover:from-[#8F122A] dark:hover:to-[#7A0B20] text-white dark:text-[#F5F3F2] text-[12px] font-semibold inline-flex items-center gap-1.5 shadow-sm cursor-pointer whitespace-nowrap"
               >
                 <span>Explore Brand</span>
                 <ArrowRight size={13} strokeWidth={2.2} />
@@ -1095,30 +1095,30 @@ export function HomePage() {
       {/* Desktop Editorial Companion Rail (keeps 1440px viewports rich & balanced) */}
       <aside className="hidden lg:block space-y-5 sticky top-6">
         {activeRitual ? (
-          <section className="rounded-[20px] bg-[#FAF8F8] dark:bg-[#51010F] border border-[#ECE8E8] dark:border-[#65101B] p-4 space-y-3">
+          <section className="rounded-[20px] bg-[#FAF8F8] dark:bg-[#120C0E] border border-[#ECE8E8] dark:border-[#261C1F] p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <p className="text-[12px] font-semibold text-[#690719] dark:text-[#E78796] tabular-nums">
+              <p className="text-[12px] font-semibold text-[#690719] dark:text-[#D1687A] tabular-nums">
                 Your Ritual · Day {activeRitual.dayCount}
               </p>
               <button
                 type="button"
                 onClick={() => setRoute("ritual")}
-                className="text-[12px] font-semibold text-[#690719] dark:text-[#E78796] hover:underline cursor-pointer"
+                className="text-[12px] font-semibold text-[#690719] dark:text-[#D1687A] hover:underline cursor-pointer"
               >
                 Open
               </button>
             </div>
-            <h3 className="text-[16px] font-semibold text-[#111111] dark:text-[#F7F5F4]">
+            <h3 className="text-[16px] font-semibold text-[#111111] dark:text-[#F5F3F2]">
               {activeRitual.title}
             </h3>
-            <p className="text-[12px] text-[#6B6B6B] dark:text-[#AAA4A5] tabular-nums">
+            <p className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2] tabular-nums">
               {activeRitual.steps.filter((s) => s.completedToday).length}/
               {activeRitual.steps.length} steps completed today
             </p>
             <button
               type="button"
               onClick={() => setRoute("ritual")}
-              className="w-full min-h-[40px] rounded-[12px] bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B] text-[13px] font-semibold cursor-pointer"
+              className="w-full min-h-[40px] rounded-[12px] bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2] text-[13px] font-semibold cursor-pointer transition-colors"
             >
               Continue Ritual
             </button>
@@ -1126,14 +1126,14 @@ export function HomePage() {
         ) : null}
 
         {prompts[0] ? (
-          <section className="rounded-[20px] bg-[#FFFFFF] dark:bg-[#51010F] border border-[#ECE8E8] dark:border-[#65101B] p-4 space-y-2.5">
-            <p className="text-[12px] font-semibold text-[#690719] dark:text-[#E78796] tabular-nums">
+          <section className="rounded-[20px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#ECE8E8] dark:border-[#261C1F] p-4 space-y-2.5">
+            <p className="text-[12px] font-semibold text-[#690719] dark:text-[#D1687A] tabular-nums">
               Community Prompt · {prompts[0].participants} sharing
             </p>
-            <h3 className="text-[15px] font-semibold text-[#111111] dark:text-[#F7F5F4] leading-snug">
+            <h3 className="text-[15px] font-semibold text-[#111111] dark:text-[#F5F3F2] leading-snug">
               {prompts[0].title}
             </h3>
-            <p className="text-[12.5px] text-[#6B6B6B] dark:text-[#AAA4A5] leading-relaxed">
+            <p className="text-[12.5px] text-[#6B6B6B] dark:text-[#A8A1A2] leading-relaxed">
               {prompts[0].detail}
             </p>
             <button
@@ -1142,22 +1142,22 @@ export function HomePage() {
                 joinPrompt(prompts[0].id);
                 openMomentComposer("Skin update");
               }}
-              className="w-full min-h-[40px] rounded-[12px] border border-[#690719]/30 dark:border-[#E78796]/40 text-[#690719] dark:text-[#E78796] text-[12.5px] font-semibold hover:bg-[#FAF0F2] dark:hover:bg-[#5E0716] cursor-pointer transition-colors"
+              className="w-full min-h-[40px] rounded-[12px] border border-[#690719]/30 dark:border-[#2C2023] dark:bg-[#1B1316] text-[#690719] dark:text-[#F5F3F2] text-[12.5px] font-semibold hover:bg-[#FAF0F2] dark:hover:bg-[#241A1D] cursor-pointer transition-colors"
             >
               {prompts[0].ctaLabel}
             </button>
           </section>
         ) : null}
 
-        <section className="rounded-[20px] bg-[#FFFFFF] dark:bg-[#51010F] border border-[#ECE8E8] dark:border-[#65101B] p-4 space-y-3">
+        <section className="rounded-[20px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#ECE8E8] dark:border-[#261C1F] p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-[15px] font-semibold text-[#111111] dark:text-[#F7F5F4]">
+            <h3 className="text-[15px] font-semibold text-[#111111] dark:text-[#F5F3F2]">
               Popular Products
             </h3>
             <button
               type="button"
               onClick={() => setRoute("discover")}
-              className="text-[12px] font-semibold text-[#690719] dark:text-[#E78796] hover:underline cursor-pointer"
+              className="text-[12px] font-semibold text-[#690719] dark:text-[#D1687A] hover:underline cursor-pointer"
             >
               See all
             </button>
@@ -1168,7 +1168,7 @@ export function HomePage() {
                 key={product.id}
                 type="button"
                 onClick={() => navigateContext({ type: "product", id: product.id })}
-                className="w-full flex items-center gap-3 text-left p-1.5 -mx-1.5 rounded-[12px] hover:bg-[#FAF8F8] dark:hover:bg-[#5E0716] transition-colors cursor-pointer"
+                className="w-full flex items-center gap-3 text-left p-1.5 -mx-1.5 rounded-[12px] hover:bg-[#FAF8F8] dark:hover:bg-[#1B1316] transition-colors cursor-pointer"
               >
                 <SafeImage
                   src={product.heroImageUrl}
@@ -1176,10 +1176,10 @@ export function HomePage() {
                   className="w-11 h-11 rounded-[10px] object-cover shrink-0"
                 />
                 <div className="flex-1 min-w-0">
-                  <p className="text-[13px] font-semibold text-[#111111] dark:text-[#F7F5F4] truncate">
+                  <p className="text-[13px] font-semibold text-[#111111] dark:text-[#F5F3F2] truncate">
                     {product.name}
                   </p>
-                  <p className="text-[11.5px] text-[#6B6B6B] dark:text-[#AAA4A5] tabular-nums">
+                  <p className="text-[11.5px] text-[#6B6B6B] dark:text-[#A8A1A2] tabular-nums">
                     {product.brand} · {formatCompactCount(product.activeUsersCount)} using
                   </p>
                 </div>

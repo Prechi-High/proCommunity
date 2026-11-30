@@ -211,15 +211,15 @@ export function RitualPage() {
               type="button"
               onClick={() => setViewMode("hub")}
               aria-label="Back to Ritual Hub"
-              className="w-11 h-11 rounded-full bg-[#F9F2F2] dark:bg-[#51010F] border border-[#EFE2E2] dark:border-[#65101B] flex items-center justify-center text-[#22070B] dark:text-[#F7F5F4] cursor-pointer"
+              className="w-11 h-11 rounded-full bg-[#F9F2F2] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#261C1F] flex items-center justify-center text-[#22070B] dark:text-[#F5F3F2] cursor-pointer"
             >
               <ArrowLeft size={18} />
             </button>
             <div>
-              <h1 className="font-editorial text-[28px] font-bold text-[#22070B] dark:text-[#F7F5F4] leading-tight">
+              <h1 className="font-editorial text-[28px] font-bold text-[#22070B] dark:text-[#F5F3F2] leading-tight">
                 Your Shelf
               </h1>
-              <p className="text-[13px] text-[#6B575A] dark:text-[#AAA4A5] tabular-nums">
+              <p className="text-[13px] text-[#6B575A] dark:text-[#A8A1A2] tabular-nums">
                 {shelf.length} products owned and tracked
               </p>
             </div>
@@ -228,26 +228,26 @@ export function RitualPage() {
           <button
             type="button"
             onClick={() => openAddShelfModal()}
-            className="min-h-[44px] px-4 py-2 rounded-full bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B] text-[13px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+            className="min-h-[44px] px-4 py-2 rounded-full bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2] text-[13px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
           >
             <Plus size={16} />
             <span>Add product to Shelf</span>
           </button>
         </div>
 
-        <div className="rounded-[20px] bg-[#FAF2F2] dark:bg-[#51010F] border border-[#EFE2E2] dark:border-[#65101B] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="rounded-[20px] bg-[#FAF2F2] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <p className="text-[15px] font-semibold text-[#22070B] dark:text-[#F7F5F4]">
+            <p className="text-[15px] font-semibold text-[#22070B] dark:text-[#F5F3F2]">
               Show Your Shelf
             </p>
-            <p className="text-[13px] text-[#6B575A] dark:text-[#AAA4A5]">
+            <p className="text-[13px] text-[#6B575A] dark:text-[#A8A1A2]">
               Everything you own — separate from what you are actively applying today.
             </p>
           </div>
           <button
             type="button"
             onClick={() => setCreateRitualModalOpen(true)}
-            className="min-h-[40px] px-4 py-2 rounded-full border border-[#690719] dark:border-[#E78796] text-[#690719] dark:text-[#E78796] text-[13px] font-semibold whitespace-nowrap cursor-pointer"
+            className="min-h-[40px] px-4 py-2 rounded-full border border-[#690719] dark:border-[#2C2023] dark:bg-[#1B1316] dark:hover:bg-[#241A1D] text-[#690719] dark:text-[#F5F3F2] text-[13px] font-semibold whitespace-nowrap cursor-pointer transition-colors"
           >
             Build Ritual from Shelf
           </button>
@@ -265,7 +265,7 @@ export function RitualPage() {
             {shelf.map((item) => (
               <article
                 key={item.id}
-                className="rounded-[20px] bg-[#FFFFFF] dark:bg-[#51010F] border border-[#EFE2E2] dark:border-[#65101B] p-4 space-y-3"
+                className="rounded-[20px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] p-4 space-y-3"
               >
                 <div className="flex items-start gap-3.5">
                   <button
@@ -273,7 +273,7 @@ export function RitualPage() {
                     onClick={() =>
                       navigateContext({ type: "product", id: item.productId })
                     }
-                    className="w-16 h-16 rounded-[12px] overflow-hidden shrink-0 bg-[#FAF6F6] dark:bg-[#5E0716] cursor-pointer"
+                    className="w-16 h-16 rounded-[12px] overflow-hidden shrink-0 bg-[#FAF6F6] dark:bg-[#1B1316] cursor-pointer"
                   >
                     <SafeImage
                       src={item.image}
@@ -283,7 +283,7 @@ export function RitualPage() {
                   </button>
 
                   <div className="flex-1 min-w-0 space-y-1">
-                    <p className="text-[12px] text-[#6B575A] dark:text-[#AAA4A5]">
+                    <p className="text-[12px] text-[#6B575A] dark:text-[#A8A1A2]">
                       {item.brand} · {item.ownershipState} · Added {item.addedAt}
                     </p>
                     <button
@@ -291,21 +291,21 @@ export function RitualPage() {
                       onClick={() =>
                         navigateContext({ type: "product", id: item.productId })
                       }
-                      className="text-[16px] font-semibold text-[#22070B] dark:text-[#F7F5F4] text-left hover:text-[#690719] dark:hover:text-[#E78796] cursor-pointer"
+                      className="text-[16px] font-semibold text-[#22070B] dark:text-[#F5F3F2] text-left hover:text-[#690719] dark:hover:text-[#D1687A] cursor-pointer"
                     >
                       {item.productName}
                     </button>
-                    <p className="text-[12px] text-[#6B575A] dark:text-[#AAA4A5]">
+                    <p className="text-[12px] text-[#6B575A] dark:text-[#A8A1A2]">
                       Context: {item.usageContext}
                     </p>
                   </div>
                 </div>
 
-                <p className="text-[13px] text-[#22070B]/85 dark:text-[#F7F5F4]/85">
+                <p className="text-[13px] text-[#22070B]/85 dark:text-[#F5F3F2]/85">
                   {item.note}
                 </p>
 
-                <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#EFE2E2] dark:border-[#65101B]">
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#EFE2E2] dark:border-[#261C1F]">
                   <button
                     type="button"
                     onClick={() => toggleShelfVerification(item.id)}
@@ -314,7 +314,7 @@ export function RitualPage() {
                     {item.verifiedShelf ? (
                       <VerifiedShelfIndicator />
                     ) : (
-                      <span className="text-[#6B575A] dark:text-[#AAA4A5] hover:text-[#690719]">
+                      <span className="text-[#6B575A] dark:text-[#A8A1A2] hover:text-[#690719] dark:hover:text-[#F5F3F2]">
                         + Mark Shelf Verified
                       </span>
                     )}
@@ -331,7 +331,7 @@ export function RitualPage() {
                       });
                       if (jid) navigateContext({ type: "journey", id: jid });
                     }}
-                    className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-[#F9F2F2] dark:bg-[#5E0716] text-[12px] font-semibold text-[#690719] dark:text-[#E78796] cursor-pointer"
+                    className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-[#F9F2F2] dark:bg-[#1B1316] dark:border dark:border-[#2C2023] text-[12px] font-semibold text-[#690719] dark:text-[#F5F3F2] cursor-pointer dark:hover:bg-[#241A1D]"
                   >
                     Start Journey
                   </button>
@@ -369,95 +369,95 @@ export function RitualPage() {
     return (
       <div className="space-y-6">
         <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setViewMode("hub")}
-            aria-label="Back to Ritual Hub"
-            className="w-11 h-11 rounded-full bg-[#F9F2F2] dark:bg-[#51010F] border border-[#EFE2E2] dark:border-[#65101B] flex items-center justify-center text-[#22070B] dark:text-[#F7F5F4] cursor-pointer"
-          >
-            <ArrowLeft size={18} />
-          </button>
-          <div>
-            <h1 className="font-editorial text-[28px] font-bold text-[#22070B] dark:text-[#F7F5F4] leading-tight">
-              Ritual Insights
-            </h1>
-            <p className="text-[13px] text-[#6B575A] dark:text-[#AAA4A5]">
-              How your consistency and products are working over time.
-            </p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="rounded-[20px] bg-[#FAF2F2] dark:bg-[#51010F] border border-[#EFE2E2] dark:border-[#65101B] p-4 space-y-1">
-            <p className="text-[12px] font-medium text-[#6B575A] dark:text-[#AAA4A5]">
-              Active Progress
-            </p>
-            <p className="font-editorial text-[32px] font-bold text-[#690719] dark:text-[#E78796] tabular-nums">
-              {avgCompletion}%
-            </p>
-            <p className="text-[12px] text-[#6B575A] dark:text-[#AAA4A5] tabular-nums">
-              Across {activeRituals.length} active rituals
-            </p>
+            <button
+              type="button"
+              onClick={() => setViewMode("hub")}
+              aria-label="Back to Ritual Hub"
+              className="w-11 h-11 rounded-full bg-[#F9F2F2] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#261C1F] flex items-center justify-center text-[#22070B] dark:text-[#F5F3F2] cursor-pointer"
+            >
+              <ArrowLeft size={18} />
+            </button>
+            <div>
+              <h1 className="font-editorial text-[28px] font-bold text-[#22070B] dark:text-[#F5F3F2] leading-tight">
+                Ritual Insights
+              </h1>
+              <p className="text-[13px] text-[#6B575A] dark:text-[#A8A1A2]">
+                How your consistency and products are working over time.
+              </p>
+            </div>
           </div>
 
-          <div className="rounded-[20px] bg-[#FAF2F2] dark:bg-[#51010F] border border-[#EFE2E2] dark:border-[#65101B] p-4 space-y-1">
-            <p className="text-[12px] font-medium text-[#6B575A] dark:text-[#AAA4A5]">
-              Today&apos;s Adherence
-            </p>
-            <p className="font-editorial text-[32px] font-bold text-[#22070B] dark:text-[#F7F5F4] tabular-nums">
-              {doneStepsToday}/{totalStepsToday}
-            </p>
-            <p className="text-[12px] text-[#6B575A] dark:text-[#AAA4A5]">
-              Steps logged today
-            </p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="rounded-[20px] bg-[#FAF2F2] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] p-4 space-y-1">
+              <p className="text-[12px] font-medium text-[#6B575A] dark:text-[#A8A1A2]">
+                Active Progress
+              </p>
+              <p className="font-editorial text-[32px] font-bold text-[#690719] dark:text-[#D1687A] tabular-nums">
+                {avgCompletion}%
+              </p>
+              <p className="text-[12px] text-[#6B575A] dark:text-[#A8A1A2] tabular-nums">
+                Across {activeRituals.length} active rituals
+              </p>
+            </div>
+
+            <div className="rounded-[20px] bg-[#FAF2F2] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] p-4 space-y-1">
+              <p className="text-[12px] font-medium text-[#6B575A] dark:text-[#A8A1A2]">
+                Today&apos;s Adherence
+              </p>
+              <p className="font-editorial text-[32px] font-bold text-[#22070B] dark:text-[#F5F3F2] tabular-nums">
+                {doneStepsToday}/{totalStepsToday}
+              </p>
+              <p className="text-[12px] text-[#6B575A] dark:text-[#A8A1A2]">
+                Steps logged today
+              </p>
+            </div>
+
+            <div className="rounded-[20px] bg-[#FAF2F2] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] p-4 space-y-1">
+              <p className="text-[12px] font-medium text-[#6B575A] dark:text-[#A8A1A2]">
+                Shelf Verification
+              </p>
+              <p className="font-editorial text-[32px] font-bold text-[#22070B] dark:text-[#F5F3F2] tabular-nums">
+                {shelf.filter((i) => i.verifiedShelf).length}/{shelf.length}
+              </p>
+              <p className="text-[12px] text-[#6B575A] dark:text-[#A8A1A2]">
+                Owned products verified
+              </p>
+            </div>
           </div>
 
-          <div className="rounded-[20px] bg-[#FAF2F2] dark:bg-[#51010F] border border-[#EFE2E2] dark:border-[#65101B] p-4 space-y-1">
-            <p className="text-[12px] font-medium text-[#6B575A] dark:text-[#AAA4A5]">
-              Shelf Verification
-            </p>
-            <p className="font-editorial text-[32px] font-bold text-[#22070B] dark:text-[#F7F5F4] tabular-nums">
-              {shelf.filter((i) => i.verifiedShelf).length}/{shelf.length}
-            </p>
-            <p className="text-[12px] text-[#6B575A] dark:text-[#AAA4A5]">
-              Owned products verified
-            </p>
-          </div>
-        </div>
-
-        <section className="space-y-3">
-          <h2 className="font-editorial text-[20px] font-bold text-[#22070B] dark:text-[#F7F5F4]">
-            Linked Journeys ({myJourneys.length})
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {myJourneys.map((j) => (
-              <button
-                key={j.id}
-                type="button"
-                onClick={() => navigateContext({ type: "journey", id: j.id })}
-                className="rounded-[20px] bg-[#FFFFFF] dark:bg-[#51010F] border border-[#EFE2E2] dark:border-[#65101B] p-4 flex items-center gap-3.5 text-left hover:border-[#690719]/50 cursor-pointer"
-              >
-                <SafeImage
-                  src={j.image}
-                  alt={j.title}
-                  className="w-16 h-16 rounded-[14px] object-cover shrink-0"
-                />
-                <div className="min-w-0 flex-1 space-y-0.5">
-                  <p className="text-[12px] font-semibold text-[#690719] dark:text-[#E78796] tabular-nums">
-                    {j.usageDuration} · {j.milestones.length} checkpoints
-                  </p>
-                  <p className="text-[15px] font-semibold text-[#22070B] dark:text-[#F7F5F4] truncate">
-                    {j.title}
-                  </p>
-                  <p className="text-[12px] text-[#6B575A] dark:text-[#AAA4A5] truncate">
-                    {j.productName}
-                  </p>
-                </div>
-                <ChevronRight size={18} className="text-[#6B575A] shrink-0" />
-              </button>
-            ))}
-          </div>
-        </section>
+          <section className="space-y-3">
+            <h2 className="font-editorial text-[20px] font-bold text-[#22070B] dark:text-[#F5F3F2]">
+              Linked Journeys ({myJourneys.length})
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {myJourneys.map((j) => (
+                <button
+                  key={j.id}
+                  type="button"
+                  onClick={() => navigateContext({ type: "journey", id: j.id })}
+                  className="rounded-[20px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] p-4 flex items-center gap-3.5 text-left hover:border-[#690719]/50 dark:hover:border-[#3A2B30] cursor-pointer"
+                >
+                  <SafeImage
+                    src={j.image}
+                    alt={j.title}
+                    className="w-16 h-16 rounded-[14px] object-cover shrink-0"
+                  />
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <p className="text-[12px] font-semibold text-[#690719] dark:text-[#D1687A] tabular-nums">
+                      {j.usageDuration} · {j.milestones.length} checkpoints
+                    </p>
+                    <p className="text-[15px] font-semibold text-[#22070B] dark:text-[#F5F3F2] truncate">
+                      {j.title}
+                    </p>
+                    <p className="text-[12px] text-[#6B575A] dark:text-[#A8A1A2] truncate">
+                      {j.productName}
+                    </p>
+                  </div>
+                  <ChevronRight size={18} className="text-[#6B575A] dark:text-[#A8A1A2] shrink-0" />
+                </button>
+              ))}
+            </div>
+          </section>
       </div>
     );
   }
@@ -495,23 +495,23 @@ export function RitualPage() {
     };
 
     return (
-      <div className="max-w-[520px] mx-auto rounded-[28px] bg-gradient-to-b from-[#FAF5F5] via-[#FDFBFA] to-[#FFFFFF] dark:from-[#51010F] dark:to-[#40010B] border border-[#EFE2E2] dark:border-[#65101B] p-5 sm:p-6 space-y-5 shadow-sm">
+      <div className="max-w-[520px] mx-auto rounded-[28px] bg-gradient-to-b from-[#FAF5F5] via-[#FDFBFA] to-[#FFFFFF] dark:from-[#120C0E] dark:to-[#0A0607] border border-[#EFE2E2] dark:border-[#261C1F] p-5 sm:p-6 space-y-5 shadow-sm">
         {/* Top Controls */}
         <div className="flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => setViewMode("detail")}
             aria-label="Close routine player"
-            className="w-10 h-10 rounded-full hover:bg-[#690719]/10 dark:hover:bg-white/10 flex items-center justify-center text-[#22070B] dark:text-[#F7F5F4] cursor-pointer"
+            className="w-10 h-10 rounded-full hover:bg-[#690719]/10 dark:hover:bg-[#1B1316] flex items-center justify-center text-[#22070B] dark:text-[#F5F3F2] cursor-pointer"
           >
             <X size={20} />
           </button>
 
           <div className="text-center">
-            <h1 className="font-editorial text-[20px] font-bold text-[#22070B] dark:text-[#F7F5F4] leading-tight">
+            <h1 className="font-editorial text-[20px] font-bold text-[#22070B] dark:text-[#F5F3F2] leading-tight">
               {selectedRitual.title}
             </h1>
-            <p className="text-[12px] text-[#6B575A] dark:text-[#AAA4A5] tabular-nums">
+            <p className="text-[12px] text-[#6B575A] dark:text-[#A8A1A2] tabular-nums">
               Day {Math.max(1, selectedRitual.dayCount)} · {selectedRitual.timeOfDay} Routine
             </p>
           </div>
@@ -522,7 +522,7 @@ export function RitualPage() {
               navigateContext({ type: "product", id: currentStep.productId })
             }
             aria-label="Inspect product details"
-            className="w-10 h-10 rounded-full hover:bg-[#690719]/10 dark:hover:bg-white/10 flex items-center justify-center text-[#22070B] dark:text-[#F7F5F4] cursor-pointer"
+            className="w-10 h-10 rounded-full hover:bg-[#690719]/10 dark:hover:bg-[#1B1316] flex items-center justify-center text-[#22070B] dark:text-[#F5F3F2] cursor-pointer"
           >
             <MoreHorizontal size={20} />
           </button>
@@ -544,14 +544,14 @@ export function RitualPage() {
                   }}
                   className={`h-1.5 flex-1 rounded-full transition-colors cursor-pointer ${
                     filled
-                      ? "bg-[#690719] dark:bg-[#E78796]"
-                      : "bg-[#EADADD] dark:bg-[#65101B]"
+                      ? "bg-[#690719] dark:bg-[#7A0B20]"
+                      : "bg-[#EADADD] dark:bg-[#261C1F]"
                   }`}
                 />
               );
             })}
           </div>
-          <p className="text-right text-[12px] font-medium text-[#6B575A] dark:text-[#AAA4A5] tabular-nums">
+          <p className="text-right text-[12px] font-medium text-[#6B575A] dark:text-[#A8A1A2] tabular-nums">
             Step {safeIdx + 1} of {totalSteps}
           </p>
         </div>
@@ -562,9 +562,9 @@ export function RitualPage() {
           onClick={() =>
             navigateContext({ type: "product", id: currentStep.productId })
           }
-          className="w-full rounded-[24px] bg-gradient-to-b from-[#F5ECEC] via-[#F9F3F3] to-[#FFFFFF] dark:from-[#5E0716] dark:to-[#4A0311] py-7 px-6 flex items-center justify-center relative overflow-hidden cursor-pointer group"
+          className="w-full rounded-[24px] bg-gradient-to-b from-[#F5ECEC] via-[#F9F3F3] to-[#FFFFFF] dark:from-[#1B1316] dark:via-[#160F11] dark:to-[#120C0E] dark:border dark:border-[#261C1F] py-7 px-6 flex items-center justify-center relative overflow-hidden cursor-pointer group"
         >
-          <div className="w-44 h-44 rounded-[20px] bg-white/90 dark:bg-[#40010B]/70 shadow-md flex items-center justify-center overflow-hidden p-2 group-hover:scale-[1.02] transition-transform">
+          <div className="w-44 h-44 rounded-[20px] bg-white/90 dark:bg-[#120C0E] shadow-md flex items-center justify-center overflow-hidden p-2 group-hover:scale-[1.02] transition-transform">
             <SafeImage
               src={currentStep.image}
               alt={currentStep.productName}
@@ -576,28 +576,28 @@ export function RitualPage() {
         {/* Action Headline + Product Name + Chips */}
         <div className="text-center space-y-3">
           <div className="space-y-1">
-            <h2 className="font-editorial text-[34px] font-bold text-[#22070B] dark:text-[#F7F5F4] leading-none">
+            <h2 className="font-editorial text-[34px] font-bold text-[#22070B] dark:text-[#F5F3F2] leading-none">
               {currentStep.actionTitle ?? `Step ${currentStep.order}`}
             </h2>
-            <p className="text-[15px] font-medium text-[#3E2E31] dark:text-[#E7C6CB] max-w-[300px] mx-auto leading-snug">
+            <p className="text-[15px] font-medium text-[#3E2E31] dark:text-[#A8A1A2] max-w-[300px] mx-auto leading-snug">
               {currentStep.productName}
             </p>
           </div>
 
           <div className="flex items-center justify-center gap-2.5 flex-wrap">
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#F8EFEF] dark:bg-[#5E0716] border border-[#EFE2E2] dark:border-[#65101B] text-[12px] font-medium text-[#4A383B] dark:text-[#F7F5F4]">
-              <Droplet size={13} className="text-[#690719] dark:text-[#E78796]" />
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#F8EFEF] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#261C1F] text-[12px] font-medium text-[#4A383B] dark:text-[#F5F3F2]">
+              <Droplet size={13} className="text-[#690719] dark:text-[#D1687A]" />
               <span>{currentStep.formatLabel ?? "Skincare"}</span>
             </span>
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#F8EFEF] dark:bg-[#5E0716] border border-[#EFE2E2] dark:border-[#65101B] text-[12px] font-medium text-[#4A383B] dark:text-[#F7F5F4]">
-              <Clock size={13} className="text-[#690719] dark:text-[#E78796]" />
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#F8EFEF] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#261C1F] text-[12px] font-medium text-[#4A383B] dark:text-[#F5F3F2]">
+              <Clock size={13} className="text-[#690719] dark:text-[#D1687A]" />
               <span>{currentStep.durationCue ?? "30–60 seconds"}</span>
             </span>
           </div>
         </div>
 
         {/* How to apply Card */}
-        <div className="rounded-[18px] bg-[#F8EFEF] dark:bg-[#5E0716] border border-[#EFE2E2] dark:border-[#65101B] p-3.5 space-y-2.5">
+        <div className="rounded-[18px] bg-[#F8EFEF] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#261C1F] p-3.5 space-y-2.5">
           <div className="flex items-center gap-3.5">
             <button
               type="button"
@@ -618,17 +618,17 @@ export function RitualPage() {
             </button>
 
             <div className="min-w-0 flex-1 space-y-0.5">
-              <p className="text-[14px] font-bold text-[#22070B] dark:text-[#F7F5F4]">
+              <p className="text-[14px] font-bold text-[#22070B] dark:text-[#F5F3F2]">
                 How to apply
               </p>
-              <p className="text-[13px] text-[#5B484B] dark:text-[#E7C6CB] leading-snug">
+              <p className="text-[13px] text-[#5B484B] dark:text-[#A8A1A2] leading-snug">
                 {currentStep.instruction}
               </p>
             </div>
           </div>
 
           {showHowToTip ? (
-            <div className="pt-2 border-t border-[#EADADD] dark:border-[#65101B] text-[12px] text-[#5B484B] dark:text-[#E7C6CB] flex items-center justify-between gap-2">
+            <div className="pt-2 border-t border-[#EADADD] dark:border-[#261C1F] text-[12px] text-[#5B484B] dark:text-[#A8A1A2] flex items-center justify-between gap-2">
               <span>
                 Wait ~45 seconds before moving to the next layer to prevent pilling.
               </span>
@@ -637,7 +637,7 @@ export function RitualPage() {
                 onClick={() =>
                   navigateContext({ type: "product", id: currentStep.productId })
                 }
-                className="font-semibold text-[#690719] dark:text-[#E78796] shrink-0 cursor-pointer"
+                className="font-semibold text-[#690719] dark:text-[#D1687A] shrink-0 cursor-pointer"
               >
                 Product guide →
               </button>
@@ -650,7 +650,7 @@ export function RitualPage() {
           <button
             type="button"
             onClick={handleMarkDone}
-            className="w-full min-h-[50px] rounded-full bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B] text-[15px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer shadow-sm hover:opacity-95 transition-opacity"
+            className="w-full min-h-[50px] rounded-full bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2] text-[15px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer shadow-sm hover:opacity-95 transition-all"
           >
             <span className="w-5 h-5 rounded-full border border-current flex items-center justify-center">
               <Check size={12} strokeWidth={2.6} />
@@ -663,7 +663,7 @@ export function RitualPage() {
           <button
             type="button"
             onClick={handleSkipStep}
-            className="w-full min-h-[46px] rounded-full bg-[#F6ECEC] dark:bg-[#51010F] text-[#4A383B] dark:text-[#F7F5F4] text-[14px] font-semibold cursor-pointer hover:bg-[#EFE2E2] dark:hover:bg-[#5E0716] transition-colors"
+            className="w-full min-h-[46px] rounded-full bg-[#F6ECEC] dark:bg-[#1B1316] dark:border dark:border-[#2C2023] text-[#4A383B] dark:text-[#F5F3F2] text-[14px] font-semibold cursor-pointer hover:bg-[#EFE2E2] dark:hover:bg-[#241A1D] transition-colors"
           >
             Skip for now
           </button>
@@ -684,9 +684,9 @@ export function RitualPage() {
       logPhotos[logPhotos.length - 1] ?? HOME_VISUALS.avatarMaya;
 
     return (
-      <div className="max-w-[520px] mx-auto rounded-[28px] overflow-hidden bg-gradient-to-b from-[#5E0515] via-[#7A182B] to-[#F7ECEC] dark:to-[#40010B] border border-[#EFE2E2] dark:border-[#65101B] shadow-sm">
-        {/* Celebratory Burgundy Header */}
-        <div className="px-6 pt-8 pb-6 text-center text-white relative">
+      <div className="max-w-[520px] mx-auto rounded-[28px] overflow-hidden bg-gradient-to-b from-[#5E0515] via-[#7A182B] to-[#F7ECEC] dark:from-[#180E11] dark:via-[#120C0E] dark:to-[#0A0607] border border-[#EFE2E2] dark:border-[#261C1F] shadow-sm">
+        {/* Celebratory Header */}
+        <div className="px-6 pt-8 pb-6 text-center text-white dark:text-[#F5F3F2] relative">
           <div className="flex items-center justify-between mb-2">
             <button
               type="button"
@@ -696,28 +696,28 @@ export function RitualPage() {
             >
               <ArrowLeft size={17} />
             </button>
-            <Sparkles size={18} className="text-white/75" />
+            <Sparkles size={18} className="text-white/75 dark:text-[#D1687A]" />
           </div>
 
-          <div className="w-16 h-16 rounded-full border-2 border-white/85 bg-white/10 mx-auto flex items-center justify-center mb-3.5">
+          <div className="w-16 h-16 rounded-full border-2 border-white/85 dark:border-[#7A0B20] bg-white/10 dark:bg-[#1B1316] mx-auto flex items-center justify-center mb-3.5 dark:text-[#D1687A]">
             <Check size={28} strokeWidth={2.4} />
           </div>
           <h1 className="font-editorial text-[32px] font-bold leading-tight">
             {selectedRitual.timeOfDay} Routine Complete!
           </h1>
-          <p className="text-[14px] text-white/85 mt-1 tabular-nums">
+          <p className="text-[14px] text-white/85 dark:text-[#A8A1A2] mt-1 tabular-nums">
             Day {Math.max(1, selectedRitual.dayCount)} of {totalDays}
           </p>
         </div>
 
-        {/* White Log Sheet */}
-        <div className="mx-3 mb-3 rounded-[24px] bg-[#FFFFFF] dark:bg-[#40010B] p-5 space-y-5">
+        {/* Log Sheet */}
+        <div className="mx-3 mb-3 rounded-[24px] bg-[#FFFFFF] dark:bg-[#120C0E] dark:border dark:border-[#261C1F] p-5 space-y-5">
           {/* Today Log Photo Strip */}
           <div className="space-y-2.5">
-            <div className="flex items-center gap-2 text-[#22070B] dark:text-[#F7F5F4]">
+            <div className="flex items-center gap-2 text-[#22070B] dark:text-[#F5F3F2]">
               <CalendarCheck
                 size={16}
-                className="text-[#690719] dark:text-[#E78796]"
+                className="text-[#690719] dark:text-[#D1687A]"
               />
               <h2 className="text-[15px] font-bold">Today Log</h2>
             </div>
@@ -726,7 +726,7 @@ export function RitualPage() {
               {logPhotos.slice(0, 2).map((src, idx) => (
                 <div
                   key={`${src.slice(0, 24)}-${idx}`}
-                  className="aspect-square rounded-[14px] overflow-hidden bg-[#FAF4F4] dark:bg-[#51010F] relative group"
+                  className="aspect-square rounded-[14px] overflow-hidden bg-[#FAF4F4] dark:bg-[#1B1316] relative group"
                 >
                   <SafeImage
                     src={src}
@@ -748,7 +748,7 @@ export function RitualPage() {
                 </div>
               ))}
 
-              <label className="aspect-square rounded-[14px] bg-[#FAF2F2] dark:bg-[#51010F] border border-dashed border-[#DFC7CA] dark:border-[#65101B] flex flex-col items-center justify-center gap-1 text-[#690719] dark:text-[#E78796] cursor-pointer hover:bg-[#F5E7E7] transition-colors">
+              <label className="aspect-square rounded-[14px] bg-[#FAF2F2] dark:bg-[#1B1316] border border-dashed border-[#DFC7CA] dark:border-[#2C2023] flex flex-col items-center justify-center gap-1 text-[#690719] dark:text-[#A8A1A2] cursor-pointer hover:bg-[#F5E7E7] dark:hover:bg-[#241A1D] transition-colors">
                 <Plus size={22} />
                 <span className="text-[11px] font-semibold">Add photo</span>
                 <input
@@ -765,9 +765,9 @@ export function RitualPage() {
           <div className="space-y-2">
             <label
               htmlFor="ritual-complete-note"
-              className="flex items-center gap-2 text-[13px] font-medium text-[#6B575A] dark:text-[#AAA4A5]"
+              className="flex items-center gap-2 text-[13px] font-medium text-[#6B575A] dark:text-[#A8A1A2]"
             >
-              <Pencil size={14} className="text-[#690719] dark:text-[#E78796]" />
+              <Pencil size={14} className="text-[#690719] dark:text-[#D1687A]" />
               <span>Add a quick note (optional)</span>
             </label>
             <textarea
@@ -776,48 +776,48 @@ export function RitualPage() {
               value={logNote}
               onChange={(e) => setLogNote(e.target.value)}
               placeholder="How did your skin feel during this routine?"
-              className="w-full rounded-[14px] bg-[#FAF6F6] dark:bg-[#51010F] border border-[#EFE2E2] dark:border-[#65101B] px-3.5 py-2.5 text-[13px] text-[#22070B] dark:text-[#F7F5F4] resize-none focus:outline-none focus:border-[#690719] dark:focus:border-[#E78796]"
+              className="w-full rounded-[14px] bg-[#FAF6F6] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#261C1F] px-3.5 py-2.5 text-[13px] text-[#22070B] dark:text-[#F5F3F2] resize-none focus:outline-none focus:border-[#690719] dark:focus:border-[#7A0B20]"
             />
           </div>
 
           {/* Journey Progress Comparison */}
           <div className="space-y-2.5">
-            <div className="flex items-center gap-2 text-[#22070B] dark:text-[#F7F5F4]">
+            <div className="flex items-center gap-2 text-[#22070B] dark:text-[#F5F3F2]">
               <TrendingUp
                 size={16}
-                className="text-[#690719] dark:text-[#E78796]"
+                className="text-[#690719] dark:text-[#D1687A]"
               />
               <h2 className="text-[15px] font-bold">Journey Progress</h2>
             </div>
 
             <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2.5">
               <div className="space-y-1.5 text-center">
-                <div className="aspect-[4/3.4] rounded-[14px] overflow-hidden bg-[#FAF4F4] dark:bg-[#51010F]">
+                <div className="aspect-[4/3.4] rounded-[14px] overflow-hidden bg-[#FAF4F4] dark:bg-[#1B1316]">
                   <SafeImage
                     src={day1Photo}
                     alt="Day 1 baseline"
                     className="w-full h-full object-cover"
                   />
                 </div>
-                <p className="text-[12px] font-medium text-[#6B575A] dark:text-[#AAA4A5]">
+                <p className="text-[12px] font-medium text-[#6B575A] dark:text-[#A8A1A2]">
                   Day 1
                 </p>
               </div>
 
               <ArrowRight
                 size={18}
-                className="text-[#690719] dark:text-[#E78796] -mt-5"
+                className="text-[#690719] dark:text-[#D1687A] -mt-5"
               />
 
               <div className="space-y-1.5 text-center">
-                <div className="aspect-[4/3.4] rounded-[14px] overflow-hidden bg-[#FAF4F4] dark:bg-[#51010F]">
+                <div className="aspect-[4/3.4] rounded-[14px] overflow-hidden bg-[#FAF4F4] dark:bg-[#1B1316]">
                   <SafeImage
                     src={latestPhoto}
                     alt={`Day ${selectedRitual.dayCount} progress`}
                     className="w-full h-full object-cover"
                   />
                 </div>
-                <p className="text-[12px] font-semibold text-[#22070B] dark:text-[#F7F5F4] tabular-nums">
+                <p className="text-[12px] font-semibold text-[#22070B] dark:text-[#F5F3F2] tabular-nums">
                   Day {Math.max(1, selectedRitual.dayCount)}
                 </p>
               </div>
@@ -829,7 +829,7 @@ export function RitualPage() {
             <button
               type="button"
               onClick={handleSaveToJourney}
-              className="w-full min-h-[48px] rounded-full bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B] text-[15px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer shadow-sm hover:opacity-95"
+              className="w-full min-h-[48px] rounded-full bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2] text-[15px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer shadow-sm hover:opacity-95 transition-all"
             >
               {savedMilestoneId ? (
                 <>
@@ -851,7 +851,7 @@ export function RitualPage() {
                   setDetailTab("journey");
                 }
               }}
-              className="w-full min-h-[46px] rounded-full bg-[#F6ECEC] dark:bg-[#51010F] text-[#4A383B] dark:text-[#F7F5F4] text-[14px] font-semibold cursor-pointer hover:bg-[#EFE2E2] dark:hover:bg-[#5E0716]"
+              className="w-full min-h-[46px] rounded-full bg-[#F6ECEC] dark:bg-[#1B1316] dark:border dark:border-[#2C2023] text-[#4A383B] dark:text-[#F5F3F2] text-[14px] font-semibold cursor-pointer hover:bg-[#EFE2E2] dark:hover:bg-[#241A1D] transition-colors"
             >
               View Full Journey
             </button>
@@ -859,7 +859,7 @@ export function RitualPage() {
             <button
               type="button"
               onClick={() => setViewMode("hub")}
-              className="w-full py-1.5 text-[12px] font-medium text-[#6B575A] dark:text-[#AAA4A5] hover:text-[#690719] cursor-pointer"
+              className="w-full py-1.5 text-[12px] font-medium text-[#6B575A] dark:text-[#A8A1A2] hover:text-[#690719] dark:hover:text-[#F5F3F2] cursor-pointer"
             >
               Back to Ritual Hub
             </button>
@@ -910,9 +910,9 @@ export function RitualPage() {
     ];
 
     return (
-      <div className="max-w-[780px] mx-auto rounded-[28px] overflow-hidden bg-[#FFFFFF] dark:bg-[#40010B] border border-[#EFE2E2] dark:border-[#65101B] shadow-sm">
-        {/* Burgundy Curved Hero */}
-        <div className="relative bg-gradient-to-br from-[#580212] via-[#71091D] to-[#4A0311] text-white min-h-[215px] sm:min-h-[245px] overflow-hidden">
+      <div className="max-w-[780px] mx-auto rounded-[28px] overflow-hidden bg-[#FFFFFF] dark:bg-[#0A0607] border border-[#EFE2E2] dark:border-[#261C1F] shadow-sm">
+        {/* Curved Hero */}
+        <div className="relative bg-gradient-to-br from-[#580212] via-[#71091D] to-[#4A0311] dark:from-[#160E10] dark:via-[#120C0E] dark:to-[#0C0708] text-white dark:text-[#F5F3F2] min-h-[215px] sm:min-h-[245px] overflow-hidden">
           {/* Right-blended Portrait */}
           <div className="absolute inset-y-0 right-0 w-[64%] sm:w-[56%] pointer-events-none">
             <SafeImage
@@ -920,8 +920,8 @@ export function RitualPage() {
               alt={selectedRitual.title}
               className="w-full h-full object-cover object-center"
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#5D0415] via-[#5D0415]/55 to-transparent" />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#580212]/70 via-transparent to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#5D0415] via-[#5D0415]/55 dark:from-[#120C0E] dark:via-[#120C0E]/55 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#580212]/70 dark:from-[#0C0708]/80 via-transparent to-transparent" />
           </div>
 
           {/* Top Nav Bar */}
@@ -930,7 +930,7 @@ export function RitualPage() {
               type="button"
               onClick={() => setViewMode("hub")}
               aria-label="Back to Ritual Hub"
-              className="w-10 h-10 rounded-full bg-black/15 hover:bg-black/30 flex items-center justify-center text-white cursor-pointer"
+              className="w-10 h-10 rounded-full bg-black/25 hover:bg-black/40 flex items-center justify-center text-white cursor-pointer"
             >
               <ArrowLeft size={19} />
             </button>
@@ -940,20 +940,20 @@ export function RitualPage() {
                 type="button"
                 onClick={() => setDetailMenuOpen((v) => !v)}
                 aria-label="Ritual options"
-                className="w-10 h-10 rounded-full bg-black/15 hover:bg-black/30 flex items-center justify-center text-white cursor-pointer"
+                className="w-10 h-10 rounded-full bg-black/25 hover:bg-black/40 flex items-center justify-center text-white cursor-pointer"
               >
                 <MoreHorizontal size={19} />
               </button>
 
               {detailMenuOpen ? (
-                <div className="absolute right-0 mt-2 w-48 rounded-[16px] bg-white dark:bg-[#51010F] text-[#22070B] dark:text-[#F7F5F4] shadow-lg border border-[#EFE2E2] dark:border-[#65101B] py-1.5 z-30">
+                <div className="absolute right-0 mt-2 w-48 rounded-[16px] bg-white dark:bg-[#120C0E] text-[#22070B] dark:text-[#F5F3F2] shadow-lg border border-[#EFE2E2] dark:border-[#261C1F] py-1.5 z-30">
                   <button
                     type="button"
                     onClick={() => {
                       setDetailMenuOpen(false);
                       setCreateRitualModalOpen(true);
                     }}
-                    className="w-full px-3.5 py-2 text-left text-[13px] font-medium hover:bg-[#FAF2F2] dark:hover:bg-[#5E0716] cursor-pointer"
+                    className="w-full px-3.5 py-2 text-left text-[13px] font-medium hover:bg-[#FAF2F2] dark:hover:bg-[#1B1316] cursor-pointer"
                   >
                     Create New Ritual
                   </button>
@@ -964,7 +964,7 @@ export function RitualPage() {
                         activateRitual(selectedRitual.id);
                         setDetailMenuOpen(false);
                       }}
-                      className="w-full px-3.5 py-2 text-left text-[13px] font-medium hover:bg-[#FAF2F2] dark:hover:bg-[#5E0716] cursor-pointer"
+                      className="w-full px-3.5 py-2 text-left text-[13px] font-medium hover:bg-[#FAF2F2] dark:hover:bg-[#1B1316] cursor-pointer"
                     >
                       Set as Active Ritual
                     </button>
@@ -979,7 +979,7 @@ export function RitualPage() {
                           id: linkedJourney.id,
                         });
                       }}
-                      className="w-full px-3.5 py-2 text-left text-[13px] font-medium hover:bg-[#FAF2F2] dark:hover:bg-[#5E0716] cursor-pointer"
+                      className="w-full px-3.5 py-2 text-left text-[13px] font-medium hover:bg-[#FAF2F2] dark:hover:bg-[#1B1316] cursor-pointer"
                     >
                       Open Linked Journey
                     </button>
@@ -991,19 +991,19 @@ export function RitualPage() {
 
           {/* Hero Title & Subtitle */}
           <div className="relative z-10 px-5 sm:px-6 pt-5 pb-11 max-w-[66%] space-y-2">
-            <h1 className="font-editorial text-[34px] sm:text-[40px] font-bold leading-[1.02] text-white">
+            <h1 className="font-editorial text-[34px] sm:text-[40px] font-bold leading-[1.02] text-white dark:text-[#F5F3F2]">
               {selectedRitual.title}
             </h1>
-            <p className="text-[13px] sm:text-[14px] text-white/85">
+            <p className="text-[13px] sm:text-[14px] text-white/85 dark:text-[#A8A1A2]">
               {selectedRitual.subtitle}
             </p>
           </div>
         </div>
 
         {/* Raised Sheet Content */}
-        <div className="-mt-6 relative z-20 rounded-t-[26px] bg-[#FFFFFF] dark:bg-[#40010B] px-4 sm:px-6 pt-5 pb-6 space-y-5">
+        <div className="-mt-6 relative z-20 rounded-t-[26px] bg-[#FFFFFF] dark:bg-[#0A0607] px-4 sm:px-6 pt-5 pb-6 space-y-5">
           {/* Overview / Journey / Details Tab Bar */}
-          <div className="grid grid-cols-3 p-1 rounded-full bg-[#F8F1F1] dark:bg-[#51010F] border border-[#EFE2E2] dark:border-[#65101B]">
+          <div className="grid grid-cols-3 p-1 rounded-full bg-[#F8F1F1] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F]">
             {(
               [
                 ["overview", "Overview"],
@@ -1019,8 +1019,8 @@ export function RitualPage() {
                   onClick={() => setDetailTab(tabKey)}
                   className={`min-h-[38px] rounded-full text-[13px] font-semibold transition-colors cursor-pointer ${
                     active
-                      ? "bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B] shadow-xs"
-                      : "text-[#6B575A] dark:text-[#AAA4A5] hover:text-[#22070B] dark:hover:text-[#F7F5F4]"
+                      ? "bg-[#690719] dark:bg-[#7A0B20] text-white dark:text-[#F5F3F2] shadow-xs"
+                      : "text-[#6B575A] dark:text-[#A8A1A2] hover:text-[#22070B] dark:hover:text-[#F5F3F2]"
                   }`}
                 >
                   {label}
@@ -1032,13 +1032,13 @@ export function RitualPage() {
           {detailTab === "overview" ? (
             <div className="space-y-4">
               {/* Day Counter + Circular Ring + Streak Line */}
-              <section className="rounded-[20px] bg-[#FAF4F4] dark:bg-[#51010F] border border-[#EFE2E2] dark:border-[#65101B] p-4 space-y-4">
+              <section className="rounded-[20px] bg-[#FAF4F4] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] p-4 space-y-4">
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex items-baseline gap-1.5">
-                    <span className="font-editorial text-[28px] font-bold text-[#22070B] dark:text-[#F7F5F4] tabular-nums">
+                    <span className="font-editorial text-[28px] font-bold text-[#22070B] dark:text-[#F5F3F2] tabular-nums">
                       Day {selectedRitual.dayCount}
                     </span>
-                    <span className="text-[19px] text-[#6B575A] dark:text-[#AAA4A5] tabular-nums">
+                    <span className="text-[19px] text-[#6B575A] dark:text-[#A8A1A2] tabular-nums">
                       of {totalDays}
                     </span>
                   </div>
@@ -1053,7 +1053,7 @@ export function RitualPage() {
                         fill="none"
                         stroke="currentColor"
                         strokeWidth="6"
-                        className="text-[#E9D7D9] dark:text-[#65101B]"
+                        className="text-[#E9D7D9] dark:text-[#261C1F]"
                       />
                       <circle
                         cx="32"
@@ -1065,10 +1065,10 @@ export function RitualPage() {
                         strokeLinecap="round"
                         strokeDasharray={ringCircumference}
                         strokeDashoffset={ringOffset}
-                        className="text-[#690719] dark:text-[#E78796] transition-all duration-300"
+                        className="text-[#690719] dark:text-[#7A0B20] transition-all duration-300"
                       />
                     </svg>
-                    <span className="absolute text-[14px] font-bold text-[#22070B] dark:text-[#F7F5F4] tabular-nums">
+                    <span className="absolute text-[14px] font-bold text-[#22070B] dark:text-[#F5F3F2] tabular-nums">
                       {progressPct}%
                     </span>
                   </div>
@@ -1076,51 +1076,51 @@ export function RitualPage() {
 
                 {/* Streak Day Timeline */}
                 <div className="relative flex items-center justify-between gap-1 pt-1">
-                  <div className="absolute left-3 right-3 top-1/2 -translate-y-1/2 h-[2px] bg-[#E8D5D8] dark:bg-[#65101B]" />
+                  <div className="absolute left-3 right-3 top-1/2 -translate-y-1/2 h-[2px] bg-[#E8D5D8] dark:bg-[#261C1F]" />
                   {pastNodes.map((day, idx) => (
                     <span
                       key={`past-${idx}-${day}`}
-                      className="relative z-10 w-6 h-6 rounded-full bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B] flex items-center justify-center"
+                      className="relative z-10 w-6 h-6 rounded-full bg-[#690719] dark:bg-[#7A0B20] text-white dark:text-[#F5F3F2] flex items-center justify-center"
                     >
                       <Check size={12} strokeWidth={2.6} />
                     </span>
                   ))}
-                  <span className="relative z-10 w-8 h-8 rounded-full bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B] text-[12px] font-bold flex items-center justify-center shadow-xs tabular-nums">
+                  <span className="relative z-10 w-8 h-8 rounded-full bg-[#690719] dark:bg-[#7A0B20] text-white dark:text-[#F5F3F2] text-[12px] font-bold flex items-center justify-center shadow-xs tabular-nums">
                     {currentDay}
                   </span>
                   {upcomingNodes.map((day) => (
                     <span
                       key={`up-${day}`}
-                      className="relative z-10 w-6 h-6 rounded-full bg-[#FFFFFF] dark:bg-[#40010B] border border-[#E5D3D5] dark:border-[#65101B] text-[11px] font-medium text-[#6B575A] dark:text-[#AAA4A5] flex items-center justify-center tabular-nums"
+                      className="relative z-10 w-6 h-6 rounded-full bg-[#FFFFFF] dark:bg-[#1B1316] border border-[#E5D3D5] dark:border-[#261C1F] text-[11px] font-medium text-[#6B575A] dark:text-[#A8A1A2] flex items-center justify-center tabular-nums"
                     >
                       {day}
                     </span>
                   ))}
-                  <span className="relative z-10 text-[12px] font-bold text-[#6B575A] dark:text-[#AAA4A5] px-1">
+                  <span className="relative z-10 text-[12px] font-bold text-[#6B575A] dark:text-[#A8A1A2] px-1">
                     ···
                   </span>
                 </div>
               </section>
 
               {/* Today's Routine Interactive Card */}
-              <section className="rounded-[20px] bg-[#FAF4F4] dark:bg-[#51010F] border border-[#EFE2E2] dark:border-[#65101B] p-4 space-y-4">
+              <section className="rounded-[20px] bg-[#FAF4F4] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] p-4 space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <CalendarCheck
                       size={17}
-                      className="text-[#690719] dark:text-[#E78796]"
+                      className="text-[#690719] dark:text-[#D1687A]"
                     />
-                    <h2 className="text-[16px] font-bold text-[#22070B] dark:text-[#F7F5F4]">
+                    <h2 className="text-[16px] font-bold text-[#22070B] dark:text-[#F5F3F2]">
                       Todays Routine
                     </h2>
                   </div>
-                  <span className="text-[13px] font-medium text-[#6B575A] dark:text-[#AAA4A5] tabular-nums">
+                  <span className="text-[13px] font-medium text-[#6B575A] dark:text-[#A8A1A2] tabular-nums">
                     {completedCount} of {selectedRitual.steps.length} steps
                   </span>
                 </div>
 
                 {/* Morning / Evening Toggle */}
-                <div className="grid grid-cols-2 p-1 rounded-full bg-[#FFFFFF] dark:bg-[#40010B] border border-[#EFE2E2] dark:border-[#65101B]">
+                <div className="grid grid-cols-2 p-1 rounded-full bg-[#FFFFFF] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#261C1F]">
                   {(["Morning", "Evening"] as const).map((period) => {
                     const active = detailTimeToggle === period;
                     return (
@@ -1130,8 +1130,8 @@ export function RitualPage() {
                         onClick={() => setDetailTimeToggle(period)}
                         className={`min-h-[38px] rounded-full text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                           active
-                            ? "bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B]"
-                            : "text-[#6B575A] dark:text-[#AAA4A5]"
+                            ? "bg-[#690719] dark:bg-[#7A0B20] text-white dark:text-[#F5F3F2]"
+                            : "text-[#6B575A] dark:text-[#A8A1A2]"
                         }`}
                       >
                         {period === "Morning" ? (
@@ -1153,7 +1153,7 @@ export function RitualPage() {
                         type="button"
                         onClick={() => startStepPlayer(selectedRitual, idx)}
                         title={step.productName}
-                        className="w-full aspect-[4/4.6] rounded-[14px] bg-[#FFFFFF] dark:bg-[#5E0716] border border-[#EFE2E2] dark:border-[#65101B] p-1.5 flex items-center justify-center overflow-hidden hover:border-[#690719] transition-colors cursor-pointer"
+                        className="w-full aspect-[4/4.6] rounded-[14px] bg-[#FFFFFF] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#261C1F] p-1.5 flex items-center justify-center overflow-hidden hover:border-[#690719] dark:hover:border-[#7A0B20] transition-colors cursor-pointer"
                       >
                         <SafeImage
                           src={step.image}
@@ -1170,8 +1170,8 @@ export function RitualPage() {
                         }
                         className={`w-6 h-6 rounded-full mx-auto flex items-center justify-center transition-colors cursor-pointer ${
                           step.completedToday
-                            ? "bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B]"
-                            : "bg-[#FFFFFF] dark:bg-[#40010B] border border-[#D4BFC2] dark:border-[#65101B]"
+                            ? "bg-[#690719] dark:bg-[#7A0B20] text-white dark:text-[#F5F3F2]"
+                            : "bg-[#FFFFFF] dark:bg-[#1B1316] border border-[#D4BFC2] dark:border-[#2C2023]"
                         }`}
                       >
                         {step.completedToday ? (
@@ -1186,7 +1186,7 @@ export function RitualPage() {
                 <button
                   type="button"
                   onClick={() => startStepPlayer(selectedRitual)}
-                  className="w-full min-h-[48px] rounded-full bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B] text-[14px] sm:text-[15px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer shadow-sm hover:opacity-95 transition-opacity"
+                  className="w-full min-h-[48px] rounded-full bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2] text-[14px] sm:text-[15px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer shadow-sm hover:opacity-95 transition-all"
                 >
                   <span>
                     {selectedRitual.status === "planned"
@@ -1198,7 +1198,7 @@ export function RitualPage() {
               </section>
 
               {/* Your Journey Preview Card */}
-              <section className="rounded-[20px] bg-[#FAF4F4] dark:bg-[#51010F] border border-[#EFE2E2] dark:border-[#65101B] p-4 space-y-3">
+              <section className="rounded-[20px] bg-[#FAF4F4] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] p-4 space-y-3">
                 <button
                   type="button"
                   onClick={() => setDetailTab("journey")}
@@ -1207,15 +1207,15 @@ export function RitualPage() {
                   <div className="flex items-center gap-2">
                     <Sparkles
                       size={16}
-                      className="text-[#690719] dark:text-[#E78796]"
+                      className="text-[#690719] dark:text-[#D1687A]"
                     />
-                    <h2 className="text-[16px] font-bold text-[#22070B] dark:text-[#F7F5F4]">
+                    <h2 className="text-[16px] font-bold text-[#22070B] dark:text-[#F5F3F2]">
                       Your Journey
                     </h2>
                   </div>
                   <ChevronRight
                     size={18}
-                    className="text-[#6B575A] dark:text-[#AAA4A5]"
+                    className="text-[#6B575A] dark:text-[#A8A1A2]"
                   />
                 </button>
 
@@ -1241,7 +1241,7 @@ export function RitualPage() {
                         alt={item.label}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
-                      <span className="absolute left-2 bottom-2 px-2.5 py-0.5 rounded-full bg-[#FFF8F6]/90 text-[#22070B] text-[11px] font-semibold shadow-xs">
+                      <span className="absolute left-2 bottom-2 px-2.5 py-0.5 rounded-full bg-[#FFF8F6]/90 dark:bg-[#120C0E]/90 text-[#22070B] dark:text-[#F5F3F2] text-[11px] font-semibold shadow-xs">
                         {item.label}
                       </span>
                     </button>
@@ -1254,16 +1254,16 @@ export function RitualPage() {
           {detailTab === "journey" ? (
             <div className="space-y-4">
               {linkedJourney ? (
-                <div className="rounded-[20px] bg-[#FAF4F4] dark:bg-[#51010F] border border-[#EFE2E2] dark:border-[#65101B] p-4 space-y-4">
+                <div className="rounded-[20px] bg-[#FAF4F4] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] p-4 space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                      <p className="text-[12px] font-semibold text-[#690719] dark:text-[#E78796]">
+                      <p className="text-[12px] font-semibold text-[#690719] dark:text-[#D1687A]">
                         {linkedJourney.usageDuration} · {linkedJourney.frequency}
                       </p>
-                      <h2 className="font-editorial text-[22px] font-bold text-[#22070B] dark:text-[#F7F5F4]">
+                      <h2 className="font-editorial text-[22px] font-bold text-[#22070B] dark:text-[#F5F3F2]">
                         {linkedJourney.title}
                       </h2>
-                      <p className="text-[13px] text-[#6B575A] dark:text-[#AAA4A5]">
+                      <p className="text-[13px] text-[#6B575A] dark:text-[#A8A1A2]">
                         {linkedJourney.note}
                       </p>
                     </div>
@@ -1271,7 +1271,7 @@ export function RitualPage() {
                     <button
                       type="button"
                       onClick={() => toggleJourneyVisibility(linkedJourney.id)}
-                      className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#40010B] border border-[#EFE2E2] dark:border-[#65101B] text-[12px] font-semibold text-[#22070B] dark:text-[#F7F5F4] inline-flex items-center gap-1.5 self-start cursor-pointer"
+                      className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#2C2023] text-[12px] font-semibold text-[#22070B] dark:text-[#F5F3F2] inline-flex items-center gap-1.5 self-start cursor-pointer"
                     >
                       {linkedJourney.visibility === "public" ? (
                         <>
@@ -1291,7 +1291,7 @@ export function RitualPage() {
                     {linkedJourney.milestones.map((m) => (
                       <div
                         key={m.id}
-                        className="rounded-[14px] bg-white dark:bg-[#40010B] border border-[#EFE2E2] dark:border-[#65101B] p-3 flex items-center gap-3"
+                        className="rounded-[14px] bg-white dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#261C1F] p-3 flex items-center gap-3"
                       >
                         {m.photo ? (
                           <SafeImage
@@ -1301,14 +1301,14 @@ export function RitualPage() {
                           />
                         ) : null}
                         <div className="min-w-0 flex-1">
-                          <p className="text-[13px] font-bold text-[#22070B] dark:text-[#F7F5F4]">
+                          <p className="text-[13px] font-bold text-[#22070B] dark:text-[#F5F3F2]">
                             {m.label} · {m.status}
                           </p>
-                          <p className="text-[12px] text-[#6B575A] dark:text-[#AAA4A5]">
+                          <p className="text-[12px] text-[#6B575A] dark:text-[#A8A1A2]">
                             {m.note}
                           </p>
                         </div>
-                        <span className="text-[11px] text-[#6B575A] dark:text-[#AAA4A5] shrink-0">
+                        <span className="text-[11px] text-[#6B575A] dark:text-[#A8A1A2] shrink-0">
                           {m.date}
                         </span>
                       </div>
@@ -1319,7 +1319,7 @@ export function RitualPage() {
                     <button
                       type="button"
                       onClick={() => setViewMode("complete")}
-                      className="min-h-[44px] px-5 rounded-full bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B] text-[13px] font-semibold cursor-pointer"
+                      className="min-h-[44px] px-5 rounded-full bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2] text-[13px] font-semibold cursor-pointer transition-colors"
                     >
                       Log Today&apos;s Progress
                     </button>
@@ -1331,7 +1331,7 @@ export function RitualPage() {
                           id: linkedJourney.id,
                         })
                       }
-                      className="min-h-[44px] px-5 rounded-full bg-[#FFFFFF] dark:bg-[#40010B] border border-[#EFE2E2] dark:border-[#65101B] text-[13px] font-semibold text-[#22070B] dark:text-[#F7F5F4] cursor-pointer"
+                      className="min-h-[44px] px-5 rounded-full bg-[#FFFFFF] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#2C2023] text-[13px] font-semibold text-[#22070B] dark:text-[#F5F3F2] dark:hover:bg-[#241A1D] cursor-pointer transition-colors"
                     >
                       Open Full Journey
                     </button>
@@ -1350,17 +1350,17 @@ export function RitualPage() {
 
           {detailTab === "details" ? (
             <div className="space-y-4">
-              <div className="rounded-[20px] bg-[#FAF4F4] dark:bg-[#51010F] border border-[#EFE2E2] dark:border-[#65101B] p-4 space-y-3">
+              <div className="rounded-[20px] bg-[#FAF4F4] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] p-4 space-y-3">
                 <div className="flex items-center justify-between">
-                  <p className="text-[14px] font-bold text-[#22070B] dark:text-[#F7F5F4]">
+                  <p className="text-[14px] font-bold text-[#22070B] dark:text-[#F5F3F2]">
                     Full Sequence ({selectedRitual.steps.length} steps)
                   </p>
-                  <span className="text-[12px] text-[#6B575A] dark:text-[#AAA4A5] tabular-nums">
+                  <span className="text-[12px] text-[#6B575A] dark:text-[#A8A1A2] tabular-nums">
                     {selectedRitual.participantsCount} practicing
                   </span>
                 </div>
 
-                <div className="divide-y divide-[#EFE2E2] dark:divide-[#65101B]">
+                <div className="divide-y divide-[#EFE2E2] dark:divide-[#261C1F]">
                   {selectedRitual.steps.map((step, idx) => (
                     <div
                       key={step.id}
@@ -1373,8 +1373,8 @@ export function RitualPage() {
                         }
                         className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 cursor-pointer ${
                           step.completedToday
-                            ? "bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B]"
-                            : "bg-white dark:bg-[#40010B] border border-[#D4BFC2] dark:border-[#65101B] text-[12px] font-semibold text-[#6B575A]"
+                            ? "bg-[#690719] dark:bg-[#7A0B20] text-white dark:text-[#F5F3F2]"
+                            : "bg-white dark:bg-[#1B1316] border border-[#D4BFC2] dark:border-[#2C2023] text-[12px] font-semibold text-[#6B575A] dark:text-[#A8A1A2]"
                         }`}
                       >
                         {step.completedToday ? (
@@ -1389,11 +1389,11 @@ export function RitualPage() {
                         onClick={() => startStepPlayer(selectedRitual, idx)}
                         className="flex-1 min-w-0 text-left cursor-pointer"
                       >
-                        <p className="text-[14px] font-semibold text-[#22070B] dark:text-[#F7F5F4] truncate">
+                        <p className="text-[14px] font-semibold text-[#22070B] dark:text-[#F5F3F2] truncate">
                           {step.actionTitle ? `${step.actionTitle} · ` : ""}
                           {step.productName}
                         </p>
-                        <p className="text-[12px] text-[#6B575A] dark:text-[#AAA4A5] truncate">
+                        <p className="text-[12px] text-[#6B575A] dark:text-[#A8A1A2] truncate">
                           {step.instruction}
                         </p>
                       </button>
@@ -1406,7 +1406,7 @@ export function RitualPage() {
                             id: step.productId,
                           })
                         }
-                        className="text-[12px] font-semibold text-[#690719] dark:text-[#E78796] shrink-0 cursor-pointer"
+                        className="text-[12px] font-semibold text-[#690719] dark:text-[#D1687A] shrink-0 cursor-pointer"
                       >
                         Product
                       </button>
@@ -1428,29 +1428,29 @@ export function RitualPage() {
     <div className="max-w-[760px] mx-auto space-y-6">
       {/* Page Title */}
       <header className="space-y-1">
-        <h1 className="font-editorial text-[34px] sm:text-[38px] font-bold tracking-tight text-[#22070B] dark:text-[#F7F5F4] leading-none">
+        <h1 className="font-editorial text-[34px] sm:text-[38px] font-bold tracking-tight text-[#22070B] dark:text-[#F5F3F2] leading-none">
           Ritual
         </h1>
-        <p className="text-[14px] text-[#6B575A] dark:text-[#AAA4A5]">
+        <p className="text-[14px] text-[#6B575A] dark:text-[#A8A1A2]">
           Your products, routines and progress.
         </p>
       </header>
 
-      {/* Dark Burgundy Your Shelf Card */}
+      {/* Your Shelf Card */}
       <button
         type="button"
         onClick={() => setViewMode("shelf")}
-        className="w-full rounded-[22px] bg-gradient-to-r from-[#560212] via-[#71091D] to-[#4A0311] text-white px-4 py-3.5 flex items-center justify-between gap-3 shadow-sm hover:brightness-105 transition-all cursor-pointer text-left"
+        className="w-full rounded-[22px] bg-gradient-to-r from-[#560212] via-[#71091D] to-[#4A0311] dark:from-[#180F12] dark:via-[#120C0E] dark:to-[#0D0809] dark:border dark:border-[#261C1F] text-white dark:text-[#F5F3F2] px-4 py-3.5 flex items-center justify-between gap-3 shadow-sm hover:brightness-105 transition-all cursor-pointer text-left"
       >
         <div className="flex items-center gap-3.5 min-w-0">
-          <span className="w-11 h-11 rounded-[14px] bg-white/12 flex items-center justify-center shrink-0">
+          <span className="w-11 h-11 rounded-[14px] bg-white/12 dark:bg-[#1B1316] flex items-center justify-center shrink-0">
             <ShoppingBag size={20} />
           </span>
           <div className="min-w-0">
             <p className="font-editorial text-[20px] font-bold leading-tight">
               Your Shelf
             </p>
-            <p className="text-[13px] text-white/80 tabular-nums">
+            <p className="text-[13px] text-white/80 dark:text-[#A8A1A2] tabular-nums">
               {shelf.length} products
             </p>
           </div>
@@ -1461,7 +1461,7 @@ export function RitualPage() {
             {shelf.slice(0, 3).map((item) => (
               <div
                 key={item.id}
-                className="w-11 h-14 rounded-[10px] bg-white p-0.5 shadow-sm overflow-hidden border border-white/60"
+                className="w-11 h-14 rounded-[10px] bg-white p-0.5 shadow-sm overflow-hidden border border-white/60 dark:border-[#2C2023]"
               >
                 <SafeImage
                   src={item.image}
@@ -1471,22 +1471,22 @@ export function RitualPage() {
               </div>
             ))}
           </div>
-          <ChevronRight size={18} className="text-white/85 ml-1" />
+          <ChevronRight size={18} className="text-white/85 dark:text-[#A8A1A2] ml-1" />
         </div>
       </button>
 
       {/* Your Rituals Section */}
       <section className="space-y-4">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="font-editorial text-[24px] font-bold text-[#22070B] dark:text-[#F7F5F4]">
+          <h2 className="font-editorial text-[24px] font-bold text-[#22070B] dark:text-[#F5F3F2]">
             Your Rituals
           </h2>
           <button
             type="button"
             onClick={() => setCreateRitualModalOpen(true)}
-            className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-[#FAF2F2] dark:bg-[#51010F] border border-[#EFE2E2] dark:border-[#65101B] text-[13px] font-semibold text-[#22070B] dark:text-[#F7F5F4] inline-flex items-center gap-1.5 hover:border-[#690719] cursor-pointer"
+            className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-[#FAF2F2] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#2C2023] text-[13px] font-semibold text-[#22070B] dark:text-[#F5F3F2] inline-flex items-center gap-1.5 hover:border-[#690719] dark:hover:border-[#3A2B30] cursor-pointer"
           >
-            <Plus size={15} className="text-[#690719] dark:text-[#E78796]" />
+            <Plus size={15} className="text-[#690719] dark:text-[#D1687A]" />
             <span>New Ritual</span>
           </button>
         </div>
@@ -1508,8 +1508,8 @@ export function RitualPage() {
                 onClick={() => setStatusFilter(tabId)}
                 className={`min-h-[38px] px-4 py-1.5 rounded-full text-[13px] font-semibold transition-colors cursor-pointer tabular-nums ${
                   isSelected
-                    ? "bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B] shadow-xs"
-                    : "bg-[#F6EFEF] dark:bg-[#51010F] text-[#6B575A] dark:text-[#AAA4A5] hover:text-[#22070B] dark:hover:text-[#F7F5F4]"
+                    ? "bg-[#690719] dark:bg-[#7A0B20] text-white dark:text-[#F5F3F2] shadow-xs"
+                    : "bg-[#F6EFEF] dark:bg-[#120C0E] dark:border dark:border-[#261C1F] text-[#6B575A] dark:text-[#A8A1A2] hover:text-[#22070B] dark:hover:text-[#F5F3F2]"
                 }`}
               >
                 {label}
@@ -1548,9 +1548,9 @@ export function RitualPage() {
                       openRitualDetail(ritual);
                     }
                   }}
-                  className="rounded-[22px] bg-gradient-to-r from-[#FAF2F2] via-[#FCF8F8] to-[#F3E7E7] dark:from-[#51010F] dark:to-[#5E0716] border border-[#EFE2E2] dark:border-[#65101B] p-3 flex items-center gap-3.5 hover:border-[#690719]/50 transition-colors cursor-pointer shadow-xs"
+                  className="rounded-[22px] bg-gradient-to-r from-[#FAF2F2] via-[#FCF8F8] to-[#F3E7E7] dark:from-[#120C0E] dark:via-[#120C0E] dark:to-[#181013] border border-[#EFE2E2] dark:border-[#261C1F] p-3 flex items-center gap-3.5 hover:border-[#690719]/50 dark:hover:border-[#3A2B30] transition-colors cursor-pointer shadow-xs"
                 >
-                  <div className="w-[104px] h-[92px] sm:w-[118px] sm:h-[98px] rounded-[16px] overflow-hidden shrink-0 bg-white dark:bg-[#40010B]">
+                  <div className="w-[104px] h-[92px] sm:w-[118px] sm:h-[98px] rounded-[16px] overflow-hidden shrink-0 bg-white dark:bg-[#1B1316]">
                     <SafeImage
                       src={cover}
                       alt={ritual.title}
@@ -1560,10 +1560,10 @@ export function RitualPage() {
 
                   <div className="flex-1 min-w-0 space-y-2">
                     <div>
-                      <h3 className="font-editorial text-[20px] sm:text-[22px] font-bold text-[#22070B] dark:text-[#F7F5F4] leading-tight truncate">
+                      <h3 className="font-editorial text-[20px] sm:text-[22px] font-bold text-[#22070B] dark:text-[#F5F3F2] leading-tight truncate">
                         {ritual.title}
                       </h3>
-                      <p className="text-[13px] text-[#6B575A] dark:text-[#E7C6CB] tabular-nums">
+                      <p className="text-[13px] text-[#6B575A] dark:text-[#A8A1A2] tabular-nums">
                         {ritual.status === "planned"
                           ? `Planned · ${totalDays} days`
                           : ritual.status === "past"
@@ -1573,13 +1573,13 @@ export function RitualPage() {
                     </div>
 
                     <div className="flex items-center gap-2.5">
-                      <div className="flex-1 h-1.5 rounded-full bg-[#E5D4D6] dark:bg-[#40010B] overflow-hidden">
+                      <div className="flex-1 h-1.5 rounded-full bg-[#E5D4D6] dark:bg-[#1B1316] overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-[#690719] dark:bg-[#E78796] transition-all duration-300"
+                          className="h-full rounded-full bg-[#690719] dark:bg-[#7A0B20] transition-all duration-300"
                           style={{ width: `${pct}%` }}
                         />
                       </div>
-                      <span className="text-[12px] font-semibold text-[#22070B] dark:text-[#F7F5F4] tabular-nums shrink-0">
+                      <span className="text-[12px] font-semibold text-[#22070B] dark:text-[#F5F3F2] tabular-nums shrink-0">
                         {pct}%
                       </span>
                     </div>
@@ -1593,12 +1593,12 @@ export function RitualPage() {
                         activateRitual(ritual.id);
                         setStatusFilter("active");
                       }}
-                      className="min-h-[34px] px-3 rounded-full bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B] text-[12px] font-semibold shrink-0 cursor-pointer"
+                      className="min-h-[34px] px-3 rounded-full bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2] text-[12px] font-semibold shrink-0 cursor-pointer"
                     >
                       Start
                     </button>
                   ) : (
-                    <span className="w-9 h-9 rounded-full bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B] flex items-center justify-center shrink-0">
+                    <span className="w-9 h-9 rounded-full bg-[#690719] dark:bg-[#7A0B20] text-white dark:text-[#F5F3F2] flex items-center justify-center shrink-0">
                       <ChevronRight size={18} />
                     </span>
                   )}
@@ -1613,23 +1613,23 @@ export function RitualPage() {
       <button
         type="button"
         onClick={() => setViewMode("insights")}
-        className="w-full rounded-[22px] bg-[#FAF2F2] dark:bg-[#51010F] border border-[#EFE2E2] dark:border-[#65101B] px-4 py-4 flex items-center justify-between gap-3 hover:border-[#690719]/50 transition-colors cursor-pointer text-left"
+        className="w-full rounded-[22px] bg-[#FAF2F2] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] px-4 py-4 flex items-center justify-between gap-3 hover:border-[#690719]/50 dark:hover:border-[#3A2B30] transition-colors cursor-pointer text-left"
       >
         <div className="flex items-center gap-3.5 min-w-0">
-          <span className="w-10 h-10 rounded-[12px] bg-[#F3E2E4] dark:bg-[#5E0716] text-[#690719] dark:text-[#E78796] flex items-center justify-center shrink-0">
+          <span className="w-10 h-10 rounded-[12px] bg-[#F3E2E4] dark:bg-[#1B1316] text-[#690719] dark:text-[#D1687A] flex items-center justify-center shrink-0">
             <BarChart3 size={20} />
           </span>
           <div className="min-w-0">
-            <p className="font-editorial text-[19px] font-bold text-[#22070B] dark:text-[#F7F5F4] leading-tight">
+            <p className="font-editorial text-[19px] font-bold text-[#22070B] dark:text-[#F5F3F2] leading-tight">
               Ritual Insights
             </p>
-            <p className="text-[12px] sm:text-[13px] text-[#6B575A] dark:text-[#AAA4A5]">
+            <p className="text-[12px] sm:text-[13px] text-[#6B575A] dark:text-[#A8A1A2]">
               See how your routines are working for you.
             </p>
           </div>
         </div>
 
-        <span className="w-10 h-10 rounded-full bg-[#F3E2E4] dark:bg-[#5E0716] text-[#690719] dark:text-[#E78796] flex items-center justify-center shrink-0">
+        <span className="w-10 h-10 rounded-full bg-[#F3E2E4] dark:bg-[#1B1316] text-[#690719] dark:text-[#D1687A] flex items-center justify-center shrink-0">
           <TrendingUp size={18} />
         </span>
       </button>

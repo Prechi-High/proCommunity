@@ -2,21 +2,36 @@ import { useState } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
+  ArrowRight,
+  BadgeCheck,
   Bookmark,
   Check,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
   Copy,
+  Droplet,
+  Heart,
+  Layers,
   MessageCircle,
+  MoreHorizontal,
   PackagePlus,
+  PenLine,
+  Play,
+  Plus,
+  Search,
   Send,
   Share2,
+  Sparkles,
   Star,
   Store,
-  ThumbsUp,
+  Target,
+  Users,
+  X,
 } from "lucide-react";
 import {
   BrandMuseBadge,
-  CircleCard,
   EmptyState,
   JourneyCard,
   JourneyTimeline,
@@ -30,6 +45,7 @@ import {
   formatCompactCount,
 } from "@/components/ui/Primitives";
 import { AFFILIATE_PRODUCTS, BEAUTY_DOMAINS, CATALOG_PRODUCTS } from "@/data/mockData";
+import { CreatorProfileExperience } from "@/pages/ProfilePage";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import type { ContextView } from "@/types/unmask";
 
@@ -45,23 +61,23 @@ function ContextHeader({
   const popContext = useUnmaskStore((s) => s.popContext);
 
   return (
-    <div className="flex items-center justify-between gap-3 pb-4 border-b border-[#E8E7E5] dark:border-[#65101B]">
+    <div className="flex items-center justify-between gap-3 pb-4 border-b border-[#E8E7E5] dark:border-[#261C1F]">
       <div className="flex items-center gap-3 min-w-0">
         <button
           type="button"
           onClick={popContext}
           aria-label="Go back"
-          className="min-w-[44px] min-h-[44px] -ml-2 rounded-full flex items-center justify-center text-[#111111] dark:text-[#F7F5F4] hover:bg-[#F9F8F7] dark:hover:bg-[#51010F] cursor-pointer shrink-0"
+          className="min-w-[44px] min-h-[44px] -ml-2 rounded-full flex items-center justify-center text-[#111111] dark:text-[#F5F3F2] hover:bg-[#F9F8F7] dark:hover:bg-[#1B1316] cursor-pointer shrink-0"
         >
           <ArrowLeft size={20} />
         </button>
         <div className="min-w-0">
           {kicker ? (
-            <p className="text-[12px] font-semibold text-[#690719] dark:text-[#E78796] truncate">
+            <p className="text-[12px] font-semibold text-[#690719] dark:text-[#D1687A] truncate">
               {kicker}
             </p>
           ) : null}
-          <h1 className="text-[20px] sm:text-[22px] font-semibold tracking-tight text-[#111111] dark:text-[#F7F5F4] truncate">
+          <h1 className="text-[20px] sm:text-[22px] font-semibold tracking-tight text-[#111111] dark:text-[#F5F3F2] truncate">
             {title}
           </h1>
         </div>
@@ -123,14 +139,14 @@ function ProductDetailView({ id }: { id: string }) {
             type="button"
             onClick={() => toggleSaveProduct(product.id)}
             aria-label="Save product"
-            className="min-w-[44px] min-h-[44px] rounded-[10px] border border-[#E8E7E5] dark:border-[#65101B] flex items-center justify-center cursor-pointer"
+            className="min-w-[44px] min-h-[44px] rounded-[10px] border border-[#E8E7E5] dark:border-[#2C2023] dark:bg-[#1B1316] dark:hover:bg-[#241A1D] flex items-center justify-center cursor-pointer"
           >
             <Bookmark
               size={18}
               className={
                 saved
-                  ? "fill-[#690719] text-[#690719] dark:fill-[#E78796] dark:text-[#E78796]"
-                  : "text-[#6B6B6B] dark:text-[#AAA4A5]"
+                  ? "fill-[#690719] text-[#690719] dark:fill-[#D1687A] dark:text-[#D1687A]"
+                  : "text-[#6B6B6B] dark:text-[#A8A1A2]"
               }
             />
           </button>
@@ -139,7 +155,7 @@ function ProductDetailView({ id }: { id: string }) {
 
       {/* Product Identity Split */}
       <div className="grid grid-cols-1 md:grid-cols-[280px_minmax(0,1fr)] gap-6 items-start">
-        <div className="aspect-square rounded-[20px] overflow-hidden bg-[#F9F8F7] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B]">
+        <div className="aspect-square rounded-[20px] overflow-hidden bg-[#F9F8F7] dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F]">
           <SafeImage
             src={product.heroImageUrl}
             alt={product.name}
@@ -152,27 +168,27 @@ function ProductDetailView({ id }: { id: string }) {
             <button
               type="button"
               onClick={() => navigateContext({ type: "brand", id: product.brandId })}
-              className="text-[13px] font-semibold text-[#690719] dark:text-[#E78796] hover:underline cursor-pointer"
+              className="text-[13px] font-semibold text-[#690719] dark:text-[#D1687A] hover:underline cursor-pointer"
             >
               {product.brand} · View Brand Profile
             </button>
-            <h2 className="text-[24px] sm:text-[28px] font-semibold leading-tight text-[#111111] dark:text-[#F7F5F4]">
+            <h2 className="text-[24px] sm:text-[28px] font-semibold leading-tight text-[#111111] dark:text-[#F5F3F2]">
               {product.name}
             </h2>
-            <p className="text-[15px] leading-relaxed text-[#6B6B6B] dark:text-[#AAA4A5]">
+            <p className="text-[15px] leading-relaxed text-[#6B6B6B] dark:text-[#A8A1A2]">
               {product.description}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 text-[13px] text-[#111111] dark:text-[#F7F5F4] tabular-nums">
+          <div className="flex flex-wrap items-center gap-4 text-[13px] text-[#111111] dark:text-[#F5F3F2] tabular-nums">
             <span className="inline-flex items-center gap-1 font-semibold">
-              <Star size={14} className="fill-[#690719] text-[#690719] dark:fill-[#E78796] dark:text-[#E78796]" />
+              <Star size={14} className="fill-[#690719] text-[#690719] dark:fill-[#D1687A] dark:text-[#D1687A]" />
               {product.rating.toFixed(1)} ({product.ratingCount.toLocaleString()})
             </span>
-            <span className="text-[#6B6B6B] dark:text-[#AAA4A5]">
+            <span className="text-[#6B6B6B] dark:text-[#A8A1A2]">
               {product.activeUsersCount} actively using
             </span>
-            <span className="text-[#6B6B6B] dark:text-[#AAA4A5]">
+            <span className="text-[#6B6B6B] dark:text-[#A8A1A2]">
               {productJourneys.length} Journeys · {productQuestions.length} Questions
             </span>
           </div>
@@ -181,7 +197,7 @@ function ProductDetailView({ id }: { id: string }) {
             <button
               type="button"
               onClick={() => openAddShelfModal(product.id)}
-              className="min-h-[44px] px-5 py-2.5 rounded-[12px] bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B] text-[14px] font-semibold inline-flex items-center gap-2 cursor-pointer"
+              className="min-h-[44px] px-5 py-2.5 rounded-[12px] bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2] text-[14px] font-semibold inline-flex items-center gap-2 cursor-pointer"
             >
               <PackagePlus size={17} />
               <span>{onShelf ? "Update on Shelf" : "Add to Shelf"}</span>
@@ -190,7 +206,7 @@ function ProductDetailView({ id }: { id: string }) {
             <button
               type="button"
               onClick={() => openAskModal(product.id)}
-              className="min-h-[44px] px-4 py-2.5 rounded-[12px] bg-[#F9F8F7] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B] text-[14px] font-semibold inline-flex items-center gap-2 cursor-pointer"
+              className="min-h-[44px] px-4 py-2.5 rounded-[12px] bg-[#F9F8F7] dark:bg-[#1B1316] dark:hover:bg-[#241A1D] border border-[#E8E7E5] dark:border-[#2C2023] text-[14px] font-semibold dark:text-[#F5F3F2] inline-flex items-center gap-2 cursor-pointer"
             >
               <MessageCircle size={17} />
               <span>Ask Community</span>
@@ -200,7 +216,7 @@ function ProductDetailView({ id }: { id: string }) {
       </div>
 
       {/* Product Sub-Tabs */}
-      <div className="flex gap-1.5 overflow-x-auto no-scrollbar border-b border-[#E8E7E5] dark:border-[#65101B] pb-3">
+      <div className="flex gap-1.5 overflow-x-auto no-scrollbar border-b border-[#E8E7E5] dark:border-[#261C1F] pb-3">
         {(
           [
             ["know", "What it is"],
@@ -215,8 +231,8 @@ function ProductDetailView({ id }: { id: string }) {
             onClick={() => setTab(idKey)}
             className={`min-h-[40px] px-4 py-2 rounded-[10px] text-[13px] font-semibold whitespace-nowrap cursor-pointer tabular-nums ${
               tab === idKey
-                ? "bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B]"
-                : "bg-[#F9F8F7] dark:bg-[#51010F] text-[#6B6B6B] dark:text-[#AAA4A5]"
+                ? "bg-[#690719] dark:bg-[#7A0B20] text-white dark:text-[#F5F3F2]"
+                : "bg-[#F9F8F7] dark:bg-[#1B1316] text-[#6B6B6B] dark:text-[#A8A1A2]"
             }`}
           >
             {label}
@@ -226,8 +242,8 @@ function ProductDetailView({ id }: { id: string }) {
 
       {tab === "know" ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="rounded-[20px] bg-[#F9F8F7] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B] p-5 space-y-3">
-            <h3 className="text-[14px] font-semibold text-[#111111] dark:text-[#F7F5F4]">
+          <div className="rounded-[20px] bg-[#F9F8F7] dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] p-5 space-y-3">
+            <h3 className="text-[14px] font-semibold text-[#111111] dark:text-[#F5F3F2]">
               Observed community evidence
             </h3>
             <ul className="space-y-2.5">
@@ -235,7 +251,7 @@ function ProductDetailView({ id }: { id: string }) {
                 <li key={c} className="flex items-start gap-2.5 text-[14px] leading-relaxed">
                   <CheckCircle2
                     size={16}
-                    className="text-[#690719] dark:text-[#E78796] shrink-0 mt-0.5"
+                    className="text-[#690719] dark:text-[#D1687A] shrink-0 mt-0.5"
                   />
                   <span>{c}</span>
                 </li>
@@ -243,8 +259,8 @@ function ProductDetailView({ id }: { id: string }) {
             </ul>
           </div>
 
-          <div className="rounded-[20px] bg-[#F9F8F7] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B] p-5 space-y-3">
-            <h3 className="text-[14px] font-semibold text-[#111111] dark:text-[#F7F5F4]">
+          <div className="rounded-[20px] bg-[#F9F8F7] dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] p-5 space-y-3">
+            <h3 className="text-[14px] font-semibold text-[#111111] dark:text-[#F5F3F2]">
               What to watch for
             </h3>
             <ul className="space-y-2.5">
@@ -252,17 +268,17 @@ function ProductDetailView({ id }: { id: string }) {
                 <li key={w} className="flex items-start gap-2.5 text-[14px] leading-relaxed">
                   <AlertTriangle
                     size={16}
-                    className="text-[#801126] dark:text-[#E78796] shrink-0 mt-0.5"
+                    className="text-[#801126] dark:text-[#D1687A] shrink-0 mt-0.5"
                   />
                   <span>{w}</span>
                 </li>
               ))}
             </ul>
-            <div className="pt-3 border-t border-[#E8E7E5] dark:border-[#65101B]">
-              <p className="text-[12px] font-semibold text-[#6B6B6B] dark:text-[#AAA4A5] mb-1">
+            <div className="pt-3 border-t border-[#E8E7E5] dark:border-[#261C1F]">
+              <p className="text-[12px] font-semibold text-[#6B6B6B] dark:text-[#A8A1A2] mb-1">
                 Key ingredients
               </p>
-              <p className="text-[14px] text-[#111111] dark:text-[#F7F5F4]">
+              <p className="text-[14px] text-[#111111] dark:text-[#F5F3F2]">
                 {product.keyIngredients.join(" · ")}
               </p>
             </div>
@@ -270,7 +286,7 @@ function ProductDetailView({ id }: { id: string }) {
 
           {productRituals.length > 0 ? (
             <div className="md:col-span-2 space-y-3">
-              <h3 className="text-[16px] font-semibold text-[#111111] dark:text-[#F7F5F4]">
+              <h3 className="text-[16px] font-semibold text-[#111111] dark:text-[#F5F3F2]">
                 Rituals including this product
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -315,13 +331,13 @@ function ProductDetailView({ id }: { id: string }) {
                 {productExperiences.map((exp) => (
                   <div
                     key={exp.id}
-                    className="rounded-[18px] bg-[#F9F8F7] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B] p-4 space-y-2"
+                    className="rounded-[18px] bg-[#F9F8F7] dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] p-4 space-y-2"
                   >
-                    <p className="text-[12px] text-[#6B6B6B] dark:text-[#AAA4A5]">
+                    <p className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2]">
                       {exp.author} · {exp.skinType} skin · {exp.duration} · {exp.frequency}
                     </p>
                     <h4 className="text-[16px] font-semibold">{exp.title}</h4>
-                    <p className="text-[14px] leading-relaxed text-[#111111]/85 dark:text-[#F7F5F4]/85">
+                    <p className="text-[14px] leading-relaxed text-[#111111]/85 dark:text-[#F5F3F2]/85">
                       {exp.body}
                     </p>
                   </div>
@@ -375,24 +391,24 @@ function ProductDetailView({ id }: { id: string }) {
 
       {tab === "buy" ? (
         <div className="space-y-3 max-w-2xl">
-          <p className="text-[13px] text-[#6B6B6B] dark:text-[#AAA4A5]">
+          <p className="text-[13px] text-[#6B6B6B] dark:text-[#A8A1A2]">
             Unmask separates lived community evidence from retail listings. Verify batch codes and cap seals on arrival.
           </p>
           {product.whereToBuy.map((store) => (
             <div
               key={store.store}
-              className="rounded-[16px] bg-[#F9F8F7] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B] p-4 flex items-center justify-between gap-3"
+              className="rounded-[16px] bg-[#F9F8F7] dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] p-4 flex items-center justify-between gap-3"
             >
               <div className="flex items-center gap-3">
-                <Store size={18} className="text-[#690719] dark:text-[#E78796]" />
+                <Store size={18} className="text-[#690719] dark:text-[#D1687A]" />
                 <div>
                   <p className="text-[15px] font-semibold">{store.store}</p>
-                  <p className="text-[12px] text-[#6B6B6B] dark:text-[#AAA4A5]">
+                  <p className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2]">
                     {store.note}
                   </p>
                 </div>
               </div>
-              <span className="text-[12px] font-medium text-[#690719] dark:text-[#E78796]">
+              <span className="text-[12px] font-medium text-[#690719] dark:text-[#D1687A]">
                 Authorized
               </span>
             </div>
@@ -403,20 +419,29 @@ function ProductDetailView({ id }: { id: string }) {
   );
 }
 
-/* 2. QUESTION DETAIL (Question -> Experience -> Evidence -> Confidence) */
+/* 2. QUESTION DETAIL (Flow 2: Question -> Answers -> Journey -> Evidence) */
 function QuestionDetailView({ id }: { id: string }) {
+  const [viewMode, setViewMode] = useState<"question" | "answers">("question");
+  const [answerFilter, setAnswerFilter] = useState<"all" | "journey" | "brand">("all");
+  const [composerOpen, setComposerOpen] = useState(false);
   const [replyText, setReplyText] = useState("");
-  const [duration, setDuration] = useState("4 weeks");
+  const [duration, setDuration] = useState("6 weeks");
   const [attachedJourneyId, setAttachedJourneyId] = useState<string>("");
-  const [sortHelpful, setSortHelpful] = useState(true);
+  const [questionLiked, setQuestionLiked] = useState(false);
+  const [questionSaved, setQuestionSaved] = useState(false);
+  const [helpedDecide, setHelpedDecide] = useState(false);
+  const [evidenceSaved, setEvidenceSaved] = useState(false);
+  const [copiedNotice, setCopiedNotice] = useState(false);
 
   const questions = useUnmaskStore((s) => s.questions);
   const journeys = useUnmaskStore((s) => s.journeys);
+  const creators = useUnmaskStore((s) => s.creators);
   const profile = useUnmaskStore((s) => s.profile);
   const helpfulAnswers = useUnmaskStore((s) => s.helpfulAnswers);
   const addAnswer = useUnmaskStore((s) => s.addAnswer);
   const toggleHelpfulAnswer = useUnmaskStore((s) => s.toggleHelpfulAnswer);
   const navigateContext = useUnmaskStore((s) => s.navigateContext);
+  const popContext = useUnmaskStore((s) => s.popContext);
 
   const question = questions.find((q) => q.id === id);
   if (!question) {
@@ -427,10 +452,36 @@ function QuestionDetailView({ id }: { id: string }) {
     );
   }
 
+  const product = CATALOG_PRODUCTS.find((p) => p.id === question.productId);
   const myJourneys = journeys.filter((j) => j.authorId === profile.id);
-  const sortedAnswers = [...question.answers].sort((a, b) =>
-    sortHelpful ? b.helpfulCount - a.helpfulCount : 0,
-  );
+  const totalAnswerCount = Math.max(question.answersCountLabel ?? 0, question.answers.length);
+  const withJourneyAnswers = question.answers.filter((a) => !!a.attachedJourneyId);
+  const brandAnswers = question.answers.filter((a) => a.isBrand);
+
+  const withJourneyDisplayCount = withJourneyAnswers.length === 1 && totalAnswerCount >= 40 ? 12 : withJourneyAnswers.length;
+  const brandDisplayCount = brandAnswers.length;
+
+  const filteredAnswers = question.answers.filter((ans) => {
+    if (answerFilter === "journey") return !!ans.attachedJourneyId;
+    if (answerFilter === "brand") return !!ans.isBrand;
+    return true;
+  });
+
+  const featuredEvidenceAnswer = question.answers.find((a) => !!a.attachedJourneyId);
+  const featuredJourney = featuredEvidenceAnswer?.attachedJourneyId
+    ? journeys.find((j) => j.id === featuredEvidenceAnswer.attachedJourneyId)
+    : undefined;
+
+  const authorAvatar =
+    question.authorAvatar ||
+    creators.find((c) => c.name === question.author)?.avatar ||
+    profile.avatarUrl;
+
+  const avatarStack = [
+    creators[0]?.avatar,
+    creators[1]?.avatar,
+    creators[2]?.avatar,
+  ].filter(Boolean) as string[];
 
   const handleSend = () => {
     if (replyText.trim().length < 2) return;
@@ -438,67 +489,622 @@ function QuestionDetailView({ id }: { id: string }) {
       questionId: question.id,
       body: replyText,
       duration,
-      context: `${profile.skinType} skin`,
+      context: `${profile.skinType} Skin`,
       attachedJourneyId: attachedJourneyId || undefined,
     });
     setReplyText("");
     setAttachedJourneyId("");
+    setComposerOpen(false);
+    setViewMode("answers");
   };
 
-  return (
-    <div className="space-y-6 max-w-3xl">
-      <ContextHeader title="Question" kicker={question.category} />
+  const handleShare = () => {
+    if (navigator.clipboard) {
+      void navigator.clipboard.writeText(window.location.href);
+    }
+    setCopiedNotice(true);
+    setTimeout(() => setCopiedNotice(false), 1800);
+  };
 
-      <section className="space-y-3">
-        <h2 className="text-[24px] sm:text-[28px] font-semibold leading-snug text-[#111111] dark:text-[#F7F5F4]">
-          {question.title}
-        </h2>
-        <p className="text-[15px] leading-relaxed text-[#111111]/85 dark:text-[#F7F5F4]/85">
-          {question.body}
-        </p>
-        <p className="text-[13px] text-[#6B6B6B] dark:text-[#AAA4A5]">
-          Asked by {question.author} · {question.createdAt}
-          {question.skinType ? ` · ${question.skinType} skin` : ""}
-          {question.context ? ` · ${question.context}` : ""}
-        </p>
-
-        {question.productId && question.productName ? (
+  /* SCREEN 03: ANSWERS VIEW */
+  if (viewMode === "answers") {
+    return (
+      <div className="space-y-4 max-w-2xl mx-auto pb-8">
+        {/* Centered Header */}
+        <header className="flex items-center justify-between gap-3 py-1">
           <button
             type="button"
-            onClick={() =>
-              navigateContext({ type: "product", id: question.productId! })
-            }
-            className="w-full rounded-[16px] bg-[#F9F8F7] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B] p-3.5 flex items-center gap-3.5 text-left cursor-pointer hover:border-[#690719]/40"
+            onClick={() => setViewMode("question")}
+            aria-label="Back to question"
+            className="w-10 h-10 -ml-1 rounded-full flex items-center justify-center text-[#111111] dark:text-[#F5F3F2] hover:bg-[#F5F0EE] dark:hover:bg-[#1B1316] cursor-pointer"
           >
-            {question.productImage ? (
+            <ArrowLeft size={20} />
+          </button>
+          <h1 className="text-[18px] font-bold tracking-tight text-[#111111] dark:text-[#F5F3F2] tabular-nums">
+            Answers ({totalAnswerCount})
+          </h1>
+          <button
+            type="button"
+            onClick={handleShare}
+            aria-label="More options"
+            className="w-10 h-10 -mr-1 rounded-full flex items-center justify-center text-[#111111] dark:text-[#F5F3F2] hover:bg-[#F5F0EE] dark:hover:bg-[#1B1316] cursor-pointer"
+          >
+            <MoreHorizontal size={20} />
+          </button>
+        </header>
+
+        {/* Filter Pills */}
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <button
+            type="button"
+            onClick={() => setAnswerFilter("all")}
+            className={`min-h-[36px] px-4 rounded-full text-[13px] font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+              answerFilter === "all"
+                ? "bg-[#690719] dark:bg-[#7A0B20] text-white"
+                : "bg-[#FFFFFF] dark:bg-[#1B1316] text-[#111111] dark:text-[#F5F3F2] border border-[#E8E2E0] dark:border-[#2C2023]"
+            }`}
+          >
+            All
+          </button>
+          <button
+            type="button"
+            onClick={() => setAnswerFilter("journey")}
+            className={`min-h-[36px] px-4 rounded-full text-[13px] font-semibold whitespace-nowrap cursor-pointer tabular-nums transition-colors ${
+              answerFilter === "journey"
+                ? "bg-[#690719] dark:bg-[#7A0B20] text-white"
+                : "bg-[#FFFFFF] dark:bg-[#1B1316] text-[#111111] dark:text-[#F5F3F2] border border-[#E8E2E0] dark:border-[#2C2023]"
+            }`}
+          >
+            With Journey ({withJourneyDisplayCount})
+          </button>
+          <button
+            type="button"
+            onClick={() => setAnswerFilter("brand")}
+            className={`min-h-[36px] px-4 rounded-full text-[13px] font-semibold whitespace-nowrap cursor-pointer tabular-nums transition-colors ${
+              answerFilter === "brand"
+                ? "bg-[#690719] dark:bg-[#7A0B20] text-white"
+                : "bg-[#FFFFFF] dark:bg-[#1B1316] text-[#111111] dark:text-[#F5F3F2] border border-[#E8E2E0] dark:border-[#2C2023]"
+            }`}
+          >
+            Brand ({brandDisplayCount})
+          </button>
+        </div>
+
+        {/* Answer Cards */}
+        <div className="space-y-3">
+          {filteredAnswers.map((ans) => {
+            const voted = !!helpfulAnswers[ans.id];
+            const ansAvatar =
+              ans.authorAvatar ||
+              creators.find((c) => c.name === ans.author)?.avatar;
+            const skinPill =
+              ans.authorSkinType ||
+              (ans.context && !ans.isBrand ? ans.context : undefined);
+
+            return (
+              <article
+                key={ans.id}
+                className="rounded-[20px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#EDE8E6] dark:border-[#261C1F] p-4 space-y-3 shadow-[0_2px_10px_rgba(0,0,0,0.02)] dark:shadow-none"
+              >
+                <div className="flex items-start gap-3">
+                  {ans.isBrand ? (
+                    <div className="w-10 h-10 rounded-full bg-[#690719] dark:bg-[#7A0B20] text-white font-bold text-[16px] flex items-center justify-center shrink-0">
+                      {ans.author.charAt(0)}
+                    </div>
+                  ) : ansAvatar ? (
+                    <SafeImage
+                      src={ansAvatar}
+                      alt={ans.author}
+                      className="w-10 h-10 rounded-full object-cover shrink-0"
+                    />
+                  ) : (
+                    <div className="w-10 h-10 rounded-full bg-[#F5ECEE] dark:bg-[#231519] text-[#690719] dark:text-[#D1687A] font-bold text-[14px] flex items-center justify-center shrink-0">
+                      {ans.author.charAt(0)}
+                    </div>
+                  )}
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-[14px] font-bold text-[#111111] dark:text-[#F5F3F2]">
+                        {ans.author}
+                      </span>
+                      {ans.isBrand ? (
+                        <BadgeCheck
+                          size={15}
+                          className="text-[#690719] dark:text-[#D1687A] shrink-0"
+                        />
+                      ) : skinPill ? (
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#F8EFF1] dark:bg-[#231418] text-[#690719] dark:text-[#D1687A] text-[11px] font-medium">
+                          {skinPill}
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2] mt-0.5">
+                      {ans.isBrand
+                        ? ans.createdAt
+                        : ans.duration
+                        ? `${ans.duration} of use`
+                        : ans.createdAt}
+                    </p>
+                  </div>
+                </div>
+
+                <p className="text-[14px] leading-relaxed text-[#222222] dark:text-[#E7E2E0]">
+                  {ans.body}
+                </p>
+
+                <div className="flex items-center justify-between gap-2 pt-1 flex-wrap">
+                  <div className="flex items-center gap-4">
+                    <button
+                      type="button"
+                      onClick={() => toggleHelpfulAnswer(ans.id, question.id)}
+                      className={`inline-flex items-center gap-1.5 text-[13px] font-semibold cursor-pointer tabular-nums ${
+                        voted
+                          ? "text-[#690719] dark:text-[#D1687A]"
+                          : "text-[#333333] dark:text-[#C5BFC0]"
+                      }`}
+                    >
+                      <Heart
+                        size={17}
+                        className={
+                          voted
+                            ? "fill-[#690719] text-[#690719] dark:fill-[#D1687A] dark:text-[#D1687A]"
+                            : "text-[#690719] dark:text-[#D1687A]"
+                        }
+                      />
+                      <span>{ans.helpfulCount}</span>
+                    </button>
+
+                    <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#333333] dark:text-[#C5BFC0] tabular-nums">
+                      <MessageCircle size={17} />
+                      <span>{ans.commentsCount ?? 0}</span>
+                    </span>
+                  </div>
+
+                  {ans.attachedJourneyId ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigateContext({ type: "journey", id: ans.attachedJourneyId! })
+                      }
+                      className="min-h-[34px] px-3 py-1 rounded-full bg-[#FAF6F5] dark:bg-[#1B1316] border border-[#EAE2E0] dark:border-[#2C2023] text-[12px] font-semibold text-[#111111] dark:text-[#F5F3F2] inline-flex items-center gap-1.5 hover:border-[#690719]/40 cursor-pointer"
+                    >
+                      <Layers size={13} className="text-[#690719] dark:text-[#D1687A]" />
+                      <span>Journey attached</span>
+                      <ChevronRight size={14} className="text-[#6B6B6B] dark:text-[#A8A1A2]" />
+                    </button>
+                  ) : null}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        {/* Inline Answer Composer Drawer */}
+        {composerOpen ? (
+          <section className="rounded-[20px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#E8E2E0] dark:border-[#261C1F] p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-[14px] font-bold text-[#111111] dark:text-[#F5F3F2]">
+                Add your lived experience
+              </h3>
+              <button
+                type="button"
+                onClick={() => setComposerOpen(false)}
+                className="text-[12px] font-medium text-[#6B6B6B] dark:text-[#A8A1A2] cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <select
+                value={duration}
+                onChange={(e) => setDuration(e.target.value)}
+                className="min-h-[36px] px-3 rounded-[10px] bg-[#FAF6F5] dark:bg-[#1B1316] border border-[#E8E2E0] dark:border-[#261C1F] text-[12px] font-medium dark:text-[#F5F3F2]"
+              >
+                {["7 days", "2 weeks", "4 weeks", "6 weeks", "3+ months"].map((d) => (
+                  <option key={d} value={d}>
+                    Used {d}
+                  </option>
+                ))}
+              </select>
+              {myJourneys.length > 0 ? (
+                <select
+                  value={attachedJourneyId}
+                  onChange={(e) => setAttachedJourneyId(e.target.value)}
+                  className="min-h-[36px] px-3 rounded-[10px] bg-[#FAF6F5] dark:bg-[#1B1316] border border-[#E8E2E0] dark:border-[#261C1F] text-[12px] font-medium max-w-[220px] dark:text-[#F5F3F2]"
+                >
+                  <option value="">Attach Journey (optional)</option>
+                  {myJourneys.map((j) => (
+                    <option key={j.id} value={j.id}>
+                      {j.title}
+                    </option>
+                  ))}
+                </select>
+              ) : null}
+            </div>
+            <textarea
+              rows={3}
+              value={replyText}
+              onChange={(e) => setReplyText(e.target.value)}
+              placeholder="What happened when you used this product?"
+              className="w-full rounded-[12px] p-3 text-[14px] bg-[#FAF6F5] dark:bg-[#1B1316] border border-[#E8E2E0] dark:border-[#261C1F] dark:text-[#F5F3F2] outline-none resize-none"
+            />
+            <button
+              type="button"
+              disabled={replyText.trim().length < 2}
+              onClick={handleSend}
+              className="w-full min-h-[44px] rounded-full bg-[#690719] dark:bg-[#7A0B20] text-white text-[14px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-45"
+            >
+              <Send size={15} />
+              <span>Post Answer</span>
+            </button>
+          </section>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setComposerOpen(true)}
+            className="w-full min-h-[48px] rounded-full bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white text-[15px] font-semibold inline-flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+          >
+            <PenLine size={17} />
+            <span>Answer</span>
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  /* SCREENS 02 & 05: QUESTION + FEATURED EVIDENCE */
+  return (
+    <div className="space-y-4 max-w-2xl mx-auto pb-8">
+      {/* Centered Header */}
+      <header className="flex items-center justify-between gap-3 py-1">
+        <button
+          type="button"
+          onClick={popContext}
+          aria-label="Go back"
+          className="w-10 h-10 -ml-1 rounded-full flex items-center justify-center text-[#111111] dark:text-[#F5F3F2] hover:bg-[#F5F0EE] dark:hover:bg-[#1B1316] cursor-pointer"
+        >
+          <ArrowLeft size={20} />
+        </button>
+        <h1 className="text-[18px] font-bold tracking-tight text-[#111111] dark:text-[#F5F3F2]">
+          Question
+        </h1>
+        <button
+          type="button"
+          onClick={handleShare}
+          aria-label="More options"
+          className="w-10 h-10 -mr-1 rounded-full flex items-center justify-center text-[#111111] dark:text-[#F5F3F2] hover:bg-[#F5F0EE] dark:hover:bg-[#1B1316] cursor-pointer"
+        >
+          <MoreHorizontal size={20} />
+        </button>
+      </header>
+
+      {/* Author Row */}
+      <div className="flex items-center gap-3">
+        <SafeImage
+          src={authorAvatar}
+          alt={question.author}
+          className="w-11 h-11 rounded-full object-cover shrink-0"
+        />
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-[14px] font-bold text-[#111111] dark:text-[#F5F3F2]">
+              {question.author}
+            </span>
+            {question.skinType ? (
+              <span className="px-2.5 py-0.5 rounded-full bg-[#F8EFF1] dark:bg-[#231418] text-[#690719] dark:text-[#D1687A] text-[11px] font-medium">
+                {question.skinType} Skin
+              </span>
+            ) : null}
+          </div>
+          <p className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2]">
+            {question.createdAt}
+          </p>
+        </div>
+      </div>
+
+      {/* Question Headline */}
+      <h2 className="text-[22px] sm:text-[24px] font-bold leading-snug tracking-tight text-[#111111] dark:text-[#F5F3F2]">
+        {question.title}
+      </h2>
+
+      {/* Attached Product Card */}
+      {question.productId && question.productName ? (
+        <button
+          type="button"
+          onClick={() =>
+            navigateContext({ type: "product", id: question.productId! })
+          }
+          className="w-full rounded-[16px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#EDE8E6] dark:border-[#261C1F] p-3 flex items-center gap-3 text-left cursor-pointer hover:border-[#690719]/40 dark:hover:border-[#3A2B30] shadow-[0_2px_8px_rgba(0,0,0,0.02)] dark:shadow-none"
+        >
+          {question.productImage ? (
+            <div className="w-12 h-12 rounded-[10px] overflow-hidden bg-[#F9F8F7] dark:bg-[#1B1316] shrink-0">
               <SafeImage
                 src={question.productImage}
                 alt={question.productName}
-                className="w-14 h-14 rounded-[10px] object-cover shrink-0"
+                className="w-full h-full object-cover"
               />
-            ) : null}
-            <div className="flex-1 min-w-0">
-              <p className="text-[15px] font-semibold truncate">{question.productName}</p>
-              <p className="text-[12px] text-[#6B6B6B] dark:text-[#AAA4A5]">
-                {question.productBrand}
-              </p>
             </div>
-            <span className="text-[13px] font-semibold text-[#690719] dark:text-[#E78796] whitespace-nowrap">
-              View product
-            </span>
-          </button>
-        ) : null}
-      </section>
+          ) : null}
+          <div className="flex-1 min-w-0">
+            <p className="text-[14px] font-bold text-[#111111] dark:text-[#F5F3F2] truncate">
+              {question.productName}
+            </p>
+            <p className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2] truncate">
+              {question.productSubtitle ||
+                product?.keyIngredients.slice(0, 2).join(" + ") ||
+                question.productBrand}
+            </p>
+          </div>
+          <ChevronRight size={18} className="text-[#6B6B6B] dark:text-[#A8A1A2] shrink-0" />
+        </button>
+      ) : null}
 
-      {/* Answer with Journey Evidence Composer */}
-      <section className="rounded-[20px] bg-[#F9F8F7] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B] p-4 sm:p-5 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-[15px] font-semibold">Share lived experience</h3>
-          <div className="flex items-center gap-2 flex-wrap">
+      {/* Answers Count + Avatar Stack Row (opens Screen 03) */}
+      <button
+        type="button"
+        onClick={() => setViewMode("answers")}
+        className="w-full flex items-center justify-between py-1 cursor-pointer group"
+      >
+        <span className="text-[16px] font-bold text-[#111111] dark:text-[#F5F3F2] group-hover:text-[#690719] dark:group-hover:text-[#D1687A] tabular-nums">
+          {totalAnswerCount} answers
+        </span>
+        <div className="flex items-center -space-x-2">
+          {avatarStack.map((src, idx) => (
+            <SafeImage
+              key={idx}
+              src={src}
+              alt="Community contributor"
+              className="w-7 h-7 rounded-full object-cover ring-2 ring-white dark:ring-[#0A0607]"
+            />
+          ))}
+          {totalAnswerCount > 3 ? (
+            <span className="w-7 h-7 rounded-full bg-[#F5ECEE] dark:bg-[#231418] text-[#690719] dark:text-[#D1687A] text-[10px] font-bold flex items-center justify-center ring-2 ring-white dark:ring-[#0A0607] tabular-nums">
+              +{totalAnswerCount - 3}
+            </span>
+          ) : null}
+        </div>
+      </button>
+
+      {/* Question Body & Context Pills (Screen 02) */}
+      {question.body ? (
+        <p className="text-[14px] leading-relaxed text-[#222222] dark:text-[#E4DFDD]">
+          {question.body}
+        </p>
+      ) : null}
+
+      <div className="flex flex-wrap gap-2">
+        {(question.tags && question.tags.length > 0
+          ? question.tags
+          : [question.skinType ? `${question.skinType} Skin` : null, question.category].filter(Boolean) as string[]
+        ).map((tag) => (
+          <span
+            key={tag}
+            className="px-3 py-1 rounded-full bg-[#F8EFF1] dark:bg-[#231418] text-[#690719] dark:text-[#D1687A] text-[12px] font-medium"
+          >
+            {tag}
+          </span>
+        ))}
+      </div>
+
+      {/* Question Engagement Bar */}
+      <div className="flex items-center justify-between pt-2 pb-1 border-b border-[#EDE8E6] dark:border-[#261C1F]">
+        <div className="flex items-center gap-5">
+          <button
+            type="button"
+            onClick={() => setQuestionLiked((v) => !v)}
+            className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#111111] dark:text-[#F5F3F2] cursor-pointer tabular-nums pb-2"
+          >
+            <Heart
+              size={18}
+              className={
+                questionLiked
+                  ? "fill-[#690719] text-[#690719] dark:fill-[#D1687A] dark:text-[#D1687A]"
+                  : "text-[#690719] dark:text-[#D1687A]"
+              }
+            />
+            <span>{question.helpful + (questionLiked ? 1 : 0)}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setViewMode("answers")}
+            className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#111111] dark:text-[#F5F3F2] cursor-pointer tabular-nums pb-2"
+          >
+            <MessageCircle size={18} />
+            <span>{totalAnswerCount}</span>
+          </button>
+        </div>
+
+        <div className="flex items-center gap-3 pb-2">
+          <button
+            type="button"
+            onClick={() => setQuestionSaved((v) => !v)}
+            aria-label="Bookmark question"
+            className="text-[#690719] dark:text-[#D1687A] cursor-pointer"
+          >
+            <Bookmark
+              size={18}
+              className={questionSaved ? "fill-[#690719] dark:fill-[#D1687A]" : ""}
+            />
+          </button>
+          <button
+            type="button"
+            onClick={handleShare}
+            aria-label="Share question"
+            className="text-[#111111] dark:text-[#F5F3F2] cursor-pointer"
+          >
+            <Share2 size={18} />
+          </button>
+          {copiedNotice ? (
+            <span className="text-[11px] font-semibold text-[#690719] dark:text-[#D1687A]">
+              Copied
+            </span>
+          ) : null}
+        </div>
+      </div>
+
+      {/* SCREEN 05: EVIDENCE-BACKED FEATURED ANSWER */}
+      {featuredEvidenceAnswer && featuredJourney ? (
+        <section className="space-y-3 pt-1">
+          <div className="rounded-[20px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#EDE8E6] dark:border-[#261C1F] p-4 space-y-3 shadow-[0_2px_10px_rgba(0,0,0,0.02)] dark:shadow-none">
+            <div className="flex items-start gap-3">
+              <SafeImage
+                src={featuredEvidenceAnswer.authorAvatar || featuredJourney.image}
+                alt={featuredEvidenceAnswer.author}
+                className="w-10 h-10 rounded-full object-cover shrink-0"
+              />
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[14px] font-bold text-[#111111] dark:text-[#F5F3F2]">
+                    {featuredEvidenceAnswer.author}
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#F8EFF1] dark:bg-[#231418] text-[#690719] dark:text-[#D1687A] text-[11px] font-medium">
+                    {featuredEvidenceAnswer.authorSkinType ||
+                      `${featuredJourney.skinType} Skin`}
+                  </span>
+                </div>
+                <p className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2]">
+                  {featuredEvidenceAnswer.duration || "6 weeks"} of use
+                </p>
+              </div>
+            </div>
+
+            <p className="text-[14px] leading-relaxed text-[#222222] dark:text-[#E7E2E0]">
+              {featuredEvidenceAnswer.body}
+            </p>
+
+            {/* 3-Frame Milestone Strip + Journey Summary Tile */}
+            <div className="grid grid-cols-4 gap-2 pt-1">
+              {featuredJourney.milestones.slice(0, 3).map((m, idx) => (
+                <button
+                  key={`${m.label}-${idx}`}
+                  type="button"
+                  onClick={() =>
+                    navigateContext({ type: "journey", id: featuredJourney.id })
+                  }
+                  className="relative aspect-[4/5] rounded-[12px] overflow-hidden bg-[#F9F8F7] dark:bg-[#1B1316] group cursor-pointer"
+                >
+                  <SafeImage
+                    src={m.photo || featuredJourney.image}
+                    alt={m.label}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                  />
+                  <div className="absolute inset-0 bg-black/15 flex items-center justify-center">
+                    <span className="w-7 h-7 rounded-full bg-white/85 text-[#111111] flex items-center justify-center shadow">
+                      <Play size={12} className="fill-current ml-0.5" />
+                    </span>
+                  </div>
+                  <span className="absolute bottom-1.5 inset-x-1.5 py-0.5 rounded-full bg-white/85 dark:bg-[#120C0E]/85 text-[10px] font-semibold text-[#111111] dark:text-[#F5F3F2] text-center truncate">
+                    {m.label}
+                  </span>
+                </button>
+              ))}
+
+              <button
+                type="button"
+                onClick={() =>
+                  navigateContext({ type: "journey", id: featuredJourney.id })
+                }
+                className="aspect-[4/5] rounded-[12px] bg-[#FAF4F5] dark:bg-[#1B1114] border border-[#E8DCDF] dark:border-[#321F24] p-2 flex flex-col justify-between text-left hover:border-[#690719]/50 cursor-pointer"
+              >
+                <div className="flex items-center justify-between text-[#690719] dark:text-[#D1687A]">
+                  <Layers size={15} />
+                  <ChevronRight size={14} />
+                </div>
+                <div>
+                  <p className="text-[12px] font-bold text-[#111111] dark:text-[#F5F3F2] leading-tight">
+                    Journey
+                  </p>
+                  <p className="text-[10px] text-[#6B6B6B] dark:text-[#A8A1A2] mt-0.5">
+                    ({featuredJourney.usageDuration})
+                  </p>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          {/* Evidence Engagement + "This helped me decide" */}
+          <div className="flex items-center gap-5 px-1">
+            <button
+              type="button"
+              onClick={() =>
+                toggleHelpfulAnswer(featuredEvidenceAnswer.id, question.id)
+              }
+              className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#111111] dark:text-[#F5F3F2] cursor-pointer tabular-nums"
+            >
+              <Heart
+                size={17}
+                className={
+                  helpfulAnswers[featuredEvidenceAnswer.id]
+                    ? "fill-[#690719] text-[#690719] dark:fill-[#D1687A] dark:text-[#D1687A]"
+                    : "text-[#690719] dark:text-[#D1687A]"
+                }
+              />
+              <span>{featuredEvidenceAnswer.helpfulCount}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setViewMode("answers")}
+              className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#111111] dark:text-[#F5F3F2] cursor-pointer tabular-nums"
+            >
+              <MessageCircle size={17} />
+              <span>{featuredEvidenceAnswer.commentsCount ?? 18}</span>
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setHelpedDecide((v) => !v)}
+              className={`flex-1 min-h-[44px] px-4 rounded-full text-[13px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors ${
+                helpedDecide
+                  ? "bg-[#690719] dark:bg-[#7A0B20] text-white"
+                  : "bg-[#F8ECEE] dark:bg-[#231418] text-[#690719] dark:text-[#D1687A]"
+              }`}
+            >
+              <CheckCircle2 size={16} />
+              <span>
+                {helpedDecide ? "Marked as helpful" : "This helped me decide"}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setEvidenceSaved((v) => !v)}
+              aria-label="Save answer"
+              className="w-11 h-11 rounded-[14px] bg-[#FFFFFF] dark:bg-[#1B1316] border border-[#EDE8E6] dark:border-[#2C2023] flex items-center justify-center text-[#690719] dark:text-[#D1687A] cursor-pointer shrink-0"
+            >
+              <Bookmark
+                size={18}
+                className={evidenceSaved ? "fill-[#690719] dark:fill-[#D1687A]" : ""}
+              />
+            </button>
+          </div>
+        </section>
+      ) : null}
+
+      {/* Answer CTA / Composer */}
+      {composerOpen ? (
+        <section className="rounded-[20px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#E8E2E0] dark:border-[#261C1F] p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-[14px] font-bold text-[#111111] dark:text-[#F5F3F2]">
+              Share your experience
+            </h3>
+            <button
+              type="button"
+              onClick={() => setComposerOpen(false)}
+              className="text-[12px] font-medium text-[#6B6B6B] dark:text-[#A8A1A2] cursor-pointer"
+            >
+              Cancel
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-2">
             <select
               value={duration}
               onChange={(e) => setDuration(e.target.value)}
-              className="min-h-[36px] px-3 rounded-[8px] bg-[#FFFFFF] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] text-[12px] font-medium"
+              className="min-h-[36px] px-3 rounded-[10px] bg-[#FAF6F5] dark:bg-[#1B1316] border border-[#E8E2E0] dark:border-[#261C1F] text-[12px] font-medium dark:text-[#F5F3F2]"
             >
               {["7 days", "2 weeks", "4 weeks", "6 weeks", "3+ months"].map((d) => (
                 <option key={d} value={d}>
@@ -510,125 +1116,62 @@ function QuestionDetailView({ id }: { id: string }) {
               <select
                 value={attachedJourneyId}
                 onChange={(e) => setAttachedJourneyId(e.target.value)}
-                className="min-h-[36px] px-3 rounded-[8px] bg-[#FFFFFF] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] text-[12px] font-medium max-w-[220px]"
+                className="min-h-[36px] px-3 rounded-[10px] bg-[#FAF6F5] dark:bg-[#1B1316] border border-[#E8E2E0] dark:border-[#261C1F] text-[12px] font-medium max-w-[220px] dark:text-[#F5F3F2]"
               >
                 <option value="">Attach Journey evidence (optional)</option>
                 {myJourneys.map((j) => (
                   <option key={j.id} value={j.id}>
-                    Journey: {j.title}
+                    {j.title}
                   </option>
                 ))}
               </select>
             ) : null}
           </div>
-        </div>
-
-        <textarea
-          rows={3}
-          value={replyText}
-          onChange={(e) => setReplyText(e.target.value)}
-          placeholder="What actually happened when you used it?"
-          className="w-full rounded-[12px] p-3 text-[14px] bg-[#FFFFFF] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] outline-none resize-none"
-        />
-
-        <div className="flex justify-end">
+          <textarea
+            rows={3}
+            value={replyText}
+            onChange={(e) => setReplyText(e.target.value)}
+            placeholder="What actually happened when you used it?"
+            className="w-full rounded-[12px] p-3 text-[14px] bg-[#FAF6F5] dark:bg-[#1B1316] border border-[#E8E2E0] dark:border-[#261C1F] dark:text-[#F5F3F2] outline-none resize-none"
+          />
           <button
             type="button"
             disabled={replyText.trim().length < 2}
             onClick={handleSend}
-            className="min-h-[44px] px-5 py-2 rounded-[10px] bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B] text-[13px] font-semibold inline-flex items-center gap-2 cursor-pointer disabled:opacity-45"
+            className="w-full min-h-[44px] rounded-full bg-[#690719] dark:bg-[#7A0B20] text-white text-[14px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-45"
           >
             <Send size={15} />
-            <span>Post answer</span>
+            <span>Post Answer</span>
           </button>
-        </div>
-      </section>
-
-      {/* Answers */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h3 className="text-[18px] font-semibold tabular-nums">
-            Answers ({sortedAnswers.length})
-          </h3>
-          <button
-            type="button"
-            onClick={() => setSortHelpful((v) => !v)}
-            className="min-h-[36px] px-3 py-1.5 rounded-[8px] bg-[#F9F8F7] dark:bg-[#51010F] text-[12px] font-medium cursor-pointer"
-          >
-            {sortHelpful ? "Sorted: Most helpful" : "Sorted: Newest"}
-          </button>
-        </div>
-
-        <div className="space-y-3">
-          {sortedAnswers.map((ans) => {
-            const voted = !!helpfulAnswers[ans.id];
-            return (
-              <article
-                key={ans.id}
-                className="rounded-[18px] bg-[#FFFFFF] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B] p-4 space-y-2.5"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-[14px] font-semibold">{ans.author}</span>
-                      {ans.isBrand ? <OfficialBrandIndicator /> : null}
-                    </div>
-                    <p className="text-[12px] text-[#6B6B6B] dark:text-[#AAA4A5]">
-                      {[ans.duration, ans.context, ans.createdAt]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => toggleHelpfulAnswer(ans.id, question.id)}
-                    className={`min-h-[38px] px-3 py-1.5 rounded-[10px] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer tabular-nums ${
-                      voted
-                        ? "bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B]"
-                        : "bg-[#F9F8F7] dark:bg-[#5E0716] text-[#111111] dark:text-[#F7F5F4]"
-                    }`}
-                  >
-                    <ThumbsUp size={13} />
-                    <span>Helpful ({ans.helpfulCount})</span>
-                  </button>
-                </div>
-
-                <p className="text-[15px] leading-relaxed text-[#111111]/90 dark:text-[#F7F5F4]/90">
-                  {ans.body}
-                </p>
-
-                {ans.attachedJourneyId ? (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      navigateContext({ type: "journey", id: ans.attachedJourneyId! })
-                    }
-                    className="min-h-[38px] px-3 py-1.5 rounded-[10px] bg-[#F9F8F7] dark:bg-[#5E0716] border border-[#E8E7E5] dark:border-[#65101B] text-[12px] font-semibold text-[#690719] dark:text-[#E78796] inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <span>Inspect Journey evidence: {ans.attachedJourneyTitle}</span>
-                  </button>
-                ) : null}
-              </article>
-            );
-          })}
-        </div>
-      </section>
+        </section>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setComposerOpen(true)}
+          className="w-full min-h-[48px] rounded-full bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white text-[15px] font-semibold inline-flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+        >
+          <PenLine size={17} />
+          <span>Answer</span>
+        </button>
+      )}
     </div>
   );
 }
 
-/* 3. JOURNEY DETAIL */
+/* 3. JOURNEY DETAIL (Flow 2 Screen 04: Visual Progress Timeline) */
 function JourneyDetailView({ id }: { id: string }) {
+  const [expanded, setExpanded] = useState(false);
   const [label, setLabel] = useState("Week 8");
   const [status, setStatus] = useState("Progress check-in");
   const [note, setNote] = useState("");
 
   const journeys = useUnmaskStore((s) => s.journeys);
+  const creators = useUnmaskStore((s) => s.creators);
   const profile = useUnmaskStore((s) => s.profile);
   const addJourneyMilestone = useUnmaskStore((s) => s.addJourneyMilestone);
   const toggleJourneyVisibility = useUnmaskStore((s) => s.toggleJourneyVisibility);
   const navigateContext = useUnmaskStore((s) => s.navigateContext);
+  const popContext = useUnmaskStore((s) => s.popContext);
 
   const journey = journeys.find((j) => j.id === id);
   if (!journey) {
@@ -636,160 +1179,764 @@ function JourneyDetailView({ id }: { id: string }) {
   }
 
   const isOwner = journey.authorId === profile.id;
+  const authorAvatar =
+    journey.authorAvatar ||
+    creators.find((c) => c.id === journey.authorId || c.name === journey.authorName)
+      ?.avatar ||
+    journey.image;
+  const heroPortrait = journey.heroImage || authorAvatar;
+  const product = CATALOG_PRODUCTS.find((p) => p.id === journey.productId);
+  const secondaryThumb =
+    journey.secondaryImage ||
+    CATALOG_PRODUCTS.find((p) => p.id !== journey.productId)?.heroImageUrl;
 
   return (
-    <div className="space-y-6 max-w-3xl">
-      <ContextHeader title={journey.title} kicker={`Journey · ${journey.usageDuration}`} />
-
-      <div className="rounded-[20px] bg-[#F9F8F7] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B] p-5 flex flex-col sm:flex-row sm:items-center gap-4">
-        <SafeImage
-          src={journey.image}
-          alt={journey.productName}
-          className="w-20 h-20 rounded-[14px] object-cover shrink-0"
-        />
-        <div className="flex-1 min-w-0 space-y-1">
-          <button
-            type="button"
-            onClick={() => navigateContext({ type: "product", id: journey.productId })}
-            className="text-[13px] font-semibold text-[#690719] dark:text-[#E78796] hover:underline cursor-pointer"
-          >
-            {journey.brand} — {journey.productName}
-          </button>
-          <p className="text-[14px] text-[#111111] dark:text-[#F7F5F4]">{journey.note}</p>
-          <p className="text-[12px] text-[#6B6B6B] dark:text-[#AAA4A5]">
-            By {journey.authorName} · {journey.skinType} skin · {journey.frequency} ·{" "}
-            {journey.visibility === "public" ? "Public evidence" : "Private"}
-          </p>
-        </div>
-
+    <div className="space-y-4 max-w-2xl mx-auto pb-8">
+      {/* Centered Header */}
+      <header className="flex items-center justify-between gap-3 py-1">
+        <button
+          type="button"
+          onClick={popContext}
+          aria-label="Go back"
+          className="w-10 h-10 -ml-1 rounded-full flex items-center justify-center text-[#111111] dark:text-[#F5F3F2] hover:bg-[#F5F0EE] dark:hover:bg-[#1B1316] cursor-pointer"
+        >
+          <ArrowLeft size={20} />
+        </button>
+        <h1 className="text-[18px] font-bold tracking-tight text-[#111111] dark:text-[#F5F3F2] truncate">
+          {journey.authorName}&apos;s Journey
+        </h1>
         {isOwner ? (
           <button
             type="button"
             onClick={() => toggleJourneyVisibility(journey.id)}
-            className="min-h-[40px] px-3.5 py-2 rounded-[10px] bg-[#FFFFFF] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] text-[12px] font-semibold whitespace-nowrap cursor-pointer"
+            className="px-2.5 py-1 rounded-full bg-[#F5ECEE] dark:bg-[#1B1316] text-[11px] font-semibold text-[#690719] dark:text-[#D1687A] cursor-pointer"
           >
-            {journey.visibility === "public" ? "Make private" : "Share publicly"}
+            {journey.visibility === "public" ? "Public" : "Private"}
           </button>
-        ) : null}
+        ) : (
+          <button
+            type="button"
+            aria-label="More options"
+            className="w-10 h-10 -mr-1 rounded-full flex items-center justify-center text-[#111111] dark:text-[#F5F3F2] hover:bg-[#F5F0EE] dark:hover:bg-[#1B1316] cursor-pointer"
+          >
+            <MoreHorizontal size={20} />
+          </button>
+        )}
+      </header>
+
+      {/* Dark Wine / Obsidian Hero Banner */}
+      <div className="relative rounded-[22px] overflow-hidden bg-gradient-to-r from-[#2D0810] via-[#4A0D19] to-[#1A050A] min-h-[146px] flex items-center justify-between">
+        <div className="relative z-10 p-5 max-w-[64%] space-y-2">
+          <h2 className="text-[20px] sm:text-[22px] font-bold leading-tight text-white">
+            {journey.title}
+          </h2>
+          <p className="text-[12px] sm:text-[13px] text-white/80 leading-snug">
+            {journey.subtitle || `Using ${journey.productName}`}
+          </p>
+        </div>
+        <div className="w-[46%] h-[146px] sm:h-[164px] shrink-0 relative">
+          <SafeImage
+            src={heroPortrait}
+            alt={journey.title}
+            className="w-full h-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#4A0D19] via-[#4A0D19]/30 to-transparent" />
+        </div>
       </div>
 
-      {/* Timeline */}
-      <section className="rounded-[20px] bg-[#FFFFFF] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B] p-5 space-y-4">
-        <h3 className="text-[16px] font-semibold">Timeline evidence</h3>
-        <JourneyTimeline milestones={journey.milestones} />
+      {/* Author Row */}
+      <div className="flex items-center gap-3 pt-1">
+        <SafeImage
+          src={authorAvatar}
+          alt={journey.authorName}
+          className="w-11 h-11 rounded-full object-cover shrink-0"
+        />
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-[14px] font-bold text-[#111111] dark:text-[#F5F3F2]">
+              {journey.authorName}
+            </span>
+            <span className="px-2.5 py-0.5 rounded-full bg-[#F8EFF1] dark:bg-[#231418] text-[#690719] dark:text-[#D1687A] text-[11px] font-medium">
+              {journey.skinType} Skin
+            </span>
+          </div>
+          <p className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2]">
+            {journey.usageDuration} Journey
+          </p>
+        </div>
+      </div>
 
-        {isOwner ? (
-          <div className="pt-4 border-t border-[#E8E7E5] dark:border-[#65101B] space-y-3">
-            <h4 className="text-[14px] font-semibold">Log new update</h4>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <input
-                type="text"
-                value={label}
-                onChange={(e) => setLabel(e.target.value)}
-                placeholder="Week 8"
-                className="min-h-[42px] px-3 rounded-[10px] bg-[#F9F8F7] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] text-[13px]"
+      {/* Connected Visual Timeline */}
+      <section className="relative pl-6 space-y-3.5">
+        {/* Vertical rail */}
+        <div
+          aria-hidden="true"
+          className="absolute left-[9px] top-6 bottom-6 w-[2px] bg-[#E8E2E0] dark:bg-[#2E2024]"
+        />
+
+        {journey.milestones.map((m, idx) => {
+          const isCurrent =
+            m.isCurrent || idx === journey.milestones.length - 1;
+          return (
+            <div key={`${m.label}-${idx}`} className="relative flex items-center">
+              {/* Node */}
+              <span
+                className={`absolute -left-6 w-4 h-4 rounded-full border-2 ${
+                  isCurrent
+                    ? "bg-[#690719] dark:bg-[#9E1630] border-[#FAF6F5] dark:border-[#0A0607] ring-2 ring-[#690719]/25"
+                    : "bg-[#690719] dark:bg-[#7A0B20] border-[#FAF6F5] dark:border-[#0A0607]"
+                }`}
               />
-              <input
-                type="text"
-                value={status}
-                onChange={(e) => setStatus(e.target.value)}
-                placeholder="Status (e.g. Settling)"
-                className="min-h-[42px] px-3 rounded-[10px] bg-[#F9F8F7] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] text-[13px]"
+
+              <div
+                className={`w-full rounded-[16px] p-2.5 flex items-center gap-3 transition-colors ${
+                  isCurrent
+                    ? "bg-[#FCF6F7] dark:bg-[#190C10] border border-[#8E3546] dark:border-[#7A0B20]"
+                    : "bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#EDE8E6] dark:border-[#261C1F]"
+                }`}
+              >
+                <div className="w-[82px] h-[64px] rounded-[10px] overflow-hidden bg-[#F9F8F7] dark:bg-[#1B1316] shrink-0">
+                  <SafeImage
+                    src={m.photo || journey.image}
+                    alt={m.label}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-[14px] font-bold text-[#111111] dark:text-[#F5F3F2]">
+                      {m.label}
+                    </span>
+                    {isCurrent ? (
+                      <span className="text-[12px] font-semibold text-[#690719] dark:text-[#D1687A]">
+                        (Current)
+                      </span>
+                    ) : null}
+                  </div>
+                  <p className="text-[12px] leading-snug text-[#444444] dark:text-[#C5BFC0]">
+                    {m.note}
+                  </p>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </section>
+
+      {/* Products in this Journey Card */}
+      <button
+        type="button"
+        onClick={() => navigateContext({ type: "product", id: journey.productId })}
+        className="w-full rounded-[18px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#EDE8E6] dark:border-[#261C1F] p-3 flex items-center gap-3 text-left cursor-pointer hover:border-[#690719]/40"
+      >
+        <div className="flex items-center -space-x-2 shrink-0">
+          <div className="w-11 h-11 rounded-[10px] overflow-hidden bg-[#F9F8F7] dark:bg-[#1B1316] ring-2 ring-white dark:ring-[#120C0E]">
+            <SafeImage
+              src={product?.heroImageUrl || journey.image}
+              alt={journey.productName}
+              className="w-full h-full object-cover"
+            />
+          </div>
+          {secondaryThumb ? (
+            <div className="w-11 h-11 rounded-[10px] overflow-hidden bg-[#F9F8F7] dark:bg-[#1B1316] ring-2 ring-white dark:ring-[#120C0E]">
+              <SafeImage
+                src={secondaryThumb}
+                alt="Routine pairing"
+                className="w-full h-full object-cover"
               />
             </div>
-            <textarea
-              rows={2}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="What changed since your last check-in?"
-              className="w-full rounded-[10px] p-3 bg-[#F9F8F7] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] text-[14px] resize-none outline-none"
-            />
-            <button
-              type="button"
-              disabled={!note.trim()}
-              onClick={() => {
-                addJourneyMilestone(journey.id, label, note.trim(), status);
-                setNote("");
-              }}
-              className="min-h-[44px] px-5 py-2 rounded-[10px] bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B] text-[13px] font-semibold cursor-pointer disabled:opacity-45"
-            >
-              Add timeline entry
-            </button>
+          ) : null}
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-[13px] font-bold text-[#111111] dark:text-[#F5F3F2]">
+            Products in this Journey
+          </p>
+          <p className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2] truncate">
+            {journey.productsLabel || `${journey.productName}`}
+          </p>
+        </div>
+        <ChevronRight size={18} className="text-[#6B6B6B] dark:text-[#A8A1A2] shrink-0" />
+      </button>
+
+      {/* Expandable Full Details & Owner Log */}
+      {expanded ? (
+        <section className="rounded-[20px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#EDE8E6] dark:border-[#261C1F] p-4 space-y-4">
+          <div className="space-y-1">
+            <h3 className="text-[14px] font-bold text-[#111111] dark:text-[#F5F3F2]">
+              Full Routine Context
+            </h3>
+            <p className="text-[13px] leading-relaxed text-[#444444] dark:text-[#C5BFC0]">
+              {journey.note} · Frequency: {journey.frequency} · {journey.brand}{" "}
+              {journey.productName}
+            </p>
           </div>
-        ) : null}
-      </section>
+          <JourneyTimeline milestones={journey.milestones} />
+
+          {isOwner ? (
+            <div className="pt-4 border-t border-[#E8E7E5] dark:border-[#261C1F] space-y-3">
+              <h4 className="text-[14px] font-semibold">Log new update</h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <input
+                  type="text"
+                  value={label}
+                  onChange={(e) => setLabel(e.target.value)}
+                  placeholder="Week 8"
+                  className="min-h-[42px] px-3 rounded-[10px] bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[13px] dark:text-[#F5F3F2]"
+                />
+                <input
+                  type="text"
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value)}
+                  placeholder="Status (e.g. Settling)"
+                  className="min-h-[42px] px-3 rounded-[10px] bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[13px] dark:text-[#F5F3F2]"
+                />
+              </div>
+              <textarea
+                rows={2}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="What changed since your last check-in?"
+                className="w-full rounded-[10px] p-3 bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[14px] dark:text-[#F5F3F2] resize-none outline-none"
+              />
+              <button
+                type="button"
+                disabled={!note.trim()}
+                onClick={() => {
+                  addJourneyMilestone(journey.id, label, note.trim(), status);
+                  setNote("");
+                }}
+                className="min-h-[44px] px-5 py-2 rounded-full bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2] text-[13px] font-semibold cursor-pointer disabled:opacity-45"
+              >
+                Add timeline entry
+              </button>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
+      {/* Bottom Burgundy CTA */}
+      <button
+        type="button"
+        onClick={() => setExpanded((v) => !v)}
+        className="w-full min-h-[48px] rounded-full bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white text-[15px] font-semibold inline-flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+      >
+        <span>{expanded ? "Hide Full Journey" : "View Full Journey"}</span>
+        <ArrowRight size={17} />
+      </button>
     </div>
   );
 }
 
-/* 4. MOMENT DETAIL */
+/* 4. MOMENT DETAIL (Flow 4 Screen 01: Glowing Experience Trigger & 3-Dot Quick Actions) */
 function MomentDetailView({ id }: { id: string }) {
+  const [feedScope, setFeedScope] = useState<"foryou" | "circles">("foryou");
+  const [activeId, setActiveId] = useState(id);
+  const [experienceOpen, setExperienceOpen] = useState(false);
+  const [quickActionsOpen, setQuickActionsOpen] = useState(false);
+  const [commentsOpen, setCommentsOpen] = useState(false);
   const [commentDraft, setCommentDraft] = useState("");
+
   const moments = useUnmaskStore((s) => s.moments);
+  const journeys = useUnmaskStore((s) => s.journeys);
+  const creators = useUnmaskStore((s) => s.creators);
+  const shelf = useUnmaskStore((s) => s.shelf);
+  const likedMoments = useUnmaskStore((s) => s.likedMoments);
+  const joinedCircles = useUnmaskStore((s) => s.joinedCircles);
+  const toggleLikeMoment = useUnmaskStore((s) => s.toggleLikeMoment);
   const addMomentComment = useUnmaskStore((s) => s.addMomentComment);
+  const toggleJoinCircle = useUnmaskStore((s) => s.toggleJoinCircle);
+  const openAddShelfModal = useUnmaskStore((s) => s.openAddShelfModal);
+  const navigateContext = useUnmaskStore((s) => s.navigateContext);
+  const popContext = useUnmaskStore((s) => s.popContext);
+  const setRoute = useUnmaskStore((s) => s.setRoute);
 
-  const moment = moments.find((m) => m.id === id);
-  if (!moment) return <ContextHeader title="Moment not found" />;
+  const visiblePool =
+    feedScope === "circles"
+      ? moments.filter((m) => !!m.circleId)
+      : moments;
 
-  const send = () => {
+  const activeMoment =
+    visiblePool.find((m) => m.id === activeId) ||
+    moments.find((m) => m.id === activeId) ||
+    visiblePool[0] ||
+    moments[0];
+
+  if (!activeMoment) return <ContextHeader title="Moment not found" />;
+
+  const currentIdx = visiblePool.findIndex((m) => m.id === activeMoment.id);
+  const creator = creators.find((c) => c.id === activeMoment.creatorId);
+  const linkedProduct =
+    CATALOG_PRODUCTS.find((p) => p.id === activeMoment.productId) ||
+    CATALOG_PRODUCTS.find((p) => p.id === "prod-nova-barrier") ||
+    CATALOG_PRODUCTS[0];
+  const linkedJourneyId =
+    activeMoment.journeyId ||
+    journeys.find((j) => j.authorId === activeMoment.creatorId)?.id ||
+    "j-tara-brightening";
+  const linkedCircleId = activeMoment.circleId || "circle-glow";
+  const circleJoined = !!joinedCircles[linkedCircleId];
+  const onShelf = linkedProduct
+    ? shelf.some((s) => s.productId === linkedProduct.id)
+    : false;
+  const liked = !!likedMoments[activeMoment.id];
+
+  const skinTypeLabel = activeMoment.skinType || "Combination";
+  const concernLabel =
+    activeMoment.concern ||
+    (creator?.skinContext.includes("·")
+      ? creator.skinContext.split("·")[1]?.trim()
+      : undefined) ||
+    "Texture, Dullness";
+  const durationLabel = activeMoment.usageDuration || activeMoment.timeline || "6 weeks";
+  const resultLabel = activeMoment.result || "Smoother, Brighter";
+  const journeyPillLabel = durationLabel.toLowerCase().includes("week")
+    ? `My ${durationLabel.replace(/s$/i, "")} Journey`
+    : `My ${durationLabel} Journey`;
+
+  const stepMoment = (dir: -1 | 1) => {
+    if (visiblePool.length <= 1) return;
+    const baseIdx = currentIdx >= 0 ? currentIdx : 0;
+    const nextIdx = (baseIdx + dir + visiblePool.length) % visiblePool.length;
+    setActiveId(visiblePool[nextIdx].id);
+    setExperienceOpen(false);
+    setQuickActionsOpen(false);
+    setCommentsOpen(false);
+  };
+
+  const sendComment = () => {
     if (!commentDraft.trim()) return;
-    addMomentComment(moment.id, commentDraft);
+    addMomentComment(activeMoment.id, commentDraft);
     setCommentDraft("");
   };
 
   return (
-    <div className="space-y-6 max-w-2xl">
-      <ContextHeader title={`${moment.name}'s Moment`} kicker={moment.momentBeat} />
+    <div className="max-w-[440px] mx-auto pb-4">
+      <div className="relative rounded-[28px] overflow-hidden bg-[#12070A] text-white min-h-[660px] sm:min-h-[710px] flex flex-col justify-between shadow-2xl border border-[#261C1F]">
+        {/* Full-bleed Media Backdrop */}
+        <SafeImage
+          src={activeMoment.media}
+          alt={activeMoment.caption}
+          className="absolute inset-0 w-full h-full object-cover"
+        />
+        {/* Contrast Scrims (Top & Bottom) */}
+        <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/5 to-black/88 pointer-events-none" />
 
-      <MomentCard moment={moment} />
-
-      <section className="rounded-[20px] bg-[#FFFFFF] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B] p-5 space-y-4">
-        <h3 className="text-[16px] font-semibold tabular-nums">
-          Conversation ({moment.thread.length})
-        </h3>
-
-        <div className="space-y-3">
-          {moment.thread.length === 0 ? (
-            <p className="text-[14px] text-[#6B6B6B] dark:text-[#AAA4A5]">
-              No replies yet. Start the product conversation below.
-            </p>
-          ) : (
-            moment.thread.map((c) => (
-              <div
-                key={c.id}
-                className="rounded-[14px] bg-[#F9F8F7] dark:bg-[#5E0716] p-3.5 space-y-1"
-              >
-                <div className="flex items-center justify-between text-[12px]">
-                  <span className="font-semibold">{c.name}</span>
-                  <span className="text-[#6B6B6B] dark:text-[#AAA4A5]">{c.createdAt}</span>
-                </div>
-                <p className="text-[14px] leading-relaxed">{c.text}</p>
-              </div>
-            ))
-          )}
-        </div>
-
-        <div className="flex items-center gap-2 pt-2 border-t border-[#E8E7E5] dark:border-[#65101B]">
-          <input
-            type="text"
-            value={commentDraft}
-            onChange={(e) => setCommentDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") send();
-            }}
-            placeholder="Ask about skin context or share yours..."
-            className="flex-1 min-h-[44px] px-4 rounded-[12px] bg-[#F9F8F7] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] text-[14px] outline-none"
-          />
+        {/* Top Bar: Back, For You / Circles Tabs, Search */}
+        <header className="relative z-20 flex items-center justify-between px-4 pt-4">
           <button
             type="button"
-            disabled={!commentDraft.trim()}
-            onClick={send}
-            className="min-h-[44px] min-w-[44px] rounded-[12px] bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B] flex items-center justify-center cursor-pointer disabled:opacity-45"
+            onClick={popContext}
+            aria-label="Go back"
+            className="w-10 h-10 -ml-1 rounded-full bg-black/25 hover:bg-black/45 backdrop-blur-sm flex items-center justify-center text-white cursor-pointer transition-colors"
           >
-            <Send size={16} />
+            <ArrowLeft size={19} />
           </button>
+
+          <div className="flex items-center gap-5">
+            {(
+              [
+                ["foryou", "For You"],
+                ["circles", "Circles"],
+              ] as const
+            ).map(([scopeKey, label]) => {
+              const active = feedScope === scopeKey;
+              return (
+                <button
+                  key={scopeKey}
+                  type="button"
+                  onClick={() => {
+                    setFeedScope(scopeKey);
+                    setExperienceOpen(false);
+                    setQuickActionsOpen(false);
+                  }}
+                  className={`relative py-1.5 text-[14px] font-semibold cursor-pointer transition-colors whitespace-nowrap ${
+                    active ? "text-white" : "text-white/65 hover:text-white/90"
+                  }`}
+                >
+                  {label}
+                  {active ? (
+                    <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-8 h-[2.5px] rounded-full bg-white" />
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setRoute("discover")}
+            aria-label="Search products and moments"
+            className="w-10 h-10 -mr-1 rounded-full bg-black/25 hover:bg-black/45 backdrop-blur-sm flex items-center justify-center text-white cursor-pointer transition-colors"
+          >
+            <Search size={18} />
+          </button>
+        </header>
+
+        {/* Subtle Side Moment Stepper Arrows when multiple moments exist */}
+        {visiblePool.length > 1 ? (
+          <div className="relative z-20 flex items-center justify-between px-2.5 my-auto pointer-events-none">
+            <button
+              type="button"
+              onClick={() => stepMoment(-1)}
+              aria-label="Previous moment"
+              className="pointer-events-auto w-8 h-8 rounded-full bg-black/25 hover:bg-black/50 backdrop-blur-sm flex items-center justify-center text-white/80 hover:text-white cursor-pointer transition-colors"
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <button
+              type="button"
+              onClick={() => stepMoment(1)}
+              aria-label="Next moment"
+              className="pointer-events-auto w-8 h-8 rounded-full bg-black/25 hover:bg-black/50 backdrop-blur-sm flex items-center justify-center text-white/80 hover:text-white cursor-pointer transition-colors"
+            >
+              <ChevronRight size={16} />
+            </button>
+          </div>
+        ) : null}
+
+        {/* Bottom Overlay Content + Right Vertical Menu Rail */}
+        <div className="relative z-20 px-4 pb-4 pt-3 space-y-2.5">
+          {/* Floating Experience Overview Box — ONLY shown when the shiny glowing icon is clicked */}
+          {experienceOpen ? (
+            <div className="mr-12 rounded-[20px] bg-white/95 dark:bg-[#120C0E]/95 backdrop-blur-md text-[#111111] dark:text-[#F5F3F2] border border-white/60 dark:border-[#2C2023] p-3.5 shadow-2xl space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <SafeImage
+                    src={activeMoment.face}
+                    alt={activeMoment.name}
+                    className="w-7 h-7 rounded-full object-cover shrink-0 border border-[#E8DCDF] dark:border-[#2C2023]"
+                  />
+                  <p className="text-[13.5px] font-bold truncate">
+                    {activeMoment.name}&apos;s Experience
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setExperienceOpen(false)}
+                  aria-label="Close experience overview"
+                  className="w-7 h-7 rounded-full flex items-center justify-center text-[#6B6B6B] dark:text-[#A8A1A2] hover:bg-[#F5ECEE] dark:hover:bg-[#1B1316] cursor-pointer shrink-0"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+
+              <div className="divide-y divide-[#EFE7E9] dark:divide-[#261C1F] text-[12px]">
+                <div className="py-1.5 flex items-center justify-between gap-3">
+                  <span className="inline-flex items-center gap-1.5 text-[#6B6B6B] dark:text-[#A8A1A2]">
+                    <Droplet size={12} className="text-[#690719] dark:text-[#D1687A]" />
+                    <span>Skin Type</span>
+                  </span>
+                  <span className="font-semibold text-[#690719] dark:text-[#D1687A] text-right">
+                    {skinTypeLabel}
+                  </span>
+                </div>
+                <div className="py-1.5 flex items-center justify-between gap-3">
+                  <span className="inline-flex items-center gap-1.5 text-[#6B6B6B] dark:text-[#A8A1A2]">
+                    <Target size={12} className="text-[#690719] dark:text-[#D1687A]" />
+                    <span>Concern</span>
+                  </span>
+                  <span className="font-semibold text-[#690719] dark:text-[#D1687A] text-right">
+                    {concernLabel}
+                  </span>
+                </div>
+                <div className="py-1.5 flex items-center justify-between gap-3">
+                  <span className="inline-flex items-center gap-1.5 text-[#6B6B6B] dark:text-[#A8A1A2]">
+                    <Clock size={12} className="text-[#690719] dark:text-[#D1687A]" />
+                    <span>Duration</span>
+                  </span>
+                  <span className="font-semibold text-[#690719] dark:text-[#D1687A] text-right tabular-nums">
+                    {durationLabel}
+                  </span>
+                </div>
+                <div className="py-1.5 flex items-center justify-between gap-3">
+                  <span className="inline-flex items-center gap-1.5 text-[#6B6B6B] dark:text-[#A8A1A2]">
+                    <Sparkles size={12} className="text-[#690719] dark:text-[#D1687A]" />
+                    <span>Result</span>
+                  </span>
+                  <span className="font-semibold text-[#690719] dark:text-[#D1687A] text-right">
+                    {resultLabel}
+                  </span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => navigateContext({ type: "journey", id: linkedJourneyId })}
+                className="w-full min-h-[38px] px-4 rounded-full bg-gradient-to-r from-[#690719] to-[#8C1129] hover:from-[#7A0B20] hover:to-[#9F1630] text-white text-[12.5px] font-semibold inline-flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
+              >
+                <span>View Full Journey</span>
+                <ArrowRight size={14} />
+              </button>
+            </div>
+          ) : null}
+
+          {/* Inline Comment Drawer (when comment icon is clicked) */}
+          {commentsOpen ? (
+            <div className="mr-12 rounded-[18px] bg-[#120C0E]/90 backdrop-blur-md border border-white/15 p-3 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[12px] font-semibold text-white">
+                  Comments ({activeMoment.thread.length})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setCommentsOpen(false)}
+                  aria-label="Close comments"
+                  className="text-white/75 hover:text-white cursor-pointer"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+              <div className="max-h-28 overflow-y-auto space-y-1.5 text-[12px]">
+                {activeMoment.thread.length === 0 ? (
+                  <p className="text-white/65">No comments yet. Ask about routine order or texture.</p>
+                ) : (
+                  activeMoment.thread.map((c) => (
+                    <p key={c.id} className="text-white/90 leading-snug">
+                      <strong className="font-semibold text-white">{c.name}: </strong>
+                      <span>{c.text}</span>
+                    </p>
+                  ))
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={commentDraft}
+                  onChange={(e) => setCommentDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") sendComment();
+                  }}
+                  placeholder="Add a comment..."
+                  className="flex-1 min-h-[36px] px-3 rounded-full bg-white/15 text-[12px] text-white placeholder:text-white/60 outline-none"
+                />
+                <button
+                  type="button"
+                  disabled={!commentDraft.trim()}
+                  onClick={sendComment}
+                  aria-label="Post comment"
+                  className="w-9 h-9 rounded-full bg-[#7A0B20] hover:bg-[#8F122A] text-white flex items-center justify-center cursor-pointer disabled:opacity-45"
+                >
+                  <Send size={14} />
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          {/* Main Lower Split: Creator Info + Pills (Left) & Vertical Action Menu (Right) */}
+          <div className="flex items-end justify-between gap-3">
+            {/* Left Info & Context Stack */}
+            <div className="min-w-0 flex-1 space-y-2.5">
+              {/* Creator Identity */}
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    navigateContext({ type: "creator", id: activeMoment.creatorId })
+                  }
+                  className="w-10 h-10 rounded-full overflow-hidden border border-white/60 shrink-0 cursor-pointer"
+                >
+                  <SafeImage
+                    src={activeMoment.face}
+                    alt={activeMoment.name}
+                    className="w-full h-full object-cover"
+                  />
+                </button>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigateContext({ type: "creator", id: activeMoment.creatorId })
+                      }
+                      className="text-[14px] font-bold text-white hover:underline cursor-pointer truncate"
+                    >
+                      {activeMoment.name}
+                    </button>
+                    {activeMoment.verified ? (
+                      <BadgeCheck
+                        size={14}
+                        className="text-white fill-[#690719] shrink-0"
+                      />
+                    ) : null}
+                    <span className="text-[11px] font-medium text-white/80">
+                      · Creator
+                    </span>
+                  </div>
+                  <p className="text-[11.5px] text-white/80 truncate">
+                    {skinTypeLabel} Skin · {concernLabel.split(",")[0]}
+                  </p>
+                </div>
+              </div>
+
+              {/* Caption */}
+              <p className="text-[13.5px] leading-snug text-white/95 line-clamp-3">
+                {activeMoment.caption}
+              </p>
+
+              {/* Stacked Product & Journey Links */}
+              <div className="flex flex-col items-start gap-2">
+                {linkedProduct ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      navigateContext({ type: "product", id: linkedProduct.id })
+                    }
+                    className="max-w-full rounded-full bg-white/95 dark:bg-[#160D10]/95 text-[#111111] dark:text-[#F5F3F2] border border-white/40 dark:border-[#2C2023] pl-1.5 pr-3 py-1 inline-flex items-center gap-2 shadow-sm hover:scale-[1.01] transition-transform cursor-pointer"
+                  >
+                    <SafeImage
+                      src={linkedProduct.heroImageUrl}
+                      alt={linkedProduct.name}
+                      className="w-6 h-6 rounded-full object-cover shrink-0 bg-[#F9F8F7]"
+                    />
+                    <span className="text-[12px] font-semibold truncate max-w-[190px]">
+                      {linkedProduct.name}
+                    </span>
+                    <ChevronRight size={14} className="text-[#6B6B6B] dark:text-[#A8A1A2] shrink-0" />
+                  </button>
+                ) : null}
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    navigateContext({ type: "journey", id: linkedJourneyId })
+                  }
+                  className="max-w-full rounded-full bg-black/55 hover:bg-black/70 backdrop-blur-md text-white border border-white/25 px-3 py-1.5 inline-flex items-center gap-2 transition-colors cursor-pointer"
+                >
+                  <Layers size={13} className="text-[#F0A0B0] shrink-0" />
+                  <span className="text-[12px] font-medium truncate max-w-[190px]">
+                    {journeyPillLabel}
+                  </span>
+                  <ChevronRight size={14} className="text-white/75 shrink-0" />
+                </button>
+              </div>
+            </div>
+
+            {/* Right-Hand Vertical Menu Rail */}
+            <div className="flex flex-col items-center gap-4 shrink-0 pb-0.5">
+              {/* 1. Shiny Glowing Experience Icon */}
+              <button
+                type="button"
+                onClick={() => {
+                  setExperienceOpen((v) => !v);
+                  setCommentsOpen(false);
+                }}
+                aria-label="View creator experience overview"
+                aria-expanded={experienceOpen}
+                className="relative w-11 h-11 rounded-full flex items-center justify-center cursor-pointer group"
+              >
+                {/* Luminous glowing outer halo */}
+                <span
+                  aria-hidden="true"
+                  className="unmask-shine-halo absolute inset-0 rounded-full bg-gradient-to-tr from-[#690719] via-[#C82348] to-[#FF8EA4] blur-[7px]"
+                />
+                {/* Crisp metallic/burgundy orb surface */}
+                <span
+                  className={`relative w-11 h-11 rounded-full flex items-center justify-center border transition-transform duration-150 group-hover:scale-105 ${
+                    experienceOpen
+                      ? "bg-[#9E1630] border-white text-white shadow-[0_0_18px_rgba(255,130,160,0.95)]"
+                      : "bg-gradient-to-br from-[#9E1630] via-[#690719] to-[#430410] border-white/85 text-white shadow-[0_0_16px_rgba(232,90,122,0.85)]"
+                  }`}
+                >
+                  <Sparkles size={20} className="unmask-shine-glint fill-white/30" />
+                </span>
+              </button>
+
+              {/* 2. Heart (Like) */}
+              <button
+                type="button"
+                onClick={() => toggleLikeMoment(activeMoment.id)}
+                aria-label="Like moment"
+                className="flex flex-col items-center gap-0.5 cursor-pointer"
+              >
+                <Heart
+                  size={24}
+                  className={
+                    liked ? "fill-[#E04A68] text-[#E04A68]" : "text-white"
+                  }
+                />
+                <span className="text-[11px] font-semibold tabular-nums text-white">
+                  {formatCompactCount(activeMoment.likes)}
+                </span>
+              </button>
+
+              {/* 3. Comments */}
+              <button
+                type="button"
+                onClick={() => {
+                  setCommentsOpen((v) => !v);
+                  setExperienceOpen(false);
+                }}
+                aria-label="Toggle comments"
+                className="flex flex-col items-center gap-0.5 cursor-pointer"
+              >
+                <MessageCircle size={23} className="text-white" />
+                <span className="text-[11px] font-semibold tabular-nums text-white">
+                  {formatCompactCount(activeMoment.comments)}
+                </span>
+              </button>
+
+              {/* 4. Bottom Three-Dot Menu — ONLY trigger that reveals Join Circle / Try Ritual / Add to Shelf */}
+              <button
+                type="button"
+                onClick={() => setQuickActionsOpen((v) => !v)}
+                aria-label="Toggle quick actions"
+                aria-expanded={quickActionsOpen}
+                className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+                  quickActionsOpen
+                    ? "bg-white text-[#111111]"
+                    : "bg-black/30 hover:bg-black/50 text-white border border-white/20"
+                }`}
+              >
+                <MoreHorizontal size={20} />
+              </button>
+            </div>
+          </div>
+
+          {/* 3 Bottom Quick Action Buttons — ONLY shown when the 3-dot button on the vertical rail is clicked */}
+          {quickActionsOpen ? (
+            <div className="grid grid-cols-3 gap-2 pt-2 border-t border-white/15">
+              <button
+                type="button"
+                onClick={() => toggleJoinCircle(linkedCircleId)}
+                className={`min-h-[38px] px-2 rounded-full text-[11.5px] font-semibold inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors ${
+                  circleJoined
+                    ? "bg-[#7A0B20] text-white border border-white/25"
+                    : "bg-black/55 hover:bg-black/75 text-white border border-white/25"
+                }`}
+              >
+                {circleJoined ? <Check size={13} /> : <Users size={13} />}
+                <span className="truncate">
+                  {circleJoined ? "Joined Circle" : "Join Circle"}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setRoute("ritual")}
+                className="min-h-[38px] px-2 rounded-full bg-black/55 hover:bg-black/75 text-white border border-white/25 text-[11.5px] font-semibold inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
+              >
+                <Layers size={13} />
+                <span className="truncate">Try Ritual</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => openAddShelfModal(linkedProduct?.id)}
+                className={`min-h-[38px] px-2 rounded-full text-[11.5px] font-semibold inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors ${
+                  onShelf
+                    ? "bg-white text-[#690719]"
+                    : "bg-[#690719] hover:bg-[#801126] text-white border border-white/20"
+                }`}
+              >
+                {onShelf ? <Check size={13} /> : <Plus size={13} />}
+                <span className="truncate">
+                  {onShelf ? "On Shelf" : "Add to Shelf"}
+                </span>
+              </button>
+            </div>
+          ) : null}
         </div>
-      </section>
+      </div>
     </div>
   );
 }
@@ -827,8 +1974,8 @@ function CircleDetailView({ id }: { id: string }) {
             onClick={() => toggleJoinCircle(circle.id)}
             className={`min-h-[40px] px-4 py-2 rounded-[10px] text-[13px] font-semibold cursor-pointer ${
               joined
-                ? "bg-[#F9F8F7] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B]"
-                : "bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B]"
+                ? "bg-[#F9F8F7] dark:bg-[#1B1316] dark:hover:bg-[#241A1D] border border-[#E8E7E5] dark:border-[#2C2023] dark:text-[#F5F3F2]"
+                : "bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2]"
             }`}
           >
             {joined ? "Joined Circle" : "Join Circle"}
@@ -836,7 +1983,7 @@ function CircleDetailView({ id }: { id: string }) {
         }
       />
 
-      <div className="rounded-[20px] bg-[#F9F8F7] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B] p-5 space-y-3">
+      <div className="rounded-[20px] bg-[#F9F8F7] dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] p-5 space-y-3">
         <div className="flex items-center gap-3">
           <SafeImage
             src={circle.creatorAvatar}
@@ -847,11 +1994,11 @@ function CircleDetailView({ id }: { id: string }) {
             <button
               type="button"
               onClick={() => navigateContext({ type: "creator", id: circle.creatorId })}
-              className="text-[14px] font-semibold text-[#690719] dark:text-[#E78796] hover:underline cursor-pointer"
+              className="text-[14px] font-semibold text-[#690719] dark:text-[#D1687A] hover:underline cursor-pointer"
             >
               Hosted by {circle.creatorName}
             </button>
-            <p className="text-[12px] text-[#6B6B6B] dark:text-[#AAA4A5] tabular-nums">
+            <p className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2] tabular-nums">
               {formatCompactCount(circle.memberCount)} members · {circle.activeNowCount} active today
             </p>
           </div>
@@ -916,135 +2063,17 @@ function CircleDetailView({ id }: { id: string }) {
 /* 6. CREATOR PROFILE */
 function CreatorProfileView({ id }: { id: string }) {
   const creators = useUnmaskStore((s) => s.creators);
-  const followedCreators = useUnmaskStore((s) => s.followedCreators);
-  const toggleFollowCreator = useUnmaskStore((s) => s.toggleFollowCreator);
-  const moments = useUnmaskStore((s) => s.moments);
-  const rituals = useUnmaskStore((s) => s.rituals);
-  const journeys = useUnmaskStore((s) => s.journeys);
-  const circles = useUnmaskStore((s) => s.circles);
-  const joinedCircles = useUnmaskStore((s) => s.joinedCircles);
-  const toggleJoinCircle = useUnmaskStore((s) => s.toggleJoinCircle);
-  const navigateContext = useUnmaskStore((s) => s.navigateContext);
+  const popContext = useUnmaskStore((s) => s.popContext);
 
   const creator = creators.find((c) => c.id === id);
   if (!creator) return <ContextHeader title="Creator not found" />;
 
-  const following = !!followedCreators[creator.id];
-  const creatorMoments = moments.filter((m) => m.creatorId === creator.id);
-  const creatorRituals = rituals.filter((r) => r.creatorId === creator.id);
-  const creatorJourneys = journeys.filter((j) => j.authorId === creator.id);
-  const creatorCircles = circles.filter((c) => creator.circleIds.includes(c.id));
-
   return (
-    <div className="space-y-6">
-      <ContextHeader
-        title={creator.name}
-        kicker={`@${creator.handle}`}
-        rightSlot={
-          <button
-            type="button"
-            onClick={() => toggleFollowCreator(creator.id)}
-            className={`min-h-[40px] px-4 py-2 rounded-[10px] text-[13px] font-semibold cursor-pointer ${
-              following
-                ? "bg-[#F9F8F7] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B]"
-                : "bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B]"
-            }`}
-          >
-            {following ? "Following" : "Follow"}
-          </button>
-        }
-      />
-
-      <div className="rounded-[20px] bg-[#F9F8F7] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B] p-5 space-y-3">
-        <div className="flex items-center gap-4">
-          <SafeImage
-            src={creator.avatar}
-            alt={creator.name}
-            className="w-18 h-18 rounded-full object-cover shrink-0 border-2 border-[#690719] dark:border-[#E78796]"
-          />
-          <div className="space-y-1">
-            <h2 className="text-[20px] font-semibold">{creator.name}</h2>
-            <p className="text-[13px] text-[#6B6B6B] dark:text-[#AAA4A5]">
-              {creator.skinContext} · {creator.location}
-            </p>
-            {/* Brand Muse ONLY appears when relationship exists (§14) */}
-            {creator.brandMusePartner ? (
-              <BrandMuseBadge
-                brandName={creator.brandMusePartner.brandName}
-                roleTitle={creator.brandMusePartner.roleTitle}
-                onClick={() =>
-                  navigateContext({
-                    type: "brand",
-                    id: creator.brandMusePartner!.brandId,
-                  })
-                }
-              />
-            ) : null}
-          </div>
-        </div>
-        <p className="text-[15px] leading-relaxed">{creator.headline}</p>
-      </div>
-
-      {creatorCircles.length > 0 ? (
-        <section className="space-y-3">
-          <h3 className="text-[18px] font-semibold">Circles</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {creatorCircles.map((circle) => (
-              <CircleCard
-                key={circle.id}
-                circle={circle}
-                joined={!!joinedCircles[circle.id]}
-                onOpen={() => navigateContext({ type: "circle", id: circle.id })}
-                onToggleJoin={() => toggleJoinCircle(circle.id)}
-              />
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      {creatorJourneys.length > 0 ? (
-        <section className="space-y-3">
-          <h3 className="text-[18px] font-semibold">Published Journeys</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {creatorJourneys.map((j) => (
-              <JourneyCard
-                key={j.id}
-                journey={j}
-                onSelect={() => navigateContext({ type: "journey", id: j.id })}
-              />
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      {creatorRituals.length > 0 ? (
-        <section className="space-y-3">
-          <h3 className="text-[18px] font-semibold">Rituals</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {creatorRituals.map((r) => (
-              <RitualCard
-                key={r.id}
-                ritual={r}
-                onSelect={() =>
-                  r.journeyId && navigateContext({ type: "journey", id: r.journeyId })
-                }
-              />
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      {creatorMoments.length > 0 ? (
-        <section className="space-y-3">
-          <h3 className="text-[18px] font-semibold">Moments</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {creatorMoments.map((m) => (
-              <MomentCard key={m.id} moment={m} />
-            ))}
-          </div>
-        </section>
-      ) : null}
-    </div>
+    <CreatorProfileExperience
+      mode="creator"
+      creator={creator}
+      onBack={popContext}
+    />
   );
 }
 
@@ -1088,7 +2117,7 @@ function CreatorStudioView() {
           <button
             type="button"
             onClick={() => openMomentComposer("Morning routine")}
-            className="min-h-[40px] px-4 py-2 rounded-[10px] bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B] text-[13px] font-semibold cursor-pointer"
+            className="min-h-[40px] px-4 py-2 rounded-[10px] bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2] text-[13px] font-semibold cursor-pointer"
           >
             New Moment
           </button>
@@ -1102,49 +2131,49 @@ function CreatorStudioView() {
           {metrics.map((m) => (
             <div
               key={m.label}
-              className="rounded-[16px] bg-[#F9F8F7] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B] p-4 space-y-1"
+              className="rounded-[16px] bg-[#F9F8F7] dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] p-4 space-y-1"
             >
-              <p className="text-[12px] text-[#6B6B6B] dark:text-[#AAA4A5]">{m.label}</p>
-              <p className="text-[24px] font-semibold tabular-nums text-[#111111] dark:text-[#F7F5F4]">
+              <p className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2]">{m.label}</p>
+              <p className="text-[24px] font-semibold tabular-nums text-[#111111] dark:text-[#F5F3F2]">
                 {m.value}
               </p>
             </div>
           ))}
         </div>
-        <p className="text-[13px] text-[#6B6B6B] dark:text-[#AAA4A5]">
+        <p className="text-[13px] text-[#6B6B6B] dark:text-[#A8A1A2]">
           Most common audience skin context: Combination & oily skin in humid climates · Top product: Sunroom Daily SPF 50
         </p>
       </section>
 
       {/* Content & Rituals Summary */}
       <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="rounded-[16px] bg-[#FFFFFF] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B] p-4 space-y-1">
-          <p className="text-[12px] text-[#6B6B6B] dark:text-[#AAA4A5]">Moments</p>
+        <div className="rounded-[16px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] p-4 space-y-1">
+          <p className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2]">Moments</p>
           <p className="text-[20px] font-semibold tabular-nums">{myMoments.length} published</p>
         </div>
-        <div className="rounded-[16px] bg-[#FFFFFF] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B] p-4 space-y-1">
-          <p className="text-[12px] text-[#6B6B6B] dark:text-[#AAA4A5]">Rituals</p>
+        <div className="rounded-[16px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] p-4 space-y-1">
+          <p className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2]">Rituals</p>
           <p className="text-[20px] font-semibold tabular-nums">{myRituals.length} routines</p>
         </div>
-        <div className="rounded-[16px] bg-[#FFFFFF] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B] p-4 space-y-1">
-          <p className="text-[12px] text-[#6B6B6B] dark:text-[#AAA4A5]">Journeys</p>
+        <div className="rounded-[16px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] p-4 space-y-1">
+          <p className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2]">Journeys</p>
           <p className="text-[20px] font-semibold tabular-nums">{myJourneys.length} timelines</p>
         </div>
       </section>
 
       {/* Brand Relationships & Onboarding Link */}
-      <section className="rounded-[20px] bg-[#F9F8F7] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B] p-5 space-y-3">
+      <section className="rounded-[20px] bg-[#F9F8F7] dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] p-5 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-1">
             <h2 className="text-[16px] font-semibold">Brand relationships & onboarding</h2>
-            <p className="text-[13px] text-[#6B6B6B] dark:text-[#AAA4A5]">
+            <p className="text-[13px] text-[#6B6B6B] dark:text-[#A8A1A2]">
               Send a claim link to invite a brand to answer community questions officially.
             </p>
           </div>
           <button
             type="button"
             onClick={handleCopyInvite}
-            className="min-h-[42px] px-4 py-2 rounded-[10px] bg-[#FFFFFF] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] text-[13px] font-semibold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
+            className="min-h-[42px] px-4 py-2 rounded-[10px] bg-[#FFFFFF] dark:bg-[#1B1316] dark:hover:bg-[#241A1D] border border-[#E8E7E5] dark:border-[#2C2023] text-[13px] font-semibold dark:text-[#F5F3F2] inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
           >
             {copiedInvite ? <Check size={15} /> : <Copy size={15} />}
             <span>{copiedInvite ? "Invite link copied" : "Copy brand claim link"}</span>
@@ -1152,7 +2181,7 @@ function CreatorStudioView() {
         </div>
 
         {profile.brandMusePartner ? (
-          <div className="pt-3 border-t border-[#E8E7E5] dark:border-[#65101B] flex items-center justify-between">
+          <div className="pt-3 border-t border-[#E8E7E5] dark:border-[#261C1F] flex items-center justify-between">
             <BrandMuseBadge
               brandName={profile.brandMusePartner.brandName}
               roleTitle={profile.brandMusePartner.roleTitle}
@@ -1171,7 +2200,7 @@ function CreatorStudioView() {
       <section className="space-y-3">
         <div className="space-y-1">
           <h2 className="text-[18px] font-semibold">Affiliate products</h2>
-          <p className="text-[13px] text-[#6B6B6B] dark:text-[#AAA4A5]">
+          <p className="text-[13px] text-[#6B6B6B] dark:text-[#A8A1A2]">
             Attach verified products to your Moments and Rituals where commerce context is helpful.
           </p>
         </div>
@@ -1180,7 +2209,7 @@ function CreatorStudioView() {
             <div
               key={aff.id}
               onClick={() => navigateContext({ type: "product", id: aff.productId })}
-              className="rounded-[18px] bg-[#FFFFFF] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B] p-4 flex items-center gap-3.5 cursor-pointer hover:border-[#690719]/35"
+              className="rounded-[18px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] p-4 flex items-center gap-3.5 cursor-pointer hover:border-[#690719]/35 dark:hover:border-[#3A2B30]"
             >
               <SafeImage
                 src={aff.image}
@@ -1189,10 +2218,10 @@ function CreatorStudioView() {
               />
               <div className="flex-1 min-w-0 space-y-0.5">
                 <p className="text-[15px] font-semibold truncate">{aff.productName}</p>
-                <p className="text-[12px] text-[#690719] dark:text-[#E78796] font-medium">
+                <p className="text-[12px] text-[#690719] dark:text-[#D1687A] font-medium">
                   {aff.commissionLabel} · {aff.sellerContext}
                 </p>
-                <p className="text-[12px] text-[#6B6B6B] dark:text-[#AAA4A5] tabular-nums">
+                <p className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2] tabular-nums">
                   {aff.conversionsCount} attributed purchases
                 </p>
               </div>
@@ -1237,7 +2266,7 @@ function BrandProfileView({ id }: { id: string }) {
                 setSharedClaim(true);
                 setTimeout(() => setSharedClaim(false), 2000);
               }}
-              className="min-h-[40px] px-3.5 py-2 rounded-[10px] border border-[#E8E7E5] dark:border-[#65101B] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[40px] px-3.5 py-2 rounded-[10px] border border-[#E8E7E5] dark:border-[#2C2023] dark:bg-[#1B1316] dark:hover:bg-[#241A1D] text-[12px] font-semibold dark:text-[#F5F3F2] inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Share2 size={14} />
               <span>{sharedClaim ? "Claim link copied" : "Invite brand to claim"}</span>
@@ -1246,16 +2275,16 @@ function BrandProfileView({ id }: { id: string }) {
         }
       />
 
-      <div className="rounded-[20px] bg-[#F9F8F7] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B] p-5 space-y-3">
+      <div className="rounded-[20px] bg-[#F9F8F7] dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] p-5 space-y-3">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <h2 className="text-[22px] font-semibold">{brand.name}</h2>
           {brand.claimed ? <OfficialBrandIndicator label="Claimed & Accountable" /> : null}
         </div>
         <p className="text-[15px] leading-relaxed">{brand.tagline}</p>
-        <p className="text-[13px] text-[#6B6B6B] dark:text-[#AAA4A5] tabular-nums">
+        <p className="text-[13px] text-[#6B6B6B] dark:text-[#A8A1A2] tabular-nums">
           {brand.questionsAnsweredCount} community questions answered · {brand.responseRateLabel}
         </p>
-        <p className="text-[14px] text-[#111111]/85 dark:text-[#F7F5F4]/85 pt-2 border-t border-[#E8E7E5] dark:border-[#65101B]">
+        <p className="text-[14px] text-[#111111]/85 dark:text-[#F5F3F2]/85 pt-2 border-t border-[#E8E7E5] dark:border-[#261C1F]">
           {brand.officialNote}
         </p>
       </div>
@@ -1268,7 +2297,7 @@ function BrandProfileView({ id }: { id: string }) {
               <div
                 key={c.id}
                 onClick={() => navigateContext({ type: "creator", id: c.id })}
-                className="rounded-[18px] bg-[#FFFFFF] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B] p-4 flex items-center gap-3 cursor-pointer"
+                className="rounded-[18px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] p-4 flex items-center gap-3 cursor-pointer"
               >
                 <SafeImage
                   src={c.avatar}
@@ -1345,16 +2374,16 @@ function SettingsView() {
       <ContextHeader title="Settings" kicker="Preferences & Account" />
 
       {/* Theme */}
-      <section className="rounded-[20px] bg-[#FFFFFF] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B] p-5 space-y-3">
+      <section className="rounded-[20px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] p-5 space-y-3">
         <h2 className="text-[16px] font-semibold">Appearance</h2>
-        <p className="text-[13px] text-[#6B6B6B] dark:text-[#AAA4A5]">
-          Light is default. Dark mode shifts to near-black burgundy.
+        <p className="text-[13px] text-[#6B6B6B] dark:text-[#A8A1A2]">
+          Light is default. Dark mode shifts to obsidian near-black with a subtle Unmask undertone.
         </p>
-        <div className="inline-flex p-1 rounded-[12px] bg-[#F9F8F7] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B]">
+        <div className="inline-flex p-1 rounded-[12px] bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F]">
           {(
             [
               ["light", "Light"],
-              ["dark", "Burgundy Dark"],
+              ["dark", "Obsidian Dark"],
             ] as const
           ).map(([mode, label]) => (
             <button
@@ -1363,8 +2392,8 @@ function SettingsView() {
               onClick={() => setThemeMode(mode)}
               className={`min-h-[40px] px-4 py-2 rounded-[9px] text-[13px] font-semibold cursor-pointer ${
                 themeMode === mode
-                  ? "bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B]"
-                  : "text-[#6B6B6B] dark:text-[#AAA4A5]"
+                  ? "bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2]"
+                  : "text-[#6B6B6B] dark:text-[#A8A1A2]"
               }`}
             >
               {label}
@@ -1374,7 +2403,7 @@ function SettingsView() {
       </section>
 
       {/* Notifications & Privacy & Accessibility */}
-      <section className="rounded-[20px] bg-[#FFFFFF] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B] divide-y divide-[#E8E7E5] dark:divide-[#65101B]">
+      <section className="rounded-[20px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] divide-y divide-[#E8E7E5] dark:divide-[#261C1F]">
         {(
           [
             {
@@ -1406,7 +2435,7 @@ function SettingsView() {
           <div key={row.key} className="p-4 flex items-center justify-between gap-4">
             <div>
               <p className="text-[15px] font-semibold">{row.title}</p>
-              <p className="text-[13px] text-[#6B6B6B] dark:text-[#AAA4A5]">{row.detail}</p>
+              <p className="text-[13px] text-[#6B6B6B] dark:text-[#A8A1A2]">{row.detail}</p>
             </div>
             <button
               type="button"
@@ -1415,11 +2444,11 @@ function SettingsView() {
               onClick={() => updateSettings({ [row.key]: !row.value })}
               className={`min-w-[52px] h-8 px-1 rounded-full flex items-center cursor-pointer transition-colors ${
                 row.value
-                  ? "bg-[#690719] dark:bg-[#C65767] justify-end"
-                  : "bg-[#E8E7E5] dark:bg-[#40010B] justify-start"
+                  ? "bg-[#690719] dark:bg-[#7A0B20] justify-end"
+                  : "bg-[#E8E7E5] dark:bg-[#1B1316] dark:border dark:border-[#2C2023] justify-start"
               }`}
             >
-              <span className="w-6 h-6 rounded-full bg-white dark:bg-[#F7F5F4]" />
+              <span className="w-6 h-6 rounded-full bg-white dark:bg-[#F5F3F2]" />
             </button>
           </div>
         ))}
@@ -1427,7 +2456,7 @@ function SettingsView() {
         <div className="p-4 flex items-center justify-between gap-4">
           <div>
             <p className="text-[15px] font-semibold">Creator Studio mode</p>
-            <p className="text-[13px] text-[#6B6B6B] dark:text-[#AAA4A5]">
+            <p className="text-[13px] text-[#6B6B6B] dark:text-[#A8A1A2]">
               Enable audience skin insights and affiliate tools on your Profile
             </p>
           </div>
@@ -1438,17 +2467,17 @@ function SettingsView() {
             onClick={() => updateProfile({ isCreator: !profile.isCreator })}
             className={`min-w-[52px] h-8 px-1 rounded-full flex items-center cursor-pointer transition-colors ${
               profile.isCreator
-                ? "bg-[#690719] dark:bg-[#C65767] justify-end"
-                : "bg-[#E8E7E5] dark:bg-[#40010B] justify-start"
+                ? "bg-[#690719] dark:bg-[#7A0B20] justify-end"
+                : "bg-[#E8E7E5] dark:bg-[#1B1316] dark:border dark:border-[#2C2023] justify-start"
             }`}
           >
-            <span className="w-6 h-6 rounded-full bg-white dark:bg-[#F7F5F4]" />
+            <span className="w-6 h-6 rounded-full bg-white dark:bg-[#F5F3F2]" />
           </button>
         </div>
       </section>
 
       {/* Content Preferences */}
-      <section className="rounded-[20px] bg-[#FFFFFF] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B] p-5 space-y-3">
+      <section className="rounded-[20px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] p-5 space-y-3">
         <h2 className="text-[16px] font-semibold">Content preferences</h2>
         <div className="flex flex-wrap gap-2">
           {BEAUTY_DOMAINS.map((domain) => {
@@ -1460,8 +2489,8 @@ function SettingsView() {
                 onClick={() => toggleDomain(domain)}
                 className={`min-h-[40px] px-4 py-2 rounded-[10px] text-[13px] font-semibold cursor-pointer ${
                   active
-                    ? "bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B]"
-                    : "bg-[#F9F8F7] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] text-[#6B6B6B] dark:text-[#AAA4A5]"
+                    ? "bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2]"
+                    : "bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[#6B6B6B] dark:text-[#A8A1A2]"
                 }`}
               >
                 {domain}
@@ -1483,7 +2512,7 @@ export function ContextViewRenderer({ view }: { view: ContextView }) {
     case "journey":
       return <JourneyDetailView id={view.id} />;
     case "moment":
-      return <MomentDetailView id={view.id} />;
+      return <MomentDetailView key={view.id} id={view.id} />;
     case "circle":
       return <CircleDetailView id={view.id} />;
     case "creator":

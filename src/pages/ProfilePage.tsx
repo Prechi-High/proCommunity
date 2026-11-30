@@ -1,52 +1,163 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
+  ArrowLeft,
+  ArrowRight,
+  BadgeCheck,
   BarChart3,
+  Bookmark,
+  Calendar,
+  Check,
   ChevronRight,
+  Heart,
+  Image as ImageIcon,
+  Mail,
+  Maximize2,
+  MessageCircle,
   Moon,
+  MoreHorizontal,
+  Pause,
+  Play,
+  Plus,
+  Send,
   Settings,
+  SlidersHorizontal,
   Sun,
+  TrendingUp,
+  X,
 } from "lucide-react";
 import {
   BrandMuseBadge,
   EmptyState,
-  JourneyCard,
-  MomentCard,
-  ProductCard,
   SafeImage,
+  formatCompactCount,
 } from "@/components/ui/Primitives";
-import { CATALOG_PRODUCTS } from "@/data/mockData";
+import { CATALOG_PRODUCTS, HOME_VISUALS } from "@/data/mockData";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
+import type { CreatorProfile, PulseMoment, Ritual } from "@/types/unmask";
 
-export function ProfilePage() {
-  const [tab, setTab] = useState<"moments" | "journeys" | "saved">("moments");
+type ProfileContentTab = "moments" | "reposts" | "journeys" | "rituals" | "shelf";
+type MomentDetailMode = "moment" | "experience";
+
+interface CreatorProfileExperienceProps {
+  mode: "self" | "creator";
+  creator?: CreatorProfile;
+  onBack?: () => void;
+}
+
+export function CreatorProfileExperience({
+  mode,
+  creator,
+  onBack,
+}: CreatorProfileExperienceProps) {
+  const [activeTab, setActiveTab] = useState<ProfileContentTab>("moments");
+  const [selectedMomentId, setSelectedMomentId] = useState<string | null>(null);
+  const [momentMode, setMomentMode] = useState<MomentDetailMode>("moment");
+  const [commentDrawerOpen, setCommentDrawerOpen] = useState(false);
+  const [commentDraft, setCommentDraft] = useState("");
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [scrubProgress, setScrubProgress] = useState(41);
+
+  const [menuOpen, setMenuOpen] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [messageModalOpen, setMessageModalOpen] = useState(false);
+  const [messageDraft, setMessageDraft] = useState("");
+  const [messageSent, setMessageSent] = useState(false);
+
+  const [selectedJourneyIndex, setSelectedJourneyIndex] = useState(0);
+  const [shelfCategoryFilter, setShelfCategoryFilter] = useState<string>("All");
 
   const profile = useUnmaskStore((s) => s.profile);
   const updateProfile = useUnmaskStore((s) => s.updateProfile);
   const moments = useUnmaskStore((s) => s.moments);
-  const journeys = useUnmaskStore((s) => s.journeys);
-  const savedProducts = useUnmaskStore((s) => s.savedProducts);
+  const likedMoments = useUnmaskStore((s) => s.likedMoments);
   const savedMoments = useUnmaskStore((s) => s.savedMoments);
+  const repostedMoments = useUnmaskStore((s) => s.repostedMoments);
+  const toggleLikeMoment = useUnmaskStore((s) => s.toggleLikeMoment);
+  const toggleSaveMoment = useUnmaskStore((s) => s.toggleSaveMoment);
+  const toggleRepostMoment = useUnmaskStore((s) => s.toggleRepostMoment);
+  const addMomentComment = useUnmaskStore((s) => s.addMomentComment);
+
+  const journeys = useUnmaskStore((s) => s.journeys);
+  const rituals = useUnmaskStore((s) => s.rituals);
   const shelf = useUnmaskStore((s) => s.shelf);
+  const followedCreators = useUnmaskStore((s) => s.followedCreators);
+  const toggleFollowCreator = useUnmaskStore((s) => s.toggleFollowCreator);
+  const toggleShelfVerification = useUnmaskStore((s) => s.toggleShelfVerification);
+  const openAddShelfModal = useUnmaskStore((s) => s.openAddShelfModal);
+  const setCreateRitualModalOpen = useUnmaskStore((s) => s.setCreateRitualModalOpen);
+  const openMomentComposer = useUnmaskStore((s) => s.openMomentComposer);
+  const navigateContext = useUnmaskStore((s) => s.navigateContext);
+  const setRoute = useUnmaskStore((s) => s.setRoute);
   const themeMode = useUnmaskStore((s) => s.themeMode);
   const setThemeMode = useUnmaskStore((s) => s.setThemeMode);
-  const navigateContext = useUnmaskStore((s) => s.navigateContext);
-  const openMomentComposer = useUnmaskStore((s) => s.openMomentComposer);
-  const setRoute = useUnmaskStore((s) => s.setRoute);
 
   const [nameDraft, setNameDraft] = useState(profile.displayName);
   const [handleDraft, setHandleDraft] = useState(profile.handle);
   const [bioDraft, setBioDraft] = useState(profile.bio);
   const [skinDraft, setSkinDraft] = useState(profile.skinType);
 
-  const myMoments = moments.filter((m) => m.isYours || m.creatorId === profile.id);
-  const myJourneys = journeys.filter((j) => j.authorId === profile.id);
-  const savedProductItems = CATALOG_PRODUCTS.filter((p) =>
-    savedProducts.includes(p.id),
-  );
-  const savedMomentItems = moments.filter((m) => savedMoments[m.id]);
+  const targetId = mode === "self" ? profile.id : (creator?.id ?? profile.id);
+  const displayName =
+    mode === "self" ? profile.displayName : (creator?.name ?? profile.displayName);
+  const handle =
+    mode === "self" ? profile.handle : (creator?.handle ?? profile.handle);
+  const avatar =
+    mode === "self" ? profile.avatarUrl : (creator?.avatar ?? profile.avatarUrl);
+  const brandMuse =
+    mode === "self" ? profile.brandMusePartner : creator?.brandMusePartner;
 
-  const handleSave = () => {
+  const skinTags = useMemo(() => {
+    if (mode === "self") {
+      return [`${profile.skinType} Skin`, "Uneven Texture", "Barrier-First"];
+    }
+    const raw = creator?.skinContext ?? "Combination · Glow";
+    const parts = raw
+      .split("·")
+      .map((p) => p.trim())
+      .filter(Boolean);
+    return parts.length >= 2 ? parts : [...parts, "Sensitive"];
+  }, [mode, profile.skinType, creator?.skinContext]);
+
+  const profileMoments = useMemo(() => {
+    const owned = moments.filter((m) =>
+      mode === "self" ? m.isYours || m.creatorId === targetId : m.creatorId === targetId,
+    );
+    return owned;
+  }, [moments, mode, targetId]);
+
+  const repostedList = useMemo(() => {
+    return moments.filter((m) => repostedMoments[m.id]);
+  }, [moments, repostedMoments]);
+
+  const profileJourneys = useMemo(() => {
+    const filtered = journeys.filter((j) => j.authorId === targetId);
+    return filtered.length > 0 ? filtered : journeys.slice(0, 1);
+  }, [journeys, targetId]);
+
+  const profileRituals = useMemo(() => {
+    const filtered = rituals.filter((r) => r.creatorId === targetId);
+    return filtered.length > 0 ? filtered : rituals.slice(0, 3);
+  }, [rituals, targetId]);
+
+  const activeRituals = profileRituals.filter((r) => r.status === "active");
+  const pastRituals = profileRituals.filter((r) => r.status !== "active");
+
+  const isFollowingCreator = creator ? !!followedCreators[creator.id] : false;
+  const followingCount =
+    425 + Object.values(followedCreators).filter(Boolean).length;
+  const followersDisplay =
+    mode === "self"
+      ? "12.4K"
+      : formatCompactCount(
+          (creator?.insights.engagedPeople ?? 4800) + (isFollowingCreator ? 1 : 0),
+        );
+
+  const selectedMoment: PulseMoment | undefined = useMemo(
+    () => moments.find((m) => m.id === selectedMomentId),
+    [moments, selectedMomentId],
+  );
+
+  const handleSaveProfile = () => {
     updateProfile({
       displayName: nameDraft.trim() || profile.displayName,
       handle: handleDraft.trim().replace(/^@/, "") || profile.handle,
@@ -56,131 +167,625 @@ export function ProfilePage() {
     setEditing(false);
   };
 
-  return (
-    <div className="space-y-8">
-      {/* Profile Identity Header */}
-      <section className="rounded-[24px] bg-[#F9F8F7] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B] p-5 sm:p-6 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <SafeImage
-              src={profile.avatarUrl}
-              alt={profile.displayName}
-              className="w-20 h-20 rounded-full object-cover shrink-0 border-2 border-[#690719] dark:border-[#E78796]"
-            />
-            <div className="space-y-1 min-w-0">
-              <h1 className="text-[22px] sm:text-[26px] font-semibold tracking-tight text-[#111111] dark:text-[#F7F5F4] truncate">
-                {profile.displayName}
-              </h1>
-              <p className="text-[13px] text-[#6B6B6B] dark:text-[#AAA4A5]">
-                @{profile.handle} · {profile.skinType} skin · {profile.location}
+  const computeRitualProgressPct = (ritual: Ritual) => {
+    if (ritual.status === "past") return 100;
+    if (ritual.status === "planned" || ritual.dayCount <= 0) return 0;
+    const totalDays = ritual.totalDays ?? 30;
+    const completedSteps = ritual.steps.filter((s) => s.completedToday).length;
+    const bonus = ritual.steps.length > 0 ? completedSteps / ritual.steps.length : 0;
+    return Math.min(100, Math.max(8, Math.round(((ritual.dayCount + bonus * 2.5) / totalDays) * 100)));
+  };
+
+  const shelfCategories = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const item of shelf) {
+      const key = item.domain === "Body care" ? "Body" : item.domain;
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    const base = [
+      { id: "All", label: `All (${shelf.length})` },
+      { id: "Skincare", label: `Skincare (${counts.get("Skincare") ?? 0})` },
+      { id: "Hair", label: `Hair (${counts.get("Hair") ?? 0})` },
+      { id: "Body", label: `Body (${counts.get("Body") ?? 0})` },
+    ];
+    return base;
+  }, [shelf]);
+
+  const filteredShelf = useMemo(() => {
+    if (shelfCategoryFilter === "All") return shelf;
+    return shelf.filter((item) => {
+      const normalized = item.domain === "Body care" ? "Body" : item.domain;
+      return normalized === shelfCategoryFilter;
+    });
+  }, [shelf, shelfCategoryFilter]);
+
+  // ============================================================================
+  // SCREEN 03: MOMENT DETAIL (FULL-BLEED VERTICAL VIEW)
+  // ============================================================================
+  if (selectedMoment) {
+    const liked = !!likedMoments[selectedMoment.id];
+    const saved = !!savedMoments[selectedMoment.id];
+    const reposted = !!repostedMoments[selectedMoment.id];
+    const linkedProd = CATALOG_PRODUCTS.find(
+      (p) => p.id === selectedMoment.productId,
+    );
+    const currentSeconds = Math.round((scrubProgress / 100) * 58);
+    const timeFormatted = `0:${String(currentSeconds).padStart(2, "0")} / 0:58`;
+
+    const submitComment = () => {
+      if (!commentDraft.trim()) return;
+      addMomentComment(selectedMoment.id, commentDraft);
+      setCommentDraft("");
+    };
+
+    return (
+      <div className="max-w-[480px] mx-auto rounded-[28px] overflow-hidden relative bg-[#0E0809] text-white min-h-[640px] sm:min-h-[680px] flex flex-col justify-between shadow-lg border border-[#261C1F]">
+        {/* Full-bleed Media Backdrop */}
+        <SafeImage
+          src={selectedMoment.media}
+          alt={selectedMoment.caption}
+          className="absolute inset-0 w-full h-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/10 to-black/85 pointer-events-none" />
+
+        {/* Top Bar: Back, Moment/Experience Pill, Menu */}
+        <div className="relative z-20 flex items-center justify-between px-4 pt-4">
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedMomentId(null);
+              setCommentDrawerOpen(false);
+            }}
+            aria-label="Back to Profile"
+            className="w-10 h-10 rounded-full bg-black/30 backdrop-blur-sm hover:bg-black/45 flex items-center justify-center cursor-pointer"
+          >
+            <ArrowLeft size={19} />
+          </button>
+
+          <div className="inline-flex p-1 rounded-full bg-black/35 backdrop-blur-md border border-white/15">
+            {(
+              [
+                ["moment", "Moment"],
+                ["experience", "Experience"],
+              ] as const
+            ).map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setMomentMode(k)}
+                className={`px-3.5 py-1 rounded-full text-[12px] font-semibold transition-colors cursor-pointer ${
+                  momentMode === k
+                    ? "bg-white text-[#120C0E]"
+                    : "text-white/80 hover:text-white"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() =>
+              navigateContext({ type: "moment", id: selectedMoment.id })
+            }
+            aria-label="Open full moment discussion"
+            className="w-10 h-10 rounded-full bg-black/30 backdrop-blur-sm hover:bg-black/45 flex items-center justify-center cursor-pointer"
+          >
+            <MoreHorizontal size={19} />
+          </button>
+        </div>
+
+        {/* Center Experience Overlay Card when switched to Experience */}
+        {momentMode === "experience" ? (
+          <div className="relative z-20 mx-4 my-auto rounded-[22px] bg-[#120C0E]/90 backdrop-blur-md border border-white/15 p-4 space-y-3">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#D1687A]">
+              Experience Breakdown
+            </p>
+            <div className="grid grid-cols-2 gap-2.5 text-[12px]">
+              <div className="rounded-[12px] bg-white/10 p-2.5">
+                <p className="text-white/65">Skin Context</p>
+                <p className="font-semibold text-white">
+                  {selectedMoment.skinType ?? "Combination"}
+                </p>
+              </div>
+              <div className="rounded-[12px] bg-white/10 p-2.5">
+                <p className="text-white/65">Timeline</p>
+                <p className="font-semibold text-white">
+                  {selectedMoment.usageDuration ?? selectedMoment.timeline ?? "Week 2"}
+                </p>
+              </div>
+              <div className="rounded-[12px] bg-white/10 p-2.5">
+                <p className="text-white/65">Cadence</p>
+                <p className="font-semibold text-white">
+                  {selectedMoment.usageFrequency ?? "Every morning"}
+                </p>
+              </div>
+              <div className="rounded-[12px] bg-white/10 p-2.5">
+                <p className="text-white/65">Ritual</p>
+                <p className="font-semibold text-white truncate">
+                  {selectedMoment.ritualTitle ?? "Morning Glow"}
+                </p>
+              </div>
+            </div>
+          </div>
+        ) : null}
+
+        {/* Bottom Overlay + Right Action Rail */}
+        <div className="relative z-20 px-4 pb-4 pt-6 space-y-3">
+          <div className="flex items-end justify-between gap-3">
+            {/* Creator Info + Caption */}
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="flex items-center gap-2.5">
+                <SafeImage
+                  src={selectedMoment.face}
+                  alt={selectedMoment.name}
+                  className="w-10 h-10 rounded-full object-cover border border-white/60 shrink-0"
+                />
+                <div className="min-w-0">
+                  <p className="text-[14px] font-bold leading-tight inline-flex items-center gap-1">
+                    <span className="truncate">{selectedMoment.name}</span>
+                    <BadgeCheck size={14} className="text-white fill-[#690719] shrink-0" />
+                  </p>
+                  <p className="text-[12px] text-white/75 truncate">
+                    @{handle}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-sm text-[11px] font-medium">
+                  {selectedMoment.skinType ?? "Combination"} Skin
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-sm text-[11px] font-medium">
+                  {selectedMoment.momentBeat ?? "Routine Update"}
+                </span>
+              </div>
+
+              <p className="text-[14px] leading-snug text-white">
+                {selectedMoment.caption}
               </p>
-              {/* Brand Muse appears ONLY when relationship exists (§14) */}
-              {profile.brandMusePartner ? (
+            </div>
+
+            {/* Right Vertical Engagement Rail */}
+            <div className="flex flex-col items-center gap-3.5 shrink-0 pb-1">
+              <button
+                type="button"
+                onClick={() => toggleLikeMoment(selectedMoment.id)}
+                className="flex flex-col items-center gap-0.5 cursor-pointer"
+              >
+                <Heart
+                  size={24}
+                  className={
+                    liked ? "fill-[#D1687A] text-[#D1687A]" : "text-white"
+                  }
+                />
+                <span className="text-[11px] font-semibold tabular-nums">
+                  {formatCompactCount(selectedMoment.likes)}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setCommentDrawerOpen((v) => !v)}
+                className="flex flex-col items-center gap-0.5 cursor-pointer"
+              >
+                <MessageCircle size={23} />
+                <span className="text-[11px] font-semibold tabular-nums">
+                  {formatCompactCount(selectedMoment.comments)}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => toggleRepostMoment(selectedMoment.id)}
+                className="flex flex-col items-center gap-0.5 cursor-pointer"
+                aria-label="Repost Moment"
+              >
+                <Send
+                  size={22}
+                  className={reposted ? "text-[#D1687A]" : "text-white"}
+                />
+                <span className="text-[11px] font-semibold tabular-nums">
+                  {reposted ? "Reposted" : "142"}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => toggleSaveMoment(selectedMoment.id)}
+                aria-label="Save Moment"
+                className="flex flex-col items-center gap-0.5 cursor-pointer"
+              >
+                <Bookmark
+                  size={22}
+                  className={
+                    saved ? "fill-[#D1687A] text-[#D1687A]" : "text-white"
+                  }
+                />
+              </button>
+            </div>
+          </div>
+
+          {/* Inline Comment Drawer when tapped */}
+          {commentDrawerOpen ? (
+            <div className="rounded-[18px] bg-black/65 backdrop-blur-md border border-white/15 p-3 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[12px] font-semibold">
+                  Comments ({selectedMoment.thread.length})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setCommentDrawerOpen(false)}
+                  className="text-white/75 hover:text-white cursor-pointer"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+              <div className="max-h-28 overflow-y-auto space-y-1.5 text-[12px]">
+                {selectedMoment.thread.length === 0 ? (
+                  <p className="text-white/65">Be the first to share a note.</p>
+                ) : (
+                  selectedMoment.thread.map((c) => (
+                    <p key={c.id}>
+                      <strong className="font-semibold">{c.name}: </strong>
+                      <span className="text-white/90">{c.text}</span>
+                    </p>
+                  ))
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={commentDraft}
+                  onChange={(e) => setCommentDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") submitComment();
+                  }}
+                  placeholder="Add a comment..."
+                  className="flex-1 min-h-[36px] px-3 rounded-full bg-white/15 text-[12px] text-white placeholder:text-white/60 outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={submitComment}
+                  className="w-9 h-9 rounded-full bg-[#7A0B20] hover:bg-[#8F122A] flex items-center justify-center cursor-pointer"
+                >
+                  <Send size={14} />
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          {/* Attached Product Tag Card */}
+          {linkedProd ? (
+            <button
+              type="button"
+              onClick={() =>
+                navigateContext({ type: "product", id: linkedProd.id })
+              }
+              className="w-full rounded-[16px] bg-white/95 dark:bg-[#120C0E]/95 text-[#22070B] dark:text-[#F5F3F2] dark:border dark:border-[#261C1F] px-3 py-2 flex items-center justify-between gap-3 cursor-pointer hover:bg-white dark:hover:bg-[#1B1316] transition-colors text-left"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <SafeImage
+                  src={linkedProd.heroImageUrl}
+                  alt={linkedProd.name}
+                  className="w-10 h-10 rounded-[10px] object-cover shrink-0 bg-[#FAF4F4] dark:bg-[#1B1316]"
+                />
+                <div className="min-w-0">
+                  <p className="text-[12px] font-bold truncate">
+                    {linkedProd.brand}
+                  </p>
+                  <p className="text-[12px] text-[#6B575A] dark:text-[#A8A1A2] truncate">
+                    {linkedProd.name}
+                  </p>
+                </div>
+              </div>
+              <ChevronRight size={17} className="text-[#6B575A] dark:text-[#A8A1A2] shrink-0" />
+            </button>
+          ) : null}
+
+          {/* View Journey Primary CTA */}
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedMomentId(null);
+              setActiveTab("journeys");
+            }}
+            className="w-full min-h-[46px] rounded-full bg-[#690719] hover:bg-[#7B0B20] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2] text-[14px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer shadow-sm"
+          >
+            <span>View Journey</span>
+            <ArrowRight size={16} />
+          </button>
+
+          {/* Bottom Playback Scrubber */}
+          <div className="flex items-center gap-2.5 text-[11px] text-white/85 pt-0.5 tabular-nums">
+            <button
+              type="button"
+              onClick={() => setIsPlaying((v) => !v)}
+              aria-label={isPlaying ? "Pause clip" : "Play clip"}
+              className="cursor-pointer"
+            >
+              {isPlaying ? <Pause size={13} /> : <Play size={13} />}
+            </button>
+            <span className="shrink-0">{timeFormatted}</span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={scrubProgress}
+              onChange={(e) => setScrubProgress(Number(e.target.value))}
+              aria-label="Scrub video timeline"
+              className="flex-1 accent-white h-1 cursor-pointer"
+            />
+            <button
+              type="button"
+              onClick={() =>
+                navigateContext({ type: "moment", id: selectedMoment.id })
+              }
+              aria-label="Expand moment view"
+              className="cursor-pointer"
+            >
+              <Maximize2 size={13} />
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ============================================================================
+  // SCREEN 02 (MAIN PROFILE ENTRY — REPLACES SCREEN 01) + TABS 02/04/05/06
+  // ============================================================================
+  const featuredJourney =
+    profileJourneys[
+      Math.min(selectedJourneyIndex, Math.max(0, profileJourneys.length - 1))
+    ];
+
+  return (
+    <div className="max-w-[780px] mx-auto space-y-5">
+      {/* Compact Identity Block (Screen 02 Header Style) */}
+      <section className="space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-4 min-w-0">
+            <SafeImage
+              src={avatar}
+              alt={displayName}
+              className="w-[74px] h-[74px] rounded-full object-cover shrink-0 border-2 border-[#690719]/25 dark:border-[#2C2023]"
+            />
+            <div className="min-w-0 space-y-1">
+              <div className="flex items-center gap-1.5">
+                <h1 className="font-editorial text-[22px] font-bold text-[#22070B] dark:text-[#F5F3F2] leading-tight truncate">
+                  {displayName}
+                </h1>
+                <BadgeCheck
+                  size={17}
+                  className="text-white fill-[#690719] dark:fill-[#7A0B20] dark:text-[#F5F3F2] shrink-0"
+                />
+              </div>
+              <p className="text-[13px] text-[#6B575A] dark:text-[#A8A1A2]">
+                @{handle}
+              </p>
+              {brandMuse ? (
                 <BrandMuseBadge
-                  brandName={profile.brandMusePartner.brandName}
-                  roleTitle={profile.brandMusePartner.roleTitle}
+                  brandName={brandMuse.brandName}
+                  roleTitle={brandMuse.roleTitle}
                   onClick={() =>
-                    navigateContext({
-                      type: "brand",
-                      id: profile.brandMusePartner!.brandId,
-                    })
+                    navigateContext({ type: "brand", id: brandMuse.brandId })
                   }
                 />
               ) : null}
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+          <div className="relative shrink-0">
             <button
               type="button"
-              onClick={() =>
-                setThemeMode(themeMode === "dark" ? "light" : "dark")
-              }
-              aria-label="Toggle theme"
-              className="min-h-[44px] px-3.5 py-2 rounded-[10px] bg-[#FFFFFF] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] text-[13px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
+              onClick={() => setMenuOpen((v) => !v)}
+              aria-label="Profile options"
+              className="w-10 h-10 rounded-full hover:bg-[#FAF2F2] dark:hover:bg-[#1B1316] flex items-center justify-center text-[#22070B] dark:text-[#F5F3F2] cursor-pointer"
             >
-              {themeMode === "dark" ? <Sun size={15} /> : <Moon size={15} />}
-              <span>{themeMode === "dark" ? "Light" : "Dark"}</span>
+              <MoreHorizontal size={20} />
             </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                setNameDraft(profile.displayName);
-                setHandleDraft(profile.handle);
-                setBioDraft(profile.bio);
-                setSkinDraft(profile.skinType);
-                setEditing((v) => !v);
-              }}
-              className="min-h-[44px] px-4 py-2 rounded-[10px] bg-[#FFFFFF] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] text-[13px] font-semibold cursor-pointer"
-            >
-              {editing ? "Cancel" : "Edit profile"}
-            </button>
-
-            <button
-              type="button"
-              aria-label="Settings"
-              onClick={() => navigateContext({ type: "settings" })}
-              className="min-h-[44px] min-w-[44px] rounded-[10px] bg-[#FFFFFF] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] flex items-center justify-center cursor-pointer"
-            >
-              <Settings size={17} />
-            </button>
+            {menuOpen ? (
+              <div className="absolute right-0 mt-2 w-52 rounded-[18px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] shadow-lg py-1.5 z-30">
+                {mode === "self" ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNameDraft(profile.displayName);
+                        setHandleDraft(profile.handle);
+                        setBioDraft(profile.bio);
+                        setSkinDraft(profile.skinType);
+                        setEditing((v) => !v);
+                        setMenuOpen(false);
+                      }}
+                      className="w-full px-4 py-2.5 text-left text-[13px] font-medium hover:bg-[#FAF2F2] dark:hover:bg-[#1B1316] cursor-pointer"
+                    >
+                      {editing ? "Close Editor" : "Edit Profile"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        navigateContext({ type: "studio" });
+                      }}
+                      className="w-full px-4 py-2.5 text-left text-[13px] font-medium inline-flex items-center gap-2 hover:bg-[#FAF2F2] dark:hover:bg-[#1B1316] cursor-pointer"
+                    >
+                      <BarChart3 size={14} />
+                      <span>Creator Studio</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setThemeMode(themeMode === "dark" ? "light" : "dark");
+                        setMenuOpen(false);
+                      }}
+                      className="w-full px-4 py-2.5 text-left text-[13px] font-medium inline-flex items-center gap-2 hover:bg-[#FAF2F2] dark:hover:bg-[#1B1316] cursor-pointer"
+                    >
+                      {themeMode === "dark" ? <Sun size={14} /> : <Moon size={14} />}
+                      <span>{themeMode === "dark" ? "Light Mode" : "Dark Mode"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        navigateContext({ type: "settings" });
+                      }}
+                      className="w-full px-4 py-2.5 text-left text-[13px] font-medium inline-flex items-center gap-2 hover:bg-[#FAF2F2] dark:hover:bg-[#1B1316] cursor-pointer"
+                    >
+                      <Settings size={14} />
+                      <span>Settings</span>
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setMessageModalOpen(true);
+                    }}
+                    className="w-full px-4 py-2.5 text-left text-[13px] font-medium inline-flex items-center gap-2 hover:bg-[#FAF2F2] dark:hover:bg-[#1B1316] cursor-pointer"
+                  >
+                    <Mail size={14} />
+                    <span>Send Note</span>
+                  </button>
+                )}
+              </div>
+            ) : null}
           </div>
         </div>
 
-        <p className="text-[15px] leading-relaxed text-[#111111]/90 dark:text-[#F7F5F4]/90 max-w-2xl">
-          {profile.bio}
-        </p>
-
-        {/* Quiet Inline Metrics (no glowing floating boxes) */}
-        <div className="flex flex-wrap items-center gap-6 pt-3 border-t border-[#E8E7E5] dark:border-[#65101B] text-[13px] tabular-nums">
-          <span>
-            <strong className="font-semibold text-[#111111] dark:text-[#F7F5F4]">
-              {myMoments.length}
-            </strong>{" "}
-            <span className="text-[#6B6B6B] dark:text-[#AAA4A5]">Moments</span>
-          </span>
-          <span>
-            <strong className="font-semibold text-[#111111] dark:text-[#F7F5F4]">
-              {myJourneys.length}
-            </strong>{" "}
-            <span className="text-[#6B6B6B] dark:text-[#AAA4A5]">Journeys</span>
-          </span>
-          <span>
-            <strong className="font-semibold text-[#111111] dark:text-[#F7F5F4]">
-              {shelf.length}
-            </strong>{" "}
-            <span className="text-[#6B6B6B] dark:text-[#AAA4A5]">Products on Shelf</span>
-          </span>
+        {/* Skin Context Pills */}
+        <div className="flex items-center gap-2 flex-wrap">
+          {skinTags.map((tag) => (
+            <span
+              key={tag}
+              className="px-3 py-1 rounded-full bg-[#FAF2F2] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] text-[12px] font-medium text-[#5B2B33] dark:text-[#A8A1A2]"
+            >
+              {tag}
+            </span>
+          ))}
         </div>
 
-        {/* Inline Edit Form */}
-        {editing ? (
-          <div className="pt-4 border-t border-[#E8E7E5] dark:border-[#65101B] grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label className="space-y-1 text-[12px] font-medium text-[#6B6B6B] dark:text-[#AAA4A5]">
+        {/* 3-Column Stats with Dividers */}
+        <div className="grid grid-cols-3 divide-x divide-[#EFE2E2] dark:divide-[#261C1F] py-1 text-center tabular-nums">
+          <div>
+            <p className="text-[17px] font-bold text-[#22070B] dark:text-[#F5F3F2]">
+              {followersDisplay}
+            </p>
+            <p className="text-[12px] text-[#6B575A] dark:text-[#A8A1A2]">
+              Followers
+            </p>
+          </div>
+          <div>
+            <p className="text-[17px] font-bold text-[#22070B] dark:text-[#F5F3F2]">
+              {followingCount}
+            </p>
+            <p className="text-[12px] text-[#6B575A] dark:text-[#A8A1A2]">
+              Following
+            </p>
+          </div>
+          <div>
+            <p className="text-[17px] font-bold text-[#22070B] dark:text-[#F5F3F2]">
+              {profileMoments.length}
+            </p>
+            <p className="text-[12px] text-[#6B575A] dark:text-[#A8A1A2]">
+              Moments
+            </p>
+          </div>
+        </div>
+
+        {/* Primary Action Row (Follow / Edit Profile + Secondary Icon Button) */}
+        <div className="flex items-center gap-2.5">
+          {mode === "self" ? (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setNameDraft(profile.displayName);
+                  setHandleDraft(profile.handle);
+                  setBioDraft(profile.bio);
+                  setSkinDraft(profile.skinType);
+                  setEditing((v) => !v);
+                }}
+                className="flex-1 min-h-[46px] rounded-full bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2] text-[14px] font-semibold cursor-pointer hover:opacity-95 transition-all"
+              >
+                {editing ? "Close Editor" : "Edit Profile"}
+              </button>
+              <button
+                type="button"
+                aria-label="Creator Studio"
+                onClick={() => navigateContext({ type: "studio" })}
+                className="w-12 h-[46px] rounded-full bg-[#FAF2F2] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#2C2023] flex items-center justify-center text-[#22070B] dark:text-[#F5F3F2] dark:hover:bg-[#241A1D] cursor-pointer"
+              >
+                <BarChart3 size={18} />
+              </button>
+              <button
+                type="button"
+                aria-label="Settings"
+                onClick={() => navigateContext({ type: "settings" })}
+                className="w-12 h-[46px] rounded-full bg-[#FAF2F2] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#2C2023] flex items-center justify-center text-[#22070B] dark:text-[#F5F3F2] dark:hover:bg-[#241A1D] cursor-pointer"
+              >
+                <SlidersHorizontal size={18} />
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => creator && toggleFollowCreator(creator.id)}
+                className={`flex-1 min-h-[46px] rounded-full text-[14px] font-semibold cursor-pointer transition-colors ${
+                  isFollowingCreator
+                    ? "bg-[#FAF2F2] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#2C2023] text-[#22070B] dark:text-[#F5F3F2]"
+                    : "bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2]"
+                }`}
+              >
+                {isFollowingCreator ? "Following" : "Follow"}
+              </button>
+              <button
+                type="button"
+                aria-label={`Message ${displayName}`}
+                onClick={() => {
+                  setMessageSent(false);
+                  setMessageModalOpen((v) => !v);
+                }}
+                className="w-12 h-[46px] rounded-full bg-[#FAF2F2] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#2C2023] flex items-center justify-center text-[#22070B] dark:text-[#F5F3F2] dark:hover:bg-[#241A1D] cursor-pointer"
+              >
+                <Mail size={18} />
+              </button>
+            </>
+          )}
+        </div>
+
+        {/* Inline Edit Profile Drawer */}
+        {editing && mode === "self" ? (
+          <div className="rounded-[20px] bg-[#FAF4F4] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label className="space-y-1 text-[12px] font-medium text-[#6B575A] dark:text-[#A8A1A2]">
               <span>Display name</span>
               <input
                 type="text"
                 value={nameDraft}
                 onChange={(e) => setNameDraft(e.target.value)}
-                className="w-full min-h-[42px] px-3 rounded-[10px] bg-[#FFFFFF] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] text-[14px] text-[#111111] dark:text-[#F7F5F4]"
+                className="w-full min-h-[42px] px-3 rounded-[12px] bg-[#FFFFFF] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#261C1F] text-[14px] text-[#22070B] dark:text-[#F5F3F2]"
               />
             </label>
-            <label className="space-y-1 text-[12px] font-medium text-[#6B6B6B] dark:text-[#AAA4A5]">
+            <label className="space-y-1 text-[12px] font-medium text-[#6B575A] dark:text-[#A8A1A2]">
               <span>Handle</span>
               <input
                 type="text"
                 value={handleDraft}
                 onChange={(e) => setHandleDraft(e.target.value)}
-                className="w-full min-h-[42px] px-3 rounded-[10px] bg-[#FFFFFF] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] text-[14px] text-[#111111] dark:text-[#F7F5F4]"
+                className="w-full min-h-[42px] px-3 rounded-[12px] bg-[#FFFFFF] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#261C1F] text-[14px] text-[#22070B] dark:text-[#F5F3F2]"
               />
             </label>
-            <label className="space-y-1 text-[12px] font-medium text-[#6B6B6B] dark:text-[#AAA4A5]">
+            <label className="space-y-1 text-[12px] font-medium text-[#6B575A] dark:text-[#A8A1A2]">
               <span>Skin context</span>
               <select
                 value={skinDraft}
                 onChange={(e) => setSkinDraft(e.target.value)}
-                className="w-full min-h-[42px] px-3 rounded-[10px] bg-[#FFFFFF] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] text-[14px] text-[#111111] dark:text-[#F7F5F4]"
+                className="w-full min-h-[42px] px-3 rounded-[12px] bg-[#FFFFFF] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#261C1F] text-[14px] text-[#22070B] dark:text-[#F5F3F2]"
               >
                 {["Combination", "Dry", "Oily", "Normal", "Sensitive"].map((s) => (
                   <option key={s} value={s}>
@@ -189,152 +794,662 @@ export function ProfilePage() {
                 ))}
               </select>
             </label>
-            <label className="space-y-1 text-[12px] font-medium text-[#6B6B6B] dark:text-[#AAA4A5]">
+            <label className="space-y-1 text-[12px] font-medium text-[#6B575A] dark:text-[#A8A1A2]">
               <span>Bio</span>
               <input
                 type="text"
                 value={bioDraft}
                 onChange={(e) => setBioDraft(e.target.value)}
-                className="w-full min-h-[42px] px-3 rounded-[10px] bg-[#FFFFFF] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] text-[14px] text-[#111111] dark:text-[#F7F5F4]"
+                className="w-full min-h-[42px] px-3 rounded-[12px] bg-[#FFFFFF] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#261C1F] text-[14px] text-[#22070B] dark:text-[#F5F3F2]"
               />
             </label>
-            <div className="sm:col-span-2 flex justify-end">
+            <div className="sm:col-span-2 flex justify-end gap-2">
               <button
                 type="button"
-                onClick={handleSave}
-                className="min-h-[44px] px-5 py-2 rounded-[10px] bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B] text-[13px] font-semibold cursor-pointer"
+                onClick={handleSaveProfile}
+                className="min-h-[42px] px-5 rounded-full bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2] text-[13px] font-semibold cursor-pointer transition-colors"
               >
                 Save profile
               </button>
             </div>
           </div>
         ) : null}
+
+        {/* Quick Creator Note Box */}
+        {messageModalOpen && mode === "creator" ? (
+          <div className="rounded-[18px] bg-[#FAF4F4] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] p-4 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <p className="text-[13px] font-semibold">
+                Ask {displayName} about their routine
+              </p>
+              <button
+                type="button"
+                onClick={() => setMessageModalOpen(false)}
+                className="text-[#6B575A] dark:text-[#A8A1A2] cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            {messageSent ? (
+              <p className="text-[13px] font-medium text-[#690719] dark:text-[#D1687A]">
+                Note sent to {displayName}.
+              </p>
+            ) : (
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={messageDraft}
+                  onChange={(e) => setMessageDraft(e.target.value)}
+                  placeholder="Ask about layering or skin wear..."
+                  className="flex-1 min-h-[40px] px-3 rounded-full bg-white dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#261C1F] text-[13px] outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!messageDraft.trim()) return;
+                    setMessageDraft("");
+                    setMessageSent(true);
+                  }}
+                  className="min-h-[40px] px-4 rounded-full bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2] text-[13px] font-semibold cursor-pointer"
+                >
+                  Send
+                </button>
+              </div>
+            )}
+          </div>
+        ) : null}
       </section>
 
-      {/* Creator Studio Entry (analytics belong here, never on Home) */}
-      {profile.isCreator ? (
-        <button
-          type="button"
-          onClick={() => navigateContext({ type: "studio" })}
-          className="w-full rounded-[20px] bg-[#FFFFFF] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B] p-4 sm:p-5 flex items-center justify-between gap-4 text-left hover:border-[#690719]/40 transition-colors cursor-pointer"
-        >
-          <div className="flex items-center gap-3.5">
-            <span className="w-11 h-11 rounded-[12px] bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B] flex items-center justify-center shrink-0">
-              <BarChart3 size={20} />
-            </span>
-            <div>
-              <h2 className="text-[16px] font-semibold text-[#111111] dark:text-[#F7F5F4]">
-                Creator Studio
-              </h2>
-              <p className="text-[13px] text-[#6B6B6B] dark:text-[#AAA4A5]">
-                Audience skin contexts, Ritual participants, Brand Muse tools & affiliate products
-              </p>
-            </div>
+      {/* 5 Content Tabs: Moments / Reposts / Journeys / Rituals / Shelf */}
+      <nav
+        aria-label="Profile content sections"
+        className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 border-b border-[#EFE2E2] dark:border-[#261C1F]"
+      >
+        {(
+          [
+            ["moments", "Moments"],
+            ["reposts", "Reposts"],
+            ["journeys", "Journeys"],
+            ["rituals", "Rituals"],
+            ["shelf", "Shelf"],
+          ] as const
+        ).map(([tabId, label]) => {
+          const active = activeTab === tabId;
+          return (
+            <button
+              key={tabId}
+              type="button"
+              onClick={() => setActiveTab(tabId)}
+              className={`min-h-[36px] px-4 py-1.5 rounded-full text-[13px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                active
+                  ? "bg-[#690719] dark:bg-[#7A0B20] text-white dark:text-[#F5F3F2] shadow-xs"
+                  : "text-[#6B575A] dark:text-[#A8A1A2] hover:text-[#22070B] dark:hover:text-[#F5F3F2]"
+              }`}
+            >
+              {label}
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* ====================================================================== */}
+      {/* TAB 1: MOMENTS (3-COLUMN VERTICAL GRID — SCREEN 02)                   */}
+      {/* ====================================================================== */}
+      {activeTab === "moments" ? (
+        profileMoments.length === 0 ? (
+          <EmptyState
+            title="Share your first Moment"
+            reason="Post a morning routine, GRWM, or 2-week product check-in to build your creator archive."
+            actionLabel="Create Moment"
+            onAction={() => openMomentComposer("Morning routine")}
+          />
+        ) : (
+          <div className="grid grid-cols-3 gap-1.5 sm:gap-2.5">
+            {profileMoments.map((m) => {
+              const viewsLabel = formatCompactCount(
+                m.viewsCount ?? Math.max(1200, m.likes * 12),
+              );
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => {
+                    setMomentMode("moment");
+                    setCommentDrawerOpen(false);
+                    setSelectedMomentId(m.id);
+                  }}
+                  className="aspect-[3/4] rounded-[14px] overflow-hidden relative bg-[#FAF2F2] dark:bg-[#120C0E] group cursor-pointer"
+                >
+                  <SafeImage
+                    src={m.media}
+                    alt={m.caption}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
+                  <span className="absolute left-2 bottom-2 inline-flex items-center gap-1 text-white text-[11px] font-semibold tabular-nums drop-shadow">
+                    <Play size={11} className="fill-white" />
+                    <span>{viewsLabel}</span>
+                  </span>
+                </button>
+              );
+            })}
           </div>
-          <ChevronRight size={18} className="text-[#6B6B6B] dark:text-[#AAA4A5] shrink-0" />
-        </button>
+        )
       ) : null}
 
-      {/* Profile Content Tabs */}
-      <div className="space-y-5">
-        <div className="inline-flex p-1 rounded-[12px] bg-[#F9F8F7] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B]">
-          {(
-            [
-              ["moments", "Moments"],
-              ["journeys", "Journeys"],
-              ["saved", "Saved"],
-            ] as const
-          ).map(([id, label]) => {
-            const active = tab === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setTab(id)}
-                className={`min-h-[40px] px-4 py-2 rounded-[9px] text-[13px] font-semibold whitespace-nowrap cursor-pointer transition-colors ${
-                  active
-                    ? "bg-[#FFFFFF] dark:bg-[#40010B] text-[#111111] dark:text-[#F7F5F4] shadow-xs"
-                    : "text-[#6B6B6B] dark:text-[#AAA4A5]"
-                }`}
-              >
-                {label}
-              </button>
-            );
-          })}
-        </div>
+      {/* ====================================================================== */}
+      {/* TAB 2: REPOSTS (3-COLUMN VERTICAL GRID)                                */}
+      {/* ====================================================================== */}
+      {activeTab === "reposts" ? (
+        repostedList.length === 0 ? (
+          <EmptyState
+            title="No Reposts yet"
+            reason="Repost community Moments with product receipts you want to revisit."
+            actionLabel="Explore Home Feed"
+            onAction={() => setRoute("home")}
+          />
+        ) : (
+          <div className="grid grid-cols-3 gap-1.5 sm:gap-2.5">
+            {repostedList.map((m) => {
+              const viewsLabel = formatCompactCount(
+                m.viewsCount ?? Math.max(1200, m.likes * 12),
+              );
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => {
+                    setMomentMode("moment");
+                    setCommentDrawerOpen(false);
+                    setSelectedMomentId(m.id);
+                  }}
+                  className="aspect-[3/4] rounded-[14px] overflow-hidden relative bg-[#FAF2F2] dark:bg-[#120C0E] group cursor-pointer"
+                >
+                  <SafeImage
+                    src={m.media}
+                    alt={m.caption}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
+                  <span className="absolute left-2 bottom-2 inline-flex items-center gap-1 text-white text-[11px] font-semibold tabular-nums drop-shadow">
+                    <Play size={11} className="fill-white" />
+                    <span>{viewsLabel}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )
+      ) : null}
 
-        {tab === "moments" ? (
-          myMoments.length === 0 ? (
-            <EmptyState
-              title="Share your first Moment"
-              reason="Post a morning routine, GRWM, or 2-week product check-in to build your creator archive."
-              actionLabel="Create Moment"
-              onAction={() => openMomentComposer("Morning routine")}
-            />
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {myMoments.map((m) => (
-                <MomentCard key={m.id} moment={m} />
-              ))}
-            </div>
-          )
-        ) : null}
+      {/* ====================================================================== */}
+      {/* TAB 3: JOURNEYS (SCREEN 04)                                            */}
+      {/* ====================================================================== */}
+      {activeTab === "journeys" ? (
+        featuredJourney ? (
+          <div className="space-y-4">
+            {profileJourneys.length > 1 ? (
+              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                {profileJourneys.map((j, idx) => (
+                  <button
+                    key={j.id}
+                    type="button"
+                    onClick={() => setSelectedJourneyIndex(idx)}
+                    className={`min-h-[34px] px-3.5 py-1 rounded-full text-[12px] font-semibold whitespace-nowrap cursor-pointer ${
+                      idx === selectedJourneyIndex
+                        ? "bg-[#690719] dark:bg-[#7A0B20] text-white dark:text-[#F5F3F2]"
+                        : "bg-[#FAF2F2] dark:bg-[#120C0E] dark:border dark:border-[#261C1F] text-[#6B575A] dark:text-[#A8A1A2]"
+                    }`}
+                  >
+                    {j.title}
+                  </button>
+                ))}
+              </div>
+            ) : null}
 
-        {tab === "journeys" ? (
-          myJourneys.length === 0 ? (
-            <EmptyState
-              title="No Journeys yet"
-              reason="Document how a product behaves over weeks so your answers carry lived evidence."
-              actionLabel="Go to Ritual & Shelf"
-              onAction={() => setRoute("ritual")}
-            />
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {myJourneys.map((j) => (
-                <JourneyCard
-                  key={j.id}
-                  journey={j}
-                  onSelect={() => navigateContext({ type: "journey", id: j.id })}
+            {/* Featured Journey Hero Banner */}
+            <div className="relative rounded-[22px] overflow-hidden bg-gradient-to-r from-[#580212] via-[#71091D] to-[#4A0311] dark:from-[#160E10] dark:via-[#120C0E] dark:to-[#0C0708] dark:border dark:border-[#261C1F] text-white dark:text-[#F5F3F2] min-h-[140px] flex items-center">
+              <div className="absolute inset-y-0 right-0 w-[52%] pointer-events-none">
+                <SafeImage
+                  src={featuredJourney.milestones[featuredJourney.milestones.length - 1]?.photo ?? HOME_VISUALS.avatarMaya}
+                  alt={featuredJourney.title}
+                  className="w-full h-full object-cover"
                 />
+                <div className="absolute inset-0 bg-gradient-to-r from-[#5C0314] via-[#5C0314]/65 dark:from-[#120C0E] dark:via-[#120C0E]/65 to-transparent" />
+              </div>
+
+              <div className="relative z-10 p-5 max-w-[65%] space-y-1.5">
+                <h2 className="font-editorial text-[24px] sm:text-[28px] font-bold leading-tight">
+                  {featuredJourney.title}
+                </h2>
+                <p className="text-[13px] text-white/85 dark:text-[#A8A1A2]">
+                  {featuredJourney.note}
+                </p>
+              </div>
+            </div>
+
+            {/* 3 Metric Summary Cards */}
+            <div className="grid grid-cols-3 gap-2.5">
+              <div className="rounded-[16px] bg-[#FAF4F4] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] p-3 text-center space-y-1">
+                <Calendar size={16} className="mx-auto text-[#690719] dark:text-[#D1687A]" />
+                <p className="text-[13px] font-bold text-[#22070B] dark:text-[#F5F3F2] tabular-nums">
+                  {featuredJourney.usageDuration}
+                </p>
+              </div>
+              <div className="rounded-[16px] bg-[#FAF4F4] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] p-3 text-center space-y-1">
+                <ImageIcon size={16} className="mx-auto text-[#690719] dark:text-[#D1687A]" />
+                <p className="text-[13px] font-bold text-[#22070B] dark:text-[#F5F3F2] tabular-nums">
+                  {featuredJourney.milestones.length} updates
+                </p>
+              </div>
+              <div className="rounded-[16px] bg-[#FAF4F4] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] p-3 text-center space-y-1">
+                <TrendingUp size={16} className="mx-auto text-[#690719] dark:text-[#D1687A]" />
+                <p className="text-[13px] font-bold text-[#22070B] dark:text-[#F5F3F2] tabular-nums">
+                  +78% progress
+                </p>
+              </div>
+            </div>
+
+            {/* Journey Progress Strip */}
+            <section className="space-y-3">
+              <h3 className="font-editorial text-[19px] font-bold text-[#22070B] dark:text-[#F5F3F2]">
+                Journey Progress
+              </h3>
+              <div className="grid grid-cols-3 gap-2.5">
+                {(featuredJourney.milestones.length >= 3
+                  ? featuredJourney.milestones.slice(0, 3)
+                  : [
+                      {
+                        id: "jp1",
+                        label: "Week 1",
+                        photo: HOME_VISUALS.progressThumb,
+                      },
+                      {
+                        id: "jp2",
+                        label: "Week 4",
+                        photo: HOME_VISUALS.avatarMaya,
+                      },
+                      {
+                        id: "jp3",
+                        label: "Week 8",
+                        photo: HOME_VISUALS.challengePortrait,
+                      },
+                    ]
+                ).map((m, idx) => (
+                  <div key={m.id} className="space-y-1.5 text-center">
+                    <div className="aspect-[4/3.6] rounded-[14px] overflow-hidden bg-[#FAF4F4] dark:bg-[#120C0E]">
+                      <SafeImage
+                        src={
+                          m.photo ??
+                          [
+                            HOME_VISUALS.progressThumb,
+                            HOME_VISUALS.avatarMaya,
+                            HOME_VISUALS.challengePortrait,
+                          ][idx % 3]
+                        }
+                        alt={m.label}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <p className="text-[12px] font-medium text-[#6B575A] dark:text-[#A8A1A2]">
+                      {m.label}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              {/* Progress Track Dots */}
+              <div className="relative flex items-center justify-around px-6 py-1">
+                <div className="absolute left-10 right-10 top-1/2 -translate-y-1/2 h-[2px] bg-[#E8D5D8] dark:bg-[#261C1F]" />
+                <span className="relative z-10 w-3.5 h-3.5 rounded-full bg-white dark:bg-[#1B1316] border-2 border-[#C7AEB2] dark:border-[#2C2023]" />
+                <span className="relative z-10 w-3.5 h-3.5 rounded-full bg-white dark:bg-[#1B1316] border-2 border-[#C7AEB2] dark:border-[#2C2023]" />
+                <span className="relative z-10 w-4 h-4 rounded-full bg-[#690719] dark:bg-[#7A0B20] ring-4 ring-[#FAF2F2] dark:ring-[#120C0E]" />
+              </div>
+            </section>
+
+            {/* Products in this Journey */}
+            <section className="space-y-2.5">
+              <h3 className="font-editorial text-[19px] font-bold text-[#22070B] dark:text-[#F5F3F2]">
+                Products in this Journey
+              </h3>
+              <div className="grid grid-cols-4 gap-2.5">
+                {CATALOG_PRODUCTS.slice(0, 3).map((prod) => (
+                  <button
+                    key={prod.id}
+                    type="button"
+                    onClick={() =>
+                      navigateContext({ type: "product", id: prod.id })
+                    }
+                    className="aspect-square rounded-[14px] bg-[#FAF4F4] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] p-1.5 overflow-hidden cursor-pointer hover:border-[#690719] dark:hover:border-[#3A2B30]"
+                  >
+                    <SafeImage
+                      src={prod.heroImageUrl}
+                      alt={prod.name}
+                      className="w-full h-full object-cover rounded-[10px]"
+                    />
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("shelf")}
+                  className="aspect-square rounded-[14px] bg-[#FAF4F4] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] flex items-center justify-center text-[15px] font-bold text-[#690719] dark:text-[#D1687A] cursor-pointer"
+                >
+                  +{Math.max(1, shelf.length - 3)}
+                </button>
+              </div>
+            </section>
+
+            {/* Latest Update Card */}
+            {featuredJourney.milestones.length > 0 ? (
+              <section className="space-y-2">
+                <h3 className="font-editorial text-[18px] font-bold text-[#22070B] dark:text-[#F5F3F2]">
+                  Latest Update ·{" "}
+                  {
+                    featuredJourney.milestones[
+                      featuredJourney.milestones.length - 1
+                    ].label
+                  }
+                </h3>
+                <div className="rounded-[18px] bg-[#FAF4F4] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] p-3.5 flex items-center justify-between gap-3">
+                  <p className="text-[13px] leading-snug text-[#3E2E31] dark:text-[#A8A1A2]">
+                    {
+                      featuredJourney.milestones[
+                        featuredJourney.milestones.length - 1
+                      ].note
+                    }
+                  </p>
+                  <SafeImage
+                    src={
+                      featuredJourney.milestones[
+                        featuredJourney.milestones.length - 1
+                      ].photo ?? HOME_VISUALS.creamThumb
+                    }
+                    alt="Latest milestone"
+                    className="w-12 h-12 rounded-[10px] object-cover shrink-0"
+                  />
+                </div>
+              </section>
+            ) : null}
+
+            {/* View Full Journey CTA */}
+            <button
+              type="button"
+              onClick={() =>
+                navigateContext({ type: "journey", id: featuredJourney.id })
+              }
+              className="w-full min-h-[48px] rounded-full bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2] text-[14px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer shadow-sm hover:opacity-95 transition-all"
+            >
+              <span>View Full Journey</span>
+              <ArrowRight size={16} />
+            </button>
+          </div>
+        ) : (
+          <EmptyState
+            title="No Journeys yet"
+            reason="Document how a product behaves over weeks so your answers carry lived evidence."
+            actionLabel="Go to Ritual"
+            onAction={() => setRoute("ritual")}
+          />
+        )
+      ) : null}
+
+      {/* ====================================================================== */}
+      {/* TAB 4: RITUALS (SCREEN 05)                                             */}
+      {/* ====================================================================== */}
+      {activeTab === "rituals" ? (
+        <div className="space-y-5">
+          {/* Active Rituals */}
+          <section className="space-y-3">
+            <h2 className="font-editorial text-[21px] font-bold text-[#22070B] dark:text-[#F5F3F2] tabular-nums">
+              Active Rituals ({activeRituals.length})
+            </h2>
+
+            <div className="space-y-3">
+              {activeRituals.map((ritual) => {
+                const totalDays = ritual.totalDays ?? 30;
+                const pct = computeRitualProgressPct(ritual);
+                return (
+                  <button
+                    key={ritual.id}
+                    type="button"
+                    onClick={() => setRoute("ritual")}
+                    className="w-full rounded-[20px] bg-gradient-to-r from-[#FAF2F2] via-[#FCF8F8] to-[#F3E7E7] dark:from-[#120C0E] dark:via-[#120C0E] dark:to-[#181013] border border-[#EFE2E2] dark:border-[#261C1F] p-3 flex items-center gap-3.5 text-left hover:border-[#690719]/50 dark:hover:border-[#3A2B30] transition-colors cursor-pointer"
+                  >
+                    <SafeImage
+                      src={
+                        ritual.coverImage ??
+                        ritual.steps[0]?.image ??
+                        HOME_VISUALS.creamThumb
+                      }
+                      alt={ritual.title}
+                      className="w-20 h-20 rounded-[14px] object-cover shrink-0 bg-white dark:bg-[#1B1316]"
+                    />
+                    <div className="flex-1 min-w-0 space-y-1.5">
+                      <div className="flex items-center gap-1.5">
+                        {ritual.timeOfDay === "Evening" ? (
+                          <Moon
+                            size={14}
+                            className="text-[#690719] dark:text-[#D1687A] shrink-0"
+                          />
+                        ) : (
+                          <Sun
+                            size={14}
+                            className="text-[#690719] dark:text-[#D1687A] shrink-0"
+                          />
+                        )}
+                        <h3 className="font-editorial text-[19px] font-bold text-[#22070B] dark:text-[#F5F3F2] truncate">
+                          {ritual.title}
+                        </h3>
+                      </div>
+                      <p className="text-[12px] text-[#6B575A] dark:text-[#A8A1A2] tabular-nums">
+                        Day {ritual.dayCount} of {totalDays}
+                      </p>
+                      <div className="flex items-center gap-2.5">
+                        <div className="flex-1 h-1.5 rounded-full bg-[#E5D4D6] dark:bg-[#1B1316] overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-[#690719] dark:bg-[#7A0B20]"
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                        <span className="text-[12px] font-semibold text-[#22070B] dark:text-[#F5F3F2] tabular-nums">
+                          {pct}%
+                        </span>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Past / Planned Rituals */}
+          {pastRituals.length > 0 ? (
+            <section className="space-y-2.5">
+              <h2 className="font-editorial text-[21px] font-bold text-[#22070B] dark:text-[#F5F3F2] tabular-nums">
+                Past Rituals ({pastRituals.length})
+              </h2>
+
+              <div className="space-y-2.5">
+                {pastRituals.map((ritual) => (
+                  <button
+                    key={ritual.id}
+                    type="button"
+                    onClick={() => setRoute("ritual")}
+                    className="w-full rounded-[18px] bg-[#FAF4F4] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] px-3 py-2.5 flex items-center gap-3 text-left hover:border-[#690719]/50 dark:hover:border-[#3A2B30] transition-colors cursor-pointer"
+                  >
+                    <SafeImage
+                      src={ritual.coverImage ?? HOME_VISUALS.creamThumb}
+                      alt={ritual.title}
+                      className="w-13 h-13 rounded-[12px] object-cover shrink-0 bg-white dark:bg-[#1B1316]"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <h3 className="text-[15px] font-bold text-[#22070B] dark:text-[#F5F3F2] truncate">
+                        {ritual.title}
+                      </h3>
+                      <p className="text-[12px] text-[#6B575A] dark:text-[#A8A1A2] tabular-nums">
+                        {ritual.status === "planned"
+                          ? `Planned · ${ritual.totalDays ?? 21} days`
+                          : `Completed · ${ritual.dayCount} days`}
+                      </p>
+                    </div>
+                    <ChevronRight
+                      size={17}
+                      className="text-[#6B575A] dark:text-[#A8A1A2] shrink-0"
+                    />
+                  </button>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          <button
+            type="button"
+            onClick={() => setCreateRitualModalOpen(true)}
+            className="w-full min-h-[48px] rounded-full bg-[#F8EEEE] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#2C2023] text-[#690719] dark:text-[#F5F3F2] text-[14px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[#F2E2E2] dark:hover:bg-[#241A1D] transition-colors"
+          >
+            <Plus size={16} />
+            <span>Create a Ritual</span>
+          </button>
+        </div>
+      ) : null}
+
+      {/* ====================================================================== */}
+      {/* TAB 5: SHELF (SCREEN 06)                                               */}
+      {/* ====================================================================== */}
+      {activeTab === "shelf" ? (
+        <div className="space-y-4">
+          {/* My Shelf Verified Banner */}
+          <div className="rounded-[20px] bg-gradient-to-r from-[#FAF2F2] via-[#FCF7F7] to-[#EFE1E2] dark:from-[#120C0E] dark:via-[#120C0E] dark:to-[#181013] border border-[#EFE2E2] dark:border-[#261C1F] px-4 py-4 flex items-center justify-between gap-3 overflow-hidden">
+            <div className="space-y-1 max-w-[65%]">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <h2 className="font-editorial text-[22px] font-bold text-[#22070B] dark:text-[#F5F3F2]">
+                  My Shelf
+                </h2>
+                <BadgeCheck
+                  size={15}
+                  className="text-white fill-[#690719] dark:fill-[#7A0B20] dark:text-[#F5F3F2]"
+                />
+                <span className="px-2 py-0.5 rounded-full bg-[#FFFFFF] dark:bg-[#1B1316] dark:border dark:border-[#261C1F] text-[11px] font-semibold text-[#690719] dark:text-[#D1687A]">
+                  Verified
+                </span>
+              </div>
+              <p className="text-[12px] text-[#5B484B] dark:text-[#A8A1A2] leading-snug">
+                The beauty products I own, use and build my routines with.
+              </p>
+            </div>
+
+            <div className="flex items-center -space-x-2 shrink-0">
+              {shelf.slice(0, 3).map((item) => (
+                <div
+                  key={item.id}
+                  className="w-11 h-14 rounded-[10px] bg-white p-0.5 shadow-sm overflow-hidden border border-[#EFE2E2] dark:border-[#2C2023]"
+                >
+                  <SafeImage
+                    src={item.image}
+                    alt={item.productName}
+                    className="w-full h-full object-cover rounded-[8px]"
+                  />
+                </div>
               ))}
             </div>
-          )
-        ) : null}
+          </div>
 
-        {tab === "saved" ? (
-          savedProductItems.length === 0 && savedMomentItems.length === 0 ? (
+          {/* Shelf Category Pills */}
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            {shelfCategories.map((cat) => {
+              const active = shelfCategoryFilter === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setShelfCategoryFilter(cat.id)}
+                  className={`min-h-[34px] px-3.5 py-1 rounded-full text-[12px] font-semibold whitespace-nowrap cursor-pointer tabular-nums ${
+                    active
+                      ? "bg-[#690719] dark:bg-[#7A0B20] text-white dark:text-[#F5F3F2]"
+                      : "bg-[#FAF2F2] dark:bg-[#120C0E] dark:border dark:border-[#261C1F] text-[#6B575A] dark:text-[#A8A1A2]"
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* 3-Column Product Grid */}
+          {filteredShelf.length === 0 ? (
             <EmptyState
-              title="Nothing saved yet"
-              reason="Bookmark products in Discover or Moments on Home to compare them before buying."
-              actionLabel="Explore Discover"
-              onAction={() => setRoute("discover")}
+              title="No products in this category"
+              reason="Add products you own to show what sits on your daily shelf."
+              actionLabel="Add Product to Shelf"
+              onAction={() => openAddShelfModal()}
             />
           ) : (
-            <div className="space-y-6">
-              {savedProductItems.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {savedProductItems.map((p) => (
-                    <ProductCard
-                      key={p.id}
-                      product={p}
-                      onSelect={() =>
-                        navigateContext({ type: "product", id: p.id })
+            <div className="grid grid-cols-3 gap-2.5">
+              {filteredShelf.map((item) => (
+                <div key={item.id} className="space-y-1.5">
+                  <div className="aspect-[4/4.4] rounded-[16px] bg-[#FAF4F4] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] p-2 relative overflow-hidden group">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigateContext({ type: "product", id: item.productId })
                       }
-                    />
-                  ))}
+                      className="w-full h-full cursor-pointer"
+                    >
+                      <SafeImage
+                        src={item.image}
+                        alt={item.productName}
+                        className="w-full h-full object-cover rounded-[10px] group-hover:scale-105 transition-transform"
+                      />
+                    </button>
+
+                    <button
+                      type="button"
+                      aria-label={`Toggle verified status for ${item.productName}`}
+                      onClick={() => toggleShelfVerification(item.id)}
+                      className={`absolute top-2 right-2 w-5 h-5 rounded-full flex items-center justify-center cursor-pointer transition-colors ${
+                        item.verifiedShelf
+                          ? "bg-[#690719] dark:bg-[#7A0B20] text-white dark:text-[#F5F3F2]"
+                          : "bg-white/90 dark:bg-[#1B1316]/90 border border-[#D4BFC2] dark:border-[#2C2023] text-transparent"
+                      }`}
+                    >
+                      <Check size={11} strokeWidth={2.8} />
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      navigateContext({ type: "product", id: item.productId })
+                    }
+                    className="w-full text-left cursor-pointer"
+                  >
+                    <p className="text-[12px] font-bold text-[#22070B] dark:text-[#F5F3F2] truncate">
+                      {item.brand}
+                    </p>
+                    <p className="text-[11px] text-[#6B575A] dark:text-[#A8A1A2] truncate">
+                      {item.productName}
+                    </p>
+                  </button>
                 </div>
-              ) : null}
-              {savedMomentItems.length > 0 ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {savedMomentItems.map((m) => (
-                    <MomentCard key={m.id} moment={m} />
-                  ))}
-                </div>
-              ) : null}
+              ))}
             </div>
-          )
-        ) : null}
-      </div>
+          )}
+
+          {/* Add Product to Shelf CTA */}
+          <button
+            type="button"
+            onClick={() => openAddShelfModal()}
+            className="w-full min-h-[48px] rounded-full bg-[#F8EEEE] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#2C2023] text-[#690719] dark:text-[#F5F3F2] text-[14px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[#F2E2E2] dark:hover:bg-[#241A1D] transition-colors"
+          >
+            <Plus size={16} />
+            <span>Add Product to Shelf</span>
+          </button>
+        </div>
+      ) : null}
     </div>
   );
+}
+
+export function ProfilePage() {
+  return <CreatorProfileExperience mode="self" />;
 }

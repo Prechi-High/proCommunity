@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import {
+  ArrowLeft,
   Camera,
   Check,
   ChevronLeft,
@@ -10,15 +11,22 @@ import {
   PackagePlus,
   Pause,
   Play,
+  Search,
   Share2,
   Sparkles,
   Upload,
+  Users,
   X,
 } from "lucide-react";
-import { BottomSheet, SafeImage } from "@/components/ui/Primitives";
+import {
+  BottomSheet,
+  SafeImage,
+  formatCompactCount,
+} from "@/components/ui/Primitives";
 import { BEAUTY_DOMAINS, CATALOG_PRODUCTS, SAMPLE_MOMENT_MEDIA } from "@/data/mockData";
+import { searchProducts } from "@/services/catalogService";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
-import type { BeautyDomain, Ritual, ShelfItem } from "@/types/unmask";
+import type { BeautyDomain, Product, Ritual, ShelfItem } from "@/types/unmask";
 
 /* 1. Universal Create (+) Sheet */
 function CreateSheet() {
@@ -80,20 +88,20 @@ function CreateSheet() {
             key={id}
             type="button"
             onClick={onSelect}
-            className="w-full min-h-[60px] p-3.5 rounded-[16px] bg-[#F9F8F7] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] hover:border-[#690719]/45 dark:hover:border-[#E78796]/50 flex items-center gap-3.5 text-left transition-colors cursor-pointer"
+            className="w-full min-h-[60px] p-3.5 rounded-[16px] bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] hover:border-[#690719]/45 dark:hover:border-[#3A2B30] dark:hover:bg-[#241A1D] flex items-center gap-3.5 text-left transition-colors cursor-pointer"
           >
-            <span className="w-10 h-10 rounded-[12px] bg-[#FFFFFF] dark:bg-[#5E0716] border border-[#E8E7E5] dark:border-[#65101B] flex items-center justify-center text-[#690719] dark:text-[#E78796] shrink-0">
+            <span className="w-10 h-10 rounded-[12px] bg-[#FFFFFF] dark:bg-[#241A1D] border border-[#E8E7E5] dark:border-[#2C2023] flex items-center justify-center text-[#690719] dark:text-[#D1687A] shrink-0">
               <Icon size={18} />
             </span>
             <div className="flex-1 min-w-0">
-              <p className="text-[15px] font-semibold text-[#111111] dark:text-[#F7F5F4]">
+              <p className="text-[15px] font-semibold text-[#111111] dark:text-[#F5F3F2]">
                 {title}
               </p>
-              <p className="text-[12px] text-[#6B6B6B] dark:text-[#AAA4A5] leading-snug">
+              <p className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2] leading-snug">
                 {detail}
               </p>
             </div>
-            <ChevronRight size={16} className="text-[#6B6B6B] dark:text-[#AAA4A5] shrink-0" />
+            <ChevronRight size={16} className="text-[#6B6B6B] dark:text-[#A8A1A2] shrink-0" />
           </button>
         ))}
       </div>
@@ -174,7 +182,7 @@ function MomentComposerSheet() {
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">
-          <label className="block text-[12px] font-semibold text-[#6B6B6B] dark:text-[#AAA4A5]">
+          <label className="block text-[12px] font-semibold text-[#6B6B6B] dark:text-[#A8A1A2]">
             Moment beat
           </label>
           <div className="flex flex-wrap gap-2">
@@ -187,8 +195,8 @@ function MomentComposerSheet() {
                   onClick={() => setBeat(b)}
                   className={`min-h-[38px] px-3.5 py-1.5 rounded-[10px] text-[13px] font-semibold cursor-pointer transition-colors ${
                     active
-                      ? "bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B]"
-                      : "bg-[#F9F8F7] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] text-[#6B6B6B] dark:text-[#AAA4A5]"
+                      ? "bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2]"
+                      : "bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[#6B6B6B] dark:text-[#A8A1A2]"
                   }`}
                 >
                   {b}
@@ -200,10 +208,10 @@ function MomentComposerSheet() {
 
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <label className="text-[12px] font-semibold text-[#6B6B6B] dark:text-[#AAA4A5]">
+            <label className="text-[12px] font-semibold text-[#6B6B6B] dark:text-[#A8A1A2]">
               Photo
             </label>
-            <label className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#690719] dark:text-[#E78796] cursor-pointer hover:underline">
+            <label className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#690719] dark:text-[#D1687A] cursor-pointer hover:underline">
               <Upload size={13} />
               <span>Upload photo</span>
               <input type="file" accept="image/*" onChange={handleUpload} className="sr-only" />
@@ -219,7 +227,7 @@ function MomentComposerSheet() {
                   onClick={() => setMedia(src)}
                   className={`relative aspect-[3/4] rounded-[12px] overflow-hidden border-2 cursor-pointer ${
                     selected
-                      ? "border-[#690719] dark:border-[#E78796]"
+                      ? "border-[#690719] dark:border-[#7A0B20]"
                       : "border-transparent opacity-80 hover:opacity-100"
                   }`}
                 >
@@ -235,7 +243,7 @@ function MomentComposerSheet() {
         </div>
 
         <div className="space-y-1.5">
-          <label className="block text-[12px] font-semibold text-[#6B6B6B] dark:text-[#AAA4A5]">
+          <label className="block text-[12px] font-semibold text-[#6B6B6B] dark:text-[#A8A1A2]">
             What happened today?
           </label>
           <textarea
@@ -244,19 +252,19 @@ function MomentComposerSheet() {
             rows={3}
             required
             placeholder="Describe texture, finish, pilling, hydration, or honest wear after hours..."
-            className="w-full px-3.5 py-2.5 rounded-[12px] bg-[#F9F8F7] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] text-[14px] text-[#111111] dark:text-[#F7F5F4] outline-none focus:border-[#690719]"
+            className="w-full px-3.5 py-2.5 rounded-[12px] bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[14px] text-[#111111] dark:text-[#F5F3F2] outline-none focus:border-[#690719] dark:focus:border-[#7A0B20]"
           />
         </div>
 
         <div className="grid sm:grid-cols-2 gap-3">
           <div className="space-y-1">
-            <label className="block text-[12px] font-medium text-[#6B6B6B] dark:text-[#AAA4A5]">
+            <label className="block text-[12px] font-medium text-[#6B6B6B] dark:text-[#A8A1A2]">
               Tag product (optional)
             </label>
             <select
               value={productId}
               onChange={(e) => setProductId(e.target.value)}
-              className="w-full min-h-[42px] px-3 rounded-[10px] bg-[#F9F8F7] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] text-[13px]"
+              className="w-full min-h-[42px] px-3 rounded-[10px] bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[13px] dark:text-[#F5F3F2]"
             >
               <option value="">None</option>
               {CATALOG_PRODUCTS.map((p) => (
@@ -268,13 +276,13 @@ function MomentComposerSheet() {
           </div>
 
           <div className="space-y-1">
-            <label className="block text-[12px] font-medium text-[#6B6B6B] dark:text-[#AAA4A5]">
+            <label className="block text-[12px] font-medium text-[#6B6B6B] dark:text-[#A8A1A2]">
               Link Circle (optional)
             </label>
             <select
               value={circleId}
               onChange={(e) => setCircleId(e.target.value)}
-              className="w-full min-h-[42px] px-3 rounded-[10px] bg-[#F9F8F7] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] text-[13px]"
+              className="w-full min-h-[42px] px-3 rounded-[10px] bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[13px] dark:text-[#F5F3F2]"
             >
               <option value="">None</option>
               {circles.map((c) => (
@@ -286,13 +294,13 @@ function MomentComposerSheet() {
           </div>
 
           <div className="space-y-1">
-            <label className="block text-[12px] font-medium text-[#6B6B6B] dark:text-[#AAA4A5]">
+            <label className="block text-[12px] font-medium text-[#6B6B6B] dark:text-[#A8A1A2]">
               Link Ritual (optional)
             </label>
             <select
               value={ritualId}
               onChange={(e) => setRitualId(e.target.value)}
-              className="w-full min-h-[42px] px-3 rounded-[10px] bg-[#F9F8F7] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] text-[13px]"
+              className="w-full min-h-[42px] px-3 rounded-[10px] bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[13px] dark:text-[#F5F3F2]"
             >
               <option value="">None</option>
               {rituals.map((r) => (
@@ -304,13 +312,13 @@ function MomentComposerSheet() {
           </div>
 
           <div className="space-y-1">
-            <label className="block text-[12px] font-medium text-[#6B6B6B] dark:text-[#AAA4A5]">
+            <label className="block text-[12px] font-medium text-[#6B6B6B] dark:text-[#A8A1A2]">
               Link Journey (optional)
             </label>
             <select
               value={journeyId}
               onChange={(e) => setJourneyId(e.target.value)}
-              className="w-full min-h-[42px] px-3 rounded-[10px] bg-[#F9F8F7] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] text-[13px]"
+              className="w-full min-h-[42px] px-3 rounded-[10px] bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[13px] dark:text-[#F5F3F2]"
             >
               <option value="">None</option>
               {journeys.map((j) => (
@@ -328,20 +336,20 @@ function MomentComposerSheet() {
             value={skinType}
             onChange={(e) => setSkinType(e.target.value)}
             placeholder="Skin context (e.g. Combination)"
-            className="min-h-[42px] px-3 rounded-[10px] bg-[#F9F8F7] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] text-[13px]"
+            className="min-h-[42px] px-3 rounded-[10px] bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[13px] dark:text-[#F5F3F2]"
           />
           <input
             type="text"
             value={timeline}
             onChange={(e) => setTimeline(e.target.value)}
             placeholder="Timeline (e.g. Week 2)"
-            className="min-h-[42px] px-3 rounded-[10px] bg-[#F9F8F7] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] text-[13px]"
+            className="min-h-[42px] px-3 rounded-[10px] bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[13px] dark:text-[#F5F3F2]"
           />
         </div>
 
         <button
           type="submit"
-          className="w-full min-h-[46px] rounded-[12px] bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B] text-[14px] font-semibold cursor-pointer hover:opacity-95"
+          className="w-full min-h-[46px] rounded-[12px] bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2] text-[14px] font-semibold cursor-pointer hover:opacity-95"
         >
           Publish Moment
         </button>
@@ -350,13 +358,34 @@ function MomentComposerSheet() {
   );
 }
 
-/* 3. Ask Question Sheet */
+/* 3. Ask Question Sheet (Product Search -> Question Composer) */
+const ASK_PRODUCT_FILTER_CHIPS = [
+  "All",
+  "Serums",
+  "Cleansers",
+  "Moisturizers",
+  "Sunscreens",
+  "Oily Skin",
+  "Barrier Care",
+] as const;
+
 function AskQuestionSheet() {
   const open = useUnmaskStore((s) => s.askModalOpen);
   const initialProductId = useUnmaskStore((s) => s.askModalProductId);
   const close = useUnmaskStore((s) => s.closeAskModal);
   const addQuestion = useUnmaskStore((s) => s.addQuestion);
   const profile = useUnmaskStore((s) => s.profile);
+  const customProducts = useUnmaskStore((s) => s.customProducts);
+
+  const [step, setStep] = useState<"search" | "compose">(
+    initialProductId ? "compose" : "search",
+  );
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchChip, setSearchChip] =
+    useState<(typeof ASK_PRODUCT_FILTER_CHIPS)[number]>("All");
+  const [searchResults, setSearchResults] =
+    useState<Product[]>(CATALOG_PRODUCTS);
+  const [searching, setSearching] = useState(false);
 
   const [productId, setProductId] = useState(initialProductId || "");
   const [category, setCategory] = useState<BeautyDomain>("Skincare");
@@ -364,14 +393,63 @@ function AskQuestionSheet() {
   const [body, setBody] = useState("");
   const [skinType, setSkinType] = useState(profile.skinType || "Combination");
   const [duration, setDuration] = useState("Considering buying");
-  const [routine, setRoutine] = useState("Morning SPF + cleanser");
+  const [routine, setRoutine] = useState("Morning routine");
+
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (open) {
       setProductId(initialProductId || "");
+      setStep(initialProductId ? "compose" : "search");
+      setSearchQuery("");
+      setSearchChip("All");
       setSkinType(profile.skinType || "Combination");
+      if (!initialProductId) {
+        window.setTimeout(() => searchInputRef.current?.focus(), 60);
+      }
     }
   }, [open, initialProductId, profile.skinType]);
+
+  useEffect(() => {
+    let active = true;
+    const term = searchQuery.trim();
+    if (!term) {
+      setSearchResults([...CATALOG_PRODUCTS, ...customProducts]);
+      setSearching(false);
+      return;
+    }
+    setSearching(true);
+    void searchProducts(term).then((items) => {
+      if (active) {
+        setSearchResults(items);
+        setSearching(false);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [searchQuery, customProducts]);
+
+  const filteredProducts = searchResults.filter((p) => {
+    if (searchChip === "All") return true;
+    if (searchChip === "Oily Skin") {
+      return (p.skinTypes ?? []).some((s) => s.toLowerCase().includes("oily"));
+    }
+    if (searchChip === "Barrier Care") {
+      return (p.concerns ?? []).some((c) => c.toLowerCase().includes("barrier"));
+    }
+    return p.category.toLowerCase() === searchChip.toLowerCase();
+  });
+
+  const selectedProduct = [...CATALOG_PRODUCTS, ...customProducts].find(
+    (p) => p.id === productId,
+  );
+
+  const handleSelectProduct = (prod: Product) => {
+    setProductId(prod.id);
+    setCategory(prod.domain);
+    setStep("compose");
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -393,105 +471,249 @@ function AskQuestionSheet() {
     <BottomSheet
       open={open}
       onClose={close}
-      title="Ask the community"
-      subtitle="Include your routine context so people with similar skin can answer clearly"
+      title={step === "search" ? "Ask about a product" : "Ask the community"}
+      subtitle={
+        step === "search"
+          ? "Search and pick the product first so real users can answer with context"
+          : "Include your routine context so people with similar skin can answer clearly"
+      }
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid sm:grid-cols-2 gap-3">
-          <div className="space-y-1">
-            <label className="block text-[12px] font-medium text-[#6B6B6B] dark:text-[#AAA4A5]">
-              Product (optional)
-            </label>
-            <select
-              value={productId}
-              onChange={(e) => setProductId(e.target.value)}
-              className="w-full min-h-[42px] px-3 rounded-[10px] bg-[#F9F8F7] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] text-[13px]"
-            >
-              <option value="">General routine question</option>
-              {CATALOG_PRODUCTS.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.brand} · {p.name}
-                </option>
-              ))}
-            </select>
+      {step === "search" ? (
+        <div className="space-y-3.5">
+          {/* Discover-matched Search Bar */}
+          <div className="h-[44px] px-3.5 rounded-full bg-[#F5F1F1] dark:bg-[#1B1316] border border-[#ECE6E7] dark:border-[#261C1F] focus-within:border-[#690719] dark:focus-within:border-[#7A0B20] flex items-center gap-2 transition-colors">
+            <Search
+              size={17}
+              className="text-[#690719] dark:text-[#A8A1A2] shrink-0"
+            />
+            <input
+              ref={searchInputRef}
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search products, ingredients, brands..."
+              className="flex-1 bg-transparent text-[14px] text-[#111111] dark:text-[#F5F3F2] placeholder:text-[#6B6B6B] dark:placeholder:text-[#787072] outline-none min-w-0"
+            />
+            {searchQuery ? (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => setSearchQuery("")}
+                className="w-6 h-6 rounded-full bg-[#D8D0D2] dark:bg-[#2C2023] text-white dark:text-[#F5F3F2] flex items-center justify-center cursor-pointer shrink-0"
+              >
+                <X size={13} />
+              </button>
+            ) : null}
           </div>
-          <div className="space-y-1">
-            <label className="block text-[12px] font-medium text-[#6B6B6B] dark:text-[#AAA4A5]">
-              Category
-            </label>
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value as BeautyDomain)}
-              className="w-full min-h-[42px] px-3 rounded-[10px] bg-[#F9F8F7] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] text-[13px]"
+
+          {/* Filter Chips */}
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            {ASK_PRODUCT_FILTER_CHIPS.map((chip) => {
+              const active = searchChip === chip;
+              return (
+                <button
+                  key={chip}
+                  type="button"
+                  onClick={() => setSearchChip(chip)}
+                  className={`min-h-[32px] px-3 py-1 rounded-full text-[12px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                    active
+                      ? "bg-[#690719] dark:bg-[#7A0B20] text-white dark:text-[#F5F3F2]"
+                      : "bg-[#F6F3F2] dark:bg-[#1B1316] border border-[#ECE8E6] dark:border-[#261C1F] text-[#2A1B1D] dark:text-[#A8A1A2]"
+                  }`}
+                >
+                  {chip}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Matching Products List */}
+          <div className="space-y-2 max-h-[320px] overflow-y-auto pr-0.5">
+            <p className="text-[12px] font-semibold text-[#6B6B6B] dark:text-[#A8A1A2] tabular-nums">
+              {searching
+                ? "Searching products..."
+                : `Products (${filteredProducts.length})`}
+            </p>
+
+            {filteredProducts.length === 0 ? (
+              <div className="rounded-[16px] bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] p-4 text-center space-y-2">
+                <p className="text-[13.5px] font-semibold text-[#111111] dark:text-[#F5F3F2]">
+                  No products matched “{searchQuery}”
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProductId("");
+                    setStep("compose");
+                  }}
+                  className="min-h-[36px] px-4 rounded-full bg-[#690719] dark:bg-[#7A0B20] text-white text-[12.5px] font-semibold cursor-pointer"
+                >
+                  Ask as a general question
+                </button>
+              </div>
+            ) : (
+              filteredProducts.map((p) => {
+                const subtitle =
+                  p.subtitle || p.keyIngredients.slice(0, 2).join(" + ");
+                const usersLabel = `${formatCompactCount(p.activeUsersCount).toUpperCase()} using this`;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => handleSelectProduct(p)}
+                    className="w-full rounded-[16px] bg-[#FAF8F8] dark:bg-[#1B1316] border border-[#ECE8E8] dark:border-[#261C1F] hover:border-[#690719]/45 dark:hover:border-[#7A0B20] p-2.5 flex items-center gap-3 text-left transition-colors cursor-pointer"
+                  >
+                    <div className="w-12 h-14 rounded-[10px] bg-[#F2EEEC] dark:bg-[#120C0E] border border-[#EAE5E3] dark:border-[#261C1F] overflow-hidden shrink-0">
+                      <SafeImage
+                        src={p.heroImageUrl}
+                        alt={p.name}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="flex-1 min-w-0 space-y-0.5">
+                      <p className="text-[14px] font-bold text-[#111111] dark:text-[#F5F3F2] truncate">
+                        {p.name}
+                      </p>
+                      <p className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2] truncate">
+                        {subtitle}
+                      </p>
+                      <p className="text-[11.5px] font-medium text-[#111111] dark:text-[#F5F3F2] inline-flex items-center gap-1 tabular-nums">
+                        <Users
+                          size={12}
+                          className="text-[#690719] dark:text-[#D1687A] shrink-0"
+                        />
+                        <span>{usersLabel}</span>
+                      </p>
+                    </div>
+                    <ChevronRight
+                      size={17}
+                      className="text-[#690719] dark:text-[#D1687A] shrink-0"
+                    />
+                  </button>
+                );
+              })
+            )}
+          </div>
+
+          {/* General Routine Question Option */}
+          <div className="pt-1 border-t border-[#E8E7E5] dark:border-[#261C1F] text-center">
+            <button
+              type="button"
+              onClick={() => {
+                setProductId("");
+                setStep("compose");
+              }}
+              className="text-[12.5px] font-semibold text-[#690719] dark:text-[#D1687A] hover:underline cursor-pointer py-1"
             >
-              {BEAUTY_DOMAINS.map((d) => (
-                <option key={d} value={d}>
-                  {d}
-                </option>
-              ))}
-            </select>
+              Not about a specific product? Ask a general routine question →
+            </button>
           </div>
         </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Attached Product Card + Change Trigger */}
+          {selectedProduct ? (
+            <div className="rounded-[16px] bg-[#FAF8F8] dark:bg-[#1B1316] border border-[#ECE8E8] dark:border-[#261C1F] p-2.5 flex items-center gap-3">
+              <div className="w-11 h-12 rounded-[10px] bg-white dark:bg-[#120C0E] overflow-hidden shrink-0 border border-[#EAE5E3] dark:border-[#261C1F]">
+                <SafeImage
+                  src={selectedProduct.heroImageUrl}
+                  alt={selectedProduct.name}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-[13.5px] font-bold text-[#111111] dark:text-[#F5F3F2] truncate">
+                  {selectedProduct.name}
+                </p>
+                <p className="text-[11.5px] text-[#6B6B6B] dark:text-[#A8A1A2] truncate">
+                  {selectedProduct.subtitle ||
+                    selectedProduct.keyIngredients.slice(0, 2).join(" + ")}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setStep("search")}
+                className="min-h-[32px] px-3 rounded-full bg-white dark:bg-[#241A1D] border border-[#E8E7E5] dark:border-[#2C2023] text-[12px] font-semibold text-[#690719] dark:text-[#D1687A] cursor-pointer shrink-0"
+              >
+                Change
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-2 rounded-[14px] bg-[#FAF8F8] dark:bg-[#1B1316] border border-[#ECE8E8] dark:border-[#261C1F] px-3.5 py-2.5">
+              <span className="text-[12.5px] font-medium text-[#6B6B6B] dark:text-[#A8A1A2]">
+                General routine question
+              </span>
+              <button
+                type="button"
+                onClick={() => setStep("search")}
+                className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#690719] dark:text-[#D1687A] hover:underline cursor-pointer"
+              >
+                <ArrowLeft size={13} />
+                <span>Attach a product</span>
+              </button>
+            </div>
+          )}
 
-        <div className="space-y-1">
-          <label className="block text-[12px] font-medium text-[#6B6B6B] dark:text-[#AAA4A5]">
-            Question headline
-          </label>
-          <input
-            type="text"
-            required
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g. Does this pill under concealer in humid weather?"
-            className="w-full min-h-[44px] px-3.5 rounded-[12px] bg-[#F9F8F7] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] text-[14px]"
-          />
-        </div>
+          <div className="space-y-1">
+            <label className="block text-[12px] font-medium text-[#6B6B6B] dark:text-[#A8A1A2]">
+              Question headline
+            </label>
+            <input
+              type="text"
+              required
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g. Can I use this with vitamin C in the morning?"
+              className="w-full min-h-[44px] px-3.5 rounded-[12px] bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[14px] dark:text-[#F5F3F2] outline-none focus:border-[#690719] dark:focus:border-[#7A0B20]"
+            />
+          </div>
 
-        <div className="space-y-1">
-          <label className="block text-[12px] font-medium text-[#6B6B6B] dark:text-[#AAA4A5]">
-            Routine & skin context
-          </label>
-          <textarea
-            rows={3}
-            required
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            placeholder="Share what you currently layer with it and what you want to avoid..."
-            className="w-full px-3.5 py-2.5 rounded-[12px] bg-[#F9F8F7] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] text-[14px]"
-          />
-        </div>
+          <div className="space-y-1">
+            <label className="block text-[12px] font-medium text-[#6B6B6B] dark:text-[#A8A1A2]">
+              Routine & skin context
+            </label>
+            <textarea
+              rows={3}
+              required
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              placeholder="Share what you currently layer with it and what you want to know..."
+              className="w-full px-3.5 py-2.5 rounded-[12px] bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[14px] dark:text-[#F5F3F2] outline-none focus:border-[#690719] dark:focus:border-[#7A0B20]"
+            />
+          </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          <input
-            type="text"
-            value={skinType}
-            onChange={(e) => setSkinType(e.target.value)}
-            placeholder="Skin type"
-            className="min-h-[42px] px-3 rounded-[10px] bg-[#F9F8F7] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] text-[13px]"
-          />
-          <input
-            type="text"
-            value={duration}
-            onChange={(e) => setDuration(e.target.value)}
-            placeholder="Usage stage"
-            className="min-h-[42px] px-3 rounded-[10px] bg-[#F9F8F7] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] text-[13px]"
-          />
-          <input
-            type="text"
-            value={routine}
-            onChange={(e) => setRoutine(e.target.value)}
-            placeholder="Routine context"
-            className="min-h-[42px] px-3 rounded-[10px] bg-[#F9F8F7] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] text-[13px]"
-          />
-        </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <input
+              type="text"
+              value={skinType}
+              onChange={(e) => setSkinType(e.target.value)}
+              placeholder="Skin type"
+              className="min-h-[42px] px-3 rounded-[10px] bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[13px] dark:text-[#F5F3F2]"
+            />
+            <input
+              type="text"
+              value={duration}
+              onChange={(e) => setDuration(e.target.value)}
+              placeholder="Usage stage"
+              className="min-h-[42px] px-3 rounded-[10px] bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[13px] dark:text-[#F5F3F2]"
+            />
+            <input
+              type="text"
+              value={routine}
+              onChange={(e) => setRoutine(e.target.value)}
+              placeholder="Routine context"
+              className="min-h-[42px] px-3 rounded-[10px] bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[13px] dark:text-[#F5F3F2]"
+            />
+          </div>
 
-        <button
-          type="submit"
-          className="w-full min-h-[46px] rounded-[12px] bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B] text-[14px] font-semibold cursor-pointer hover:opacity-95"
-        >
-          Post Question
-        </button>
-      </form>
+          <button
+            type="submit"
+            className="w-full min-h-[48px] rounded-full bg-gradient-to-r from-[#6D081B] to-[#4A0410] dark:from-[#7A0B20] dark:to-[#690719] dark:hover:from-[#8F122A] dark:hover:to-[#7A0B20] text-white dark:text-[#F5F3F2] text-[14.5px] font-semibold cursor-pointer hover:opacity-95"
+          >
+            Post Question
+          </button>
+        </form>
+      )}
     </BottomSheet>
   );
 }
@@ -555,13 +777,13 @@ function AddShelfSheet() {
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-1">
-          <label className="block text-[12px] font-medium text-[#6B6B6B] dark:text-[#AAA4A5]">
+          <label className="block text-[12px] font-medium text-[#6B6B6B] dark:text-[#A8A1A2]">
             Product
           </label>
           <select
             value={productId}
             onChange={(e) => setProductId(e.target.value)}
-            className="w-full min-h-[44px] px-3 rounded-[10px] bg-[#F9F8F7] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] text-[13px]"
+            className="w-full min-h-[44px] px-3 rounded-[10px] bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[13px] dark:text-[#F5F3F2]"
           >
             {CATALOG_PRODUCTS.map((p) => (
               <option key={p.id} value={p.id}>
@@ -572,7 +794,7 @@ function AddShelfSheet() {
         </div>
 
         <div className="space-y-1.5">
-          <label className="block text-[12px] font-medium text-[#6B6B6B] dark:text-[#AAA4A5]">
+          <label className="block text-[12px] font-medium text-[#6B6B6B] dark:text-[#A8A1A2]">
             Shelf status
           </label>
           <div className="grid grid-cols-3 gap-2">
@@ -589,8 +811,8 @@ function AddShelfSheet() {
                 onClick={() => setOwnershipState(opt.id)}
                 className={`min-h-[40px] px-2.5 rounded-[10px] text-[12px] font-semibold cursor-pointer ${
                   ownershipState === opt.id
-                    ? "bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B]"
-                    : "bg-[#F9F8F7] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] text-[#6B6B6B] dark:text-[#AAA4A5]"
+                    ? "bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2]"
+                    : "bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[#6B6B6B] dark:text-[#A8A1A2]"
                 }`}
               >
                 {opt.label}
@@ -600,11 +822,11 @@ function AddShelfSheet() {
         </div>
 
         {/* Show Your Shelf Verification */}
-        <div className="rounded-[16px] bg-[#F9F8F7] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] p-3.5 space-y-3">
+        <div className="rounded-[16px] bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] p-3.5 space-y-3">
           <div className="flex items-center justify-between gap-3">
             <div>
               <p className="text-[14px] font-semibold">Show Your Shelf verification</p>
-              <p className="text-[12px] text-[#6B6B6B] dark:text-[#AAA4A5]">
+              <p className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2]">
                 Confirm physical ownership to boost trust on your notes.
               </p>
             </div>
@@ -614,17 +836,17 @@ function AddShelfSheet() {
               aria-label="Toggle Show Your Shelf verification"
               className={`w-11 h-6 rounded-full flex items-center px-0.5 cursor-pointer shrink-0 transition-colors ${
                 verifiedShelf
-                  ? "bg-[#690719] dark:bg-[#C65767] justify-end"
-                  : "bg-[#E8E7E5] dark:bg-[#51010F] justify-start"
+                  ? "bg-[#690719] dark:bg-[#7A0B20] justify-end"
+                  : "bg-[#E8E7E5] dark:bg-[#120C0E] dark:border dark:border-[#2C2023] justify-start"
               }`}
             >
-              <span className="w-5 h-5 rounded-full bg-white dark:bg-[#F7F5F4]" />
+              <span className="w-5 h-5 rounded-full bg-white dark:bg-[#F5F3F2]" />
             </button>
           </div>
 
           <div className="flex items-center gap-3">
-            <label className="min-h-[38px] px-3 rounded-[10px] border border-[#E8E7E5] dark:border-[#65101B] bg-[#FFFFFF] dark:bg-[#51010F] inline-flex items-center gap-1.5 text-[12px] font-semibold cursor-pointer">
-              <Camera size={14} className="text-[#690719] dark:text-[#E78796]" />
+            <label className="min-h-[38px] px-3 rounded-[10px] border border-[#E8E7E5] dark:border-[#2C2023] bg-[#FFFFFF] dark:bg-[#241A1D] inline-flex items-center gap-1.5 text-[12px] font-semibold cursor-pointer">
+              <Camera size={14} className="text-[#690719] dark:text-[#D1687A]" />
               <span>{shelfPhoto ? "Retake shelf snapshot" : "Add shelf photo (optional)"}</span>
               <input
                 type="file"
@@ -637,7 +859,7 @@ function AddShelfSheet() {
               <SafeImage
                 src={shelfPhoto}
                 alt="Shelf verification preview"
-                className="w-10 h-10 rounded-[8px] object-cover border border-[#E8E7E5] dark:border-[#65101B]"
+                className="w-10 h-10 rounded-[8px] object-cover border border-[#E8E7E5] dark:border-[#261C1F]"
               />
             ) : null}
           </div>
@@ -648,7 +870,7 @@ function AddShelfSheet() {
           value={usageContext}
           onChange={(e) => setUsageContext(e.target.value)}
           placeholder="Usage context (e.g. Morning after serum)"
-          className="w-full min-h-[42px] px-3 rounded-[10px] bg-[#F9F8F7] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] text-[13px]"
+          className="w-full min-h-[42px] px-3 rounded-[10px] bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[13px] dark:text-[#F5F3F2]"
         />
 
         <textarea
@@ -656,12 +878,12 @@ function AddShelfSheet() {
           value={note}
           onChange={(e) => setNote(e.target.value)}
           placeholder="Personal note on texture, finish, or repurchase verdict..."
-          className="w-full px-3 py-2 rounded-[10px] bg-[#F9F8F7] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] text-[13px]"
+          className="w-full px-3 py-2 rounded-[10px] bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[13px] dark:text-[#F5F3F2]"
         />
 
         <button
           type="submit"
-          className="w-full min-h-[46px] rounded-[12px] bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B] text-[14px] font-semibold cursor-pointer hover:opacity-95"
+          className="w-full min-h-[46px] rounded-[12px] bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2] text-[14px] font-semibold cursor-pointer hover:opacity-95"
         >
           Save to Shelf
         </button>
@@ -719,8 +941,8 @@ function CreateRitualSheet() {
               onClick={() => setTimeOfDay(tod)}
               className={`min-h-[40px] rounded-[10px] text-[13px] font-semibold cursor-pointer ${
                 timeOfDay === tod
-                  ? "bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B]"
-                  : "bg-[#F9F8F7] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] text-[#6B6B6B] dark:text-[#AAA4A5]"
+                  ? "bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2]"
+                  : "bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[#6B6B6B] dark:text-[#A8A1A2]"
               }`}
             >
               {tod}
@@ -733,7 +955,7 @@ function CreateRitualSheet() {
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="Ritual title (e.g. Humid Morning Defense)"
-          className="w-full min-h-[44px] px-3.5 rounded-[12px] bg-[#F9F8F7] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] text-[14px]"
+          className="w-full min-h-[44px] px-3.5 rounded-[12px] bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[14px] dark:text-[#F5F3F2]"
         />
 
         <input
@@ -741,11 +963,11 @@ function CreateRitualSheet() {
           value={subtitle}
           onChange={(e) => setSubtitle(e.target.value)}
           placeholder="Short goal (e.g. Zero cast under commuter sun)"
-          className="w-full min-h-[42px] px-3.5 rounded-[12px] bg-[#F9F8F7] dark:bg-[#40010B] border border-[#E8E7E5] dark:border-[#65101B] text-[13px]"
+          className="w-full min-h-[42px] px-3.5 rounded-[12px] bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[13px] dark:text-[#F5F3F2]"
         />
 
         <div className="space-y-2">
-          <p className="text-[12px] font-semibold text-[#6B6B6B] dark:text-[#AAA4A5]">
+          <p className="text-[12px] font-semibold text-[#6B6B6B] dark:text-[#A8A1A2]">
             Select products in order ({selectedIds.length} selected)
           </p>
           <div className="max-h-[220px] overflow-y-auto space-y-1.5 pr-1">
@@ -759,8 +981,8 @@ function CreateRitualSheet() {
                   onClick={() => toggleProduct(p.id)}
                   className={`w-full p-2.5 rounded-[12px] border flex items-center gap-3 text-left cursor-pointer transition-colors ${
                     selected
-                      ? "bg-[#F9F8F7] dark:bg-[#5E0716] border-[#690719] dark:border-[#E78796]"
-                      : "bg-[#FFFFFF] dark:bg-[#40010B] border-[#E8E7E5] dark:border-[#65101B]"
+                      ? "bg-[#F9F8F7] dark:bg-[#1E1417] border-[#690719] dark:border-[#7A0B20]"
+                      : "bg-[#FFFFFF] dark:bg-[#1B1316] border-[#E8E7E5] dark:border-[#261C1F]"
                   }`}
                 >
                   <SafeImage
@@ -770,15 +992,15 @@ function CreateRitualSheet() {
                   />
                   <div className="flex-1 min-w-0">
                     <p className="text-[13px] font-semibold truncate">{p.name}</p>
-                    <p className="text-[12px] text-[#6B6B6B] dark:text-[#AAA4A5] truncate">
+                    <p className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2] truncate">
                       {p.brand} · {p.category}
                     </p>
                   </div>
                   <span
                     className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-semibold shrink-0 tabular-nums ${
                       selected
-                        ? "bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B]"
-                        : "border border-[#E8E7E5] dark:border-[#65101B]"
+                        ? "bg-[#690719] dark:bg-[#7A0B20] text-white dark:text-[#F5F3F2]"
+                        : "border border-[#E8E7E5] dark:border-[#2C2023]"
                     }`}
                   >
                     {selected ? orderIndex + 1 : ""}
@@ -792,7 +1014,7 @@ function CreateRitualSheet() {
         <button
           type="submit"
           disabled={!selectedIds.length}
-          className="w-full min-h-[46px] rounded-[12px] bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B] text-[14px] font-semibold cursor-pointer disabled:opacity-50"
+          className="w-full min-h-[46px] rounded-[12px] bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2] text-[14px] font-semibold cursor-pointer disabled:opacity-50"
         >
           Activate Ritual
         </button>
@@ -826,7 +1048,7 @@ function NotificationsSheet() {
             <button
               type="button"
               onClick={markAllNotificationsRead}
-              className="text-[12px] font-semibold text-[#690719] dark:text-[#E78796] hover:underline cursor-pointer inline-flex items-center gap-1 min-h-[32px]"
+              className="text-[12px] font-semibold text-[#690719] dark:text-[#D1687A] hover:underline cursor-pointer inline-flex items-center gap-1 min-h-[32px]"
             >
               <Check size={13} />
               <span>Mark all read</span>
@@ -850,25 +1072,25 @@ function NotificationsSheet() {
               }}
               className={`w-full p-3.5 rounded-[16px] border text-left transition-colors cursor-pointer flex items-start gap-3 ${
                 u.unread
-                  ? "bg-[#F9F8F7] dark:bg-[#5E0716] border-[#690719]/30 dark:border-[#C65767]/50"
-                  : "bg-[#FFFFFF] dark:bg-[#40010B] border-[#E8E7E5] dark:border-[#65101B]"
+                  ? "bg-[#F9F8F7] dark:bg-[#1B1316] border-[#690719]/30 dark:border-[#7A0B20]/60"
+                  : "bg-[#FFFFFF] dark:bg-[#120C0E] border-[#E8E7E5] dark:border-[#261C1F]"
               }`}
             >
               <span
                 className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${
-                  u.unread ? "bg-[#690719] dark:bg-[#E78796]" : "bg-transparent"
+                  u.unread ? "bg-[#690719] dark:bg-[#D1687A]" : "bg-transparent"
                 }`}
               />
               <div className="flex-1 min-w-0 space-y-0.5">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-[14px] font-semibold text-[#111111] dark:text-[#F7F5F4] truncate">
+                  <p className="text-[14px] font-semibold text-[#111111] dark:text-[#F5F3F2] truncate">
                     {u.title}
                   </p>
-                  <span className="text-[11px] text-[#6B6B6B] dark:text-[#AAA4A5] shrink-0">
+                  <span className="text-[11px] text-[#6B6B6B] dark:text-[#A8A1A2] shrink-0">
                     {u.timeAgo}
                   </span>
                 </div>
-                <p className="text-[13px] text-[#6B6B6B] dark:text-[#AAA4A5] leading-snug">
+                <p className="text-[13px] text-[#6B6B6B] dark:text-[#A8A1A2] leading-snug">
                   {u.detail}
                 </p>
               </div>
@@ -967,12 +1189,12 @@ function StoryViewer() {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#1B0308] text-white flex items-center justify-center sm:p-4"
+      className="fixed inset-0 z-50 bg-[#050304] text-white flex items-center justify-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={`${active.name} story`}
     >
-      <div className="relative w-full h-full sm:max-w-[430px] sm:max-h-[820px] sm:aspect-[9/16] sm:rounded-[28px] overflow-hidden bg-[#40010B] shadow-2xl flex flex-col justify-between">
+      <div className="relative w-full h-full sm:max-w-[430px] sm:max-h-[820px] sm:aspect-[9/16] sm:rounded-[28px] overflow-hidden bg-[#0A0607] shadow-2xl flex flex-col justify-between">
         {/* Background Media */}
         <SafeImage
           src={active.media}
@@ -1099,7 +1321,7 @@ function StoryViewer() {
                     close();
                     navigateContext({ type: "product", id: active.productId! });
                   }}
-                  className="min-h-[40px] px-3.5 py-2 rounded-[12px] bg-[#690719] text-white text-[12px] font-semibold truncate max-w-[210px] cursor-pointer hover:bg-[#801126]"
+                  className="min-h-[40px] px-3.5 py-2 rounded-[12px] bg-[#7A0B20] text-[#F5F3F2] text-[12px] font-semibold truncate max-w-[210px] cursor-pointer hover:bg-[#8F122A]"
                 >
                   {active.product}
                 </button>
@@ -1135,7 +1357,7 @@ function StoryViewer() {
               >
                 <Heart
                   size={18}
-                  className={liked ? "fill-[#E78796] text-[#E78796]" : "text-white"}
+                  className={liked ? "fill-[#D1687A] text-[#D1687A]" : "text-white"}
                 />
               </button>
               <button

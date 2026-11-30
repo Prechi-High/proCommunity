@@ -34,7 +34,7 @@ export async function searchProducts(query: string): Promise<Product[]> {
   const localMatches = CATALOG_PRODUCTS.filter(
     (p) =>
       !q ||
-      `${p.name} ${p.brand} ${p.category} ${p.description}`
+      `${p.name} ${p.brand} ${p.category} ${p.subtitle || ""} ${p.keyIngredients.join(" ")} ${(p.concerns || []).join(" ")} ${p.description}`
         .toLowerCase()
         .includes(q),
   );

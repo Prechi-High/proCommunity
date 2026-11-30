@@ -51,6 +51,7 @@ interface UnmaskState {
   moments: PulseMoment[];
   likedMoments: Record<string, boolean>;
   savedMoments: Record<string, boolean>;
+  repostedMoments: Record<string, boolean>;
   storyLikes: Record<string, boolean>;
 
   questions: CommunityQuestion[];
@@ -114,6 +115,7 @@ interface UnmaskState {
   // Moments & Stories
   toggleLikeMoment: (id: string) => void;
   toggleSaveMoment: (id: string) => void;
+  toggleRepostMoment: (id: string) => void;
   addMomentComment: (momentId: string, text: string) => void;
   publishMoment: (input: {
     caption: string;
@@ -212,6 +214,11 @@ export const useUnmaskStore = create<UnmaskState>()(
       moments: PREVIEW_MOMENTS,
       likedMoments: {},
       savedMoments: {},
+      repostedMoments: {
+        "m-maya-reset": true,
+        "m-tiana": true,
+        "m-zuri": true,
+      },
       storyLikes: {},
 
       questions: COMMUNITY_QUESTIONS,
@@ -319,6 +326,11 @@ export const useUnmaskStore = create<UnmaskState>()(
           savedMoments: { ...s.savedMoments, [id]: !s.savedMoments[id] },
         })),
 
+      toggleRepostMoment: (id) =>
+        set((s) => ({
+          repostedMoments: { ...s.repostedMoments, [id]: !s.repostedMoments[id] },
+        })),
+
       addMomentComment: (momentId, text) => {
         const clean = text.trim();
         if (!clean) return;
@@ -400,16 +412,23 @@ export const useUnmaskStore = create<UnmaskState>()(
           id,
           author: state.profile.displayName,
           authorId: state.profile.id,
+          authorAvatar: state.profile.avatarUrl,
           title: input.title,
           body: input.body,
           productId: product?.id,
           productName: product?.name,
           productBrand: product?.brand,
+          productSubtitle: product?.subtitle,
           productImage: product?.heroImageUrl,
           skinType: input.skinType,
+          tags: [
+            input.skinType ? `${input.skinType.replace(/ skin$/i, "")} Skin` : "Routine",
+            "Routine",
+          ],
           context: `${input.duration} · ${input.routine}`,
           category: input.category ?? "Skincare",
           helpful: 1,
+          answersCountLabel: 0,
           views: 1,
           createdAt: "Just now",
           answers: [],
@@ -417,6 +436,7 @@ export const useUnmaskStore = create<UnmaskState>()(
         set((s) => ({
           questions: [newQ, ...s.questions],
           askModalOpen: false,
+          askModalProductId: undefined,
           contextStack: [...s.contextStack, { type: "question", id }],
         }));
         return id;
@@ -434,18 +454,27 @@ export const useUnmaskStore = create<UnmaskState>()(
           questionId: input.questionId,
           author: state.profile.displayName,
           authorId: state.profile.id,
+          authorAvatar: state.profile.avatarUrl,
+          authorSkinType: `${state.profile.skinType} Skin`,
           body: clean,
           duration: input.duration,
           context: input.context,
           helpfulCount: 1,
+          commentsCount: 0,
           attachedJourneyId: attachedJourney?.id,
           attachedJourneyTitle: attachedJourney?.title,
+          journeyDurationLabel: attachedJourney?.usageDuration,
           createdAt: "Just now",
         };
         set((s) => ({
           questions: s.questions.map((q) =>
             q.id === input.questionId
-              ? { ...q, answers: [newAnswer, ...q.answers] }
+              ? {
+                  ...q,
+                  answers: [newAnswer, ...q.answers],
+                  answersCountLabel:
+                    (q.answersCountLabel ?? q.answers.length) + 1,
+                }
               : q,
           ),
         }));
@@ -779,7 +808,7 @@ export const useUnmaskStore = create<UnmaskState>()(
         })),
     }),
     {
-      name: "unmask_master_state_v4",
+      name: "unmask_master_state_v5",
       partialize: (state) => ({
         themeMode: state.themeMode,
         profile: state.profile,
@@ -787,6 +816,7 @@ export const useUnmaskStore = create<UnmaskState>()(
         moments: state.moments,
         likedMoments: state.likedMoments,
         savedMoments: state.savedMoments,
+        repostedMoments: state.repostedMoments,
         storyLikes: state.storyLikes,
         questions: state.questions,
         helpfulAnswers: state.helpfulAnswers,
