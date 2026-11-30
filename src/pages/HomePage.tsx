@@ -1,260 +1,788 @@
 import { useMemo, useState } from "react";
 import {
+  ArrowRight,
+  Award,
+  BadgeCheck,
   Bookmark,
-  Camera,
-  CheckCircle2,
+  Calendar,
+  ChevronRight,
+  Droplet,
+  Eye,
+  Flame,
   Heart,
+  HelpCircle,
+  Layers,
   MessageCircle,
-  Send,
+  Mic,
+  MoreHorizontal,
+  Play,
+  Plus,
+  Radio,
   Share2,
   Sparkles,
-  X,
+  Tag,
+  Target,
+  TrendingUp,
+  Trophy,
+  Users,
 } from "lucide-react";
-import { StoryRail } from "@/components/StoryRail";
+import {
+  EmptyState,
+  MomentCard,
+  QuestionCard,
+  SafeImage,
+  formatCompactCount,
+} from "@/components/ui/Primitives";
+import {
+  CATALOG_PRODUCTS,
+  HOME_HOT_CARDS,
+  HOME_STORY_RAIL,
+  HOME_VISUALS,
+} from "@/data/mockData";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
-import type { HomeFeedTab, PulseMoment } from "@/types/unmask";
+import type { HomeFeedFilter } from "@/types/unmask";
 
-const TABS: { id: HomeFeedTab; label: string }[] = [
-  { id: "for-you", label: "For You" },
-  { id: "following", label: "Following" },
-  { id: "routines", label: "Routines" },
-  { id: "products", label: "Products" },
-];
-
-function formatCount(n: number): string {
-  if (n >= 1000) return `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k`;
-  return String(n);
-}
+const QUICK_CATEGORIES = [
+  { id: "questions", label: "Questions", Icon: HelpCircle },
+  { id: "products", label: "Products", Icon: Sparkles },
+  { id: "rituals", label: "Rituals", Icon: Layers },
+  { id: "circles", label: "Circles", Icon: Users },
+  { id: "contests", label: "Contests", Icon: Trophy },
+  { id: "brands", label: "Brands", Icon: Tag },
+] as const;
 
 export function HomePage() {
-  const [tab, setTab] = useState<HomeFeedTab>("for-you");
-  const [commentMomentId, setCommentMomentId] = useState<string | null>(null);
-  const [commentDraft, setCommentDraft] = useState("");
+  const [activeCategoryFilter, setActiveCategoryFilter] =
+    useState<HomeFeedFilter | null>(null);
 
   const moments = useUnmaskStore((s) => s.moments);
   const likedMoments = useUnmaskStore((s) => s.likedMoments);
   const savedMoments = useUnmaskStore((s) => s.savedMoments);
   const toggleLikeMoment = useUnmaskStore((s) => s.toggleLikeMoment);
   const toggleSaveMoment = useUnmaskStore((s) => s.toggleSaveMoment);
-  const addMomentComment = useUnmaskStore((s) => s.addMomentComment);
-  const openMomentComposer = useUnmaskStore((s) => s.openMomentComposer);
-  const setSelectedProductId = useUnmaskStore((s) => s.setSelectedProductId);
+
+  const questions = useUnmaskStore((s) => s.questions);
+  const rituals = useUnmaskStore((s) => s.rituals);
+  const circles = useUnmaskStore((s) => s.circles);
+  const ritualSessions = useUnmaskStore((s) => s.ritualSessions);
+  const joinedSessions = useUnmaskStore((s) => s.joinedSessions);
+  const joinRitualSession = useUnmaskStore((s) => s.joinRitualSession);
+  const prompts = useUnmaskStore((s) => s.prompts);
+  const joinedPrompts = useUnmaskStore((s) => s.joinedPrompts);
+  const joinPrompt = useUnmaskStore((s) => s.joinPrompt);
   const profile = useUnmaskStore((s) => s.profile);
-  const dark = useUnmaskStore((s) => s.themeMode === "dark");
 
-  const filteredMoments = useMemo(() => {
-    if (tab === "routines") {
-      return moments.filter(
-        (m) =>
-          m.momentBeat ||
-          (m.stickers ?? []).some((s) => /GRWM|Morning|Evening/i.test(s)),
-      );
-    }
-    if (tab === "products") {
-      return moments.filter((m) => m.product || m.productTags?.length);
-    }
-    if (tab === "following") {
-      return moments.filter((m) => m.isYours || ["m-zuri", "m-malik", "m-nene", "m-tunde"].includes(m.id));
-    }
-    return moments;
-  }, [moments, tab]);
+  const setRoute = useUnmaskStore((s) => s.setRoute);
+  const navigateContext = useUnmaskStore((s) => s.navigateContext);
+  const openMomentComposer = useUnmaskStore((s) => s.openMomentComposer);
+  const openStoryViewer = useUnmaskStore((s) => s.openStoryViewer);
+  const openAskModal = useUnmaskStore((s) => s.openAskModal);
 
-  const activeCommentMoment: PulseMoment | undefined = moments.find(
-    (m) => m.id === commentMomentId,
+  const challengeJoined = !!joinedPrompts["challenge-routine-reset"];
+  const challengeCount = 12840 + (challengeJoined ? 1 : 0);
+
+  const activeRitual = rituals.find(
+    (r) => r.creatorId === profile.id && r.status === "active",
   );
 
-  const handleSendComment = () => {
-    if (!activeCommentMoment || !commentDraft.trim()) return;
-    addMomentComment(activeCommentMoment.id, commentDraft);
-    setCommentDraft("");
+  // Featured post (Maya Cole 4-Week Skin Reset, or newest user post if user just published one)
+  const mayaFeaturedMoment =
+    moments.find((m) => m.id === "m-maya-reset") ?? moments[0];
+  const userPublishedMoments = moments.filter((m) => m.isYours);
+
+  // Featured question (CeraVe oily skin)
+  const featuredQuestion =
+    questions.find((q) => q.id === "q-cerave-oily-skin") ?? questions[0];
+
+  // Top 3 circles matching "From Your Circles"
+  const featuredCircles = useMemo(() => {
+    const preferredIds = ["circle-glow", "circle-acne", "circle-ingredients"];
+    const picked = preferredIds
+      .map((cid) => circles.find((c) => c.id === cid))
+      .filter((c): c is NonNullable<typeof c> => Boolean(c));
+    return picked.length ? picked : circles.slice(0, 3);
+  }, [circles]);
+
+  // Extra feed items below Brand Spotlight (or when category filter is active)
+  const extraFeedItems = useMemo(() => {
+    const restMoments = moments.filter((m) => m.id !== mayaFeaturedMoment?.id);
+    const restQuestions = questions.filter((q) => q.id !== featuredQuestion?.id);
+
+    if (activeCategoryFilter === "questions") {
+      return questions.map((q) => ({ type: "question" as const, id: q.id, data: q }));
+    }
+    if (activeCategoryFilter === "circles") {
+      return restMoments
+        .filter((m) => m.circleId)
+        .map((m) => ({ type: "moment" as const, id: m.id, data: m }));
+    }
+
+    const mixed: (
+      | { type: "moment"; id: string; data: (typeof moments)[number] }
+      | { type: "question"; id: string; data: (typeof questions)[number] }
+    )[] = [];
+    const maxLen = Math.max(restMoments.length, restQuestions.length);
+    for (let i = 0; i < maxLen; i++) {
+      if (restMoments[i]) {
+        mixed.push({
+          type: "moment",
+          id: `mom-${restMoments[i].id}`,
+          data: restMoments[i],
+        });
+      }
+      if (restQuestions[i]) {
+        mixed.push({
+          type: "question",
+          id: `que-${restQuestions[i].id}`,
+          data: restQuestions[i],
+        });
+      }
+    }
+    return mixed;
+  }, [moments, questions, mayaFeaturedMoment?.id, featuredQuestion?.id, activeCategoryFilter]);
+
+  const handleQuickCategory = (id: (typeof QUICK_CATEGORIES)[number]["id"]) => {
+    if (id === "questions") {
+      setActiveCategoryFilter((prev) => (prev === "questions" ? null : "questions"));
+      return;
+    }
+    if (id === "products") {
+      setRoute("discover");
+      return;
+    }
+    if (id === "rituals") {
+      setRoute("ritual");
+      return;
+    }
+    if (id === "circles") {
+      navigateContext({ type: "circle", id: featuredCircles[0]?.id ?? "circle-glow" });
+      return;
+    }
+    if (id === "contests") {
+      joinPrompt("challenge-routine-reset");
+      openMomentComposer("Skin update");
+      return;
+    }
+    if (id === "brands") {
+      navigateContext({ type: "brand", id: "brand-cerave" });
+    }
   };
 
+  const handleStoryClick = (storyIndex: number) => {
+    const item = HOME_STORY_RAIL[storyIndex];
+    if (!item) return;
+    if ("brandId" in item && item.brandId) {
+      navigateContext({ type: "brand", id: item.brandId });
+      return;
+    }
+    const queue = HOME_STORY_RAIL.map((s) => {
+      const matched = moments.find((m) => m.id === s.momentId);
+      return (
+        matched ?? {
+          ...moments[0],
+          id: s.id,
+          name: s.label,
+          face: s.avatar,
+          media: s.avatar,
+        }
+      );
+    });
+    openStoryViewer(queue, storyIndex);
+  };
+
+  const mayaLiked = mayaFeaturedMoment ? !!likedMoments[mayaFeaturedMoment.id] : false;
+  const mayaSaved = mayaFeaturedMoment ? !!savedMoments[mayaFeaturedMoment.id] : false;
+
+  const liveSession = ritualSessions[0];
+  const audioSession = ritualSessions[1];
+  const ritualSession = ritualSessions[2];
+
   return (
-    <div className={dark ? "bg-[#0B0909] min-h-screen" : "bg-[#F5ECEF] min-h-screen"}>
-      {/* Wine Gradient Feed Tabs */}
-      <div
-        className="px-4 pb-3 pt-1"
-        style={{
-          background:
-            "linear-gradient(180deg, #3D0F15 0%, #5C2834 78%, rgba(92,40,52,0) 100%)",
-        }}
-      >
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
-          {TABS.map((t) => {
-            const active = tab === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTab(t.id)}
-                className={`px-4 py-2 rounded-full text-sm transition cursor-pointer whitespace-nowrap ${
-                  active
-                    ? "bg-[#FFD6E4]/95 text-[#3D0F15] font-semibold shadow-sm"
-                    : "text-[#FFF8F4]/90 hover:bg-white/10 font-medium"
-                }`}
-              >
-                {t.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Story Status Rail */}
-      <StoryRail />
-
-      {/* Quick Share Bar */}
-      <div className="px-4 pt-2 pb-3">
-        <button
-          type="button"
-          onClick={() => openMomentComposer("My Morning ☀️")}
-          className={`w-full rounded-[24px] p-3.5 flex items-center gap-3 border text-left cursor-pointer transition hover:shadow-md ${
-            dark
-              ? "bg-[#181113] border-white/10 text-[#FFF8F4]"
-              : "bg-white/90 border-[#3D0F15]/10 text-[#2D1B1B]"
-          }`}
-        >
-          <img
-            src={profile.avatarUrl}
-            alt={profile.displayName}
-            className="w-10 h-10 rounded-full object-cover shrink-0"
-          />
-          <span className={`flex-1 text-sm ${dark ? "text-white/65" : "text-[#746B66]"}`}>
-            Share your Unmask… routine, day 1, or what changed
-          </span>
-          <span className="px-3 py-1.5 rounded-full bg-[#FF6B9D]/15 text-[#FF6B9D] text-xs font-semibold flex items-center gap-1.5">
-            <Camera size={14} />
-            Moment
-          </span>
-        </button>
-      </div>
-
-      {/* Feed Cards */}
-      <div className="px-4 pb-32 space-y-5">
-        {filteredMoments.map((item) => {
-          const loved = !!likedMoments[item.id];
-          const saved = !!savedMoments[item.id];
-          const routineTitle =
-            item.timeline && /Week|Day|Month/i.test(item.timeline)
-              ? `My timeline · ${item.timeline}`
-              : item.product
-                ? "My routine"
-                : null;
-          const metaLine = [item.timeLabel || "2h", item.momentBeat]
-            .filter(Boolean)
-            .join(" • ");
-
-          return (
-            <article
-              key={item.id}
-              className={`rounded-[30px] overflow-hidden border shadow-[0_8px_28px_rgba(61,15,21,0.08)] ${
-                dark
-                  ? "bg-[#151010] border-white/10 text-[#F4EEE9]"
-                  : "bg-white border-[#3D0F15]/10 text-[#2D1B1B]"
-              }`}
+    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_310px] gap-8 items-start">
+      {/* Primary Column (matches exact vertical flow of reference UI) */}
+      <div className="space-y-4 min-w-0">
+        {/* 1. Stories Rail */}
+        <section aria-label="Stories">
+          <div className="flex items-start gap-3 overflow-x-auto no-scrollbar pb-1">
+            {/* Your Story */}
+            <button
+              type="button"
+              onClick={() => openMomentComposer("Morning routine")}
+              className="w-[66px] shrink-0 flex flex-col items-center gap-1.5 cursor-pointer group"
             >
-              {/* Card Header */}
-              <div className="px-4 pt-4 pb-2.5 flex items-center gap-3">
-                <img
-                  src={item.face}
-                  alt={item.name}
-                  className="w-10 h-10 rounded-full object-cover shrink-0"
-                />
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-semibold text-[15px]">
-                      {item.name} {item.id === "m-tiana" ? "❤️" : ""}
-                    </span>
-                    {item.verified ? (
-                      <CheckCircle2 size={15} className="text-[#FF6B9D] shrink-0" />
-                    ) : null}
-                  </div>
-                  <p className={`text-xs ${dark ? "text-white/60" : "text-[#746B66]"}`}>
-                    {metaLine}
-                    {item.skin ? ` · ${item.skin} skin` : ""}
+              <span className="w-[62px] h-[62px] rounded-full bg-[#F7F2F3] dark:bg-[#51010F] border border-[#EDE3E5] dark:border-[#65101B] flex items-center justify-center transition-transform duration-150 group-hover:scale-[1.03]">
+                <Plus size={22} strokeWidth={2} className="text-[#690719] dark:text-[#E78796]" />
+              </span>
+              <span className="text-[11.5px] font-medium text-[#111111] dark:text-[#F7F5F4] whitespace-nowrap">
+                Your Story
+              </span>
+            </button>
+
+            {HOME_STORY_RAIL.map((story, idx) => (
+              <button
+                key={story.id}
+                type="button"
+                onClick={() => handleStoryClick(idx)}
+                className="w-[66px] shrink-0 flex flex-col items-center gap-1.5 cursor-pointer group"
+              >
+                <span className="w-[62px] h-[62px] rounded-full p-[2px] bg-gradient-to-tr from-[#690719] via-[#9E243B] to-[#DF8B99] transition-transform duration-150 group-hover:scale-[1.03]">
+                  <span className="block w-full h-full rounded-full p-[2px] bg-[#FFFFFF] dark:bg-[#40010B] overflow-hidden">
+                    {"isBrandLogo" in story && story.isBrandLogo ? (
+                      <span className="w-full h-full rounded-full bg-white flex flex-col items-center justify-center px-1">
+                        <span className="text-[12px] font-bold tracking-tight text-[#005B9F] leading-none">
+                          CeraVe
+                        </span>
+                        <span className="text-[6px] text-[#005B9F]/75 leading-tight mt-0.5 text-center">
+                          Skincare
+                        </span>
+                      </span>
+                    ) : (
+                      <SafeImage
+                        src={story.avatar}
+                        alt={story.label}
+                        className="w-full h-full rounded-full object-cover"
+                      />
+                    )}
+                  </span>
+                </span>
+                <span className="inline-flex items-center gap-0.5 text-[11.5px] font-medium text-[#111111] dark:text-[#F7F5F4] max-w-full">
+                  <span className="truncate">{story.label}</span>
+                  {story.verified ? (
+                    <BadgeCheck
+                      size={12}
+                      className="text-[#690719] dark:text-[#E78796] shrink-0 fill-[#690719]/15"
+                    />
+                  ) : null}
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {/* 2. Community Challenge Banner ("The Routine Reset") */}
+        <section
+          aria-label="Community Challenge: The Routine Reset"
+          className="relative rounded-[22px] overflow-hidden bg-gradient-to-r from-[#FAF0F2] via-[#F6E4E9] to-[#EBD2D9] dark:from-[#51010F] dark:via-[#5E0716] dark:to-[#47030F] border border-[#EFE2E5] dark:border-[#65101B] min-h-[168px] sm:min-h-[188px] flex items-center"
+        >
+          {/* Curved Geometric Burgundy Wing on Right */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 260 200"
+            className="absolute right-0 top-0 h-full w-[52%] sm:w-[46%] pointer-events-none"
+            preserveAspectRatio="none"
+          >
+            <path
+              d="M90,0 C30,60 40,145 0,200 L260,200 L260,0 Z"
+              className="fill-[#C99EA7]/40 dark:fill-[#690719]/55"
+            />
+            <path
+              d="M155,0 C115,65 125,145 85,200 L260,200 L260,0 Z"
+              className="fill-[#8E3547]/40 dark:fill-[#40010B]/70"
+            />
+          </svg>
+
+          {/* Portrait Blend */}
+          <div className="absolute right-[15%] sm:right-[19%] top-0 bottom-0 w-[44%] sm:w-[38%] pointer-events-none">
+            <SafeImage
+              src={HOME_VISUALS.challengePortrait}
+              alt="Routine Reset community member"
+              className="w-full h-full object-cover object-top"
+            />
+            <div className="absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-[#F7E5EA] via-[#F7E5EA]/70 to-transparent dark:from-[#5B0615] dark:via-[#5B0615]/70" />
+            <div className="absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-[#D5B2BB]/80 to-transparent dark:from-[#47030F]/85" />
+          </div>
+
+          {/* Left Copy & CTA */}
+          <div className="relative z-10 p-4 sm:p-6 max-w-[60%] sm:max-w-[54%] space-y-1.5">
+            <p className="text-[10.5px] sm:text-[11px] font-bold tracking-[0.06em] uppercase text-[#690719] dark:text-[#E78796]">
+              COMMUNITY CHALLENGE
+            </p>
+            <h1 className="text-[24px] sm:text-[30px] font-bold leading-[1.06] tracking-[-0.025em] text-[#4A0613] dark:text-[#F7F5F4] text-balance">
+              The
+              <br />
+              Routine Reset
+            </h1>
+            <p className="text-[11.5px] sm:text-[13px] text-[#5B4146] dark:text-[#DECED1] pt-0.5">
+              30 days. Real routines. Real results.
+            </p>
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  joinPrompt("challenge-routine-reset");
+                  if (challengeJoined) setRoute("ritual");
+                }}
+                className="min-h-[38px] px-4 py-2 rounded-full bg-gradient-to-r from-[#6D081B] to-[#4A0410] hover:from-[#801126] hover:to-[#5C0616] dark:from-[#C65767] dark:to-[#E78796] text-white dark:text-[#40010B] text-[12px] sm:text-[12.5px] font-semibold inline-flex items-center gap-1.5 shadow-sm transition-all cursor-pointer whitespace-nowrap"
+              >
+                <span>
+                  {challengeJoined ? "In Challenge · Open Ritual" : "Join the Challenge"}
+                </span>
+                <ArrowRight size={13} strokeWidth={2.2} />
+              </button>
+            </div>
+          </div>
+
+          {/* Far Right Participation Cluster */}
+          <div className="relative z-10 ml-auto pr-3.5 sm:pr-5 py-3 flex flex-col items-center text-center shrink-0">
+            <Users size={15} className="text-[#4A0613] dark:text-[#F7F5F4] mb-1" />
+            <span className="text-[15px] sm:text-[16px] font-bold leading-none text-[#2A060D] dark:text-[#F7F5F4] tabular-nums">
+              {challengeCount.toLocaleString()}
+            </span>
+            <span className="text-[10.5px] font-medium text-[#522C34] dark:text-[#E7D8DA] mt-0.5">
+              already in
+            </span>
+            <div className="flex items-center -space-x-2 mt-2">
+              <SafeImage
+                src={HOME_VISUALS.avatarAmara}
+                alt="Participant"
+                className="w-6 h-6 rounded-full object-cover ring-2 ring-[#EBD2D9] dark:ring-[#51010F]"
+              />
+              <SafeImage
+                src={HOME_VISUALS.avatarTobi}
+                alt="Participant"
+                className="w-6 h-6 rounded-full object-cover ring-2 ring-[#EBD2D9] dark:ring-[#51010F]"
+              />
+              <SafeImage
+                src={HOME_VISUALS.avatarZara}
+                alt="Participant"
+                className="w-6 h-6 rounded-full object-cover ring-2 ring-[#EBD2D9] dark:ring-[#51010F]"
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* 3. Quick Category Strip (6 tiles) */}
+        <section aria-label="Quick categories">
+          <div className="grid grid-cols-6 gap-1.5 sm:gap-2.5">
+            {QUICK_CATEGORIES.map(({ id, label, Icon }) => {
+              const isActive =
+                (id === "questions" && activeCategoryFilter === "questions") ||
+                (id === "circles" && activeCategoryFilter === "circles");
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => handleQuickCategory(id)}
+                  className={`min-h-[60px] px-1 py-2 rounded-[14px] border flex flex-col items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                    isActive
+                      ? "bg-[#FDF2F4] dark:bg-[#5E0716] border-[#690719] dark:border-[#E78796]"
+                      : "bg-[#FAF8F8] dark:bg-[#51010F] border-[#ECE8E8] dark:border-[#65101B] hover:border-[#690719]/40 dark:hover:border-[#E78796]/50"
+                  }`}
+                >
+                  <Icon
+                    size={17}
+                    strokeWidth={1.85}
+                    className="text-[#690719] dark:text-[#E78796] shrink-0"
+                  />
+                  <span className="text-[10.5px] sm:text-[11.5px] font-medium text-[#2A1B1D] dark:text-[#F7F5F4] truncate max-w-full">
+                    {label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Optional User-Published Moments appear cleanly at the top when the user posts */}
+        {userPublishedMoments.length > 0 ? (
+          <div className="space-y-4">
+            {userPublishedMoments.map((m) => (
+              <MomentCard key={m.id} moment={m} />
+            ))}
+          </div>
+        ) : null}
+
+        {/* Filtered View Banner if user toggled Questions filter */}
+        {activeCategoryFilter === "questions" ? (
+          <section className="space-y-3 pt-1">
+            <div className="flex items-center justify-between">
+              <h2 className="text-[15px] font-bold text-[#111111] dark:text-[#F7F5F4]">
+                Community Questions
+              </h2>
+              <button
+                type="button"
+                onClick={() => setActiveCategoryFilter(null)}
+                className="text-[12px] font-semibold text-[#690719] dark:text-[#E78796] cursor-pointer"
+              >
+                Show full feed
+              </button>
+            </div>
+            <div className="space-y-3">
+              {questions.map((q) => (
+                <QuestionCard key={q.id} question={q} />
+              ))}
+            </div>
+          </section>
+        ) : null}
+
+        {/* 4. Happening Now */}
+        <section aria-label="Happening Now" className="space-y-2.5 pt-1">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <h2 className="text-[16px] font-bold tracking-tight text-[#111111] dark:text-[#F7F5F4]">
+                Happening Now
+              </h2>
+              <span
+                aria-label="Live sessions active"
+                className="w-2.5 h-2.5 rounded-full bg-[#C81E3A] dark:bg-[#E78796]"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => navigateContext({ type: "circle", id: featuredCircles[0]?.id ?? "circle-glow" })}
+              className="text-[12.5px] font-semibold text-[#690719] dark:text-[#E78796] inline-flex items-center gap-0.5 cursor-pointer hover:underline"
+            >
+              <span>See all</span>
+              <ChevronRight size={14} />
+            </button>
+          </div>
+
+          <div className="flex items-stretch gap-2.5 overflow-x-auto no-scrollbar pb-1">
+            {/* Card 1: Live Dark Burgundy Card */}
+            {liveSession ? (
+              <button
+                type="button"
+                onClick={() => {
+                  joinRitualSession(liveSession.id);
+                  if (liveSession.circleId) {
+                    navigateContext({ type: "circle", id: liveSession.circleId });
+                  }
+                }}
+                className="relative min-w-[238px] sm:min-w-[248px] h-[94px] rounded-[16px] overflow-hidden bg-gradient-to-r from-[#6D081B] via-[#550413] to-[#36020C] text-white p-3.5 text-left flex justify-between shrink-0 cursor-pointer group"
+              >
+                <div className="relative z-10 flex flex-col justify-between max-w-[144px]">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-white/90">
+                    <Radio size={12} />
+                    <span>Live</span>
+                  </span>
+                  <p className="text-[13.5px] font-semibold leading-tight text-white">
+                    {liveSession.title}
                   </p>
                 </div>
-                {item.timeline ? (
-                  <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#F6E8F1] text-[#6E3058]">
-                    {item.timeline}
+
+                <div className="absolute right-0 top-0 bottom-0 w-[108px] pointer-events-none">
+                  <SafeImage
+                    src={HOME_VISUALS.mayaResetMedia}
+                    alt={liveSession.title}
+                    className="w-full h-full object-cover object-top"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-r from-[#550413] via-[#550413]/35 to-transparent" />
+                </div>
+
+                <span className="relative z-10 self-end inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/55 backdrop-blur-xs text-[10.5px] font-semibold text-white tabular-nums">
+                  <Eye size={11} />
+                  <span>
+                    {joinedSessions[liveSession.id]
+                      ? formatCompactCount(liveSession.participantsCount + 1)
+                      : "1.2K"}
                   </span>
-                ) : null}
-              </div>
+                </span>
+              </button>
+            ) : null}
 
-              {/* Media Frame */}
-              <div className="relative bg-[#1A0A14]">
-                <img
-                  src={item.media}
-                  alt={item.caption}
-                  className="w-full h-[380px] sm:h-[420px] object-cover"
-                />
+            {/* Card 2: Audio Room */}
+            {audioSession ? (
+              <button
+                type="button"
+                onClick={() => {
+                  joinRitualSession(audioSession.id);
+                  if (audioSession.circleId) {
+                    navigateContext({ type: "circle", id: audioSession.circleId });
+                  }
+                }}
+                className="min-w-[232px] sm:min-w-[242px] h-[94px] rounded-[16px] bg-[#FAF8F8] dark:bg-[#51010F] border border-[#ECE8E8] dark:border-[#65101B] p-3.5 text-left flex items-center justify-between gap-2 shrink-0 cursor-pointer hover:border-[#690719]/40 transition-colors"
+              >
+                <div className="flex flex-col justify-between h-full min-w-0">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#690719] dark:text-[#E78796]">
+                    <Mic size={12} />
+                    <span>Audio Room</span>
+                  </span>
+                  <p className="text-[13.5px] font-semibold leading-tight text-[#111111] dark:text-[#F7F5F4]">
+                    {audioSession.title}
+                  </p>
+                </div>
 
-                {item.productTags?.length ? (
-                  <div className="absolute left-3 bottom-3 flex flex-col gap-1.5 max-w-[78%]">
-                    {item.productTags.map((tag) => (
-                      <button
-                        key={tag.name}
-                        type="button"
-                        onClick={() => {
-                          if (item.productId) setSelectedProductId(item.productId);
-                        }}
-                        className="flex items-center gap-2 py-1.5 px-2.5 rounded-full bg-[#1E1418]/75 text-[#FFF8F4] text-xs font-semibold backdrop-blur-md cursor-pointer hover:bg-[#1E1418]/90"
-                      >
-                        <img
-                          src={tag.thumb}
-                          alt={tag.name}
-                          className="w-5 h-5 rounded-md object-cover"
-                        />
-                        <span>{tag.name}</span>
-                      </button>
-                    ))}
+                <div className="flex flex-col items-end justify-center gap-1.5 shrink-0">
+                  <div className="flex items-center -space-x-2">
+                    <SafeImage
+                      src={HOME_VISUALS.avatarAmara}
+                      alt="Listener"
+                      className="w-6 h-6 rounded-full object-cover ring-2 ring-[#FAF8F8] dark:ring-[#51010F]"
+                    />
+                    <SafeImage
+                      src={HOME_VISUALS.avatarTobi}
+                      alt="Listener"
+                      className="w-6 h-6 rounded-full object-cover ring-2 ring-[#FAF8F8] dark:ring-[#51010F]"
+                    />
+                    <SafeImage
+                      src={HOME_VISUALS.avatarNia}
+                      alt="Listener"
+                      className="w-6 h-6 rounded-full object-cover ring-2 ring-[#FAF8F8] dark:ring-[#51010F]"
+                    />
                   </div>
-                ) : routineTitle && (item.product || item.timeline) ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (item.productId) setSelectedProductId(item.productId);
-                    }}
-                    className="absolute left-3 bottom-3 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#1E1418]/75 text-[#FFF8F4] text-xs font-semibold backdrop-blur-md cursor-pointer hover:bg-[#1E1418]/90"
-                  >
-                    <Sparkles size={13} className="text-[#FF6B9D]" />
-                    <span>{item.product ?? routineTitle}</span>
-                  </button>
-                ) : null}
-              </div>
+                  <span className="text-[11px] text-[#6B6B6B] dark:text-[#AAA4A5] tabular-nums whitespace-nowrap">
+                    {audioSession.participantsCount} inside
+                  </span>
+                </div>
+              </button>
+            ) : null}
 
-              {/* Caption */}
-              <div className="px-4 pt-3 pb-1">
-                <p className="text-[15px] leading-relaxed">{item.caption}</p>
-              </div>
+            {/* Card 3: Ritual Session */}
+            {ritualSession ? (
+              <button
+                type="button"
+                onClick={() => {
+                  joinRitualSession(ritualSession.id);
+                  setRoute("ritual");
+                }}
+                className="min-w-[232px] sm:min-w-[242px] h-[94px] rounded-[16px] bg-[#FAF8F8] dark:bg-[#51010F] border border-[#ECE8E8] dark:border-[#65101B] p-3.5 text-left flex items-center justify-between gap-2 shrink-0 cursor-pointer hover:border-[#690719]/40 transition-colors"
+              >
+                <div className="flex flex-col justify-between h-full min-w-0">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#690719] dark:text-[#E78796]">
+                    <Calendar size={12} />
+                    <span>Ritual Session</span>
+                  </span>
+                  <p className="text-[13.5px] font-semibold leading-tight text-[#111111] dark:text-[#F7F5F4]">
+                    {ritualSession.title}
+                  </p>
+                </div>
 
-              {/* Engagement Bar */}
-              <div className="px-4 py-3 flex items-center gap-5">
+                <div className="flex flex-col items-end justify-center gap-1.5 shrink-0">
+                  <div className="flex items-center -space-x-2">
+                    <SafeImage
+                      src={HOME_VISUALS.avatarMaya}
+                      alt="Participant"
+                      className="w-6 h-6 rounded-full object-cover ring-2 ring-[#FAF8F8] dark:ring-[#51010F]"
+                    />
+                    <SafeImage
+                      src={HOME_VISUALS.avatarZara}
+                      alt="Participant"
+                      className="w-6 h-6 rounded-full object-cover ring-2 ring-[#FAF8F8] dark:ring-[#51010F]"
+                    />
+                    <SafeImage
+                      src={HOME_VISUALS.avatarAmara}
+                      alt="Participant"
+                      className="w-6 h-6 rounded-full object-cover ring-2 ring-[#FAF8F8] dark:ring-[#51010F]"
+                    />
+                  </div>
+                  <span className="text-[11px] text-[#6B6B6B] dark:text-[#AAA4A5] tabular-nums whitespace-nowrap">
+                    {ritualSession.participantsCount} joined
+                  </span>
+                </div>
+              </button>
+            ) : null}
+          </div>
+        </section>
+
+        {/* 5. Featured Video / Journey Post Card (Maya Cole) */}
+        {mayaFeaturedMoment ? (
+          <article className="pt-1 space-y-2.5">
+            {/* Author Row */}
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
                 <button
                   type="button"
-                  onClick={() => toggleLikeMoment(item.id)}
-                  className="flex items-center gap-1.5 cursor-pointer"
+                  onClick={() =>
+                    navigateContext({ type: "creator", id: mayaFeaturedMoment.creatorId })
+                  }
+                  className="w-10 h-10 rounded-full overflow-hidden shrink-0 cursor-pointer border border-[#E8E7E5] dark:border-[#65101B]"
+                >
+                  <SafeImage
+                    src={mayaFeaturedMoment.face}
+                    alt={mayaFeaturedMoment.name}
+                    className="w-full h-full object-cover"
+                  />
+                </button>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigateContext({ type: "creator", id: mayaFeaturedMoment.creatorId })
+                      }
+                      className="text-[14.5px] font-semibold text-[#111111] dark:text-[#F7F5F4] hover:underline cursor-pointer truncate"
+                    >
+                      {mayaFeaturedMoment.name}
+                    </button>
+                    <BadgeCheck
+                      size={14}
+                      className="text-[#690719] dark:text-[#E78796] shrink-0"
+                    />
+                  </div>
+                  <div className="flex items-center gap-1.5 text-[12px] text-[#6B6B6B] dark:text-[#AAA4A5]">
+                    <Users size={11} />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        mayaFeaturedMoment.circleId &&
+                        navigateContext({ type: "circle", id: mayaFeaturedMoment.circleId })
+                      }
+                      className="hover:underline cursor-pointer truncate"
+                    >
+                      {mayaFeaturedMoment.circleName || "Glow Circle"}
+                    </button>
+                    <span aria-hidden="true">·</span>
+                    <span>{mayaFeaturedMoment.timeLabel}</span>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                aria-label="Open moment options"
+                onClick={() => navigateContext({ type: "moment", id: mayaFeaturedMoment.id })}
+                className="w-10 h-10 -mr-2 rounded-full flex items-center justify-center text-[#6B6B6B] dark:text-[#AAA4A5] hover:bg-[#F9F8F7] dark:hover:bg-[#51010F] cursor-pointer"
+              >
+                <MoreHorizontal size={18} />
+              </button>
+            </div>
+
+            {/* Video / Editorial Media Frame */}
+            <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full rounded-[18px] overflow-hidden bg-[#2E1B1E] border border-[#E8E7E5] dark:border-[#65101B]">
+              <SafeImage
+                src={mayaFeaturedMoment.media}
+                alt={mayaFeaturedMoment.caption}
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-black/25 pointer-events-none" />
+
+              {/* Top-left Handwritten / Italic Editorial Script */}
+              <div className="absolute top-3.5 left-4 z-10 pointer-events-none max-w-[145px] sm:max-w-[190px]">
+                <p
+                  className="text-white text-[18px] sm:text-[23px] font-serif italic leading-[1.1] drop-shadow"
+                  style={{ transform: "rotate(-4deg)" }}
+                >
+                  My 4-Week
+                  <br />
+                  Skin Reset
+                </p>
+              </div>
+
+              {/* Center Play Button */}
+              <button
+                type="button"
+                aria-label="Watch 4-week skin reset moment"
+                onClick={() => navigateContext({ type: "moment", id: mayaFeaturedMoment.id })}
+                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-12 h-12 rounded-full bg-white/30 hover:bg-white/45 backdrop-blur-md border border-white/60 flex items-center justify-center text-white transition-transform hover:scale-105 cursor-pointer"
+              >
+                <Play size={20} className="fill-white ml-0.5" />
+              </button>
+
+              {/* Bottom-left Floating Routine Card */}
+              <button
+                type="button"
+                onClick={() => setRoute("ritual")}
+                className="absolute left-2.5 bottom-2.5 z-10 bg-white/95 dark:bg-[#40010B]/95 backdrop-blur-sm rounded-[12px] p-1 pr-2.5 shadow-md flex items-center gap-2 cursor-pointer hover:scale-[1.01] transition-transform"
+              >
+                <div className="flex items-center -space-x-1.5 bg-[#F6F3F3] dark:bg-[#51010F] rounded-[8px] px-1 py-0.5">
+                  <SafeImage
+                    src={HOME_VISUALS.cleanserThumb}
+                    alt="Cleanser"
+                    className="w-6 h-8 rounded-[4px] object-cover"
+                  />
+                  <SafeImage
+                    src={HOME_VISUALS.serumThumb}
+                    alt="Serum"
+                    className="w-6 h-8 rounded-[4px] object-cover"
+                  />
+                  <SafeImage
+                    src={HOME_VISUALS.spfThumb}
+                    alt="SPF"
+                    className="w-6 h-8 rounded-[4px] object-cover"
+                  />
+                </div>
+                <span className="text-[11px] sm:text-[12px] font-semibold text-[#111111] dark:text-[#F7F5F4] inline-flex items-center gap-0.5 whitespace-nowrap">
+                  <span>My Routine (4)</span>
+                  <ChevronRight size={13} />
+                </span>
+              </button>
+
+              {/* Right Frosted Profile Card */}
+              <div className="absolute right-2.5 top-3 z-10 w-[142px] sm:w-[194px] rounded-[14px] bg-[#2D1A1D]/60 backdrop-blur-md border border-white/20 p-2.5 sm:p-3 text-white space-y-1.5 pointer-events-none">
+                <div className="flex items-center gap-1.5 text-[10.5px] sm:text-[11.5px] font-semibold">
+                  <Users size={11} className="shrink-0 text-white/90" />
+                  <span>My Profile</span>
+                </div>
+                <div className="flex items-start gap-1.5 text-[9.5px] sm:text-[11px] text-white/90 leading-tight">
+                  <Droplet size={10} className="shrink-0 mt-0.5 text-white/80" />
+                  <span>Skin Type: Combination</span>
+                </div>
+                <div className="flex items-start gap-1.5 text-[9.5px] sm:text-[11px] text-white/90 leading-tight">
+                  <Target size={10} className="shrink-0 mt-0.5 text-white/80" />
+                  <span>Skin Concerns: Dullness, uneven texture</span>
+                </div>
+                <div className="flex items-start gap-1.5 text-[9.5px] sm:text-[11px] text-white/90 leading-tight">
+                  <Layers size={10} className="shrink-0 mt-0.5 text-white/80" />
+                  <span>Routine: Morning Glow</span>
+                </div>
+              </div>
+
+              {/* Bottom-right Video Duration */}
+              <span className="absolute right-2.5 bottom-2.5 z-10 px-2 py-0.5 rounded-[6px] bg-black/70 text-white text-[11px] font-semibold tabular-nums">
+                4:28
+              </span>
+            </div>
+
+            {/* Bold Caption */}
+            <p
+              onClick={() => navigateContext({ type: "moment", id: mayaFeaturedMoment.id })}
+              className="text-[14.5px] sm:text-[15px] font-semibold leading-snug text-[#111111] dark:text-[#F7F5F4] cursor-pointer"
+            >
+              {mayaFeaturedMoment.caption}
+            </p>
+
+            {/* Context Tags Row (Clickable Interactive Context Buttons) */}
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  mayaFeaturedMoment.journeyId &&
+                  navigateContext({ type: "journey", id: mayaFeaturedMoment.journeyId })
+                }
+                className="min-h-[32px] px-2.5 py-1 rounded-[8px] bg-[#FDF2F4] dark:bg-[#5E0716] border border-[#F0D4DA] dark:border-[#7E2131] text-[12px] font-semibold text-[#690719] dark:text-[#E78796] inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
+              >
+                <TrendingUp size={13} />
+                <span>Journey · Week 4</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  navigateContext({ type: "creator", id: mayaFeaturedMoment.creatorId })
+                }
+                className="min-h-[32px] px-2.5 py-1 rounded-[8px] bg-[#F7F6F5] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B] text-[12px] font-medium text-[#4A4445] dark:text-[#D5CCD0] inline-flex items-center gap-1.5 cursor-pointer hover:border-[#690719]/35"
+              >
+                <Droplet size={12} className="text-[#6B6B6B] dark:text-[#AAA4A5]" />
+                <span>Combination Skin</span>
+              </button>
+            </div>
+
+            {/* Engagement Row */}
+            <div className="flex items-center justify-between pt-0.5">
+              <div className="flex items-center gap-4">
+                <button
+                  type="button"
+                  onClick={() => toggleLikeMoment(mayaFeaturedMoment.id)}
+                  className="min-h-[40px] -ml-1.5 px-1.5 inline-flex items-center gap-1.5 text-[13px] font-medium text-[#111111] dark:text-[#F7F5F4] cursor-pointer tabular-nums"
                 >
                   <Heart
-                    size={22}
+                    size={18}
                     className={
-                      loved
-                        ? "fill-[#FF6B9D] text-[#FF6B9D]"
-                        : dark
-                          ? "text-[#F4EEE9]"
-                          : "text-[#3D0F15]"
+                      mayaLiked
+                        ? "fill-[#690719] text-[#690719] dark:fill-[#E78796] dark:text-[#E78796]"
+                        : "text-[#4A4445] dark:text-[#D5CCD0]"
                     }
                   />
-                  <span className="text-sm font-semibold">{formatCount(item.likes)}</span>
+                  <span>{formatCompactCount(mayaFeaturedMoment.likes).toUpperCase()}</span>
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => setCommentMomentId(item.id)}
-                  className="flex items-center gap-1.5 cursor-pointer"
+                  onClick={() => navigateContext({ type: "moment", id: mayaFeaturedMoment.id })}
+                  className="min-h-[40px] px-1.5 inline-flex items-center gap-1.5 text-[13px] font-medium text-[#111111] dark:text-[#F7F5F4] cursor-pointer tabular-nums"
                 >
-                  <MessageCircle size={22} />
-                  <span className="text-sm font-semibold">{item.comments}</span>
+                  <MessageCircle size={18} className="text-[#4A4445] dark:text-[#D5CCD0]" />
+                  <span>{mayaFeaturedMoment.comments}</span>
                 </button>
 
                 <button
@@ -262,109 +790,404 @@ export function HomePage() {
                   onClick={() => {
                     if (navigator.share) {
                       void navigator.share({
-                        title: `${item.name} on Unmask`,
-                        text: item.caption,
+                        title: `${mayaFeaturedMoment.name} on Unmask`,
+                        text: mayaFeaturedMoment.caption,
                       });
                     }
                   }}
-                  aria-label="Share post"
-                  className="text-[#746B66] hover:text-[#3D0F15] cursor-pointer"
+                  className="min-h-[40px] px-1.5 inline-flex items-center gap-1.5 text-[13px] font-medium text-[#111111] dark:text-[#F7F5F4] cursor-pointer tabular-nums"
                 >
-                  <Share2 size={20} />
-                </button>
-
-                <div className="flex-1" />
-
-                <button
-                  type="button"
-                  onClick={() => toggleSaveMoment(item.id)}
-                  aria-label="Save post"
-                  className="cursor-pointer"
-                >
-                  <Bookmark
-                    size={20}
-                    className={
-                      saved
-                        ? "fill-[#FF6B9D] text-[#FF6B9D]"
-                        : "text-[#746B66]"
-                    }
-                  />
+                  <Share2 size={17} className="text-[#4A4445] dark:text-[#D5CCD0]" />
+                  <span>102</span>
                 </button>
               </div>
-            </article>
-          );
-        })}
-      </div>
 
-      {/* Comments Sheet Modal */}
-      {activeCommentMoment ? (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 p-0 sm:p-4">
-          <div
-            className={`w-full max-w-[520px] rounded-t-[30px] sm:rounded-[30px] p-5 space-y-4 shadow-2xl max-h-[82vh] flex flex-col ${
-              dark ? "bg-[#1A0A14] text-[#FFF8F4]" : "bg-[#FDFAF7] text-[#1C1917]"
-            }`}
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="font-bold text-base">
-                Comments · {activeCommentMoment.name}
-              </h3>
               <button
                 type="button"
-                onClick={() => setCommentMomentId(null)}
-                className="w-8 h-8 rounded-full bg-black/10 flex items-center justify-center cursor-pointer"
+                aria-label={mayaSaved ? "Unsave post" : "Save post"}
+                onClick={() => toggleSaveMoment(mayaFeaturedMoment.id)}
+                className="min-h-[40px] min-w-[40px] -mr-2 flex items-center justify-center text-[#4A4445] dark:text-[#D5CCD0] cursor-pointer"
               >
-                <X size={16} />
+                <Bookmark
+                  size={18}
+                  className={
+                    mayaSaved
+                      ? "fill-[#690719] text-[#690719] dark:fill-[#E78796] dark:text-[#E78796]"
+                      : ""
+                  }
+                />
               </button>
             </div>
+          </article>
+        ) : null}
 
-            <div className="flex-1 overflow-y-auto space-y-3 pr-1">
-              {activeCommentMoment.thread.length ? (
-                activeCommentMoment.thread.map((row) => (
-                  <div
-                    key={row.id}
-                    className={`rounded-2xl p-3 ${
-                      dark ? "bg-white/5" : "bg-white border border-[#E8E2DF]"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between text-xs mb-1">
-                      <span className="font-semibold">{row.name}</span>
-                      <span className="opacity-60">{row.createdAt}</span>
-                    </div>
-                    <p className="text-sm leading-relaxed opacity-90">{row.text}</p>
-                  </div>
-                ))
-              ) : (
-                <p className="text-sm opacity-70 py-4 text-center">
-                  No comments yet. Leave the first reply!
+        {/* 6. Featured Question Card ("Has anyone used this with oily skin?") */}
+        {featuredQuestion ? (
+          <article
+            onClick={() => navigateContext({ type: "question", id: featuredQuestion.id })}
+            className="rounded-[18px] bg-[#FFFFFF] dark:bg-[#51010F] border border-[#ECE8E8] dark:border-[#65101B] p-3.5 space-y-3 cursor-pointer hover:border-[#690719]/35 transition-colors"
+          >
+            <div className="flex items-start gap-3">
+              <div className="w-[88px] h-[88px] rounded-[12px] bg-[#F7F6F5] dark:bg-[#5E0716] overflow-hidden shrink-0 border border-[#ECE8E8] dark:border-[#65101B]">
+                <SafeImage
+                  src={featuredQuestion.productImage || HOME_VISUALS.cleanserThumb}
+                  alt={featuredQuestion.productName || featuredQuestion.title}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+
+              <div className="flex-1 min-w-0 space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#B31D38] dark:text-[#E78796]">
+                    <HelpCircle size={13} />
+                    <span>Question</span>
+                  </span>
+                  <MoreHorizontal
+                    size={16}
+                    className="text-[#6B6B6B] dark:text-[#AAA4A5] shrink-0"
+                  />
+                </div>
+                <h3 className="text-[15.5px] font-bold leading-snug text-[#111111] dark:text-[#F7F5F4]">
+                  {featuredQuestion.title}
+                </h3>
+                <p className="text-[12px] text-[#6B6B6B] dark:text-[#AAA4A5] flex items-center gap-1.5 flex-wrap tabular-nums">
+                  <span>{featuredQuestion.productBrand || "CeraVe"}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{featuredQuestion.productName || "Foaming Cleanser"}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="inline-flex items-center gap-1">
+                    <MessageCircle size={11} />
+                    <span>24 answers</span>
+                  </span>
                 </p>
-              )}
+              </div>
             </div>
 
-            <div className="flex items-center gap-2 pt-2 border-t border-black/10 dark:border-white/10">
-              <input
-                type="text"
-                value={commentDraft}
-                onChange={(e) => setCommentDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") handleSendComment();
-                }}
-                placeholder="Join the conversation..."
-                className={`flex-1 rounded-full px-4 py-2.5 text-sm border outline-none ${
-                  dark ? "bg-white/10 border-white/15 text-white" : "bg-white border-[#E8E2DF]"
-                }`}
-              />
+            {featuredQuestion.answers[0] ? (
+              <div className="rounded-[12px] bg-[#F7F4F4] dark:bg-[#5E0716] px-3 py-2 flex items-center gap-2.5">
+                <SafeImage
+                  src={HOME_VISUALS.avatarMaya}
+                  alt={featuredQuestion.answers[0].author}
+                  className="w-6 h-6 rounded-full object-cover shrink-0"
+                />
+                <div className="flex-1 min-w-0 flex items-center gap-1.5 text-[12px]">
+                  <span className="font-semibold text-[#111111] dark:text-[#F7F5F4] whitespace-nowrap">
+                    {featuredQuestion.answers[0].author}
+                  </span>
+                  <BadgeCheck
+                    size={12}
+                    className="text-[#690719] dark:text-[#E78796] shrink-0"
+                  />
+                  <span className="text-[#4A4445] dark:text-[#DECED1] truncate">
+                    {featuredQuestion.answers[0].body}
+                  </span>
+                </div>
+                <ChevronRight
+                  size={15}
+                  className="text-[#6B6B6B] dark:text-[#AAA4A5] shrink-0"
+                />
+              </div>
+            ) : null}
+          </article>
+        ) : null}
+
+        {/* 7. Hot on Unmask */}
+        <section aria-label="Hot on Unmask" className="space-y-2.5 pt-1">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5">
+              <Flame size={16} className="text-[#B31D38] dark:text-[#E78796] fill-[#B31D38]/20" />
+              <h2 className="text-[16px] font-bold tracking-tight text-[#111111] dark:text-[#F7F5F4]">
+                Hot on Unmask
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => setRoute("discover")}
+              className="text-[12.5px] font-semibold text-[#690719] dark:text-[#E78796] inline-flex items-center gap-0.5 cursor-pointer hover:underline"
+            >
+              <span>See all</span>
+              <ChevronRight size={14} />
+            </button>
+          </div>
+
+          <div className="flex items-stretch gap-2.5 overflow-x-auto no-scrollbar pb-1">
+            {HOME_HOT_CARDS.map((card) => (
+              <button
+                key={card.id}
+                type="button"
+                onClick={() => navigateContext(card.target)}
+                className="min-w-[186px] rounded-[14px] bg-[#FAF8F8] dark:bg-[#51010F] border border-[#ECE8E8] dark:border-[#65101B] p-2 pr-3 flex items-center gap-2.5 text-left shrink-0 cursor-pointer hover:border-[#690719]/40 transition-colors"
+              >
+                <SafeImage
+                  src={card.thumb}
+                  alt={card.title}
+                  className="w-11 h-11 rounded-[10px] object-cover shrink-0"
+                />
+                <div className="min-w-0">
+                  <p className="text-[12.5px] font-semibold text-[#111111] dark:text-[#F7F5F4] truncate">
+                    {card.title}
+                  </p>
+                  <p className="text-[11px] text-[#6B6B6B] dark:text-[#AAA4A5] tabular-nums">
+                    {card.meta}
+                  </p>
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {/* 8. From Your Circles */}
+        <section aria-label="From Your Circles" className="space-y-2.5 pt-1">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5">
+              <Users size={16} className="text-[#690719] dark:text-[#E78796]" />
+              <h2 className="text-[16px] font-bold tracking-tight text-[#111111] dark:text-[#F7F5F4]">
+                From Your Circles
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                featuredCircles[0] &&
+                navigateContext({ type: "circle", id: featuredCircles[0].id })
+              }
+              className="text-[12.5px] font-semibold text-[#690719] dark:text-[#E78796] inline-flex items-center gap-0.5 cursor-pointer hover:underline"
+            >
+              <span>See all</span>
+              <ChevronRight size={14} />
+            </button>
+          </div>
+
+          <div className="flex items-stretch gap-2.5 overflow-x-auto no-scrollbar pb-1">
+            {featuredCircles.map((circle, idx) => (
+              <button
+                key={circle.id}
+                type="button"
+                onClick={() => navigateContext({ type: "circle", id: circle.id })}
+                className="min-w-[205px] rounded-[14px] bg-[#FAF8F8] dark:bg-[#51010F] border border-[#ECE8E8] dark:border-[#65101B] px-3 py-2.5 flex items-center gap-2.5 text-left shrink-0 cursor-pointer hover:border-[#690719]/40 transition-colors"
+              >
+                <div className="flex items-center -space-x-2 shrink-0">
+                  <SafeImage
+                    src={circle.creatorAvatar}
+                    alt={circle.creatorName}
+                    className="w-7 h-7 rounded-full object-cover ring-2 ring-[#FAF8F8] dark:ring-[#51010F]"
+                  />
+                  <SafeImage
+                    src={
+                      idx === 0
+                        ? HOME_VISUALS.avatarAmara
+                        : idx === 1
+                          ? HOME_VISUALS.avatarZara
+                          : HOME_VISUALS.avatarTobi
+                    }
+                    alt="Circle member"
+                    className="w-7 h-7 rounded-full object-cover ring-2 ring-[#FAF8F8] dark:ring-[#51010F]"
+                  />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-[12.5px] font-semibold text-[#111111] dark:text-[#F7F5F4] truncate">
+                    {circle.name}
+                  </p>
+                  <p className="text-[11px] text-[#6B6B6B] dark:text-[#AAA4A5] truncate tabular-nums">
+                    {circle.recentActivity}
+                  </p>
+                </div>
+                <ChevronRight size={14} className="text-[#6B6B6B] dark:text-[#AAA4A5] shrink-0" />
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {/* 9. Brand Spotlight Banner (CeraVe) */}
+        <section
+          aria-label="Brand Spotlight: CeraVe"
+          className="relative rounded-[22px] overflow-hidden bg-gradient-to-r from-[#FAF0F2] via-[#F6E4E9] to-[#EAD1D8] dark:from-[#51010F] dark:via-[#5E0716] dark:to-[#44030E] border border-[#EFE2E5] dark:border-[#65101B] min-h-[154px] p-5 sm:p-6 flex items-center justify-between gap-4 mt-1"
+        >
+          {/* Curved Geometric Burgundy Backdrop */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 260 180"
+            className="absolute right-0 top-0 h-full w-[56%] sm:w-[50%] pointer-events-none"
+            preserveAspectRatio="none"
+          >
+            <path
+              d="M95,0 C40,55 45,130 5,180 L260,180 L260,0 Z"
+              className="fill-[#C899A4]/35 dark:fill-[#690719]/50"
+            />
+            <path
+              d="M165,0 C125,60 135,130 95,180 L260,180 L260,0 Z"
+              className="fill-[#7C2135]/45 dark:fill-[#40010B]/70"
+            />
+          </svg>
+
+          <div className="relative z-10 max-w-[58%] space-y-1.5">
+            <p className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-[#690719] dark:text-[#E78796]">
+              <Award size={13} />
+              <span>Brand Spotlight</span>
+            </p>
+            <h2 className="text-[26px] sm:text-[30px] font-bold tracking-tight text-[#4A0613] dark:text-[#F7F5F4] leading-none">
+              CeraVe
+            </h2>
+            <p className="text-[11.5px] sm:text-[12.5px] text-[#5B4146] dark:text-[#DECED1] leading-snug">
+              New responses · Product routines · Real results
+            </p>
+            <div className="pt-2">
               <button
                 type="button"
-                onClick={handleSendComment}
-                disabled={!commentDraft.trim()}
-                className="w-10 h-10 rounded-full bg-[#3D0F15] text-white flex items-center justify-center cursor-pointer disabled:opacity-45"
+                onClick={() => navigateContext({ type: "brand", id: "brand-cerave" })}
+                className="min-h-[38px] px-4 py-2 rounded-full bg-gradient-to-r from-[#6D081B] to-[#4A0410] hover:from-[#801126] hover:to-[#5C0616] dark:from-[#C65767] dark:to-[#E78796] text-white dark:text-[#40010B] text-[12px] font-semibold inline-flex items-center gap-1.5 shadow-sm cursor-pointer whitespace-nowrap"
               >
-                <Send size={16} />
+                <span>Explore Brand</span>
+                <ArrowRight size={13} strokeWidth={2.2} />
               </button>
             </div>
           </div>
-        </div>
-      ) : null}
+
+          {/* Right Product Lineup Composition */}
+          <div className="relative z-10 flex items-end gap-1.5 pr-1 sm:pr-3 pt-2 shrink-0">
+            <div className="w-14 h-24 sm:w-16 sm:h-28 rounded-[10px] overflow-hidden bg-white shadow-md border border-white/80 transform -rotate-2">
+              <SafeImage
+                src={HOME_VISUALS.cleanserThumb}
+                alt="CeraVe Cleanser"
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <div className="w-12 h-16 sm:w-14 sm:h-20 rounded-[10px] overflow-hidden bg-white shadow-md border border-white/80">
+              <SafeImage
+                src={HOME_VISUALS.creamThumb}
+                alt="CeraVe Moisturizing Cream"
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <div className="w-12 h-20 sm:w-14 sm:h-24 rounded-[10px] overflow-hidden bg-white shadow-md border border-white/80 transform rotate-2">
+              <SafeImage
+                src={HOME_VISUALS.spfThumb}
+                alt="CeraVe Lotion"
+                className="w-full h-full object-cover"
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* 10. Continuing Social Feed (Moments & Questions below the fold) */}
+        {activeCategoryFilter !== "questions" ? (
+          <section aria-label="More from Unmask" className="space-y-4 pt-3">
+            {extraFeedItems.length === 0 ? (
+              <EmptyState
+                title="You are caught up"
+                reason="Ask a question or share a quick routine check-in to add to the feed."
+                actionLabel="Ask a Question"
+                onAction={() => openAskModal()}
+              />
+            ) : (
+              extraFeedItems.map((entry) =>
+                entry.type === "moment" ? (
+                  <MomentCard key={entry.id} moment={entry.data} />
+                ) : (
+                  <QuestionCard key={entry.id} question={entry.data} />
+                ),
+              )
+            )}
+          </section>
+        ) : null}
+      </div>
+
+      {/* Desktop Editorial Companion Rail (keeps 1440px viewports rich & balanced) */}
+      <aside className="hidden lg:block space-y-5 sticky top-6">
+        {activeRitual ? (
+          <section className="rounded-[20px] bg-[#FAF8F8] dark:bg-[#51010F] border border-[#ECE8E8] dark:border-[#65101B] p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <p className="text-[12px] font-semibold text-[#690719] dark:text-[#E78796] tabular-nums">
+                Your Ritual · Day {activeRitual.dayCount}
+              </p>
+              <button
+                type="button"
+                onClick={() => setRoute("ritual")}
+                className="text-[12px] font-semibold text-[#690719] dark:text-[#E78796] hover:underline cursor-pointer"
+              >
+                Open
+              </button>
+            </div>
+            <h3 className="text-[16px] font-semibold text-[#111111] dark:text-[#F7F5F4]">
+              {activeRitual.title}
+            </h3>
+            <p className="text-[12px] text-[#6B6B6B] dark:text-[#AAA4A5] tabular-nums">
+              {activeRitual.steps.filter((s) => s.completedToday).length}/
+              {activeRitual.steps.length} steps completed today
+            </p>
+            <button
+              type="button"
+              onClick={() => setRoute("ritual")}
+              className="w-full min-h-[40px] rounded-[12px] bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B] text-[13px] font-semibold cursor-pointer"
+            >
+              Continue Ritual
+            </button>
+          </section>
+        ) : null}
+
+        {prompts[0] ? (
+          <section className="rounded-[20px] bg-[#FFFFFF] dark:bg-[#51010F] border border-[#ECE8E8] dark:border-[#65101B] p-4 space-y-2.5">
+            <p className="text-[12px] font-semibold text-[#690719] dark:text-[#E78796] tabular-nums">
+              Community Prompt · {prompts[0].participants} sharing
+            </p>
+            <h3 className="text-[15px] font-semibold text-[#111111] dark:text-[#F7F5F4] leading-snug">
+              {prompts[0].title}
+            </h3>
+            <p className="text-[12.5px] text-[#6B6B6B] dark:text-[#AAA4A5] leading-relaxed">
+              {prompts[0].detail}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                joinPrompt(prompts[0].id);
+                openMomentComposer("Skin update");
+              }}
+              className="w-full min-h-[40px] rounded-[12px] border border-[#690719]/30 dark:border-[#E78796]/40 text-[#690719] dark:text-[#E78796] text-[12.5px] font-semibold hover:bg-[#FAF0F2] dark:hover:bg-[#5E0716] cursor-pointer transition-colors"
+            >
+              {prompts[0].ctaLabel}
+            </button>
+          </section>
+        ) : null}
+
+        <section className="rounded-[20px] bg-[#FFFFFF] dark:bg-[#51010F] border border-[#ECE8E8] dark:border-[#65101B] p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-[15px] font-semibold text-[#111111] dark:text-[#F7F5F4]">
+              Popular Products
+            </h3>
+            <button
+              type="button"
+              onClick={() => setRoute("discover")}
+              className="text-[12px] font-semibold text-[#690719] dark:text-[#E78796] hover:underline cursor-pointer"
+            >
+              See all
+            </button>
+          </div>
+          <div className="space-y-2.5">
+            {CATALOG_PRODUCTS.slice(0, 3).map((product) => (
+              <button
+                key={product.id}
+                type="button"
+                onClick={() => navigateContext({ type: "product", id: product.id })}
+                className="w-full flex items-center gap-3 text-left p-1.5 -mx-1.5 rounded-[12px] hover:bg-[#FAF8F8] dark:hover:bg-[#5E0716] transition-colors cursor-pointer"
+              >
+                <SafeImage
+                  src={product.heroImageUrl}
+                  alt={product.name}
+                  className="w-11 h-11 rounded-[10px] object-cover shrink-0"
+                />
+                <div className="flex-1 min-w-0">
+                  <p className="text-[13px] font-semibold text-[#111111] dark:text-[#F7F5F4] truncate">
+                    {product.name}
+                  </p>
+                  <p className="text-[11.5px] text-[#6B6B6B] dark:text-[#AAA4A5] tabular-nums">
+                    {product.brand} · {formatCompactCount(product.activeUsersCount)} using
+                  </p>
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+      </aside>
     </div>
   );
 }

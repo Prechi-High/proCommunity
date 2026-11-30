@@ -52,26 +52,44 @@ export async function searchProducts(query: string): Promise<Product[]> {
     const remoteMapped: Product[] = data
       .filter((row: Record<string, unknown>) => row && row.id && row.name)
       .slice(0, 8)
-      .map((row: Record<string, unknown>) => ({
-        id: String(row.id),
-        name: String(row.name),
-        brand: String(row.brand || "Beauty"),
-        category: String(row.category || "Skincare"),
-        heroImageUrl:
-          typeof row.image_url === "string" && row.image_url
-            ? row.image_url
-            : CATALOG_PRODUCTS[0].heroImageUrl,
-        description: `Real community experiences, usage timelines, and context for ${String(row.name)}.`,
-        rating: 4.5,
-        ratingCount: 120,
-        claimsSummary: [
-          "Gathered from verified Unmask community timelines",
-          "Compare skin type and routine duration before buying",
-        ],
-        watchFor: ["Check batch & seller authenticity before purchase"],
-        keyIngredients: ["Community-tracked formula"],
-        whereToBuy: [{ store: "Authorized Retailers", note: "Verify seal" }],
-      }));
+      .map((row: Record<string, unknown>) => {
+        const brandName = String(row.brand || "Beauty");
+        const categoryName = String(row.category || "Skincare");
+        const normalizedDomain = categoryName.toLowerCase();
+        const domain: Product["domain"] = normalizedDomain.includes("makeup")
+          ? "Makeup"
+          : normalizedDomain.includes("hair")
+            ? "Hair"
+            : normalizedDomain.includes("body")
+              ? "Body care"
+              : normalizedDomain.includes("fragrance")
+                ? "Fragrance"
+                : "Skincare";
+
+        return {
+          id: String(row.id),
+          name: String(row.name),
+          brand: brandName,
+          brandId: `brand-${brandName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+          category: categoryName,
+          domain,
+          heroImageUrl:
+            typeof row.image_url === "string" && row.image_url
+              ? row.image_url
+              : CATALOG_PRODUCTS[0].heroImageUrl,
+          description: `Real community experiences, usage timelines, and context for ${String(row.name)}.`,
+          rating: 4.5,
+          ratingCount: 120,
+          claimsSummary: [
+            "Gathered from verified Unmask community timelines",
+            "Compare skin type and routine duration before buying",
+          ],
+          watchFor: ["Check batch & seller authenticity before purchase"],
+          keyIngredients: ["Community-tracked formula"],
+          whereToBuy: [{ store: "Authorized Retailers", note: "Verify seal" }],
+          activeUsersCount: 240,
+        };
+      });
 
     const seen = new Set(localMatches.map((p) => p.name.toLowerCase()));
     const merged = [

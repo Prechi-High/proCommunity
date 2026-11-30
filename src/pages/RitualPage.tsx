@@ -1,0 +1,1638 @@
+import { useMemo, useState, type ChangeEvent } from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  BarChart3,
+  CalendarCheck,
+  Check,
+  ChevronRight,
+  Clock,
+  Droplet,
+  Lock,
+  Moon,
+  MoreHorizontal,
+  Pencil,
+  Play,
+  Plus,
+  ShoppingBag,
+  Sparkles,
+  Sun,
+  TrendingUp,
+  Unlock,
+  X,
+} from "lucide-react";
+import {
+  EmptyState,
+  SafeImage,
+  VerifiedShelfIndicator,
+} from "@/components/ui/Primitives";
+import { HOME_VISUALS } from "@/data/mockData";
+import { useUnmaskStore } from "@/store/useUnmaskStore";
+import type { Ritual } from "@/types/unmask";
+
+type RitualViewMode = "hub" | "detail" | "player" | "complete" | "shelf" | "insights";
+type RitualStatusFilter = "active" | "planned" | "past";
+type RitualDetailTab = "overview" | "journey" | "details";
+
+export function RitualPage() {
+  const profile = useUnmaskStore((s) => s.profile);
+  const rituals = useUnmaskStore((s) => s.rituals);
+  const shelf = useUnmaskStore((s) => s.shelf);
+  const journeys = useUnmaskStore((s) => s.journeys);
+
+  const toggleRitualStep = useUnmaskStore((s) => s.toggleRitualStep);
+  const completeRitualStep = useUnmaskStore((s) => s.completeRitualStep);
+  const activateRitual = useUnmaskStore((s) => s.activateRitual);
+  const toggleShelfVerification = useUnmaskStore((s) => s.toggleShelfVerification);
+  const toggleJourneyVisibility = useUnmaskStore((s) => s.toggleJourneyVisibility);
+  const openAddShelfModal = useUnmaskStore((s) => s.openAddShelfModal);
+  const setCreateRitualModalOpen = useUnmaskStore((s) => s.setCreateRitualModalOpen);
+  const navigateContext = useUnmaskStore((s) => s.navigateContext);
+  const addJourney = useUnmaskStore((s) => s.addJourney);
+  const addJourneyMilestone = useUnmaskStore((s) => s.addJourneyMilestone);
+
+  const myRituals = useMemo(
+    () => rituals.filter((r) => r.creatorId === profile.id),
+    [rituals, profile.id],
+  );
+  const activeRituals = useMemo(
+    () => myRituals.filter((r) => r.status === "active"),
+    [myRituals],
+  );
+  const plannedRituals = useMemo(
+    () => myRituals.filter((r) => r.status === "planned"),
+    [myRituals],
+  );
+  const pastRituals = useMemo(
+    () => myRituals.filter((r) => r.status === "past"),
+    [myRituals],
+  );
+  const myJourneys = useMemo(
+    () => journeys.filter((j) => j.authorId === profile.id),
+    [journeys, profile.id],
+  );
+
+  const [viewMode, setViewMode] = useState<RitualViewMode>("hub");
+  const [statusFilter, setStatusFilter] = useState<RitualStatusFilter>("active");
+  const [selectedRitualId, setSelectedRitualId] = useState<string>(
+    () => activeRituals[0]?.id ?? myRituals[0]?.id ?? "",
+  );
+  const [detailTab, setDetailTab] = useState<RitualDetailTab>("overview");
+  const [detailTimeToggle, setDetailTimeToggle] = useState<"Morning" | "Evening">("Morning");
+  const [detailMenuOpen, setDetailMenuOpen] = useState(false);
+
+  const [playerStepIndex, setPlayerStepIndex] = useState(0);
+  const [showHowToTip, setShowHowToTip] = useState(false);
+
+  const [logPhotos, setLogPhotos] = useState<string[]>([
+    HOME_VISUALS.avatarMaya,
+    HOME_VISUALS.progressThumb,
+  ]);
+  const [logNote, setLogNote] = useState(
+    "Skin feels calmer and more hydrated today. No irritation.",
+  );
+  const [savedMilestoneId, setSavedMilestoneId] = useState<string | null>(null);
+
+  const selectedRitual: Ritual | undefined =
+    myRituals.find((r) => r.id === selectedRitualId) ??
+    activeRituals[0] ??
+    myRituals[0];
+
+  const filteredHubRituals = useMemo(() => {
+    if (statusFilter === "active") return activeRituals;
+    if (statusFilter === "planned") return plannedRituals;
+    return pastRituals;
+  }, [statusFilter, activeRituals, plannedRituals, pastRituals]);
+
+  const computeRitualProgressPct = (ritual: Ritual) => {
+    if (ritual.status === "past") return 100;
+    if (ritual.status === "planned" || ritual.dayCount <= 0) return 0;
+    const totalDays = ritual.totalDays ?? 30;
+    const completedSteps = ritual.steps.filter((s) => s.completedToday).length;
+    const stepBonus =
+      ritual.steps.length > 0 ? completedSteps / ritual.steps.length : 0;
+    const raw = Math.round(((ritual.dayCount + stepBonus * 2.5) / totalDays) * 100);
+    return Math.min(100, Math.max(4, raw));
+  };
+
+  const openRitualDetail = (ritual: Ritual) => {
+    setSelectedRitualId(ritual.id);
+    setDetailTab("overview");
+    setDetailTimeToggle(ritual.timeOfDay === "Evening" ? "Evening" : "Morning");
+    setDetailMenuOpen(false);
+    setViewMode("detail");
+  };
+
+  const startStepPlayer = (ritual: Ritual, explicitIndex?: number) => {
+    if (ritual.status === "planned") {
+      activateRitual(ritual.id);
+    }
+    const firstIncomplete = ritual.steps.findIndex((s) => !s.completedToday);
+    const startIdx =
+      typeof explicitIndex === "number"
+        ? explicitIndex
+        : firstIncomplete >= 0
+          ? firstIncomplete
+          : 0;
+    setSelectedRitualId(ritual.id);
+    setPlayerStepIndex(Math.min(Math.max(0, startIdx), Math.max(0, ritual.steps.length - 1)));
+    setShowHowToTip(false);
+    setSavedMilestoneId(null);
+    setViewMode("player");
+  };
+
+  const handleLogPhotoUpload = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setLogPhotos((prev) => [...prev.slice(0, 3), reader.result as string]);
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  };
+
+  const linkedJourney = useMemo(() => {
+    if (!selectedRitual) return myJourneys[0];
+    return (
+      journeys.find((j) => j.id === selectedRitual.journeyId) ??
+      journeys.find((j) => j.ritualId === selectedRitual.id) ??
+      myJourneys[0]
+    );
+  }, [selectedRitual, journeys, myJourneys]);
+
+  const handleSaveToJourney = () => {
+    if (!selectedRitual) return;
+    const label = `Day ${Math.max(1, selectedRitual.dayCount)}`;
+    const noteToSave =
+      logNote.trim() || "Completed today's sequence with calm, hydrated finish.";
+    const photo = logPhotos[logPhotos.length - 1] ?? HOME_VISUALS.progressThumb;
+
+    if (linkedJourney) {
+      addJourneyMilestone(
+        linkedJourney.id,
+        label,
+        noteToSave,
+        "Consistent",
+        photo,
+      );
+      setSavedMilestoneId(linkedJourney.id);
+      return;
+    }
+
+    const firstStep = selectedRitual.steps[0];
+    if (firstStep) {
+      const newId = addJourney({
+        title: `${selectedRitual.title} Log`,
+        productId: firstStep.productId,
+        frequency: `${selectedRitual.timeOfDay} routine`,
+        visibility: "private",
+        note: noteToSave,
+        ritualId: selectedRitual.id,
+      });
+      if (newId) {
+        addJourneyMilestone(newId, label, noteToSave, "Logged", photo);
+        setSavedMilestoneId(newId);
+      }
+    }
+  };
+
+  // ============================================================================
+  // VIEW 5: INTEGRATED SHELF VIEW
+  // ============================================================================
+  if (viewMode === "shelf") {
+    return (
+      <div className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setViewMode("hub")}
+              aria-label="Back to Ritual Hub"
+              className="w-11 h-11 rounded-full bg-[#F9F2F2] dark:bg-[#51010F] border border-[#EFE2E2] dark:border-[#65101B] flex items-center justify-center text-[#22070B] dark:text-[#F7F5F4] cursor-pointer"
+            >
+              <ArrowLeft size={18} />
+            </button>
+            <div>
+              <h1 className="font-editorial text-[28px] font-bold text-[#22070B] dark:text-[#F7F5F4] leading-tight">
+                Your Shelf
+              </h1>
+              <p className="text-[13px] text-[#6B575A] dark:text-[#AAA4A5] tabular-nums">
+                {shelf.length} products owned and tracked
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => openAddShelfModal()}
+            className="min-h-[44px] px-4 py-2 rounded-full bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B] text-[13px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <Plus size={16} />
+            <span>Add product to Shelf</span>
+          </button>
+        </div>
+
+        <div className="rounded-[20px] bg-[#FAF2F2] dark:bg-[#51010F] border border-[#EFE2E2] dark:border-[#65101B] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p className="text-[15px] font-semibold text-[#22070B] dark:text-[#F7F5F4]">
+              Show Your Shelf
+            </p>
+            <p className="text-[13px] text-[#6B575A] dark:text-[#AAA4A5]">
+              Everything you own — separate from what you are actively applying today.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setCreateRitualModalOpen(true)}
+            className="min-h-[40px] px-4 py-2 rounded-full border border-[#690719] dark:border-[#E78796] text-[#690719] dark:text-[#E78796] text-[13px] font-semibold whitespace-nowrap cursor-pointer"
+          >
+            Build Ritual from Shelf
+          </button>
+        </div>
+
+        {shelf.length === 0 ? (
+          <EmptyState
+            title="Your Shelf is waiting"
+            reason="Add products you own so you can track usage context, build Rituals, or start a Journey."
+            actionLabel="Add first product"
+            onAction={() => openAddShelfModal()}
+          />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {shelf.map((item) => (
+              <article
+                key={item.id}
+                className="rounded-[20px] bg-[#FFFFFF] dark:bg-[#51010F] border border-[#EFE2E2] dark:border-[#65101B] p-4 space-y-3"
+              >
+                <div className="flex items-start gap-3.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      navigateContext({ type: "product", id: item.productId })
+                    }
+                    className="w-16 h-16 rounded-[12px] overflow-hidden shrink-0 bg-[#FAF6F6] dark:bg-[#5E0716] cursor-pointer"
+                  >
+                    <SafeImage
+                      src={item.image}
+                      alt={item.productName}
+                      className="w-full h-full object-cover"
+                    />
+                  </button>
+
+                  <div className="flex-1 min-w-0 space-y-1">
+                    <p className="text-[12px] text-[#6B575A] dark:text-[#AAA4A5]">
+                      {item.brand} · {item.ownershipState} · Added {item.addedAt}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigateContext({ type: "product", id: item.productId })
+                      }
+                      className="text-[16px] font-semibold text-[#22070B] dark:text-[#F7F5F4] text-left hover:text-[#690719] dark:hover:text-[#E78796] cursor-pointer"
+                    >
+                      {item.productName}
+                    </button>
+                    <p className="text-[12px] text-[#6B575A] dark:text-[#AAA4A5]">
+                      Context: {item.usageContext}
+                    </p>
+                  </div>
+                </div>
+
+                <p className="text-[13px] text-[#22070B]/85 dark:text-[#F7F5F4]/85">
+                  {item.note}
+                </p>
+
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#EFE2E2] dark:border-[#65101B]">
+                  <button
+                    type="button"
+                    onClick={() => toggleShelfVerification(item.id)}
+                    className="min-h-[36px] text-[12px] font-medium cursor-pointer"
+                  >
+                    {item.verifiedShelf ? (
+                      <VerifiedShelfIndicator />
+                    ) : (
+                      <span className="text-[#6B575A] dark:text-[#AAA4A5] hover:text-[#690719]">
+                        + Mark Shelf Verified
+                      </span>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const jid = addJourney({
+                        productId: item.productId,
+                        frequency: "Daily",
+                        visibility: "private",
+                        note: item.note,
+                      });
+                      if (jid) navigateContext({ type: "journey", id: jid });
+                    }}
+                    className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-[#F9F2F2] dark:bg-[#5E0716] text-[12px] font-semibold text-[#690719] dark:text-[#E78796] cursor-pointer"
+                  >
+                    Start Journey
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // ============================================================================
+  // VIEW 6: INTEGRATED RITUAL INSIGHTS VIEW
+  // ============================================================================
+  if (viewMode === "insights") {
+    const totalStepsToday = activeRituals.reduce(
+      (sum, r) => sum + r.steps.length,
+      0,
+    );
+    const doneStepsToday = activeRituals.reduce(
+      (sum, r) => sum + r.steps.filter((s) => s.completedToday).length,
+      0,
+    );
+    const avgCompletion =
+      activeRituals.length > 0
+        ? Math.round(
+            activeRituals.reduce(
+              (sum, r) => sum + computeRitualProgressPct(r),
+              0,
+            ) / activeRituals.length,
+          )
+        : 0;
+
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setViewMode("hub")}
+            aria-label="Back to Ritual Hub"
+            className="w-11 h-11 rounded-full bg-[#F9F2F2] dark:bg-[#51010F] border border-[#EFE2E2] dark:border-[#65101B] flex items-center justify-center text-[#22070B] dark:text-[#F7F5F4] cursor-pointer"
+          >
+            <ArrowLeft size={18} />
+          </button>
+          <div>
+            <h1 className="font-editorial text-[28px] font-bold text-[#22070B] dark:text-[#F7F5F4] leading-tight">
+              Ritual Insights
+            </h1>
+            <p className="text-[13px] text-[#6B575A] dark:text-[#AAA4A5]">
+              How your consistency and products are working over time.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="rounded-[20px] bg-[#FAF2F2] dark:bg-[#51010F] border border-[#EFE2E2] dark:border-[#65101B] p-4 space-y-1">
+            <p className="text-[12px] font-medium text-[#6B575A] dark:text-[#AAA4A5]">
+              Active Progress
+            </p>
+            <p className="font-editorial text-[32px] font-bold text-[#690719] dark:text-[#E78796] tabular-nums">
+              {avgCompletion}%
+            </p>
+            <p className="text-[12px] text-[#6B575A] dark:text-[#AAA4A5] tabular-nums">
+              Across {activeRituals.length} active rituals
+            </p>
+          </div>
+
+          <div className="rounded-[20px] bg-[#FAF2F2] dark:bg-[#51010F] border border-[#EFE2E2] dark:border-[#65101B] p-4 space-y-1">
+            <p className="text-[12px] font-medium text-[#6B575A] dark:text-[#AAA4A5]">
+              Today&apos;s Adherence
+            </p>
+            <p className="font-editorial text-[32px] font-bold text-[#22070B] dark:text-[#F7F5F4] tabular-nums">
+              {doneStepsToday}/{totalStepsToday}
+            </p>
+            <p className="text-[12px] text-[#6B575A] dark:text-[#AAA4A5]">
+              Steps logged today
+            </p>
+          </div>
+
+          <div className="rounded-[20px] bg-[#FAF2F2] dark:bg-[#51010F] border border-[#EFE2E2] dark:border-[#65101B] p-4 space-y-1">
+            <p className="text-[12px] font-medium text-[#6B575A] dark:text-[#AAA4A5]">
+              Shelf Verification
+            </p>
+            <p className="font-editorial text-[32px] font-bold text-[#22070B] dark:text-[#F7F5F4] tabular-nums">
+              {shelf.filter((i) => i.verifiedShelf).length}/{shelf.length}
+            </p>
+            <p className="text-[12px] text-[#6B575A] dark:text-[#AAA4A5]">
+              Owned products verified
+            </p>
+          </div>
+        </div>
+
+        <section className="space-y-3">
+          <h2 className="font-editorial text-[20px] font-bold text-[#22070B] dark:text-[#F7F5F4]">
+            Linked Journeys ({myJourneys.length})
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {myJourneys.map((j) => (
+              <button
+                key={j.id}
+                type="button"
+                onClick={() => navigateContext({ type: "journey", id: j.id })}
+                className="rounded-[20px] bg-[#FFFFFF] dark:bg-[#51010F] border border-[#EFE2E2] dark:border-[#65101B] p-4 flex items-center gap-3.5 text-left hover:border-[#690719]/50 cursor-pointer"
+              >
+                <SafeImage
+                  src={j.image}
+                  alt={j.title}
+                  className="w-16 h-16 rounded-[14px] object-cover shrink-0"
+                />
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <p className="text-[12px] font-semibold text-[#690719] dark:text-[#E78796] tabular-nums">
+                    {j.usageDuration} · {j.milestones.length} checkpoints
+                  </p>
+                  <p className="text-[15px] font-semibold text-[#22070B] dark:text-[#F7F5F4] truncate">
+                    {j.title}
+                  </p>
+                  <p className="text-[12px] text-[#6B575A] dark:text-[#AAA4A5] truncate">
+                    {j.productName}
+                  </p>
+                </div>
+                <ChevronRight size={18} className="text-[#6B575A] shrink-0" />
+              </button>
+            ))}
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  // ============================================================================
+  // STAGE 3: TODAY'S ROUTINE STEP-BY-STEP PLAYER
+  // ============================================================================
+  if (viewMode === "player" && selectedRitual) {
+    const totalSteps = selectedRitual.steps.length;
+    const safeIdx = Math.min(Math.max(0, playerStepIndex), Math.max(0, totalSteps - 1));
+    const currentStep = selectedRitual.steps[safeIdx];
+
+    if (!currentStep) {
+      setViewMode("detail");
+      return null;
+    }
+
+    const handleMarkDone = () => {
+      completeRitualStep(selectedRitual.id, currentStep.id);
+      setShowHowToTip(false);
+      if (safeIdx < totalSteps - 1) {
+        setPlayerStepIndex(safeIdx + 1);
+      } else {
+        setViewMode("complete");
+      }
+    };
+
+    const handleSkipStep = () => {
+      setShowHowToTip(false);
+      if (safeIdx < totalSteps - 1) {
+        setPlayerStepIndex(safeIdx + 1);
+      } else {
+        setViewMode("complete");
+      }
+    };
+
+    return (
+      <div className="max-w-[520px] mx-auto rounded-[28px] bg-gradient-to-b from-[#FAF5F5] via-[#FDFBFA] to-[#FFFFFF] dark:from-[#51010F] dark:to-[#40010B] border border-[#EFE2E2] dark:border-[#65101B] p-5 sm:p-6 space-y-5 shadow-sm">
+        {/* Top Controls */}
+        <div className="flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => setViewMode("detail")}
+            aria-label="Close routine player"
+            className="w-10 h-10 rounded-full hover:bg-[#690719]/10 dark:hover:bg-white/10 flex items-center justify-center text-[#22070B] dark:text-[#F7F5F4] cursor-pointer"
+          >
+            <X size={20} />
+          </button>
+
+          <div className="text-center">
+            <h1 className="font-editorial text-[20px] font-bold text-[#22070B] dark:text-[#F7F5F4] leading-tight">
+              {selectedRitual.title}
+            </h1>
+            <p className="text-[12px] text-[#6B575A] dark:text-[#AAA4A5] tabular-nums">
+              Day {Math.max(1, selectedRitual.dayCount)} · {selectedRitual.timeOfDay} Routine
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() =>
+              navigateContext({ type: "product", id: currentStep.productId })
+            }
+            aria-label="Inspect product details"
+            className="w-10 h-10 rounded-full hover:bg-[#690719]/10 dark:hover:bg-white/10 flex items-center justify-center text-[#22070B] dark:text-[#F7F5F4] cursor-pointer"
+          >
+            <MoreHorizontal size={20} />
+          </button>
+        </div>
+
+        {/* Segmented Step Bar */}
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-1.5">
+            {selectedRitual.steps.map((s, idx) => {
+              const filled = idx <= safeIdx || s.completedToday;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  aria-label={`Jump to step ${idx + 1}: ${s.productName}`}
+                  onClick={() => {
+                    setPlayerStepIndex(idx);
+                    setShowHowToTip(false);
+                  }}
+                  className={`h-1.5 flex-1 rounded-full transition-colors cursor-pointer ${
+                    filled
+                      ? "bg-[#690719] dark:bg-[#E78796]"
+                      : "bg-[#EADADD] dark:bg-[#65101B]"
+                  }`}
+                />
+              );
+            })}
+          </div>
+          <p className="text-right text-[12px] font-medium text-[#6B575A] dark:text-[#AAA4A5] tabular-nums">
+            Step {safeIdx + 1} of {totalSteps}
+          </p>
+        </div>
+
+        {/* Product Visual Stage */}
+        <button
+          type="button"
+          onClick={() =>
+            navigateContext({ type: "product", id: currentStep.productId })
+          }
+          className="w-full rounded-[24px] bg-gradient-to-b from-[#F5ECEC] via-[#F9F3F3] to-[#FFFFFF] dark:from-[#5E0716] dark:to-[#4A0311] py-7 px-6 flex items-center justify-center relative overflow-hidden cursor-pointer group"
+        >
+          <div className="w-44 h-44 rounded-[20px] bg-white/90 dark:bg-[#40010B]/70 shadow-md flex items-center justify-center overflow-hidden p-2 group-hover:scale-[1.02] transition-transform">
+            <SafeImage
+              src={currentStep.image}
+              alt={currentStep.productName}
+              className="w-full h-full object-cover rounded-[14px]"
+            />
+          </div>
+        </button>
+
+        {/* Action Headline + Product Name + Chips */}
+        <div className="text-center space-y-3">
+          <div className="space-y-1">
+            <h2 className="font-editorial text-[34px] font-bold text-[#22070B] dark:text-[#F7F5F4] leading-none">
+              {currentStep.actionTitle ?? `Step ${currentStep.order}`}
+            </h2>
+            <p className="text-[15px] font-medium text-[#3E2E31] dark:text-[#E7C6CB] max-w-[300px] mx-auto leading-snug">
+              {currentStep.productName}
+            </p>
+          </div>
+
+          <div className="flex items-center justify-center gap-2.5 flex-wrap">
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#F8EFEF] dark:bg-[#5E0716] border border-[#EFE2E2] dark:border-[#65101B] text-[12px] font-medium text-[#4A383B] dark:text-[#F7F5F4]">
+              <Droplet size={13} className="text-[#690719] dark:text-[#E78796]" />
+              <span>{currentStep.formatLabel ?? "Skincare"}</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#F8EFEF] dark:bg-[#5E0716] border border-[#EFE2E2] dark:border-[#65101B] text-[12px] font-medium text-[#4A383B] dark:text-[#F7F5F4]">
+              <Clock size={13} className="text-[#690719] dark:text-[#E78796]" />
+              <span>{currentStep.durationCue ?? "30–60 seconds"}</span>
+            </span>
+          </div>
+        </div>
+
+        {/* How to apply Card */}
+        <div className="rounded-[18px] bg-[#F8EFEF] dark:bg-[#5E0716] border border-[#EFE2E2] dark:border-[#65101B] p-3.5 space-y-2.5">
+          <div className="flex items-center gap-3.5">
+            <button
+              type="button"
+              onClick={() => setShowHowToTip((v) => !v)}
+              aria-label="Toggle application guide tip"
+              className="w-16 h-16 rounded-[12px] overflow-hidden relative shrink-0 cursor-pointer group"
+            >
+              <SafeImage
+                src={selectedRitual.coverImage ?? HOME_VISUALS.avatarMaya}
+                alt="Application technique"
+                className="w-full h-full object-cover"
+              />
+              <span className="absolute inset-0 bg-black/25 flex items-center justify-center">
+                <span className="w-7 h-7 rounded-full bg-white/90 text-[#690719] flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+                  <Play size={12} className="fill-current ml-0.5" />
+                </span>
+              </span>
+            </button>
+
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <p className="text-[14px] font-bold text-[#22070B] dark:text-[#F7F5F4]">
+                How to apply
+              </p>
+              <p className="text-[13px] text-[#5B484B] dark:text-[#E7C6CB] leading-snug">
+                {currentStep.instruction}
+              </p>
+            </div>
+          </div>
+
+          {showHowToTip ? (
+            <div className="pt-2 border-t border-[#EADADD] dark:border-[#65101B] text-[12px] text-[#5B484B] dark:text-[#E7C6CB] flex items-center justify-between gap-2">
+              <span>
+                Wait ~45 seconds before moving to the next layer to prevent pilling.
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  navigateContext({ type: "product", id: currentStep.productId })
+                }
+                className="font-semibold text-[#690719] dark:text-[#E78796] shrink-0 cursor-pointer"
+              >
+                Product guide →
+              </button>
+            </div>
+          ) : null}
+        </div>
+
+        {/* Actions */}
+        <div className="space-y-2.5 pt-1">
+          <button
+            type="button"
+            onClick={handleMarkDone}
+            className="w-full min-h-[50px] rounded-full bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B] text-[15px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer shadow-sm hover:opacity-95 transition-opacity"
+          >
+            <span className="w-5 h-5 rounded-full border border-current flex items-center justify-center">
+              <Check size={12} strokeWidth={2.6} />
+            </span>
+            <span>
+              {safeIdx === totalSteps - 1 ? "Mark as Done & Finish" : "Mark as Done"}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleSkipStep}
+            className="w-full min-h-[46px] rounded-full bg-[#F6ECEC] dark:bg-[#51010F] text-[#4A383B] dark:text-[#F7F5F4] text-[14px] font-semibold cursor-pointer hover:bg-[#EFE2E2] dark:hover:bg-[#5E0716] transition-colors"
+          >
+            Skip for now
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // ============================================================================
+  // STAGE 4: LOG & JOURNEY UPDATE (COMPLETION SCREEN)
+  // ============================================================================
+  if (viewMode === "complete" && selectedRitual) {
+    const totalDays = selectedRitual.totalDays ?? 30;
+    const targetJourneyId = savedMilestoneId ?? linkedJourney?.id;
+    const day1Photo =
+      linkedJourney?.milestones[0]?.photo ?? HOME_VISUALS.progressThumb;
+    const latestPhoto =
+      logPhotos[logPhotos.length - 1] ?? HOME_VISUALS.avatarMaya;
+
+    return (
+      <div className="max-w-[520px] mx-auto rounded-[28px] overflow-hidden bg-gradient-to-b from-[#5E0515] via-[#7A182B] to-[#F7ECEC] dark:to-[#40010B] border border-[#EFE2E2] dark:border-[#65101B] shadow-sm">
+        {/* Celebratory Burgundy Header */}
+        <div className="px-6 pt-8 pb-6 text-center text-white relative">
+          <div className="flex items-center justify-between mb-2">
+            <button
+              type="button"
+              onClick={() => setViewMode("detail")}
+              aria-label="Back to ritual detail"
+              className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer"
+            >
+              <ArrowLeft size={17} />
+            </button>
+            <Sparkles size={18} className="text-white/75" />
+          </div>
+
+          <div className="w-16 h-16 rounded-full border-2 border-white/85 bg-white/10 mx-auto flex items-center justify-center mb-3.5">
+            <Check size={28} strokeWidth={2.4} />
+          </div>
+          <h1 className="font-editorial text-[32px] font-bold leading-tight">
+            {selectedRitual.timeOfDay} Routine Complete!
+          </h1>
+          <p className="text-[14px] text-white/85 mt-1 tabular-nums">
+            Day {Math.max(1, selectedRitual.dayCount)} of {totalDays}
+          </p>
+        </div>
+
+        {/* White Log Sheet */}
+        <div className="mx-3 mb-3 rounded-[24px] bg-[#FFFFFF] dark:bg-[#40010B] p-5 space-y-5">
+          {/* Today Log Photo Strip */}
+          <div className="space-y-2.5">
+            <div className="flex items-center gap-2 text-[#22070B] dark:text-[#F7F5F4]">
+              <CalendarCheck
+                size={16}
+                className="text-[#690719] dark:text-[#E78796]"
+              />
+              <h2 className="text-[15px] font-bold">Today Log</h2>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2.5">
+              {logPhotos.slice(0, 2).map((src, idx) => (
+                <div
+                  key={`${src.slice(0, 24)}-${idx}`}
+                  className="aspect-square rounded-[14px] overflow-hidden bg-[#FAF4F4] dark:bg-[#51010F] relative group"
+                >
+                  <SafeImage
+                    src={src}
+                    alt={`Today log ${idx + 1}`}
+                    className="w-full h-full object-cover"
+                  />
+                  {logPhotos.length > 1 ? (
+                    <button
+                      type="button"
+                      aria-label="Remove log photo"
+                      onClick={() =>
+                        setLogPhotos((prev) => prev.filter((_, i) => i !== idx))
+                      }
+                      className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/55 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                    >
+                      <X size={12} />
+                    </button>
+                  ) : null}
+                </div>
+              ))}
+
+              <label className="aspect-square rounded-[14px] bg-[#FAF2F2] dark:bg-[#51010F] border border-dashed border-[#DFC7CA] dark:border-[#65101B] flex flex-col items-center justify-center gap-1 text-[#690719] dark:text-[#E78796] cursor-pointer hover:bg-[#F5E7E7] transition-colors">
+                <Plus size={22} />
+                <span className="text-[11px] font-semibold">Add photo</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleLogPhotoUpload}
+                  className="hidden"
+                />
+              </label>
+            </div>
+          </div>
+
+          {/* Quick Note */}
+          <div className="space-y-2">
+            <label
+              htmlFor="ritual-complete-note"
+              className="flex items-center gap-2 text-[13px] font-medium text-[#6B575A] dark:text-[#AAA4A5]"
+            >
+              <Pencil size={14} className="text-[#690719] dark:text-[#E78796]" />
+              <span>Add a quick note (optional)</span>
+            </label>
+            <textarea
+              id="ritual-complete-note"
+              rows={2}
+              value={logNote}
+              onChange={(e) => setLogNote(e.target.value)}
+              placeholder="How did your skin feel during this routine?"
+              className="w-full rounded-[14px] bg-[#FAF6F6] dark:bg-[#51010F] border border-[#EFE2E2] dark:border-[#65101B] px-3.5 py-2.5 text-[13px] text-[#22070B] dark:text-[#F7F5F4] resize-none focus:outline-none focus:border-[#690719] dark:focus:border-[#E78796]"
+            />
+          </div>
+
+          {/* Journey Progress Comparison */}
+          <div className="space-y-2.5">
+            <div className="flex items-center gap-2 text-[#22070B] dark:text-[#F7F5F4]">
+              <TrendingUp
+                size={16}
+                className="text-[#690719] dark:text-[#E78796]"
+              />
+              <h2 className="text-[15px] font-bold">Journey Progress</h2>
+            </div>
+
+            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2.5">
+              <div className="space-y-1.5 text-center">
+                <div className="aspect-[4/3.4] rounded-[14px] overflow-hidden bg-[#FAF4F4] dark:bg-[#51010F]">
+                  <SafeImage
+                    src={day1Photo}
+                    alt="Day 1 baseline"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <p className="text-[12px] font-medium text-[#6B575A] dark:text-[#AAA4A5]">
+                  Day 1
+                </p>
+              </div>
+
+              <ArrowRight
+                size={18}
+                className="text-[#690719] dark:text-[#E78796] -mt-5"
+              />
+
+              <div className="space-y-1.5 text-center">
+                <div className="aspect-[4/3.4] rounded-[14px] overflow-hidden bg-[#FAF4F4] dark:bg-[#51010F]">
+                  <SafeImage
+                    src={latestPhoto}
+                    alt={`Day ${selectedRitual.dayCount} progress`}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <p className="text-[12px] font-semibold text-[#22070B] dark:text-[#F7F5F4] tabular-nums">
+                  Day {Math.max(1, selectedRitual.dayCount)}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* CTA Buttons */}
+          <div className="space-y-2.5 pt-1">
+            <button
+              type="button"
+              onClick={handleSaveToJourney}
+              className="w-full min-h-[48px] rounded-full bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B] text-[15px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer shadow-sm hover:opacity-95"
+            >
+              {savedMilestoneId ? (
+                <>
+                  <Check size={17} />
+                  <span>Added to Journey</span>
+                </>
+              ) : (
+                <span>Add to Journey</span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (targetJourneyId) {
+                  navigateContext({ type: "journey", id: targetJourneyId });
+                } else {
+                  setViewMode("detail");
+                  setDetailTab("journey");
+                }
+              }}
+              className="w-full min-h-[46px] rounded-full bg-[#F6ECEC] dark:bg-[#51010F] text-[#4A383B] dark:text-[#F7F5F4] text-[14px] font-semibold cursor-pointer hover:bg-[#EFE2E2] dark:hover:bg-[#5E0716]"
+            >
+              View Full Journey
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setViewMode("hub")}
+              className="w-full py-1.5 text-[12px] font-medium text-[#6B575A] dark:text-[#AAA4A5] hover:text-[#690719] cursor-pointer"
+            >
+              Back to Ritual Hub
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ============================================================================
+  // STAGE 2: RITUAL DETAIL & PROGRESS
+  // ============================================================================
+  if (viewMode === "detail" && selectedRitual) {
+    const totalDays = selectedRitual.totalDays ?? 30;
+    const progressPct = computeRitualProgressPct(selectedRitual);
+    const completedCount = selectedRitual.steps.filter(
+      (s) => s.completedToday,
+    ).length;
+
+    const ringRadius = 25;
+    const ringCircumference = 2 * Math.PI * ringRadius;
+    const ringOffset = ringCircumference * (1 - progressPct / 100);
+
+    const currentDay = Math.max(1, selectedRitual.dayCount || 1);
+    const pastNodes = [
+      Math.max(1, currentDay - 4),
+      Math.max(1, currentDay - 3),
+      Math.max(1, currentDay - 2),
+      Math.max(1, currentDay - 1),
+    ];
+    const upcomingNodes = [currentDay + 1, currentDay + 2, currentDay + 3];
+
+    const journeyThumbs = [
+      {
+        label: "Week 1",
+        photo: linkedJourney?.milestones[0]?.photo ?? HOME_VISUALS.progressThumb,
+      },
+      {
+        label: "Week 2",
+        photo:
+          linkedJourney?.milestones[1]?.photo ?? HOME_VISUALS.avatarMaya,
+      },
+      {
+        label: "Week 3",
+        photo:
+          linkedJourney?.milestones[2]?.photo ?? HOME_VISUALS.challengePortrait,
+      },
+    ];
+
+    return (
+      <div className="max-w-[780px] mx-auto rounded-[28px] overflow-hidden bg-[#FFFFFF] dark:bg-[#40010B] border border-[#EFE2E2] dark:border-[#65101B] shadow-sm">
+        {/* Burgundy Curved Hero */}
+        <div className="relative bg-gradient-to-br from-[#580212] via-[#71091D] to-[#4A0311] text-white min-h-[215px] sm:min-h-[245px] overflow-hidden">
+          {/* Right-blended Portrait */}
+          <div className="absolute inset-y-0 right-0 w-[64%] sm:w-[56%] pointer-events-none">
+            <SafeImage
+              src={selectedRitual.coverImage ?? HOME_VISUALS.avatarMaya}
+              alt={selectedRitual.title}
+              className="w-full h-full object-cover object-center"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#5D0415] via-[#5D0415]/55 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#580212]/70 via-transparent to-transparent" />
+          </div>
+
+          {/* Top Nav Bar */}
+          <div className="relative z-20 flex items-center justify-between px-4 pt-4">
+            <button
+              type="button"
+              onClick={() => setViewMode("hub")}
+              aria-label="Back to Ritual Hub"
+              className="w-10 h-10 rounded-full bg-black/15 hover:bg-black/30 flex items-center justify-center text-white cursor-pointer"
+            >
+              <ArrowLeft size={19} />
+            </button>
+
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setDetailMenuOpen((v) => !v)}
+                aria-label="Ritual options"
+                className="w-10 h-10 rounded-full bg-black/15 hover:bg-black/30 flex items-center justify-center text-white cursor-pointer"
+              >
+                <MoreHorizontal size={19} />
+              </button>
+
+              {detailMenuOpen ? (
+                <div className="absolute right-0 mt-2 w-48 rounded-[16px] bg-white dark:bg-[#51010F] text-[#22070B] dark:text-[#F7F5F4] shadow-lg border border-[#EFE2E2] dark:border-[#65101B] py-1.5 z-30">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDetailMenuOpen(false);
+                      setCreateRitualModalOpen(true);
+                    }}
+                    className="w-full px-3.5 py-2 text-left text-[13px] font-medium hover:bg-[#FAF2F2] dark:hover:bg-[#5E0716] cursor-pointer"
+                  >
+                    Create New Ritual
+                  </button>
+                  {selectedRitual.status !== "active" ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        activateRitual(selectedRitual.id);
+                        setDetailMenuOpen(false);
+                      }}
+                      className="w-full px-3.5 py-2 text-left text-[13px] font-medium hover:bg-[#FAF2F2] dark:hover:bg-[#5E0716] cursor-pointer"
+                    >
+                      Set as Active Ritual
+                    </button>
+                  ) : null}
+                  {linkedJourney ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDetailMenuOpen(false);
+                        navigateContext({
+                          type: "journey",
+                          id: linkedJourney.id,
+                        });
+                      }}
+                      className="w-full px-3.5 py-2 text-left text-[13px] font-medium hover:bg-[#FAF2F2] dark:hover:bg-[#5E0716] cursor-pointer"
+                    >
+                      Open Linked Journey
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          </div>
+
+          {/* Hero Title & Subtitle */}
+          <div className="relative z-10 px-5 sm:px-6 pt-5 pb-11 max-w-[66%] space-y-2">
+            <h1 className="font-editorial text-[34px] sm:text-[40px] font-bold leading-[1.02] text-white">
+              {selectedRitual.title}
+            </h1>
+            <p className="text-[13px] sm:text-[14px] text-white/85">
+              {selectedRitual.subtitle}
+            </p>
+          </div>
+        </div>
+
+        {/* Raised Sheet Content */}
+        <div className="-mt-6 relative z-20 rounded-t-[26px] bg-[#FFFFFF] dark:bg-[#40010B] px-4 sm:px-6 pt-5 pb-6 space-y-5">
+          {/* Overview / Journey / Details Tab Bar */}
+          <div className="grid grid-cols-3 p-1 rounded-full bg-[#F8F1F1] dark:bg-[#51010F] border border-[#EFE2E2] dark:border-[#65101B]">
+            {(
+              [
+                ["overview", "Overview"],
+                ["journey", "Journey"],
+                ["details", "Details"],
+              ] as const
+            ).map(([tabKey, label]) => {
+              const active = detailTab === tabKey;
+              return (
+                <button
+                  key={tabKey}
+                  type="button"
+                  onClick={() => setDetailTab(tabKey)}
+                  className={`min-h-[38px] rounded-full text-[13px] font-semibold transition-colors cursor-pointer ${
+                    active
+                      ? "bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B] shadow-xs"
+                      : "text-[#6B575A] dark:text-[#AAA4A5] hover:text-[#22070B] dark:hover:text-[#F7F5F4]"
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+
+          {detailTab === "overview" ? (
+            <div className="space-y-4">
+              {/* Day Counter + Circular Ring + Streak Line */}
+              <section className="rounded-[20px] bg-[#FAF4F4] dark:bg-[#51010F] border border-[#EFE2E2] dark:border-[#65101B] p-4 space-y-4">
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="font-editorial text-[28px] font-bold text-[#22070B] dark:text-[#F7F5F4] tabular-nums">
+                      Day {selectedRitual.dayCount}
+                    </span>
+                    <span className="text-[19px] text-[#6B575A] dark:text-[#AAA4A5] tabular-nums">
+                      of {totalDays}
+                    </span>
+                  </div>
+
+                  {/* SVG Progress Ring */}
+                  <div className="relative w-16 h-16 shrink-0 flex items-center justify-center">
+                    <svg className="w-16 h-16 -rotate-90" viewBox="0 0 64 64">
+                      <circle
+                        cx="32"
+                        cy="32"
+                        r={ringRadius}
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="6"
+                        className="text-[#E9D7D9] dark:text-[#65101B]"
+                      />
+                      <circle
+                        cx="32"
+                        cy="32"
+                        r={ringRadius}
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="6"
+                        strokeLinecap="round"
+                        strokeDasharray={ringCircumference}
+                        strokeDashoffset={ringOffset}
+                        className="text-[#690719] dark:text-[#E78796] transition-all duration-300"
+                      />
+                    </svg>
+                    <span className="absolute text-[14px] font-bold text-[#22070B] dark:text-[#F7F5F4] tabular-nums">
+                      {progressPct}%
+                    </span>
+                  </div>
+                </div>
+
+                {/* Streak Day Timeline */}
+                <div className="relative flex items-center justify-between gap-1 pt-1">
+                  <div className="absolute left-3 right-3 top-1/2 -translate-y-1/2 h-[2px] bg-[#E8D5D8] dark:bg-[#65101B]" />
+                  {pastNodes.map((day, idx) => (
+                    <span
+                      key={`past-${idx}-${day}`}
+                      className="relative z-10 w-6 h-6 rounded-full bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B] flex items-center justify-center"
+                    >
+                      <Check size={12} strokeWidth={2.6} />
+                    </span>
+                  ))}
+                  <span className="relative z-10 w-8 h-8 rounded-full bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B] text-[12px] font-bold flex items-center justify-center shadow-xs tabular-nums">
+                    {currentDay}
+                  </span>
+                  {upcomingNodes.map((day) => (
+                    <span
+                      key={`up-${day}`}
+                      className="relative z-10 w-6 h-6 rounded-full bg-[#FFFFFF] dark:bg-[#40010B] border border-[#E5D3D5] dark:border-[#65101B] text-[11px] font-medium text-[#6B575A] dark:text-[#AAA4A5] flex items-center justify-center tabular-nums"
+                    >
+                      {day}
+                    </span>
+                  ))}
+                  <span className="relative z-10 text-[12px] font-bold text-[#6B575A] dark:text-[#AAA4A5] px-1">
+                    ···
+                  </span>
+                </div>
+              </section>
+
+              {/* Today's Routine Interactive Card */}
+              <section className="rounded-[20px] bg-[#FAF4F4] dark:bg-[#51010F] border border-[#EFE2E2] dark:border-[#65101B] p-4 space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <CalendarCheck
+                      size={17}
+                      className="text-[#690719] dark:text-[#E78796]"
+                    />
+                    <h2 className="text-[16px] font-bold text-[#22070B] dark:text-[#F7F5F4]">
+                      Todays Routine
+                    </h2>
+                  </div>
+                  <span className="text-[13px] font-medium text-[#6B575A] dark:text-[#AAA4A5] tabular-nums">
+                    {completedCount} of {selectedRitual.steps.length} steps
+                  </span>
+                </div>
+
+                {/* Morning / Evening Toggle */}
+                <div className="grid grid-cols-2 p-1 rounded-full bg-[#FFFFFF] dark:bg-[#40010B] border border-[#EFE2E2] dark:border-[#65101B]">
+                  {(["Morning", "Evening"] as const).map((period) => {
+                    const active = detailTimeToggle === period;
+                    return (
+                      <button
+                        key={period}
+                        type="button"
+                        onClick={() => setDetailTimeToggle(period)}
+                        className={`min-h-[38px] rounded-full text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                          active
+                            ? "bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B]"
+                            : "text-[#6B575A] dark:text-[#AAA4A5]"
+                        }`}
+                      >
+                        {period === "Morning" ? (
+                          <Sun size={14} />
+                        ) : (
+                          <Moon size={14} />
+                        )}
+                        <span>{period}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* 5-Step Product Strip with Interactive Checkboxes */}
+                <div className="grid grid-cols-5 gap-2 sm:gap-3">
+                  {selectedRitual.steps.map((step, idx) => (
+                    <div key={step.id} className="space-y-2 text-center">
+                      <button
+                        type="button"
+                        onClick={() => startStepPlayer(selectedRitual, idx)}
+                        title={step.productName}
+                        className="w-full aspect-[4/4.6] rounded-[14px] bg-[#FFFFFF] dark:bg-[#5E0716] border border-[#EFE2E2] dark:border-[#65101B] p-1.5 flex items-center justify-center overflow-hidden hover:border-[#690719] transition-colors cursor-pointer"
+                      >
+                        <SafeImage
+                          src={step.image}
+                          alt={step.productName}
+                          className="w-full h-full object-cover rounded-[10px]"
+                        />
+                      </button>
+
+                      <button
+                        type="button"
+                        aria-label={`Toggle ${step.productName} completed`}
+                        onClick={() =>
+                          toggleRitualStep(selectedRitual.id, step.id)
+                        }
+                        className={`w-6 h-6 rounded-full mx-auto flex items-center justify-center transition-colors cursor-pointer ${
+                          step.completedToday
+                            ? "bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B]"
+                            : "bg-[#FFFFFF] dark:bg-[#40010B] border border-[#D4BFC2] dark:border-[#65101B]"
+                        }`}
+                      >
+                        {step.completedToday ? (
+                          <Check size={13} strokeWidth={2.6} />
+                        ) : null}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Continue Morning Routine CTA */}
+                <button
+                  type="button"
+                  onClick={() => startStepPlayer(selectedRitual)}
+                  className="w-full min-h-[48px] rounded-full bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B] text-[14px] sm:text-[15px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer shadow-sm hover:opacity-95 transition-opacity"
+                >
+                  <span>
+                    {selectedRitual.status === "planned"
+                      ? `Start ${detailTimeToggle} Routine`
+                      : `Continue ${detailTimeToggle} Routine`}
+                  </span>
+                  <ArrowRight size={17} />
+                </button>
+              </section>
+
+              {/* Your Journey Preview Card */}
+              <section className="rounded-[20px] bg-[#FAF4F4] dark:bg-[#51010F] border border-[#EFE2E2] dark:border-[#65101B] p-4 space-y-3">
+                <button
+                  type="button"
+                  onClick={() => setDetailTab("journey")}
+                  className="w-full flex items-center justify-between text-left cursor-pointer"
+                >
+                  <div className="flex items-center gap-2">
+                    <Sparkles
+                      size={16}
+                      className="text-[#690719] dark:text-[#E78796]"
+                    />
+                    <h2 className="text-[16px] font-bold text-[#22070B] dark:text-[#F7F5F4]">
+                      Your Journey
+                    </h2>
+                  </div>
+                  <ChevronRight
+                    size={18}
+                    className="text-[#6B575A] dark:text-[#AAA4A5]"
+                  />
+                </button>
+
+                <div className="grid grid-cols-3 gap-2.5">
+                  {journeyThumbs.map((item) => (
+                    <button
+                      key={item.label}
+                      type="button"
+                      onClick={() => {
+                        if (linkedJourney) {
+                          navigateContext({
+                            type: "journey",
+                            id: linkedJourney.id,
+                          });
+                        } else {
+                          setDetailTab("journey");
+                        }
+                      }}
+                      className="aspect-[4/3.6] rounded-[14px] overflow-hidden relative cursor-pointer group"
+                    >
+                      <SafeImage
+                        src={item.photo}
+                        alt={item.label}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                      <span className="absolute left-2 bottom-2 px-2.5 py-0.5 rounded-full bg-[#FFF8F6]/90 text-[#22070B] text-[11px] font-semibold shadow-xs">
+                        {item.label}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            </div>
+          ) : null}
+
+          {detailTab === "journey" ? (
+            <div className="space-y-4">
+              {linkedJourney ? (
+                <div className="rounded-[20px] bg-[#FAF4F4] dark:bg-[#51010F] border border-[#EFE2E2] dark:border-[#65101B] p-4 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <p className="text-[12px] font-semibold text-[#690719] dark:text-[#E78796]">
+                        {linkedJourney.usageDuration} · {linkedJourney.frequency}
+                      </p>
+                      <h2 className="font-editorial text-[22px] font-bold text-[#22070B] dark:text-[#F7F5F4]">
+                        {linkedJourney.title}
+                      </h2>
+                      <p className="text-[13px] text-[#6B575A] dark:text-[#AAA4A5]">
+                        {linkedJourney.note}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => toggleJourneyVisibility(linkedJourney.id)}
+                      className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#40010B] border border-[#EFE2E2] dark:border-[#65101B] text-[12px] font-semibold text-[#22070B] dark:text-[#F7F5F4] inline-flex items-center gap-1.5 self-start cursor-pointer"
+                    >
+                      {linkedJourney.visibility === "public" ? (
+                        <>
+                          <Unlock size={13} />
+                          <span>Public</span>
+                        </>
+                      ) : (
+                        <>
+                          <Lock size={13} />
+                          <span>Private</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    {linkedJourney.milestones.map((m) => (
+                      <div
+                        key={m.id}
+                        className="rounded-[14px] bg-white dark:bg-[#40010B] border border-[#EFE2E2] dark:border-[#65101B] p-3 flex items-center gap-3"
+                      >
+                        {m.photo ? (
+                          <SafeImage
+                            src={m.photo}
+                            alt={m.label}
+                            className="w-12 h-12 rounded-[10px] object-cover shrink-0"
+                          />
+                        ) : null}
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[13px] font-bold text-[#22070B] dark:text-[#F7F5F4]">
+                            {m.label} · {m.status}
+                          </p>
+                          <p className="text-[12px] text-[#6B575A] dark:text-[#AAA4A5]">
+                            {m.note}
+                          </p>
+                        </div>
+                        <span className="text-[11px] text-[#6B575A] dark:text-[#AAA4A5] shrink-0">
+                          {m.date}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-wrap gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setViewMode("complete")}
+                      className="min-h-[44px] px-5 rounded-full bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B] text-[13px] font-semibold cursor-pointer"
+                    >
+                      Log Today&apos;s Progress
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigateContext({
+                          type: "journey",
+                          id: linkedJourney.id,
+                        })
+                      }
+                      className="min-h-[44px] px-5 rounded-full bg-[#FFFFFF] dark:bg-[#40010B] border border-[#EFE2E2] dark:border-[#65101B] text-[13px] font-semibold text-[#22070B] dark:text-[#F7F5F4] cursor-pointer"
+                    >
+                      Open Full Journey
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <EmptyState
+                  title="No journey linked yet"
+                  reason="Complete today's sequence to start logging visual progress for this ritual."
+                  actionLabel="Log Today's Routine"
+                  onAction={() => setViewMode("complete")}
+                />
+              )}
+            </div>
+          ) : null}
+
+          {detailTab === "details" ? (
+            <div className="space-y-4">
+              <div className="rounded-[20px] bg-[#FAF4F4] dark:bg-[#51010F] border border-[#EFE2E2] dark:border-[#65101B] p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <p className="text-[14px] font-bold text-[#22070B] dark:text-[#F7F5F4]">
+                    Full Sequence ({selectedRitual.steps.length} steps)
+                  </p>
+                  <span className="text-[12px] text-[#6B575A] dark:text-[#AAA4A5] tabular-nums">
+                    {selectedRitual.participantsCount} practicing
+                  </span>
+                </div>
+
+                <div className="divide-y divide-[#EFE2E2] dark:divide-[#65101B]">
+                  {selectedRitual.steps.map((step, idx) => (
+                    <div
+                      key={step.id}
+                      className="py-3 first:pt-1 last:pb-1 flex items-center gap-3"
+                    >
+                      <button
+                        type="button"
+                        onClick={() =>
+                          toggleRitualStep(selectedRitual.id, step.id)
+                        }
+                        className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 cursor-pointer ${
+                          step.completedToday
+                            ? "bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B]"
+                            : "bg-white dark:bg-[#40010B] border border-[#D4BFC2] dark:border-[#65101B] text-[12px] font-semibold text-[#6B575A]"
+                        }`}
+                      >
+                        {step.completedToday ? (
+                          <Check size={14} />
+                        ) : (
+                          step.order
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => startStepPlayer(selectedRitual, idx)}
+                        className="flex-1 min-w-0 text-left cursor-pointer"
+                      >
+                        <p className="text-[14px] font-semibold text-[#22070B] dark:text-[#F7F5F4] truncate">
+                          {step.actionTitle ? `${step.actionTitle} · ` : ""}
+                          {step.productName}
+                        </p>
+                        <p className="text-[12px] text-[#6B575A] dark:text-[#AAA4A5] truncate">
+                          {step.instruction}
+                        </p>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          navigateContext({
+                            type: "product",
+                            id: step.productId,
+                          })
+                        }
+                        className="text-[12px] font-semibold text-[#690719] dark:text-[#E78796] shrink-0 cursor-pointer"
+                      >
+                        Product
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      </div>
+    );
+  }
+
+  // ============================================================================
+  // STAGE 1: RITUAL HUB (OVERVIEW)
+  // ============================================================================
+  return (
+    <div className="max-w-[760px] mx-auto space-y-6">
+      {/* Page Title */}
+      <header className="space-y-1">
+        <h1 className="font-editorial text-[34px] sm:text-[38px] font-bold tracking-tight text-[#22070B] dark:text-[#F7F5F4] leading-none">
+          Ritual
+        </h1>
+        <p className="text-[14px] text-[#6B575A] dark:text-[#AAA4A5]">
+          Your products, routines and progress.
+        </p>
+      </header>
+
+      {/* Dark Burgundy Your Shelf Card */}
+      <button
+        type="button"
+        onClick={() => setViewMode("shelf")}
+        className="w-full rounded-[22px] bg-gradient-to-r from-[#560212] via-[#71091D] to-[#4A0311] text-white px-4 py-3.5 flex items-center justify-between gap-3 shadow-sm hover:brightness-105 transition-all cursor-pointer text-left"
+      >
+        <div className="flex items-center gap-3.5 min-w-0">
+          <span className="w-11 h-11 rounded-[14px] bg-white/12 flex items-center justify-center shrink-0">
+            <ShoppingBag size={20} />
+          </span>
+          <div className="min-w-0">
+            <p className="font-editorial text-[20px] font-bold leading-tight">
+              Your Shelf
+            </p>
+            <p className="text-[13px] text-white/80 tabular-nums">
+              {shelf.length} products
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center -space-x-2">
+            {shelf.slice(0, 3).map((item) => (
+              <div
+                key={item.id}
+                className="w-11 h-14 rounded-[10px] bg-white p-0.5 shadow-sm overflow-hidden border border-white/60"
+              >
+                <SafeImage
+                  src={item.image}
+                  alt={item.productName}
+                  className="w-full h-full object-cover rounded-[8px]"
+                />
+              </div>
+            ))}
+          </div>
+          <ChevronRight size={18} className="text-white/85 ml-1" />
+        </div>
+      </button>
+
+      {/* Your Rituals Section */}
+      <section className="space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-editorial text-[24px] font-bold text-[#22070B] dark:text-[#F7F5F4]">
+            Your Rituals
+          </h2>
+          <button
+            type="button"
+            onClick={() => setCreateRitualModalOpen(true)}
+            className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-[#FAF2F2] dark:bg-[#51010F] border border-[#EFE2E2] dark:border-[#65101B] text-[13px] font-semibold text-[#22070B] dark:text-[#F7F5F4] inline-flex items-center gap-1.5 hover:border-[#690719] cursor-pointer"
+          >
+            <Plus size={15} className="text-[#690719] dark:text-[#E78796]" />
+            <span>New Ritual</span>
+          </button>
+        </div>
+
+        {/* Active / Planned / Past Filter Pills */}
+        <div className="flex items-center gap-2 flex-wrap">
+          {(
+            [
+              ["active", `Active (${activeRituals.length})`],
+              ["planned", `Planned (${plannedRituals.length})`],
+              ["past", `Past (${pastRituals.length})`],
+            ] as const
+          ).map(([tabId, label]) => {
+            const isSelected = statusFilter === tabId;
+            return (
+              <button
+                key={tabId}
+                type="button"
+                onClick={() => setStatusFilter(tabId)}
+                className={`min-h-[38px] px-4 py-1.5 rounded-full text-[13px] font-semibold transition-colors cursor-pointer tabular-nums ${
+                  isSelected
+                    ? "bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B] shadow-xs"
+                    : "bg-[#F6EFEF] dark:bg-[#51010F] text-[#6B575A] dark:text-[#AAA4A5] hover:text-[#22070B] dark:hover:text-[#F7F5F4]"
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Ritual Cards List */}
+        {filteredHubRituals.length === 0 ? (
+          <EmptyState
+            title={`No ${statusFilter} rituals yet`}
+            reason="Select 2 to 5 products from your Shelf to create a calm daily sequence."
+            actionLabel="New Ritual"
+            onAction={() => setCreateRitualModalOpen(true)}
+          />
+        ) : (
+          <div className="space-y-3">
+            {filteredHubRituals.map((ritual) => {
+              const totalDays = ritual.totalDays ?? 30;
+              const pct = computeRitualProgressPct(ritual);
+              const cover =
+                ritual.coverImage ??
+                ritual.steps[0]?.image ??
+                HOME_VISUALS.avatarMaya;
+
+              return (
+                <div
+                  key={ritual.id}
+                  onClick={() => openRitualDetail(ritual)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      openRitualDetail(ritual);
+                    }
+                  }}
+                  className="rounded-[22px] bg-gradient-to-r from-[#FAF2F2] via-[#FCF8F8] to-[#F3E7E7] dark:from-[#51010F] dark:to-[#5E0716] border border-[#EFE2E2] dark:border-[#65101B] p-3 flex items-center gap-3.5 hover:border-[#690719]/50 transition-colors cursor-pointer shadow-xs"
+                >
+                  <div className="w-[104px] h-[92px] sm:w-[118px] sm:h-[98px] rounded-[16px] overflow-hidden shrink-0 bg-white dark:bg-[#40010B]">
+                    <SafeImage
+                      src={cover}
+                      alt={ritual.title}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+
+                  <div className="flex-1 min-w-0 space-y-2">
+                    <div>
+                      <h3 className="font-editorial text-[20px] sm:text-[22px] font-bold text-[#22070B] dark:text-[#F7F5F4] leading-tight truncate">
+                        {ritual.title}
+                      </h3>
+                      <p className="text-[13px] text-[#6B575A] dark:text-[#E7C6CB] tabular-nums">
+                        {ritual.status === "planned"
+                          ? `Planned · ${totalDays} days`
+                          : ritual.status === "past"
+                            ? `Completed · ${ritual.dayCount} days`
+                            : `Day ${ritual.dayCount} of ${totalDays}`}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-2.5">
+                      <div className="flex-1 h-1.5 rounded-full bg-[#E5D4D6] dark:bg-[#40010B] overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-[#690719] dark:bg-[#E78796] transition-all duration-300"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                      <span className="text-[12px] font-semibold text-[#22070B] dark:text-[#F7F5F4] tabular-nums shrink-0">
+                        {pct}%
+                      </span>
+                    </div>
+                  </div>
+
+                  {ritual.status === "planned" ? (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        activateRitual(ritual.id);
+                        setStatusFilter("active");
+                      }}
+                      className="min-h-[34px] px-3 rounded-full bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B] text-[12px] font-semibold shrink-0 cursor-pointer"
+                    >
+                      Start
+                    </button>
+                  ) : (
+                    <span className="w-9 h-9 rounded-full bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B] flex items-center justify-center shrink-0">
+                      <ChevronRight size={18} />
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* Ritual Insights Footer Card */}
+      <button
+        type="button"
+        onClick={() => setViewMode("insights")}
+        className="w-full rounded-[22px] bg-[#FAF2F2] dark:bg-[#51010F] border border-[#EFE2E2] dark:border-[#65101B] px-4 py-4 flex items-center justify-between gap-3 hover:border-[#690719]/50 transition-colors cursor-pointer text-left"
+      >
+        <div className="flex items-center gap-3.5 min-w-0">
+          <span className="w-10 h-10 rounded-[12px] bg-[#F3E2E4] dark:bg-[#5E0716] text-[#690719] dark:text-[#E78796] flex items-center justify-center shrink-0">
+            <BarChart3 size={20} />
+          </span>
+          <div className="min-w-0">
+            <p className="font-editorial text-[19px] font-bold text-[#22070B] dark:text-[#F7F5F4] leading-tight">
+              Ritual Insights
+            </p>
+            <p className="text-[12px] sm:text-[13px] text-[#6B575A] dark:text-[#AAA4A5]">
+              See how your routines are working for you.
+            </p>
+          </div>
+        </div>
+
+        <span className="w-10 h-10 rounded-full bg-[#F3E2E4] dark:bg-[#5E0716] text-[#690719] dark:text-[#E78796] flex items-center justify-center shrink-0">
+          <TrendingUp size={18} />
+        </span>
+      </button>
+    </div>
+  );
+}

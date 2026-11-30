@@ -1,0 +1,877 @@
+import { useEffect, useState, type ReactNode } from "react";
+import {
+  Bookmark,
+  Check,
+  CheckCircle2,
+  ChevronRight,
+  Heart,
+  MessageCircle,
+  Package,
+  Share2,
+  ShieldCheck,
+  Sparkles,
+  Users,
+  X,
+} from "lucide-react";
+import { useUnmaskStore } from "@/store/useUnmaskStore";
+import type {
+  BrandProfile,
+  Circle,
+  CommunityQuestion,
+  CreatorProfile,
+  JourneyMilestone,
+  Product,
+  ProductTag as ProductTagType,
+  PulseMoment,
+  Ritual,
+  RitualSession,
+  TrackedJourney,
+} from "@/types/unmask";
+
+export function formatCompactCount(n: number): string {
+  if (n >= 1000) return `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k`;
+  return String(n);
+}
+
+export function SafeImage({
+  src,
+  alt,
+  className = "",
+  fallbackLabel,
+}: {
+  src?: string;
+  alt: string;
+  className?: string;
+  fallbackLabel?: string;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  if (!src || failed) {
+    return (
+      <div
+        role="img"
+        aria-label={alt}
+        className={`flex flex-col items-center justify-center bg-[#F9F8F7] dark:bg-[#51010F] text-[#6B6B6B] dark:text-[#AAA4A5] border border-[#E8E7E5] dark:border-[#65101B] ${className}`}
+      >
+        <Package size={20} strokeWidth={1.6} />
+        {fallbackLabel ? (
+          <span className="mt-1 px-2 text-[11px] font-medium text-center truncate max-w-full">
+            {fallbackLabel}
+          </span>
+        ) : null}
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={alt}
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      className={className}
+    />
+  );
+}
+
+export function UnmaskMark({ compact = false }: { compact?: boolean }) {
+  const dark = useUnmaskStore((s) => s.themeMode === "dark");
+  return (
+    <span className="inline-flex items-center gap-2 whitespace-nowrap shrink-0 select-none">
+      <span className="w-7 h-7 rounded-[8px] bg-[#690719] dark:bg-[#5E0716] flex items-center justify-center overflow-hidden shrink-0 shadow-xs">
+        <img
+          src="/assets/brand/symbol-white.png"
+          alt="Unmask mark"
+          className="w-4.5 h-4.5 object-contain"
+        />
+      </span>
+      {!compact ? (
+        <span
+          className={`text-[18px] font-bold tracking-[0.02em] leading-none uppercase ${
+            dark ? "text-[#F7F5F4]" : "text-[#690719]"
+          }`}
+        >
+          UNMASK
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+export function OfficialBrandIndicator({ label = "Official Brand" }: { label?: string }) {
+  return (
+    <span className="inline-flex items-center gap-1 text-[12px] font-medium text-[#690719] dark:text-[#E78796] whitespace-nowrap">
+      <ShieldCheck size={14} strokeWidth={2} />
+      <span>{label}</span>
+    </span>
+  );
+}
+
+export function BrandMuseBadge({
+  brandName,
+  roleTitle,
+  onClick,
+}: {
+  brandName: string;
+  roleTitle?: string;
+  onClick?: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#690719] dark:text-[#E78796] hover:underline cursor-pointer min-h-[28px] whitespace-nowrap"
+    >
+      <Sparkles size={13} strokeWidth={2} />
+      <span>
+        Brand Muse · {brandName}
+        {roleTitle ? ` (${roleTitle})` : ""}
+      </span>
+    </button>
+  );
+}
+
+export function VerifiedShelfIndicator() {
+  return (
+    <span className="inline-flex items-center gap-1 text-[12px] font-medium text-[#690719] dark:text-[#E78796]">
+      <CheckCircle2 size={13} strokeWidth={2} />
+      <span>Verified Shelf</span>
+    </span>
+  );
+}
+
+export function ProductTagLink({
+  tag,
+  onSelect,
+}: {
+  tag: ProductTagType;
+  onSelect: (productId: string) => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        onSelect(tag.id);
+      }}
+      className="inline-flex items-center gap-2 pr-3 pl-1.5 py-1.5 min-h-[40px] rounded-[12px] bg-[#F9F8F7] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B] text-left hover:border-[#690719]/40 dark:hover:border-[#E78796]/50 transition-colors cursor-pointer"
+    >
+      <SafeImage
+        src={tag.thumb}
+        alt={tag.name}
+        className="w-6 h-6 rounded-[6px] object-cover shrink-0"
+      />
+      <span className="text-[12px] font-medium text-[#111111] dark:text-[#F7F5F4] truncate max-w-[180px]">
+        {tag.name}
+      </span>
+    </button>
+  );
+}
+
+export function ProductCard({
+  product,
+  onSelect,
+  actionSlot,
+}: {
+  product: Product;
+  onSelect: () => void;
+  actionSlot?: ReactNode;
+}) {
+  return (
+    <article
+      onClick={onSelect}
+      className="group rounded-[20px] bg-[#FFFFFF] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B] overflow-hidden transition-colors hover:border-[#690719]/35 dark:hover:border-[#C65767]/50 cursor-pointer flex flex-col"
+    >
+      <div className="aspect-square w-full bg-[#F9F8F7] dark:bg-[#5E0716] overflow-hidden">
+        <SafeImage
+          src={product.heroImageUrl}
+          alt={product.name}
+          fallbackLabel={product.brand}
+          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+        />
+      </div>
+      <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+        <div className="space-y-1">
+          <p className="text-[12px] font-medium text-[#6B6B6B] dark:text-[#AAA4A5]">
+            {product.brand} · {product.category}
+          </p>
+          <h3 className="text-[16px] font-semibold leading-snug text-[#111111] dark:text-[#F7F5F4] line-clamp-2">
+            {product.name}
+          </h3>
+        </div>
+        <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E8E7E5] dark:border-[#65101B]">
+          <span className="text-[12px] font-medium text-[#6B6B6B] dark:text-[#AAA4A5] tabular-nums">
+            {product.rating.toFixed(1)} · {formatCompactCount(product.activeUsersCount)} using
+          </span>
+          {actionSlot ?? (
+            <ChevronRight
+              size={16}
+              className="text-[#6B6B6B] dark:text-[#AAA4A5] shrink-0"
+            />
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export function MomentCard({ moment }: { moment: PulseMoment }) {
+  const likedMoments = useUnmaskStore((s) => s.likedMoments);
+  const savedMoments = useUnmaskStore((s) => s.savedMoments);
+  const toggleLikeMoment = useUnmaskStore((s) => s.toggleLikeMoment);
+  const toggleSaveMoment = useUnmaskStore((s) => s.toggleSaveMoment);
+  const navigateContext = useUnmaskStore((s) => s.navigateContext);
+
+  const loved = !!likedMoments[moment.id];
+  const saved = !!savedMoments[moment.id];
+
+  const metaParts = [
+    moment.timeLabel,
+    moment.momentBeat,
+    moment.skinType ? `${moment.skinType} skin` : undefined,
+    moment.usageDuration,
+  ].filter(Boolean);
+
+  return (
+    <article className="bg-[#FFFFFF] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B] rounded-[20px] overflow-hidden">
+      {/* Header */}
+      <div className="px-4 pt-4 pb-3 flex items-center gap-3">
+        <button
+          type="button"
+          onClick={() =>
+            moment.brandId && moment.isOfficialBrand
+              ? navigateContext({ type: "brand", id: moment.brandId })
+              : navigateContext({ type: "creator", id: moment.creatorId })
+          }
+          className="w-11 h-11 rounded-full overflow-hidden shrink-0 cursor-pointer border border-[#E8E7E5] dark:border-[#65101B]"
+        >
+          <SafeImage
+            src={moment.face}
+            alt={moment.name}
+            className="w-full h-full object-cover"
+          />
+        </button>
+
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={() =>
+                moment.brandId && moment.isOfficialBrand
+                  ? navigateContext({ type: "brand", id: moment.brandId })
+                  : navigateContext({ type: "creator", id: moment.creatorId })
+              }
+              className="text-[15px] font-semibold text-[#111111] dark:text-[#F7F5F4] hover:underline cursor-pointer truncate"
+            >
+              {moment.name}
+            </button>
+            {moment.isOfficialBrand ? <OfficialBrandIndicator /> : null}
+          </div>
+          <p className="text-[12px] text-[#6B6B6B] dark:text-[#AAA4A5] truncate">
+            {metaParts.join(" · ")}
+          </p>
+        </div>
+
+        {moment.circleId && moment.circleName ? (
+          <button
+            type="button"
+            onClick={() => navigateContext({ type: "circle", id: moment.circleId! })}
+            className="text-[12px] font-medium text-[#690719] dark:text-[#E78796] hover:underline whitespace-nowrap shrink-0 cursor-pointer min-h-[36px] px-1"
+          >
+            {moment.circleName}
+          </button>
+        ) : null}
+      </div>
+
+      {/* Media 4:5 Editorial Crop */}
+      <button
+        type="button"
+        onClick={() => navigateContext({ type: "moment", id: moment.id })}
+        className="block w-full text-left cursor-pointer bg-[#F9F8F7] dark:bg-[#5E0716]"
+      >
+        <div className="relative aspect-[4/5] max-h-[480px] w-full overflow-hidden">
+          <SafeImage
+            src={moment.media}
+            alt={moment.caption}
+            className="w-full h-full object-cover"
+          />
+        </div>
+      </button>
+
+      {/* Body & Attached Social Objects */}
+      <div className="p-4 space-y-3">
+        <p
+          onClick={() => navigateContext({ type: "moment", id: moment.id })}
+          className="text-[15px] leading-[1.55] text-[#111111] dark:text-[#F7F5F4] cursor-pointer"
+        >
+          {moment.caption}
+        </p>
+
+        {/* Attached Products / Journey / Ritual */}
+        {(moment.productTags?.length || moment.product || moment.journeyId || moment.ritualId) ? (
+          <div className="flex flex-wrap items-center gap-2 pt-0.5">
+            {moment.productTags?.length ? (
+              moment.productTags.map((tag) => (
+                <ProductTagLink
+                  key={tag.id}
+                  tag={tag}
+                  onSelect={(pid) => navigateContext({ type: "product", id: pid })}
+                />
+              ))
+            ) : moment.product && moment.productId ? (
+              <button
+                type="button"
+                onClick={() => navigateContext({ type: "product", id: moment.productId! })}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-[10px] bg-[#F9F8F7] dark:bg-[#5E0716] border border-[#E8E7E5] dark:border-[#65101B] text-[12px] font-medium text-[#111111] dark:text-[#F7F5F4] cursor-pointer hover:border-[#690719]/40"
+              >
+                <Package size={13} className="text-[#690719] dark:text-[#E78796]" />
+                <span>{moment.product}</span>
+              </button>
+            ) : null}
+
+            {moment.journeyId ? (
+              <button
+                type="button"
+                onClick={() => navigateContext({ type: "journey", id: moment.journeyId! })}
+                className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[36px] rounded-[10px] border border-[#E8E7E5] dark:border-[#65101B] text-[12px] font-medium text-[#690719] dark:text-[#E78796] cursor-pointer hover:bg-[#F9F8F7] dark:hover:bg-[#5E0716]"
+              >
+                <span>View Journey evidence</span>
+                <ChevronRight size={13} />
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+
+        {/* Action Row */}
+        <div className="flex items-center justify-between pt-2 border-t border-[#E8E7E5] dark:border-[#65101B]">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => toggleLikeMoment(moment.id)}
+              aria-label="Like moment"
+              className="min-h-[44px] px-2.5 -ml-2 rounded-[10px] inline-flex items-center gap-1.5 text-[13px] font-medium text-[#111111] dark:text-[#F7F5F4] hover:bg-[#F9F8F7] dark:hover:bg-[#5E0716] transition-colors cursor-pointer tabular-nums"
+            >
+              <Heart
+                size={18}
+                className={
+                  loved
+                    ? "fill-[#690719] text-[#690719] dark:fill-[#E78796] dark:text-[#E78796]"
+                    : "text-[#6B6B6B] dark:text-[#AAA4A5]"
+                }
+              />
+              <span>{formatCompactCount(moment.likes)}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigateContext({ type: "moment", id: moment.id })}
+              aria-label="Comments"
+              className="min-h-[44px] px-2.5 rounded-[10px] inline-flex items-center gap-1.5 text-[13px] font-medium text-[#6B6B6B] dark:text-[#AAA4A5] hover:bg-[#F9F8F7] dark:hover:bg-[#5E0716] transition-colors cursor-pointer tabular-nums"
+            >
+              <MessageCircle size={18} />
+              <span>{moment.comments}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (navigator.share) {
+                  void navigator.share({
+                    title: `${moment.name} on Unmask`,
+                    text: moment.caption,
+                  });
+                }
+              }}
+              aria-label="Share moment"
+              className="min-h-[44px] min-w-[44px] rounded-[10px] inline-flex items-center justify-center text-[#6B6B6B] dark:text-[#AAA4A5] hover:bg-[#F9F8F7] dark:hover:bg-[#5E0716] transition-colors cursor-pointer"
+            >
+              <Share2 size={17} />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => toggleSaveMoment(moment.id)}
+            aria-label={saved ? "Unsave moment" : "Save moment"}
+            className="min-h-[44px] min-w-[44px] -mr-2 rounded-[10px] inline-flex items-center justify-center text-[#6B6B6B] dark:text-[#AAA4A5] hover:bg-[#F9F8F7] dark:hover:bg-[#5E0716] transition-colors cursor-pointer"
+          >
+            <Bookmark
+              size={18}
+              className={
+                saved
+                  ? "fill-[#690719] text-[#690719] dark:fill-[#E78796] dark:text-[#E78796]"
+                  : ""
+              }
+            />
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export function QuestionCard({ question }: { question: CommunityQuestion }) {
+  const navigateContext = useUnmaskStore((s) => s.navigateContext);
+  const topAnswer = question.answers[0];
+
+  const metaParts = [
+    question.author,
+    question.createdAt,
+    question.skinType ? `${question.skinType} skin` : undefined,
+    question.context,
+  ].filter(Boolean);
+
+  return (
+    <article
+      onClick={() => navigateContext({ type: "question", id: question.id })}
+      className="bg-[#FFFFFF] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B] rounded-[20px] p-4 sm:p-5 space-y-3.5 cursor-pointer transition-colors hover:border-[#690719]/35 dark:hover:border-[#C65767]/50"
+    >
+      <div className="flex items-start gap-3">
+        {question.productImage ? (
+          <SafeImage
+            src={question.productImage}
+            alt={question.productName || question.title}
+            className="w-16 h-16 rounded-[12px] object-cover shrink-0 bg-[#F9F8F7] dark:bg-[#5E0716]"
+          />
+        ) : null}
+        <div className="flex-1 min-w-0 space-y-1">
+          <p className="text-[12px] font-medium text-[#690719] dark:text-[#E78796]">
+            Question{question.productName ? ` · ${question.productName}` : ""}
+          </p>
+          <h3 className="text-[17px] font-semibold leading-snug text-[#111111] dark:text-[#F7F5F4]">
+            {question.title}
+          </h3>
+          <p className="text-[12px] text-[#6B6B6B] dark:text-[#AAA4A5]">
+            {metaParts.join(" · ")}
+          </p>
+        </div>
+      </div>
+
+      {topAnswer ? (
+        <div className="rounded-[14px] bg-[#F9F8F7] dark:bg-[#5E0716] p-3.5 space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[12px] font-semibold text-[#111111] dark:text-[#F7F5F4]">
+              {topAnswer.author}
+              {topAnswer.duration ? ` · Used ${topAnswer.duration}` : ""}
+            </span>
+            {topAnswer.isBrand ? <OfficialBrandIndicator /> : null}
+          </div>
+          <p className="text-[14px] leading-relaxed text-[#111111]/85 dark:text-[#F7F5F4]/85 line-clamp-2">
+            {topAnswer.body}
+          </p>
+          {topAnswer.attachedJourneyId ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                navigateContext({ type: "journey", id: topAnswer.attachedJourneyId! });
+              }}
+              className="inline-flex items-center gap-1 text-[12px] font-medium text-[#690719] dark:text-[#E78796] hover:underline cursor-pointer pt-0.5"
+            >
+              <span>Inspect Journey: {topAnswer.attachedJourneyTitle || "Timeline"}</span>
+              <ChevronRight size={13} />
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
+      <div className="flex items-center justify-between pt-1 text-[13px] font-medium">
+        <span className="text-[#690719] dark:text-[#E78796] inline-flex items-center gap-1.5">
+          <MessageCircle size={15} />
+          <span className="tabular-nums">{question.answers.length} answers</span>
+        </span>
+        <span className="text-[#6B6B6B] dark:text-[#AAA4A5] inline-flex items-center gap-1">
+          <span>Read & answer</span>
+          <ChevronRight size={14} />
+        </span>
+      </div>
+    </article>
+  );
+}
+
+export function RitualCard({
+  ritual,
+  onSelect,
+}: {
+  ritual: Ritual;
+  onSelect?: () => void;
+}) {
+  const completed = ritual.steps.filter((s) => s.completedToday).length;
+  return (
+    <article
+      onClick={onSelect}
+      className="rounded-[20px] bg-[#FFFFFF] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B] p-4 space-y-3 cursor-pointer hover:border-[#690719]/35 dark:hover:border-[#C65767]/50 transition-colors"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="space-y-1">
+          <p className="text-[12px] font-medium text-[#690719] dark:text-[#E78796] tabular-nums">
+            {ritual.timeOfDay} Ritual · Day {ritual.dayCount} · {ritual.steps.length} steps
+          </p>
+          <h3 className="text-[17px] font-semibold text-[#111111] dark:text-[#F7F5F4]">
+            {ritual.title}
+          </h3>
+          <p className="text-[13px] text-[#6B6B6B] dark:text-[#AAA4A5]">{ritual.subtitle}</p>
+        </div>
+        <span className="text-[12px] font-medium text-[#6B6B6B] dark:text-[#AAA4A5] tabular-nums shrink-0">
+          {completed}/{ritual.steps.length} today
+        </span>
+      </div>
+
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+        {ritual.steps.map((step) => (
+          <div
+            key={step.id}
+            className="flex items-center gap-2 pr-2.5 pl-1.5 py-1 rounded-[10px] bg-[#F9F8F7] dark:bg-[#5E0716] shrink-0"
+          >
+            <SafeImage
+              src={step.image}
+              alt={step.productName}
+              className="w-7 h-7 rounded-[6px] object-cover"
+            />
+            <span className="text-[12px] text-[#111111] dark:text-[#F7F5F4] truncate max-w-[130px]">
+              {step.order}. {step.productName}
+            </span>
+          </div>
+        ))}
+      </div>
+    </article>
+  );
+}
+
+export function JourneyTimeline({ milestones }: { milestones: JourneyMilestone[] }) {
+  return (
+    <div className="space-y-3">
+      {milestones.map((m, idx) => (
+        <div
+          key={m.id}
+          className="flex items-start gap-3.5 pb-3 border-b last:border-b-0 border-[#E8E7E5] dark:border-[#65101B]"
+        >
+          <div className="w-7 h-7 rounded-full bg-[#F9F8F7] dark:bg-[#5E0716] border border-[#E8E7E5] dark:border-[#65101B] flex items-center justify-center text-[11px] font-semibold text-[#690719] dark:text-[#E78796] shrink-0 tabular-nums mt-0.5">
+            {idx + 1}
+          </div>
+          <div className="flex-1 min-w-0 space-y-1">
+            <div className="flex items-center justify-between gap-2 text-[12px]">
+              <span className="font-semibold text-[#111111] dark:text-[#F7F5F4]">
+                {m.label} · {m.status}
+              </span>
+              <span className="text-[#6B6B6B] dark:text-[#AAA4A5] tabular-nums">
+                {m.date}
+              </span>
+            </div>
+            <p className="text-[14px] leading-relaxed text-[#111111]/85 dark:text-[#F7F5F4]/85">
+              {m.note}
+            </p>
+            {m.photo ? (
+              <SafeImage
+                src={m.photo}
+                alt={`${m.label} progress`}
+                className="mt-2 w-28 h-28 rounded-[12px] object-cover border border-[#E8E7E5] dark:border-[#65101B]"
+              />
+            ) : null}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function JourneyCard({
+  journey,
+  onSelect,
+}: {
+  journey: TrackedJourney;
+  onSelect: () => void;
+}) {
+  return (
+    <article
+      onClick={onSelect}
+      className="rounded-[20px] bg-[#FFFFFF] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B] p-4 space-y-3 cursor-pointer hover:border-[#690719]/35 dark:hover:border-[#C65767]/50 transition-colors"
+    >
+      <div className="flex items-center gap-3.5">
+        <SafeImage
+          src={journey.image}
+          alt={journey.productName}
+          className="w-16 h-16 rounded-[12px] object-cover shrink-0"
+        />
+        <div className="flex-1 min-w-0 space-y-1">
+          <p className="text-[12px] font-medium text-[#690719] dark:text-[#E78796]">
+            Journey · {journey.usageDuration} · {journey.milestones.length} entries
+          </p>
+          <h3 className="text-[16px] font-semibold text-[#111111] dark:text-[#F7F5F4] truncate">
+            {journey.title}
+          </h3>
+          <p className="text-[12px] text-[#6B6B6B] dark:text-[#AAA4A5] truncate">
+            {journey.productName} · {journey.skinType} skin · {journey.frequency}
+          </p>
+        </div>
+        <ChevronRight size={16} className="text-[#6B6B6B] dark:text-[#AAA4A5] shrink-0" />
+      </div>
+      <p className="text-[14px] text-[#111111]/85 dark:text-[#F7F5F4]/85 line-clamp-2">
+        {journey.note}
+      </p>
+    </article>
+  );
+}
+
+export function CircleCard({
+  circle,
+  joined,
+  onOpen,
+  onToggleJoin,
+}: {
+  circle: Circle;
+  joined: boolean;
+  onOpen: () => void;
+  onToggleJoin: () => void;
+}) {
+  return (
+    <article
+      onClick={onOpen}
+      className="rounded-[20px] bg-[#FFFFFF] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B] p-4 space-y-3 cursor-pointer hover:border-[#690719]/35 dark:hover:border-[#C65767]/50 transition-colors"
+    >
+      <div className="flex items-center gap-3">
+        <SafeImage
+          src={circle.creatorAvatar}
+          alt={circle.creatorName}
+          className="w-11 h-11 rounded-full object-cover shrink-0 border border-[#E8E7E5] dark:border-[#65101B]"
+        />
+        <div className="flex-1 min-w-0">
+          <h3 className="text-[16px] font-semibold text-[#111111] dark:text-[#F7F5F4] truncate">
+            {circle.name}
+          </h3>
+          <p className="text-[12px] text-[#6B6B6B] dark:text-[#AAA4A5] truncate tabular-nums">
+            Hosted by {circle.creatorName} · {formatCompactCount(circle.memberCount)} members · {circle.activeNowCount} active
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleJoin();
+          }}
+          className={`min-h-[40px] px-4 py-2 rounded-[10px] text-[13px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+            joined
+              ? "bg-[#F9F8F7] dark:bg-[#5E0716] text-[#111111] dark:text-[#F7F5F4] border border-[#E8E7E5] dark:border-[#65101B]"
+              : "bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B]"
+          }`}
+        >
+          {joined ? "Joined" : "Join Circle"}
+        </button>
+      </div>
+      <p className="text-[14px] text-[#6B6B6B] dark:text-[#AAA4A5] leading-relaxed">
+        {circle.recentActivity}
+      </p>
+    </article>
+  );
+}
+
+export function RitualSessionCard({
+  session,
+  joined,
+  onJoin,
+  onOpenCircle,
+}: {
+  session: RitualSession;
+  joined: boolean;
+  onJoin: () => void;
+  onOpenCircle?: () => void;
+}) {
+  return (
+    <div className="rounded-[16px] bg-[#FFFFFF] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B] p-4 space-y-3">
+      <div className="flex items-start justify-between gap-2">
+        <div className="space-y-0.5 min-w-0">
+          <p className="text-[12px] font-medium text-[#690719] dark:text-[#E78796]">
+            {session.mode} · {session.timeWindow}
+          </p>
+          <h4
+            onClick={onOpenCircle}
+            className="text-[15px] font-semibold text-[#111111] dark:text-[#F7F5F4] truncate cursor-pointer hover:underline"
+          >
+            {session.title}
+          </h4>
+          <p className="text-[12px] text-[#6B6B6B] dark:text-[#AAA4A5] tabular-nums">
+            {session.hostName} · {session.participantsCount} participating
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={onJoin}
+          className={`min-h-[40px] px-3.5 py-2 rounded-[10px] text-[12px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
+            joined
+              ? "bg-[#F9F8F7] dark:bg-[#5E0716] text-[#690719] dark:text-[#E78796] border border-[#E8E7E5] dark:border-[#65101B]"
+              : "bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B]"
+          }`}
+        >
+          {joined ? <Check size={14} /> : <Users size={14} />}
+          <span>{joined ? "In Session" : "Join"}</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function CreatorCard({
+  creator,
+  onSelect,
+}: {
+  creator: CreatorProfile;
+  onSelect: () => void;
+}) {
+  return (
+    <article
+      onClick={onSelect}
+      className="rounded-[20px] bg-[#FFFFFF] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B] p-4 flex items-center gap-3.5 cursor-pointer hover:border-[#690719]/35 dark:hover:border-[#C65767]/50 transition-colors"
+    >
+      <SafeImage
+        src={creator.avatar}
+        alt={creator.name}
+        className="w-14 h-14 rounded-full object-cover shrink-0 border border-[#E8E7E5] dark:border-[#65101B]"
+      />
+      <div className="flex-1 min-w-0 space-y-0.5">
+        <div className="flex items-center gap-2 flex-wrap">
+          <h3 className="text-[15px] font-semibold text-[#111111] dark:text-[#F7F5F4] truncate">
+            {creator.name}
+          </h3>
+          <span className="text-[12px] text-[#6B6B6B] dark:text-[#AAA4A5]">
+            @{creator.handle}
+          </span>
+        </div>
+        <p className="text-[13px] text-[#6B6B6B] dark:text-[#AAA4A5] line-clamp-1">
+          {creator.headline}
+        </p>
+        <p className="text-[12px] text-[#690719] dark:text-[#E78796] tabular-nums">
+          {creator.skinContext} · {formatCompactCount(creator.insights.ritualParticipants)} in rituals
+        </p>
+      </div>
+      <ChevronRight size={16} className="text-[#6B6B6B] dark:text-[#AAA4A5] shrink-0" />
+    </article>
+  );
+}
+
+export function BrandCard({
+  brand,
+  onSelect,
+}: {
+  brand: BrandProfile;
+  onSelect: () => void;
+}) {
+  return (
+    <article
+      onClick={onSelect}
+      className="rounded-[20px] bg-[#FFFFFF] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B] p-4 space-y-2 cursor-pointer hover:border-[#690719]/35 dark:hover:border-[#C65767]/50 transition-colors"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-[16px] font-semibold text-[#111111] dark:text-[#F7F5F4]">
+          {brand.name}
+        </h3>
+        {brand.claimed ? (
+          <OfficialBrandIndicator label="Claimed Profile" />
+        ) : (
+          <span className="text-[12px] text-[#6B6B6B] dark:text-[#AAA4A5]">Unclaimed</span>
+        )}
+      </div>
+      <p className="text-[13px] text-[#6B6B6B] dark:text-[#AAA4A5] line-clamp-2">
+        {brand.tagline}
+      </p>
+      <p className="text-[12px] font-medium text-[#111111] dark:text-[#F7F5F4] tabular-nums">
+        {brand.questionsAnsweredCount} questions answered · {brand.responseRateLabel}
+      </p>
+    </article>
+  );
+}
+
+export function EmptyState({
+  title,
+  reason,
+  actionLabel,
+  onAction,
+}: {
+  title: string;
+  reason: string;
+  actionLabel: string;
+  onAction: () => void;
+}) {
+  return (
+    <div className="rounded-[20px] bg-[#F9F8F7] dark:bg-[#51010F] border border-[#E8E7E5] dark:border-[#65101B] p-6 text-center space-y-3">
+      <div className="space-y-1 max-w-md mx-auto">
+        <h3 className="text-[16px] font-semibold text-[#111111] dark:text-[#F7F5F4]">
+          {title}
+        </h3>
+        <p className="text-[14px] text-[#6B6B6B] dark:text-[#AAA4A5] leading-relaxed">
+          {reason}
+        </p>
+      </div>
+      <button
+        type="button"
+        onClick={onAction}
+        className="min-h-[44px] px-5 py-2.5 rounded-[12px] bg-[#690719] dark:bg-[#C65767] text-white dark:text-[#40010B] text-[14px] font-semibold cursor-pointer hover:opacity-95 transition-opacity"
+      >
+        {actionLabel}
+      </button>
+    </div>
+  );
+}
+
+export function BottomSheet({
+  open,
+  onClose,
+  title,
+  subtitle,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  subtitle?: string;
+  children: ReactNode;
+}) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-[2px] p-0 sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      onClick={onClose}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-[540px] max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-[#FFFFFF] dark:bg-[#51010F] text-[#111111] dark:text-[#F7F5F4] border border-[#E8E7E5] dark:border-[#65101B] shadow-2xl"
+      >
+        <div className="sm:hidden pt-3 pb-1 flex justify-center">
+          <span className="w-10 h-1 rounded-full bg-[#E8E7E5] dark:bg-[#65101B]" />
+        </div>
+        <div className="px-5 pt-4 pb-3 flex items-start justify-between gap-3 border-b border-[#E8E7E5] dark:border-[#65101B]">
+          <div className="min-w-0">
+            <h2 className="text-[18px] font-semibold tracking-tight">{title}</h2>
+            {subtitle ? (
+              <p className="text-[13px] text-[#6B6B6B] dark:text-[#AAA4A5] mt-0.5">
+                {subtitle}
+              </p>
+            ) : null}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="min-w-[44px] min-h-[44px] -mr-2 -mt-1 rounded-full flex items-center justify-center text-[#6B6B6B] dark:text-[#AAA4A5] hover:bg-[#F9F8F7] dark:hover:bg-[#5E0716] cursor-pointer"
+          >
+            <X size={20} />
+          </button>
+        </div>
+        <div className="p-5">{children}</div>
+      </div>
+    </div>
+  );
+}

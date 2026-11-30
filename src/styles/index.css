@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @font-face {
   font-family: "GeneralSans";
   src: url("/assets/fonts/GeneralSans-Regular.ttf") format("truetype");
@@ -32,16 +34,49 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "Boska";
+  src: url("/assets/fonts/Boska-Medium.ttf") format("truetype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Boska";
+  src: url("/assets/fonts/Boska-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+.font-editorial {
+  font-family: "Boska", Georgia, "Times New Roman", serif;
+}
+
 :root {
-  --unmask-wine: #3D0F15;
-  --unmask-rosewood: #70323E;
-  --unmask-pink: #FF6B9D;
-  --unmask-gold: #C9A227;
-  --unmask-sage: #236044;
-  --unmask-blush: #FEF4F2;
-  --unmask-cream: #FDFAF7;
-  --unmask-ink: #1C1917;
-  --unmask-ink-soft: #5C534F;
+  --unmask-canvas: #ffffff;
+  --unmask-surface: #f9f8f7;
+  --unmask-surface-warm: #fdfcfb;
+  --unmask-text: #111111;
+  --unmask-muted: #6b6b6b;
+  --unmask-divider: #e8e7e5;
+  --unmask-core: #690719;
+  --unmask-rich: #801126;
+  --unmask-rose: #a2233a;
+  --unmask-highlight: #c65767;
+  --unmask-soft: #e78796;
+}
+
+.dark {
+  --unmask-canvas: #40010b;
+  --unmask-surface: #51010f;
+  --unmask-surface-warm: #5e0716;
+  --unmask-text: #f7f5f4;
+  --unmask-muted: #aaa4a5;
+  --unmask-divider: #65101b;
+  --unmask-core: #c65767;
+  --unmask-rich: #e78796;
 }
 
 * {
@@ -56,6 +91,18 @@ body,
   padding: 0;
   font-family: "GeneralSans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
+  background-color: var(--unmask-canvas);
+  color: var(--unmask-text);
+  transition: background-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-balance {
+  text-wrap: balance;
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -67,7 +114,21 @@ body,
   scrollbar-width: none;
 }
 
-.glass-panel {
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.reduced-motion *,
+.reduced-motion *::before,
+.reduced-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
 }

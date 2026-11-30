@@ -1,11 +1,26 @@
-export type MainRoute = "home" | "updates" | "community" | "you" | "search" | "products";
+export type MainRoute = "home" | "discover" | "ritual" | "profile";
 
-export type HomeFeedTab = "for-you" | "following" | "routines" | "products";
+export type HomeFeedFilter = "all" | "following" | "routines" | "questions" | "circles";
 
 export type ThemeMode = "light" | "dark";
 
+export type ContextView =
+  | { type: "product"; id: string }
+  | { type: "question"; id: string }
+  | { type: "journey"; id: string }
+  | { type: "moment"; id: string }
+  | { type: "circle"; id: string }
+  | { type: "creator"; id: string }
+  | { type: "brand"; id: string }
+  | { type: "studio" }
+  | { type: "settings" };
+
+export type BeautyDomain = "Skincare" | "Makeup" | "Hair" | "Body care" | "Fragrance";
+
 export interface ProductTag {
+  id: string;
   name: string;
+  brand: string;
   thumb: string;
 }
 
@@ -19,16 +34,23 @@ export interface PulseComment {
 export interface PulseMoment {
   id: string;
   name: string;
+  creatorId: string;
   face: string;
   media: string;
-  video?: string;
   caption: string;
+  kind: "moment" | "grwm" | "experience" | "brand_update" | "prompt";
   product?: string;
   productId?: string;
   productTags?: ProductTag[];
+  ritualId?: string;
+  ritualTitle?: string;
+  journeyId?: string;
+  circleId?: string;
+  circleName?: string;
+  brandId?: string;
+  isOfficialBrand?: boolean;
   momentBeat?: string;
   timeline?: string;
-  skin?: string;
   skinType?: string;
   usageFrequency?: string;
   usageDuration?: string;
@@ -36,24 +58,19 @@ export interface PulseMoment {
   likes: number;
   comments: number;
   thread: PulseComment[];
-  invite: string;
-  stickers?: string[];
   verified?: boolean;
-  timeLabel?: string;
+  timeLabel: string;
   isYours?: boolean;
-}
-
-export interface StoryRailMeta {
-  label: string;
-  ring: readonly [string, string];
-  glow: string;
+  storyLabel?: string;
 }
 
 export interface Product {
   id: string;
   name: string;
   brand: string;
+  brandId: string;
   category: string;
+  domain: BeautyDomain;
   heroImageUrl: string;
   description: string;
   rating: number;
@@ -63,6 +80,7 @@ export interface Product {
   keyIngredients: string[];
   whereToBuy: { store: string; note: string }[];
   searchCount?: number;
+  activeUsersCount: number;
 }
 
 export interface CommunityAnswer {
@@ -75,6 +93,9 @@ export interface CommunityAnswer {
   context?: string;
   helpfulCount: number;
   isBrand?: boolean;
+  brandId?: string;
+  attachedJourneyId?: string;
+  attachedJourneyTitle?: string;
   createdAt: string;
 }
 
@@ -88,9 +109,12 @@ export interface CommunityQuestion {
   productName?: string;
   productBrand?: string;
   productImage?: string;
+  ritualId?: string;
+  journeyId?: string;
+  circleId?: string;
   skinType?: string;
   context?: string;
-  category: "Skincare" | "Makeup" | "Hair" | "Body";
+  category: BeautyDomain;
   helpful: number;
   views: number;
   createdAt: string;
@@ -107,12 +131,13 @@ export interface CommunityExperience {
   productName: string;
   productBrand: string;
   productImage: string;
+  journeyId?: string;
   skinType?: string;
   duration?: string;
   frequency?: string;
   helpful: number;
   createdAt: string;
-  category: "Skincare" | "Makeup" | "Hair" | "Body";
+  category: BeautyDomain;
 }
 
 export interface JourneyMilestone {
@@ -121,39 +146,165 @@ export interface JourneyMilestone {
   note: string;
   date: string;
   status: string;
+  photo?: string;
 }
 
 export interface TrackedJourney {
   id: string;
+  title: string;
+  authorName: string;
+  authorId: string;
   productId: string;
   productName: string;
   brand: string;
   image: string;
+  ritualId?: string;
   status: "currently_using" | "paused" | "finished";
   usageDuration: string;
   frequency: string;
+  skinType: string;
   visibility: "private" | "public";
   ownershipVerified: boolean;
   note: string;
   milestones: JourneyMilestone[];
 }
 
-export interface UltraUnmaskCase {
+export interface ShelfItem {
   id: string;
-  title: string;
-  summary: string;
-  author: string;
-  creatorName?: string;
-  creatorAvatar?: string;
   productId: string;
   productName: string;
-  productImage: string;
-  status: "Open for Sparks" | "Creator assigned" | "In the making" | "Ultra Unmasked";
-  sparks: number;
-  supporters: number;
-  findings?: string;
-  uncertainty?: string;
-  createdAt: string;
+  brand: string;
+  image: string;
+  domain: BeautyDomain;
+  ownershipState: "owned" | "finished" | "wishlist";
+  verifiedShelf: boolean;
+  note: string;
+  usageContext: string;
+  addedAt: string;
+}
+
+export interface RitualStep {
+  id: string;
+  order: number;
+  productId: string;
+  productName: string;
+  brand: string;
+  image: string;
+  instruction: string;
+  actionTitle?: string;
+  formatLabel?: string;
+  durationCue?: string;
+  completedToday: boolean;
+}
+
+export interface Ritual {
+  id: string;
+  title: string;
+  subtitle: string;
+  timeOfDay: "Morning" | "Evening" | "Reset";
+  dayCount: number;
+  totalDays?: number;
+  coverImage?: string;
+  status: "active" | "planned" | "past";
+  creatorId: string;
+  creatorName: string;
+  brandId?: string;
+  isBrandMuseRitual?: boolean;
+  participantsCount: number;
+  steps: RitualStep[];
+  journeyId?: string;
+}
+
+export interface Circle {
+  id: string;
+  name: string;
+  topic: string;
+  description: string;
+  creatorId: string;
+  creatorName: string;
+  creatorAvatar: string;
+  memberCount: number;
+  activeNowCount: number;
+  coverImage: string;
+  recentActivity: string;
+  sharedRitualId?: string;
+  featuredProductIds: string[];
+}
+
+export interface RitualSession {
+  id: string;
+  title: string;
+  hostName: string;
+  hostId: string;
+  circleId?: string;
+  circleName?: string;
+  timeWindow: string;
+  mode: "Ritual Session" | "Audio Room" | "Live";
+  participantsCount: number;
+  productsUsed: ProductTag[];
+  statusLabel: string;
+}
+
+export interface CreatorProfile {
+  id: string;
+  name: string;
+  handle: string;
+  avatar: string;
+  headline: string;
+  skinContext: string;
+  location: string;
+  circleIds: string[];
+  brandMusePartner?: {
+    brandId: string;
+    brandName: string;
+    roleTitle: string;
+  };
+  insights: {
+    peopleReached: number;
+    engagedPeople: number;
+    ritualParticipants: number;
+    journeyInteractions: number;
+    commonSkinContext: string;
+  };
+}
+
+export interface BrandProfile {
+  id: string;
+  name: string;
+  tagline: string;
+  claimed: boolean;
+  category: BeautyDomain;
+  questionsAnsweredCount: number;
+  responseRateLabel: string;
+  brandMuseCreatorIds: string[];
+  productIds: string[];
+  officialNote: string;
+}
+
+export interface AffiliateItem {
+  id: string;
+  productId: string;
+  productName: string;
+  brand: string;
+  image: string;
+  commissionLabel: string;
+  sellerContext: string;
+  conversionsCount: number;
+}
+
+export interface HotTopic {
+  id: string;
+  headline: string;
+  meta: string;
+  target: ContextView;
+}
+
+export interface CommunityPrompt {
+  id: string;
+  title: string;
+  detail: string;
+  participants: number;
+  ctaLabel: string;
 }
 
 export interface UserProfile {
@@ -164,7 +315,22 @@ export interface UserProfile {
   skinType: string;
   location: string;
   avatarUrl: string;
-  sparksBalance: number;
+  isCreator: boolean;
+  brandMusePartner?: {
+    brandId: string;
+    brandName: string;
+    roleTitle: string;
+  };
+}
+
+export interface UserSettings {
+  notificationsReplies: boolean;
+  notificationsCircles: boolean;
+  notificationsRitualReminders: boolean;
+  privateShelfByDefault: boolean;
+  reducedMotion: boolean;
+  creatorModeEnabled: boolean;
+  contentDomains: BeautyDomain[];
 }
 
 export interface UpdateNotification {
@@ -173,6 +339,6 @@ export interface UpdateNotification {
   detail: string;
   timeAgo: string;
   unread: boolean;
-  targetRoute: MainRoute;
-  targetId?: string;
+  targetRoute?: MainRoute;
+  targetContext?: ContextView;
 }
