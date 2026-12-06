@@ -3,8 +3,8 @@ import { AuditLogTab } from "@/admin/components/settings/AuditLogTab";
 import { NotificationsTab } from "@/admin/components/settings/NotificationsTab";
 import { SafetyRulesTab } from "@/admin/components/settings/SafetyRulesTab";
 import { TeamAccessTab } from "@/admin/components/settings/TeamAccessTab";
-import { PLACEHOLDER_PAGE_CONFIGS } from "@/admin/data/adminMockData";
-import { SETTINGS_TABS } from "@/admin/data/settingsMockData";
+import { PLACEHOLDER_PAGE_CONFIGS } from "@/admin/data/runtimeAdminConfig";
+import { SETTINGS_TABS } from "@/admin/data/runtimeSettingsConfig";
 import { useAdminSettingsStore } from "@/admin/store/useAdminSettingsStore";
 import { useAdminStore } from "@/admin/store/useAdminStore";
 
