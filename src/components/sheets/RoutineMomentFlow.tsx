@@ -37,7 +37,7 @@ import imgMomentStudio from "@/assets/images/unmask_moment_studio_1796043602069.
 import imgProdCleanser from "@/assets/images/unmask_product_cleanser_1796043603029.jpg";
 import imgProdSerum from "@/assets/images/unmask_product_serum_1796043603146.jpg";
 import { SafeImage } from "@/components/ui/Primitives";
-import { CATALOG_PRODUCTS } from "@/data/runtimeData";
+import { CATALOG_PRODUCTS, EMPTY_PRODUCT } from "@/data/runtimeData";
 import { useNavigationStore } from "@/store/useNavigationStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import type { MomentFormatId, Ritual } from "@/types/unmask";
@@ -322,7 +322,7 @@ export function RoutineMomentFlow({
   // Unmask layer state (Screen 03)
   const defaultProduct =
     CATALOG_PRODUCTS.find((p) => p.id === "prod-ordinary-niacinamide") ??
-    CATALOG_PRODUCTS[0];
+    EMPTY_PRODUCT;
   const [productId, setProductId] = useState(defaultProduct.id);
   const [productPickerOpen, setProductPickerOpen] = useState(false);
   const [skinType, setSkinType] = useState(profile.skinType || "Combination");
