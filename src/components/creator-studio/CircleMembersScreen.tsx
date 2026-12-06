@@ -30,6 +30,8 @@ export function CircleMembersScreen({
   const [members, setMembers] = useState<CreatorMemberItem[]>(INITIAL_CIRCLE_MEMBERS);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedMember, setSelectedMember] = useState<CreatorMemberItem | null>(null);
+  const startedRitualCount = members.filter((member) => member.startedRitual).length;
+  const trackingProductCount = members.filter((member) => member.trackingProduct).length;
 
   const filteredMembers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -68,16 +70,16 @@ export function CircleMembersScreen({
       <div className="p-3.5 rounded-[22px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] shadow-xs flex items-center justify-between">
         <div className="flex items-center gap-3 min-w-0">
           <SafeImage
-            src={circle?.coverImage || "/assets/journal/shine.webp"}
-            alt={circle?.name || "Circle"}
+            src={circle?.coverImage || ""}
+            alt={circle?.name || ""}
             className="w-12 h-12 rounded-[14px] object-cover shrink-0"
           />
           <div className="min-w-0">
             <p className="text-[15px] font-bold text-[#22070B] dark:text-[#F5F3F2] truncate">
-              {circle?.name || "Glow Circle 💛"}
+              {circle?.name || ""}
             </p>
             <p className="text-[12px] text-[#6B575A] dark:text-[#A8A1A2]">
-              {circle?.memberCount ? circle.memberCount.toLocaleString() : "2,450"} members
+              {circle?.memberCount?.toLocaleString() ?? 0} members
             </p>
           </div>
         </div>
@@ -92,7 +94,7 @@ export function CircleMembersScreen({
             <Users size={15} />
           </div>
           <p className="text-[17px] font-bold text-[#22070B] dark:text-[#F5F3F2] tabular-nums">
-            +86
+            {members.length}
           </p>
           <p className="text-[10px] sm:text-[11px] font-medium text-[#6B575A] dark:text-[#A8A1A2] leading-tight">
             Joined this month
@@ -105,7 +107,7 @@ export function CircleMembersScreen({
             <Layers size={15} />
           </div>
           <p className="text-[17px] font-bold text-[#22070B] dark:text-[#F5F3F2] tabular-nums">
-            37
+            {startedRitualCount}
           </p>
           <p className="text-[10px] sm:text-[11px] font-medium text-[#6B575A] dark:text-[#A8A1A2] leading-tight">
             Started a Ritual
@@ -118,7 +120,7 @@ export function CircleMembersScreen({
             <Package size={15} />
           </div>
           <p className="text-[17px] font-bold text-[#22070B] dark:text-[#F5F3F2] tabular-nums">
-            318
+            {trackingProductCount}
           </p>
           <p className="text-[10px] sm:text-[11px] font-medium text-[#6B575A] dark:text-[#A8A1A2] leading-tight">
             Tracking a product
@@ -126,38 +128,11 @@ export function CircleMembersScreen({
         </div>
       </div>
 
-      {/* Recent Joins Pile */}
-      <div className="p-3.5 rounded-[22px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] shadow-xs flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="flex -space-x-2 overflow-hidden">
-            <SafeImage
-              src="/assets/journal/sensitivity.webp"
-              alt="Avatar 1"
-              className="inline-block h-8 w-8 rounded-full ring-2 ring-[#FFFFFF] dark:ring-[#120C0E] object-cover"
-            />
-            <SafeImage
-              src="/assets/journal/cleansing.webp"
-              alt="Avatar 2"
-              className="inline-block h-8 w-8 rounded-full ring-2 ring-[#FFFFFF] dark:ring-[#120C0E] object-cover"
-            />
-            <SafeImage
-              src="/assets/journal/skin-progress-example.webp"
-              alt="Avatar 3"
-              className="inline-block h-8 w-8 rounded-full ring-2 ring-[#FFFFFF] dark:ring-[#120C0E] object-cover"
-            />
-          </div>
-          <span className="text-[13px] font-bold text-[#22070B] dark:text-[#F5F3F2]">
-            +24 new members in the last 7 days
-          </span>
-        </div>
-        <ChevronRight size={19} className="text-[#6B575A] dark:text-[#A8A1A2] shrink-0" />
-      </div>
-
       {/* All Members Section */}
       <div className="space-y-3.5">
         <div className="flex items-center justify-between">
           <h2 className="text-[17px] font-bold text-[#22070B] dark:text-[#F5F3F2]">
-            All Members ({circle?.memberCount ? circle.memberCount.toLocaleString() : "2,450"})
+            All Members ({circle?.memberCount?.toLocaleString() ?? 0})
           </h2>
         </div>
 
