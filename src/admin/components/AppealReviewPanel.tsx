@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { PanelAssignmentBar } from "@/admin/components/AssignmentControls";
 import { UserActivityTimeline } from "@/admin/components/UserActivityTimeline";
-import { ADMIN_PROFILE } from "@/admin/data/adminMockData";
+import { ADMIN_PROFILE } from "@/admin/data/runtimeAdminConfig";
 import { useAdminStore } from "@/admin/store/useAdminStore";
 import { useModerationStore } from "@/store/useModerationStore";
 import type { AppealStatus, ModerationAppeal } from "@/types/moderation";
