@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { CATALOG_PRODUCTS } from "@/data/mockData";
+import { CATALOG_PRODUCTS } from "@/data/runtimeData";
 import type { Product } from "@/types/unmask";
 
 const SUPABASE_URL =
