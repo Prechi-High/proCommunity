@@ -215,7 +215,7 @@ export const useVideoCommentsStore = create<VideoCommentsState>()(
       },
     }),
     {
-      name: "unmask_video_comments_v1",
+      name: "unmask_video_comments_clean_v1",
       partialize: (state) => ({
         commentsByVideo: state.commentsByVideo,
       }),
