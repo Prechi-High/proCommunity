@@ -11,7 +11,7 @@ import {
 import { AssigneeCell } from "@/admin/components/AssignmentControls";
 import { ModerationReviewPanel } from "@/admin/components/ModerationReviewPanel";
 import { useAdminStore } from "@/admin/store/useAdminStore";
-import { CURRENT_MODERATION_ADMIN } from "@/data/moderationMockData";
+import { CURRENT_MODERATION_ADMIN } from "@/data/runtimeModeration";
 import {
   groupModerationReports,
   useModerationStore,
