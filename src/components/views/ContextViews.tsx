@@ -3930,9 +3930,6 @@ function CreatorStudioView() {
   const [copiedInvite, setCopiedInvite] = useState(false);
 
   const profile = useUnmaskStore((s) => s.profile);
-  const moments = useUnmaskStore((s) => s.moments);
-  const rituals = useUnmaskStore((s) => s.rituals);
-  const journeys = useUnmaskStore((s) => s.journeys);
   const navigateContext = useUnmaskStore((s) => s.navigateContext);
   const openMomentComposer = useUnmaskStore((s) => s.openMomentComposer);
 
@@ -3972,41 +3969,17 @@ function CreatorStudioView() {
         }
       />
 
-      {/* Audience Insights (strictly inside Creator Studio, never on Home) */}
-      <section className="space-y-3">
+      <section className="rounded-[20px] bg-[#F9F8F7] dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] p-5 space-y-2">
         <h2 className="text-[18px] font-semibold">Audience insights</h2>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          {metrics.map((m) => (
-            <div
-              key={m.label}
-              className="rounded-[16px] bg-[#F9F8F7] dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] p-4 space-y-1"
-            >
-              <p className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2]">{m.label}</p>
-              <p className="text-[24px] font-semibold tabular-nums text-[#111111] dark:text-[#F5F3F2]">
-                {m.value}
-              </p>
-            </div>
-          ))}
-        </div>
         <p className="text-[13px] text-[#6B6B6B] dark:text-[#A8A1A2]">
-          Most common audience skin context: Combination & oily skin in humid climates · Top product: Sunroom Daily SPF 50
+          Audience analytics are unavailable until the backend returns creator analytics.
         </p>
       </section>
 
-      {/* Content & Rituals Summary */}
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="rounded-[16px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] p-4 space-y-1">
-          <p className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2]">Moments</p>
-          <p className="text-[20px] font-semibold tabular-nums">{myMoments.length} published</p>
-        </div>
-        <div className="rounded-[16px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] p-4 space-y-1">
-          <p className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2]">Rituals</p>
-          <p className="text-[20px] font-semibold tabular-nums">{myRituals.length} routines</p>
-        </div>
-        <div className="rounded-[16px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] p-4 space-y-1">
-          <p className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2]">Journeys</p>
-          <p className="text-[20px] font-semibold tabular-nums">{myJourneys.length} timelines</p>
-        </div>
+      <section className="rounded-[20px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] p-5">
+        <p className="text-[13px] text-[#6B6B6B] dark:text-[#A8A1A2]">
+          Creator content and performance data will appear here only when backed by database records.
+        </p>
       </section>
 
       {/* Brand Relationships & Onboarding Link */}
