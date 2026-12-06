@@ -18,7 +18,7 @@ import {
   NEEDS_REVIEW_ITEMS,
   RECENT_ACTIVITY,
   TOP_CREATORS,
-} from "@/admin/data/adminMockData";
+} from "@/admin/data/runtimeAdminConfig";
 import { useAdminStore } from "@/admin/store/useAdminStore";
 import {
   groupModerationReports,
