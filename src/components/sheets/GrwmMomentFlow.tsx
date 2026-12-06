@@ -49,7 +49,7 @@ import imgMomentStudio from "@/assets/images/unmask_moment_studio_1796043602069.
 import imgProdCleanser from "@/assets/images/unmask_product_cleanser_1796043603029.jpg";
 import imgProdSerum from "@/assets/images/unmask_product_serum_1796043603146.jpg";
 import { SafeImage } from "@/components/ui/Primitives";
-import { CATALOG_PRODUCTS } from "@/data/runtimeData";
+import { CATALOG_PRODUCTS, EMPTY_PRODUCT } from "@/data/runtimeData";
 import { useNavigationStore } from "@/store/useNavigationStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import type { ProductTag } from "@/types/unmask";
@@ -586,7 +586,7 @@ export function GrwmMomentFlow({
   };
 
   const handleFinalPublish = () => {
-    const primaryProduct = selectedProducts[0] ?? CATALOG_PRODUCTS[0];
+    const primaryProduct = selectedProducts[0] ?? EMPTY_PRODUCT;
     const productTags: ProductTag[] = selectedProducts.map((p) => ({
       id: p.id,
       name: p.name,
