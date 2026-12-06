@@ -1,11 +1,11 @@
 import { create } from "zustand";
-import { ADMIN_PROFILE } from "@/admin/data/adminMockData";
+import { ADMIN_PROFILE } from "@/admin/data/runtimeAdminConfig";
 import {
   DEFAULT_NOTIFICATION_SETTINGS,
   DEFAULT_SAFETY_RULES,
   INITIAL_AUDIT_LOG,
   INITIAL_TEAM_MEMBERS,
-} from "@/admin/data/settingsMockData";
+} from "@/admin/data/runtimeSettingsConfig";
 import type {
   AlertTypeId,
   AuditLogEntry,
