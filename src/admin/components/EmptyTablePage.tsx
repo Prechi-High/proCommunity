@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import { Plus, X } from "lucide-react";
-import { PLACEHOLDER_PAGE_CONFIGS } from "@/admin/data/adminMockData";
+import { PLACEHOLDER_PAGE_CONFIGS } from "@/admin/data/runtimeAdminConfig";
 import { useAdminStore } from "@/admin/store/useAdminStore";
 import type { AdminSectionId } from "@/admin/types";
 
