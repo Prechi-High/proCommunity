@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ACTIVITY_CHART_DATA,
   ADMIN_CHART_RANGES,
-} from "@/admin/data/adminMockData";
+} from "@/admin/data/runtimeAdminConfig";
 import { useAdminStore } from "@/admin/store/useAdminStore";
 import type { ChartSeriesKey } from "@/admin/types";
 
