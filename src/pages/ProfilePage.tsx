@@ -34,7 +34,7 @@ import {
   formatCompactCount,
 } from "@/components/ui/Primitives";
 import { VideoCommentSheet } from "@/components/sheets/VideoCommentSheet";
-import { CATALOG_PRODUCTS, HOME_VISUALS } from "@/data/mockData";
+import { CATALOG_PRODUCTS, HOME_VISUALS } from "@/data/runtimeData";
 import { useModerationStore } from "@/store/useModerationStore";
 import { useNavigationStore } from "@/store/useNavigationStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
