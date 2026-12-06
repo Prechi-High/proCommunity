@@ -34,7 +34,7 @@ import {
 import {
   CATALOG_PRODUCTS,
   DISCOVER_TOPIC_CARDS,
-} from "@/data/mockData";
+} from "@/data/runtimeData";
 import imgMomentMorning from "@/assets/images/unmask_moment_morning_1796043601307.jpg";
 import { searchProducts } from "@/services/catalogService";
 import { useNavigationStore } from "@/store/useNavigationStore";
