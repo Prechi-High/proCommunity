@@ -75,6 +75,23 @@ const CONCERN_FILTER_OPTIONS = [
   "Texture",
 ] as const;
 const PRICE_FILTER_OPTIONS = ["All", "Under $20", "$20–$30", "$30+"] as const;
+const EMPTY_PRODUCT: Product = {
+  id: "",
+  name: "",
+  brand: "",
+  brandId: "",
+  category: "",
+  domain: "Skincare",
+  heroImageUrl: "",
+  description: "",
+  rating: 0,
+  ratingCount: 0,
+  claimsSummary: [],
+  watchFor: [],
+  keyIngredients: [],
+  whereToBuy: [],
+  activeUsersCount: 0,
+};
 
 function TopicIcon({ domain }: { domain: BeautyDomain }) {
   switch (domain) {
@@ -860,7 +877,7 @@ export function DiscoverPage() {
   const activeProduct = useMemo(
     () =>
       allCatalogProducts.find((p) => p.id === selectedProductId) ??
-      allCatalogProducts[0],
+      EMPTY_PRODUCT,
     [allCatalogProducts, selectedProductId],
   );
 
@@ -910,9 +927,9 @@ export function DiscoverPage() {
       activeProduct.name.replace(activeProduct.brand, "").trim() ||
       activeProduct.name;
     const expTotalCount =
-      activeProduct.experiencesCount ?? Math.max(productExperiences.length, 240);
+      activeProduct.experiencesCount ?? productExperiences.length;
     const qTotalCount =
-      activeProduct.questionsCount ?? Math.max(productQuestions.length, 48);
+      activeProduct.questionsCount ?? productQuestions.length;
 
     const renderProductTabPills = () => (
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
