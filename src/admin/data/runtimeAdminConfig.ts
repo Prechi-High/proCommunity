@@ -1,0 +1,13 @@
+export const ADMIN_PROFILE: any = {};
+export const ADMIN_NAV_ITEMS: any[] = [];
+export const ADMIN_TIME_FILTERS: any[] = [];
+export const ADMIN_CHART_RANGES: any[] = [];
+export const NEEDS_REVIEW_ITEMS: any[] = [];
+export const SUMMARY_METRICS: any[] = [];
+export const ACTIVITY_CHART_DATA: any[] = [];
+export const TOP_CREATORS: any[] = [];
+export const ACTIVE_CAMPAIGNS: any[] = [];
+export const RECENT_ACTIVITY: any[] = [];
+export const ADMIN_NOTIFICATIONS: any[] = [];
+export const SEARCHABLE_ADMIN_ENTRIES: any[] = [];
+export const PLACEHOLDER_PAGE_CONFIGS: any = {};
