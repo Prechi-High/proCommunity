@@ -724,26 +724,11 @@ export function DiscoverPage() {
     setStage("product");
   };
 
-  /* Ordered Creators (same preserved order: Maya, Tobi, Amara, Nia first) */
   const orderedCreators = useMemo(() => {
-    const preferredOrder = [
-      "creator-maya",
-      "creator-tobi",
-      "creator-amara",
-      "creator-nia",
-      "creator-zuri",
-      "creator-tiana",
-      "creator-malik",
-      "creator-ada",
-    ];
-    const rank = new Map(preferredOrder.map((id, idx) => [id, idx]));
-    const sorted = [...creators].sort(
-      (a, b) => (rank.get(a.id) ?? 99) - (rank.get(b.id) ?? 99),
-    );
     const q = query.trim().toLowerCase();
-    if (!q || stage !== "search") return sorted;
-    return sorted.filter((c) =>
-      `${c.name} ${c.handle} ${c.headline} ${c.skinContext}`
+    if (!q || stage !== "search") return creators;
+    return creators.filter((creator) =>
+      `${creator.name} ${creator.handle} ${creator.headline} ${creator.skinContext}`
         .toLowerCase()
         .includes(q),
     );
