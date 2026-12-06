@@ -40,7 +40,7 @@ import {
   HOME_HOT_CARDS,
   HOME_STORY_RAIL,
   HOME_VISUALS,
-} from "@/data/mockData";
+} from "@/data/runtimeData";
 import { useModerationStore } from "@/store/useModerationStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import type { HomeFeedFilter } from "@/types/unmask";
