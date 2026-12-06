@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { CheckCircle2, Flag, ShieldAlert, X } from "lucide-react";
-import { REPORT_REASONS } from "@/data/moderationMockData";
+import { REPORT_REASONS } from "@/data/runtimeModeration";
 import { useModerationStore } from "@/store/useModerationStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import type { ReportReason } from "@/types/moderation";
