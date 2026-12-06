@@ -9,7 +9,7 @@ import {
   X,
 } from "lucide-react";
 import { SafeImage } from "@/components/ui/Primitives";
-import { INITIAL_CREATOR_QUESTIONS, type CreatorQuestionItem } from "@/data/creatorStudioData";
+import { INITIAL_CREATOR_QUESTIONS, type CreatorQuestionItem } from "@/data/runtimeCreatorStudio";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 
 interface CreatorQuestionsScreenProps {
