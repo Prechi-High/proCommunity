@@ -33,7 +33,7 @@ import {
   type RoutinePeriod,
 } from "@/components/sheets/RoutineMomentFlow";
 import { SafeImage } from "@/components/ui/Primitives";
-import { CATALOG_PRODUCTS, MOMENT_RECENT_MEDIA } from "@/data/mockData";
+import { CATALOG_PRODUCTS, MOMENT_RECENT_MEDIA } from "@/data/runtimeData";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import type { MomentDraft, MomentFormatId, PulseMoment } from "@/types/unmask";
 
