@@ -1,5 +1,5 @@
 import { UserCheck, UserMinus } from "lucide-react";
-import { CURRENT_MODERATION_ADMIN } from "@/data/moderationMockData";
+import { CURRENT_MODERATION_ADMIN } from "@/data/runtimeModeration";
 import type { AdminAssignee } from "@/types/moderation";
 
 interface AssigneeCellProps {
