@@ -30,16 +30,13 @@ export function CreatorStudioOverview({
   const profile = useUnmaskStore((s) => s.profile);
   const circles = useUnmaskStore((s) => s.circles);
   const setAppMode = useUnmaskStore((s) => s.setAppMode);
+  const questions = useUnmaskStore((s) => s.questions);
+  const updates = useUnmaskStore((s) => s.updates);
 
-  // We consider circles created by this user or managed by creator
   const creatorCircles = circles.filter(
-    (c) =>
-      c.creatorId === profile.id ||
-      c.id === "circle-glow" ||
-      c.id === "circle-barrier" ||
-      c.creatorName.toLowerCase().includes("adanna") ||
-      c.creatorName === profile.displayName,
+    (c) => c.creatorId === profile.id || c.creatorName === profile.displayName,
   );
+  const circleMembers = creatorCircles.reduce((sum, circle) => sum + circle.memberCount, 0);
 
   const hasCircles = creatorCircles.length > 0;
 
@@ -67,7 +64,9 @@ export function CreatorStudioOverview({
             className="relative w-10 h-10 rounded-full bg-[#FAF2F2] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#2C2023] flex items-center justify-center text-[#22070B] dark:text-[#F5F3F2] cursor-pointer hover:bg-[#F3E5E7] dark:hover:bg-[#251A1E] transition-colors"
           >
             <Bell size={19} />
-            <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#B31D38] ring-2 ring-[#FAF2F2] dark:ring-[#1B1316]" />
+            {updates.some((u) => u.unread) ? (
+              <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#B31D38] ring-2 ring-[#FAF2F2] dark:ring-[#1B1316]" />
+            ) : null}
           </button>
         </div>
       </div>
@@ -81,10 +80,10 @@ export function CreatorStudioOverview({
         />
         <div className="min-w-0 flex-1">
           <p className="text-[15px] font-bold text-[#22070B] dark:text-[#F5F3F2] truncate">
-            @{profile.handle || "adannaskin"}
+            @{profile.handle}
           </p>
           <p className="text-[12px] text-[#6B575A] dark:text-[#A8A1A2] truncate">
-            {profile.bio || "Skin • Routines • Real Experiences"}
+            {profile.bio}
           </p>
         </div>
       </div>
@@ -97,7 +96,7 @@ export function CreatorStudioOverview({
       >
         <div className="space-y-0.5">
           <p className="text-[20px] sm:text-[22px] font-bold text-[#22070B] dark:text-[#F5F3F2] tabular-nums">
-            12.4K
+            —
           </p>
           <p className="text-[11px] font-medium text-[#6B575A] dark:text-[#A8A1A2]">
             Followers
@@ -105,7 +104,7 @@ export function CreatorStudioOverview({
         </div>
         <div className="space-y-0.5 border-l border-[#EFE2E2] dark:border-[#261C1F] pl-3">
           <p className="text-[20px] sm:text-[22px] font-bold text-[#22070B] dark:text-[#F5F3F2] tabular-nums">
-            2.8K
+            {circleMembers.toLocaleString()}
           </p>
           <p className="text-[11px] font-medium text-[#6B575A] dark:text-[#A8A1A2]">
             Circle Members
@@ -135,7 +134,7 @@ export function CreatorStudioOverview({
             </div>
             <div>
               <p className="text-[17px] font-bold text-[#22070B] dark:text-[#F5F3F2] tabular-nums">
-                18
+                {questions.length}
               </p>
               <p className="text-[12px] font-medium text-[#6B575A] dark:text-[#A8A1A2]">
                 Questions
@@ -157,7 +156,7 @@ export function CreatorStudioOverview({
             </div>
             <div>
               <p className="text-[17px] font-bold text-[#22070B] dark:text-[#F5F3F2] tabular-nums">
-                6
+                {updates.length}
               </p>
               <p className="text-[12px] font-medium text-[#6B575A] dark:text-[#A8A1A2]">
                 Notifications
@@ -203,10 +202,10 @@ export function CreatorStudioOverview({
                       {circle.name}
                     </p>
                     <p className="text-[12px] text-[#6B575A] dark:text-[#A8A1A2]">
-                      {circle.memberCount ? circle.memberCount.toLocaleString() : "2,450"} members
+                      {circle.memberCount.toLocaleString()} members
                     </p>
                     <p className="text-[11px] font-semibold text-[#1F824C] dark:text-[#38A169] mt-0.5">
-                      ↑ +86 this month
+                      {circle.activeNowCount.toLocaleString()} active now
                     </p>
                   </div>
                 </div>
