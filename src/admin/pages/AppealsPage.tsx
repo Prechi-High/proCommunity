@@ -3,7 +3,7 @@ import { ChevronRight, Scale, ShieldCheck, UserCheck } from "lucide-react";
 import { AppealReviewPanel } from "@/admin/components/AppealReviewPanel";
 import { AssigneeCell } from "@/admin/components/AssignmentControls";
 import { useAdminStore } from "@/admin/store/useAdminStore";
-import { CURRENT_MODERATION_ADMIN } from "@/data/moderationMockData";
+import { CURRENT_MODERATION_ADMIN } from "@/data/runtimeModeration";
 import { useModerationStore } from "@/store/useModerationStore";
 import type { AppealStatus, AppealedActionKind } from "@/types/moderation";
 
