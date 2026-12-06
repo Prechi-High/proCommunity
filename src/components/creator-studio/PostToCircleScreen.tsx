@@ -11,7 +11,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { SafeImage } from "@/components/ui/Primitives";
-import { MOMENT_FORMAT_PREVIEWS } from "@/data/creatorStudioData";
+import { MOMENT_FORMAT_PREVIEWS } from "@/data/runtimeCreatorStudio";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 
 interface PostToCircleScreenProps {
