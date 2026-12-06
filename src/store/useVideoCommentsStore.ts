@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { PREVIEW_MOMENTS } from "@/data/mockData";
+import { PREVIEW_MOMENTS } from "@/data/runtimeData";
 import type { VideoComment, VideoCommentReply } from "@/types/videoComments";
 
 interface NewCommentInput {
