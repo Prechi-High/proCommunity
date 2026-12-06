@@ -1,5 +1,5 @@
 import { Clock, TrendingUp, Hash, X } from "lucide-react";
-import { TRENDING_SEARCH_TOPICS, type TrendingTopicItem } from "@/data/mockData";
+import { TRENDING_SEARCH_TOPICS, type TrendingTopicItem } from "@/data/runtimeData";
 
 interface DiscoverRecentAndTrendingProps {
   searchHistory: string[];
