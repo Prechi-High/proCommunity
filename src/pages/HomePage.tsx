@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
   Award,
@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Droplet,
   Eye,
+  Flag,
   Flame,
   Heart,
   HelpCircle,
@@ -32,6 +33,7 @@ import {
   QuestionCard,
   SafeImage,
   formatCompactCount,
+  getMomentHashtags,
 } from "@/components/ui/Primitives";
 import {
   CATALOG_PRODUCTS,
@@ -39,27 +41,59 @@ import {
   HOME_STORY_RAIL,
   HOME_VISUALS,
 } from "@/data/mockData";
+import { useModerationStore } from "@/store/useModerationStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import type { HomeFeedFilter } from "@/types/unmask";
 
 const QUICK_CATEGORIES = [
-  { id: "questions", label: "Questions", Icon: HelpCircle },
+  { id: "questions", label: "Q&A", Icon: HelpCircle },
   { id: "products", label: "Products", Icon: Sparkles },
   { id: "rituals", label: "Rituals", Icon: Layers },
   { id: "circles", label: "Circles", Icon: Users },
-  { id: "contests", label: "Contests", Icon: Trophy },
+  { id: "contests", label: "Content", Icon: Trophy },
   { id: "brands", label: "Brands", Icon: Tag },
 ] as const;
 
 export function HomePage() {
   const [activeCategoryFilter, setActiveCategoryFilter] =
     useState<HomeFeedFilter | null>(null);
+  const [featuredProfilePopupOpen, setFeaturedProfilePopupOpen] = useState(false);
+  const [featuredMenuOpen, setFeaturedMenuOpen] = useState(false);
+  const featuredProfileAnchorRef = useRef<HTMLDivElement>(null);
+  const featuredMenuAnchorRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!featuredProfilePopupOpen && !featuredMenuOpen) return;
+    const handlePointerDown = (e: PointerEvent) => {
+      if (!featuredProfileAnchorRef.current?.contains(e.target as Node)) {
+        setFeaturedProfilePopupOpen(false);
+      }
+      if (!featuredMenuAnchorRef.current?.contains(e.target as Node)) {
+        setFeaturedMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setFeaturedProfilePopupOpen(false);
+        setFeaturedMenuOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [featuredProfilePopupOpen, featuredMenuOpen]);
 
   const moments = useUnmaskStore((s) => s.moments);
+  const creators = useUnmaskStore((s) => s.creators);
   const likedMoments = useUnmaskStore((s) => s.likedMoments);
   const savedMoments = useUnmaskStore((s) => s.savedMoments);
   const toggleLikeMoment = useUnmaskStore((s) => s.toggleLikeMoment);
   const toggleSaveMoment = useUnmaskStore((s) => s.toggleSaveMoment);
+  const openReportSheet = useModerationStore((s) => s.openReportSheet);
+  const removedContentIds = useModerationStore((s) => s.removedContentIds);
 
   const questions = useUnmaskStore((s) => s.questions);
   const rituals = useUnmaskStore((s) => s.rituals);
@@ -94,9 +128,9 @@ export function HomePage() {
   const featuredQuestion =
     questions.find((q) => q.id === "q-cerave-oily-skin") ?? questions[0];
 
-  // Top 3 circles matching "From Your Circles"
+  // Top circles matching "From Your Circles"
   const featuredCircles = useMemo(() => {
-    const preferredIds = ["circle-glow", "circle-acne", "circle-ingredients"];
+    const preferredIds = ["circle-tara", "circle-glow", "circle-acne", "circle-ingredients"];
     const picked = preferredIds
       .map((cid) => circles.find((c) => c.id === cid))
       .filter((c): c is NonNullable<typeof c> => Boolean(c));
@@ -105,7 +139,9 @@ export function HomePage() {
 
   // Extra feed items below Brand Spotlight (or when category filter is active)
   const extraFeedItems = useMemo(() => {
-    const restMoments = moments.filter((m) => m.id !== mayaFeaturedMoment?.id);
+    const restMoments = moments.filter(
+      (m) => m.id !== mayaFeaturedMoment?.id && !removedContentIds[m.id],
+    );
     const restQuestions = questions.filter((q) => q.id !== featuredQuestion?.id);
 
     if (activeCategoryFilter === "questions") {
@@ -139,7 +175,7 @@ export function HomePage() {
       }
     }
     return mixed;
-  }, [moments, questions, mayaFeaturedMoment?.id, featuredQuestion?.id, activeCategoryFilter]);
+  }, [moments, questions, mayaFeaturedMoment?.id, featuredQuestion?.id, activeCategoryFilter, removedContentIds]);
 
   const handleQuickCategory = (id: (typeof QUICK_CATEGORIES)[number]["id"]) => {
     if (id === "questions") {
@@ -192,13 +228,17 @@ export function HomePage() {
 
   const mayaLiked = mayaFeaturedMoment ? !!likedMoments[mayaFeaturedMoment.id] : false;
   const mayaSaved = mayaFeaturedMoment ? !!savedMoments[mayaFeaturedMoment.id] : false;
+  const mayaHashtags = mayaFeaturedMoment ? getMomentHashtags(mayaFeaturedMoment) : [];
 
-  const liveSession = ritualSessions[0];
-  const audioSession = ritualSessions[1];
-  const ritualSession = ritualSessions[2];
+  const liveSession =
+    ritualSessions.find((s) => s.mode === "Live") ?? ritualSessions[0];
+  const audioSession =
+    ritualSessions.find((s) => s.mode === "Audio Room") ?? ritualSessions[1];
+  const ritualSession =
+    ritualSessions.find((s) => s.mode === "Ritual Session") ?? ritualSessions[2];
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_310px] gap-8 items-start">
+    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_310px] gap-8 items-start pb-[calc(96px+env(safe-area-inset-bottom,0px))] lg:pb-0">
       {/* Primary Column (matches exact vertical flow of reference UI) */}
       <div className="space-y-4 min-w-0">
         {/* 1. Stories Rail */}
@@ -210,7 +250,7 @@ export function HomePage() {
               onClick={() => openMomentComposer("Morning routine")}
               className="w-[66px] shrink-0 flex flex-col items-center gap-1.5 cursor-pointer group"
             >
-              <span className="w-[62px] h-[62px] rounded-full bg-[#F7F2F3] dark:bg-[#120C0E] border border-[#EDE3E5] dark:border-[#261C1F] flex items-center justify-center transition-transform duration-150 group-hover:scale-[1.03]">
+              <span className="w-[62px] h-[62px] rounded-full bg-[#F7F2F3] dark:bg-[#120C0E] border-2 border-dashed border-[#801126]/80 dark:border-[#A2233A] flex items-center justify-center transition-transform duration-150 group-hover:scale-[1.03]">
                 <Plus size={22} strokeWidth={2} className="text-[#690719] dark:text-[#D1687A]" />
               </span>
               <span className="text-[11.5px] font-medium text-[#111111] dark:text-[#F5F3F2] whitespace-nowrap">
@@ -262,7 +302,7 @@ export function HomePage() {
         {/* 2. Community Challenge Banner ("The Routine Reset") */}
         <section
           aria-label="Community Challenge: The Routine Reset"
-          className="relative rounded-[22px] overflow-hidden bg-gradient-to-r from-[#FAF0F2] via-[#F6E4E9] to-[#EBD2D9] dark:from-[#160E10] dark:via-[#120C0E] dark:to-[#0C0708] border border-[#EFE2E5] dark:border-[#261C1F] min-h-[168px] sm:min-h-[188px] flex items-center"
+          className="relative rounded-[22px] overflow-hidden bg-gradient-to-r from-[#FAF0F2] via-[#F6E4E9] to-[#EBD2D9] dark:from-[#160E10] dark:via-[#120C0E] dark:to-[#0C0708] border border-[#EFE2E5] dark:border-[#261C1F] min-h-[176px] sm:min-h-[192px] flex items-center"
         >
           {/* Curved Geometric Wing on Right */}
           <svg
@@ -282,18 +322,18 @@ export function HomePage() {
           </svg>
 
           {/* Portrait Blend */}
-          <div className="absolute right-[15%] sm:right-[19%] top-0 bottom-0 w-[44%] sm:w-[38%] pointer-events-none">
+          <div className="absolute right-0 sm:right-[19%] top-0 bottom-0 w-[44%] sm:w-[38%] pointer-events-none">
             <SafeImage
               src={HOME_VISUALS.challengePortrait}
               alt="Routine Reset community member"
               className="w-full h-full object-cover object-top"
             />
             <div className="absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-[#F7E5EA] via-[#F7E5EA]/70 to-transparent dark:from-[#120C0E] dark:via-[#120C0E]/70" />
-            <div className="absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-[#D5B2BB]/80 to-transparent dark:from-[#0C0708]/85" />
+            <div className="absolute inset-y-0 right-0 w-10 sm:w-12 bg-gradient-to-l from-[#D5B2BB]/75 to-transparent dark:from-[#0C0708]/80" />
           </div>
 
           {/* Left Copy & CTA */}
-          <div className="relative z-10 p-4 sm:p-6 max-w-[60%] sm:max-w-[54%] space-y-1.5">
+          <div className="relative z-10 p-4 sm:p-6 max-w-[66%] sm:max-w-[56%] space-y-1.5">
             <p className="text-[10.5px] sm:text-[11px] font-bold tracking-[0.06em] uppercase text-[#690719] dark:text-[#D1687A]">
               COMMUNITY CHALLENGE
             </p>
@@ -302,9 +342,40 @@ export function HomePage() {
               <br />
               Routine Reset
             </h1>
-            <p className="text-[11.5px] sm:text-[13px] text-[#5B4146] dark:text-[#A8A1A2] pt-0.5">
-              30 days. Real routines. Real results.
+            <p className="text-[12px] sm:text-[13px] leading-snug text-[#5B4146] dark:text-[#CFC8C9] pt-0.5">
+              Build a daily routine and see the results in 30 days.
             </p>
+
+            {/* Narrow-screen Participation Box below description so right-side hero image stays clear */}
+            <div className="sm:hidden pt-1">
+              <div className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-[12px] bg-white/85 dark:bg-[#0A0607]/80 backdrop-blur-md border border-white/70 dark:border-white/15 shadow-sm">
+                <Users size={13} className="text-[#4A0613] dark:text-[#F5F3F2] shrink-0" />
+                <span className="text-[12px] font-bold text-[#2A060D] dark:text-[#F5F3F2] tabular-nums whitespace-nowrap">
+                  {challengeCount.toLocaleString()}
+                </span>
+                <span className="text-[11px] font-medium text-[#522C34] dark:text-[#D8D1D2] whitespace-nowrap">
+                  already in
+                </span>
+                <div className="flex items-center -space-x-1.5 pl-0.5">
+                  <SafeImage
+                    src={HOME_VISUALS.avatarAmara}
+                    alt="Participant"
+                    className="w-5 h-5 rounded-full object-cover ring-1 ring-white dark:ring-[#120C0E]"
+                  />
+                  <SafeImage
+                    src={HOME_VISUALS.avatarTobi}
+                    alt="Participant"
+                    className="w-5 h-5 rounded-full object-cover ring-1 ring-white dark:ring-[#120C0E]"
+                  />
+                  <SafeImage
+                    src={HOME_VISUALS.avatarZara}
+                    alt="Participant"
+                    className="w-5 h-5 rounded-full object-cover ring-1 ring-white dark:ring-[#120C0E]"
+                  />
+                </div>
+              </div>
+            </div>
+
             <div className="pt-2">
               <button
                 type="button"
@@ -312,7 +383,7 @@ export function HomePage() {
                   joinPrompt("challenge-routine-reset");
                   if (challengeJoined) setRoute("ritual");
                 }}
-                className="min-h-[38px] px-4 py-2 rounded-full bg-gradient-to-r from-[#6D081B] to-[#4A0410] hover:from-[#801126] hover:to-[#5C0616] dark:from-[#7A0B20] dark:to-[#690719] dark:hover:from-[#8F122A] dark:hover:to-[#7A0B20] text-white dark:text-[#F5F3F2] text-[12px] sm:text-[12.5px] font-semibold inline-flex items-center gap-1.5 shadow-sm transition-all cursor-pointer whitespace-nowrap"
+                className="min-h-[44px] px-4 py-2.5 rounded-full bg-gradient-to-r from-[#6D081B] to-[#4A0410] hover:from-[#801126] hover:to-[#5C0616] dark:from-[#7A0B20] dark:to-[#690719] dark:hover:from-[#8F122A] dark:hover:to-[#7A0B20] text-white dark:text-[#F5F3F2] text-[12px] sm:text-[12.5px] font-semibold inline-flex items-center gap-1.5 shadow-sm transition-all cursor-pointer whitespace-nowrap"
               >
                 <span>
                   {challengeJoined ? "In Challenge · Open Ritual" : "Join the Challenge"}
@@ -322,38 +393,38 @@ export function HomePage() {
             </div>
           </div>
 
-          {/* Far Right Participation Cluster */}
-          <div className="relative z-10 ml-auto pr-3.5 sm:pr-5 py-3 flex flex-col items-center text-center shrink-0">
+          {/* Desktop/Tablet Far Right Participation Cluster with Readable Backing */}
+          <div className="hidden sm:flex relative z-10 ml-auto mr-5 my-3 px-3 py-2.5 rounded-[16px] bg-white/85 dark:bg-[#0A0607]/80 backdrop-blur-md border border-white/70 dark:border-white/15 shadow-sm flex-col items-center text-center shrink-0">
             <Users size={15} className="text-[#4A0613] dark:text-[#F5F3F2] mb-1" />
-            <span className="text-[15px] sm:text-[16px] font-bold leading-none text-[#2A060D] dark:text-[#F5F3F2] tabular-nums">
+            <span className="text-[16px] font-bold leading-none text-[#2A060D] dark:text-[#F5F3F2] tabular-nums">
               {challengeCount.toLocaleString()}
             </span>
-            <span className="text-[10.5px] font-medium text-[#522C34] dark:text-[#A8A1A2] mt-0.5">
+            <span className="text-[11px] font-medium text-[#522C34] dark:text-[#D8D1D2] mt-0.5 whitespace-nowrap">
               already in
             </span>
             <div className="flex items-center -space-x-2 mt-2">
               <SafeImage
                 src={HOME_VISUALS.avatarAmara}
                 alt="Participant"
-                className="w-6 h-6 rounded-full object-cover ring-2 ring-[#EBD2D9] dark:ring-[#120C0E]"
+                className="w-6 h-6 rounded-full object-cover ring-2 ring-white dark:ring-[#120C0E]"
               />
               <SafeImage
                 src={HOME_VISUALS.avatarTobi}
                 alt="Participant"
-                className="w-6 h-6 rounded-full object-cover ring-2 ring-[#EBD2D9] dark:ring-[#120C0E]"
+                className="w-6 h-6 rounded-full object-cover ring-2 ring-white dark:ring-[#120C0E]"
               />
               <SafeImage
                 src={HOME_VISUALS.avatarZara}
                 alt="Participant"
-                className="w-6 h-6 rounded-full object-cover ring-2 ring-[#EBD2D9] dark:ring-[#120C0E]"
+                className="w-6 h-6 rounded-full object-cover ring-2 ring-white dark:ring-[#120C0E]"
               />
             </div>
           </div>
         </section>
 
-        {/* 3. Quick Category Strip (6 tiles) */}
-        <section aria-label="Quick categories">
-          <div className="grid grid-cols-6 gap-1.5 sm:gap-2.5">
+        {/* 3. Quick Category Strip (Horizontally scrollable, partial 5th chip + right-edge fade on mobile) */}
+        <section aria-label="Quick categories" className="relative">
+          <div className="flex items-stretch gap-2 sm:gap-2.5 overflow-x-auto no-scrollbar pb-0.5 pr-5 sm:pr-0">
             {QUICK_CATEGORIES.map(({ id, label, Icon }) => {
               const isActive =
                 (id === "questions" && activeCategoryFilter === "questions") ||
@@ -363,7 +434,7 @@ export function HomePage() {
                   key={id}
                   type="button"
                   onClick={() => handleQuickCategory(id)}
-                  className={`min-h-[60px] px-1 py-2 rounded-[14px] border flex flex-col items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                  className={`h-[64px] w-[calc((100%-32px)/4.4)] min-w-[68px] sm:w-auto sm:flex-1 sm:min-w-0 px-2.5 sm:px-3 py-2 rounded-[14px] border flex flex-col items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer ${
                     isActive
                       ? "bg-[#FDF2F4] dark:bg-[#1B1316] border-[#690719] dark:border-[#7A0B20]"
                       : "bg-[#FAF8F8] dark:bg-[#120C0E] border-[#ECE8E8] dark:border-[#261C1F] hover:border-[#690719]/40 dark:hover:border-[#3A2B30]"
@@ -374,13 +445,17 @@ export function HomePage() {
                     strokeWidth={1.85}
                     className="text-[#690719] dark:text-[#D1687A] shrink-0"
                   />
-                  <span className="text-[10.5px] sm:text-[11.5px] font-medium text-[#2A1B1D] dark:text-[#F5F3F2] truncate max-w-full">
+                  <span className="text-[11.5px] font-medium leading-none text-[#2A1B1D] dark:text-[#F5F3F2] whitespace-nowrap">
                     {label}
                   </span>
                 </button>
               );
             })}
           </div>
+          <div
+            aria-hidden="true"
+            className="sm:hidden pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-[#FFFFFF] via-[#FFFFFF]/75 to-transparent dark:from-[#0A0607] dark:via-[#0A0607]/75"
+          />
         </section>
 
         {/* Optional User-Published Moments appear cleanly at the top when the user posts */}
@@ -394,7 +469,7 @@ export function HomePage() {
 
         {/* Filtered View Banner if user toggled Questions filter */}
         {activeCategoryFilter === "questions" ? (
-          <section className="space-y-3 pt-1">
+          <section className="space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-[15px] font-bold text-[#111111] dark:text-[#F5F3F2]">
                 Community Questions
@@ -402,12 +477,12 @@ export function HomePage() {
               <button
                 type="button"
                 onClick={() => setActiveCategoryFilter(null)}
-                className="text-[12px] font-semibold text-[#690719] dark:text-[#D1687A] cursor-pointer"
+                className="min-h-[44px] px-2 -mr-2 text-[12px] font-semibold text-[#690719] dark:text-[#D1687A] inline-flex items-center cursor-pointer"
               >
                 Show full feed
               </button>
             </div>
-            <div className="space-y-3">
+            <div className="space-y-4">
               {questions.map((q) => (
                 <QuestionCard key={q.id} question={q} />
               ))}
@@ -416,7 +491,7 @@ export function HomePage() {
         ) : null}
 
         {/* 4. Happening Now */}
-        <section aria-label="Happening Now" className="space-y-2.5 pt-1">
+        <section aria-label="Happening Now" className="space-y-2.5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <h2 className="text-[16px] font-bold tracking-tight text-[#111111] dark:text-[#F5F3F2]">
@@ -430,7 +505,7 @@ export function HomePage() {
             <button
               type="button"
               onClick={() => navigateContext({ type: "circle", id: featuredCircles[0]?.id ?? "circle-glow" })}
-              className="text-[12.5px] font-semibold text-[#690719] dark:text-[#D1687A] inline-flex items-center gap-0.5 cursor-pointer hover:underline"
+              className="min-h-[44px] px-2 -mr-2 text-[12.5px] font-semibold text-[#690719] dark:text-[#D1687A] inline-flex items-center gap-0.5 cursor-pointer hover:underline"
             >
               <span>See all</span>
               <ChevronRight size={14} />
@@ -448,28 +523,28 @@ export function HomePage() {
                     navigateContext({ type: "circle", id: liveSession.circleId });
                   }
                 }}
-                className="relative min-w-[238px] sm:min-w-[248px] h-[94px] rounded-[16px] overflow-hidden bg-gradient-to-r from-[#6D081B] via-[#550413] to-[#36020C] dark:from-[#1B1215] dark:via-[#140D10] dark:to-[#0C0708] dark:border dark:border-[#261C1F] text-white p-3.5 text-left flex justify-between shrink-0 cursor-pointer group"
+                className="relative w-[264px] sm:w-[276px] min-h-[104px] rounded-[16px] overflow-hidden bg-gradient-to-r from-[#6D081B] via-[#550413] to-[#36020C] dark:from-[#1B1215] dark:via-[#140D10] dark:to-[#0C0708] dark:border dark:border-[#261C1F] text-white p-3.5 text-left flex justify-between gap-2 shrink-0 cursor-pointer group"
               >
-                <div className="relative z-10 flex flex-col justify-between max-w-[144px]">
-                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-white/90 dark:text-[#D1687A]">
+                <div className="relative z-10 flex-1 min-w-0 pr-[76px] flex flex-col justify-between gap-2">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-white/90 dark:text-[#D1687A] whitespace-nowrap">
                     <Radio size={12} />
                     <span>Live</span>
                   </span>
-                  <p className="text-[13.5px] font-semibold leading-tight text-white dark:text-[#F5F3F2]">
+                  <p className="text-[13.5px] font-semibold leading-snug text-white dark:text-[#F5F3F2] line-clamp-2">
                     {liveSession.title}
                   </p>
                 </div>
 
-                <div className="absolute right-0 top-0 bottom-0 w-[108px] pointer-events-none">
+                <div className="absolute right-0 top-0 bottom-0 w-[104px] pointer-events-none">
                   <SafeImage
                     src={HOME_VISUALS.mayaResetMedia}
                     alt={liveSession.title}
                     className="w-full h-full object-cover object-top"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-r from-[#550413] via-[#550413]/35 to-transparent dark:from-[#140D10] dark:via-[#140D10]/45" />
+                  <div className="absolute inset-0 bg-gradient-to-r from-[#550413] via-[#550413]/45 to-transparent dark:from-[#140D10] dark:via-[#140D10]/55" />
                 </div>
 
-                <span className="relative z-10 self-end inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/55 backdrop-blur-xs text-[10.5px] font-semibold text-white tabular-nums">
+                <span className="relative z-10 self-end inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-xs text-[10.5px] font-semibold text-white tabular-nums shrink-0">
                   <Eye size={11} />
                   <span>
                     {joinedSessions[liveSession.id]
@@ -490,19 +565,19 @@ export function HomePage() {
                     navigateContext({ type: "circle", id: audioSession.circleId });
                   }
                 }}
-                className="min-w-[232px] sm:min-w-[242px] h-[94px] rounded-[16px] bg-[#FAF8F8] dark:bg-[#120C0E] border border-[#ECE8E8] dark:border-[#261C1F] p-3.5 text-left flex items-center justify-between gap-2 shrink-0 cursor-pointer hover:border-[#690719]/40 dark:hover:border-[#3A2B30] transition-colors"
+                className="w-[264px] sm:w-[276px] min-h-[104px] rounded-[16px] bg-[#FAF8F8] dark:bg-[#120C0E] border border-[#ECE8E8] dark:border-[#261C1F] p-3.5 text-left flex items-stretch justify-between gap-2.5 shrink-0 cursor-pointer hover:border-[#690719]/40 dark:hover:border-[#3A2B30] transition-colors"
               >
-                <div className="flex flex-col justify-between h-full min-w-0">
-                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#690719] dark:text-[#D1687A]">
+                <div className="flex flex-col justify-between gap-2 flex-1 min-w-0">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#690719] dark:text-[#D1687A] whitespace-nowrap">
                     <Mic size={12} />
                     <span>Audio Room</span>
                   </span>
-                  <p className="text-[13.5px] font-semibold leading-tight text-[#111111] dark:text-[#F5F3F2]">
+                  <p className="text-[13.5px] font-semibold leading-snug text-[#111111] dark:text-[#F5F3F2] line-clamp-2">
                     {audioSession.title}
                   </p>
                 </div>
 
-                <div className="flex flex-col items-end justify-center gap-1.5 shrink-0">
+                <div className="flex flex-col items-end justify-end gap-1.5 shrink-0">
                   <div className="flex items-center -space-x-2">
                     <SafeImage
                       src={HOME_VISUALS.avatarAmara}
@@ -533,21 +608,21 @@ export function HomePage() {
                 type="button"
                 onClick={() => {
                   joinRitualSession(ritualSession.id);
-                  setRoute("ritual");
+                  navigateContext({ type: "session", id: ritualSession.id });
                 }}
-                className="min-w-[232px] sm:min-w-[242px] h-[94px] rounded-[16px] bg-[#FAF8F8] dark:bg-[#120C0E] border border-[#ECE8E8] dark:border-[#261C1F] p-3.5 text-left flex items-center justify-between gap-2 shrink-0 cursor-pointer hover:border-[#690719]/40 dark:hover:border-[#3A2B30] transition-colors"
+                className="w-[264px] sm:w-[276px] min-h-[104px] rounded-[16px] bg-[#FAF8F8] dark:bg-[#120C0E] border border-[#ECE8E8] dark:border-[#261C1F] p-3.5 text-left flex items-stretch justify-between gap-2.5 shrink-0 cursor-pointer hover:border-[#690719]/40 dark:hover:border-[#3A2B30] transition-colors"
               >
-                <div className="flex flex-col justify-between h-full min-w-0">
-                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#690719] dark:text-[#D1687A]">
+                <div className="flex flex-col justify-between gap-2 flex-1 min-w-0">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#690719] dark:text-[#D1687A] whitespace-nowrap">
                     <Calendar size={12} />
                     <span>Ritual Session</span>
                   </span>
-                  <p className="text-[13.5px] font-semibold leading-tight text-[#111111] dark:text-[#F5F3F2]">
+                  <p className="text-[13.5px] font-semibold leading-snug text-[#111111] dark:text-[#F5F3F2] line-clamp-2">
                     {ritualSession.title}
                   </p>
                 </div>
 
-                <div className="flex flex-col items-end justify-center gap-1.5 shrink-0">
+                <div className="flex flex-col items-end justify-end gap-1.5 shrink-0">
                   <div className="flex items-center -space-x-2">
                     <SafeImage
                       src={HOME_VISUALS.avatarMaya}
@@ -575,17 +650,20 @@ export function HomePage() {
         </section>
 
         {/* 5. Featured Video / Journey Post Card (Maya Cole) */}
-        {mayaFeaturedMoment ? (
-          <article className="pt-1 space-y-2.5">
+        {mayaFeaturedMoment && !removedContentIds[mayaFeaturedMoment.id] ? (
+          <article className="space-y-2.5">
             {/* Author Row */}
-            <div className="flex items-center justify-between gap-3">
+            <div
+              ref={featuredProfileAnchorRef}
+              className="relative flex items-center justify-between gap-3"
+            >
               <div className="flex items-center gap-2.5 min-w-0">
                 <button
                   type="button"
-                  onClick={() =>
-                    navigateContext({ type: "creator", id: mayaFeaturedMoment.creatorId })
-                  }
-                  className="w-10 h-10 rounded-full overflow-hidden shrink-0 cursor-pointer border border-[#E8E7E5] dark:border-[#261C1F]"
+                  aria-label={`View ${mayaFeaturedMoment.name} profile summary`}
+                  aria-expanded={featuredProfilePopupOpen}
+                  onClick={() => setFeaturedProfilePopupOpen((prev) => !prev)}
+                  className="w-11 h-11 rounded-full overflow-hidden shrink-0 cursor-pointer border border-[#E8E7E5] dark:border-[#261C1F]"
                 >
                   <SafeImage
                     src={mayaFeaturedMoment.face}
@@ -597,44 +675,141 @@ export function HomePage() {
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
-                      onClick={() =>
-                        navigateContext({ type: "creator", id: mayaFeaturedMoment.creatorId })
-                      }
-                      className="text-[14.5px] font-semibold text-[#111111] dark:text-[#F5F3F2] hover:underline cursor-pointer truncate"
+                      aria-expanded={featuredProfilePopupOpen}
+                      onClick={() => setFeaturedProfilePopupOpen((prev) => !prev)}
+                      className="min-h-[44px] -my-2 inline-flex items-center gap-1 text-[14.5px] font-semibold text-[#111111] dark:text-[#F5F3F2] hover:underline cursor-pointer truncate max-w-full"
                     >
-                      {mayaFeaturedMoment.name}
+                      <span className="truncate">{mayaFeaturedMoment.name}</span>
+                      <BadgeCheck
+                        size={14}
+                        className="text-[#690719] dark:text-[#D1687A] shrink-0"
+                      />
                     </button>
-                    <BadgeCheck
-                      size={14}
-                      className="text-[#690719] dark:text-[#D1687A] shrink-0"
-                    />
                   </div>
                   <div className="flex items-center gap-1.5 text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2]">
-                    <Users size={11} />
+                    <Users size={11} className="shrink-0" />
                     <button
                       type="button"
                       onClick={() =>
                         mayaFeaturedMoment.circleId &&
                         navigateContext({ type: "circle", id: mayaFeaturedMoment.circleId })
                       }
-                      className="hover:underline cursor-pointer truncate"
+                      className="min-h-[44px] -my-2 inline-flex items-center hover:underline cursor-pointer truncate"
                     >
                       {mayaFeaturedMoment.circleName || "Glow Circle"}
                     </button>
                     <span aria-hidden="true">·</span>
-                    <span>{mayaFeaturedMoment.timeLabel}</span>
+                    <span className="whitespace-nowrap">{mayaFeaturedMoment.timeLabel}</span>
                   </div>
                 </div>
               </div>
 
-              <button
-                type="button"
-                aria-label="Open moment options"
-                onClick={() => navigateContext({ type: "moment", id: mayaFeaturedMoment.id })}
-                className="w-10 h-10 -mr-2 rounded-full flex items-center justify-center text-[#6B6B6B] dark:text-[#A8A1A2] hover:bg-[#F9F8F7] dark:hover:bg-[#1B1316] cursor-pointer"
-              >
-                <MoreHorizontal size={18} />
-              </button>
+              <div ref={featuredMenuAnchorRef} className="relative shrink-0">
+                <button
+                  type="button"
+                  aria-label="Open moment options"
+                  aria-expanded={featuredMenuOpen}
+                  onClick={() => setFeaturedMenuOpen((prev) => !prev)}
+                  className="w-11 h-11 -mr-2 rounded-full flex items-center justify-center text-[#6B6B6B] dark:text-[#A8A1A2] hover:bg-[#F9F8F7] dark:hover:bg-[#1B1316] cursor-pointer shrink-0"
+                >
+                  <MoreHorizontal size={18} />
+                </button>
+
+                {featuredMenuOpen ? (
+                  <div
+                    role="menu"
+                    aria-label="Moment actions"
+                    className="absolute right-0 top-[calc(100%+4px)] z-30 w-44 rounded-[14px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] shadow-xl py-1.5"
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setFeaturedMenuOpen(false);
+                        navigateContext({ type: "moment", id: mayaFeaturedMoment.id });
+                      }}
+                      className="w-full px-3.5 py-2 text-left text-[13px] font-medium text-[#111111] dark:text-[#F5F3F2] hover:bg-[#F9F8F7] dark:hover:bg-[#1B1316] flex items-center gap-2 cursor-pointer"
+                    >
+                      <Play size={14} className="text-[#6B6B6B] dark:text-[#A8A1A2]" />
+                      <span>Watch video</span>
+                    </button>
+                    {!mayaFeaturedMoment.isYours &&
+                    mayaFeaturedMoment.creatorId !== profile.id ? (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setFeaturedMenuOpen(false);
+                          const matchedCreator = creators.find(
+                            (c) => c.id === mayaFeaturedMoment.creatorId,
+                          );
+                          openReportSheet({
+                            targetId: mayaFeaturedMoment.id,
+                            targetType: "video",
+                            creatorId: mayaFeaturedMoment.creatorId,
+                            creatorName: mayaFeaturedMoment.name,
+                            creatorHandle: matchedCreator?.handle
+                              ? `@${matchedCreator.handle}`
+                              : `@${mayaFeaturedMoment.name.toLowerCase().replace(/[^a-z0-9]+/g, "")}`,
+                            creatorAvatar: mayaFeaturedMoment.face,
+                            contentPreview: mayaFeaturedMoment.caption,
+                            fullContent: mayaFeaturedMoment.caption,
+                            contextLabel: `${mayaFeaturedMoment.circleName || "Unmask"} · Video`,
+                            mediaUrl: mayaFeaturedMoment.media,
+                          });
+                        }}
+                        className="w-full px-3.5 py-2 text-left text-[13px] font-medium text-[#B91C1C] dark:text-[#D1687A] hover:bg-[#F9F8F7] dark:hover:bg-[#1B1316] flex items-center gap-2 cursor-pointer"
+                      >
+                        <Flag size={14} />
+                        <span>Report</span>
+                      </button>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+
+              {featuredProfilePopupOpen ? (
+                <div
+                  role="dialog"
+                  aria-label={`${mayaFeaturedMoment.name} profile details`}
+                  className="absolute left-0 top-[calc(100%+4px)] z-30 w-[248px] rounded-[16px] bg-[#FFFFFF] dark:bg-[#140E10] text-[#111111] dark:text-[#F5F3F2] border border-[#E8E7E5] dark:border-[#3A2B30] shadow-xl p-3.5 space-y-2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#690719] dark:text-[#D1687A]">
+                      <Users size={13} className="shrink-0" />
+                      <span>My Profile</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFeaturedProfilePopupOpen(false);
+                        navigateContext({
+                          type: "creator",
+                          id: mayaFeaturedMoment.creatorId,
+                        });
+                      }}
+                      className="min-h-[44px] -my-2 px-2 text-[11.5px] font-semibold text-[#690719] dark:text-[#D1687A] hover:underline inline-flex items-center gap-0.5 cursor-pointer"
+                    >
+                      <span>Open</span>
+                      <ChevronRight size={12} />
+                    </button>
+                  </div>
+                  <div className="space-y-1.5 text-[12px] text-[#4A4445] dark:text-[#CFC8C9]">
+                    <div className="flex items-start gap-2">
+                      <Droplet size={12} className="shrink-0 mt-0.5 text-[#690719] dark:text-[#D1687A]" />
+                      <span>Skin Type: {mayaFeaturedMoment.skinType || "Combination"}</span>
+                    </div>
+                    <div className="flex items-start gap-2">
+                      <Target size={12} className="shrink-0 mt-0.5 text-[#690719] dark:text-[#D1687A]" />
+                      <span>Skin Concerns: {mayaFeaturedMoment.concern || "Dullness, uneven texture"}</span>
+                    </div>
+                    <div className="flex items-start gap-2">
+                      <Layers size={12} className="shrink-0 mt-0.5 text-[#690719] dark:text-[#D1687A]" />
+                      <span>Routine: {mayaFeaturedMoment.ritualTitle || "Morning Glow"}</span>
+                    </div>
+                  </div>
+                </div>
+              ) : null}
             </div>
 
             {/* Video / Editorial Media Frame */}
@@ -672,7 +847,7 @@ export function HomePage() {
               <button
                 type="button"
                 onClick={() => setRoute("ritual")}
-                className="absolute left-2.5 bottom-2.5 z-10 bg-white/95 dark:bg-[#120C0E]/95 backdrop-blur-sm border border-transparent dark:border-[#261C1F] rounded-[12px] p-1 pr-2.5 shadow-md flex items-center gap-2 cursor-pointer hover:scale-[1.01] transition-transform"
+                className="absolute left-2.5 bottom-2.5 z-10 min-h-[44px] bg-white/95 dark:bg-[#120C0E]/95 backdrop-blur-sm border border-transparent dark:border-[#261C1F] rounded-[12px] p-1.5 pr-2.5 shadow-md flex items-center gap-2 cursor-pointer hover:scale-[1.01] transition-transform"
               >
                 <div className="flex items-center -space-x-1.5 bg-[#F6F3F3] dark:bg-[#1B1316] rounded-[8px] px-1 py-0.5">
                   <SafeImage
@@ -697,38 +872,24 @@ export function HomePage() {
                 </span>
               </button>
 
-              {/* Right Frosted Profile Card */}
-              <div className="absolute right-2.5 top-3 z-10 w-[142px] sm:w-[194px] rounded-[14px] bg-[#140E10]/70 backdrop-blur-md border border-white/20 p-2.5 sm:p-3 text-white space-y-1.5 pointer-events-none">
-                <div className="flex items-center gap-1.5 text-[10.5px] sm:text-[11.5px] font-semibold">
-                  <Users size={11} className="shrink-0 text-white/90" />
-                  <span>My Profile</span>
-                </div>
-                <div className="flex items-start gap-1.5 text-[9.5px] sm:text-[11px] text-white/90 leading-tight">
-                  <Droplet size={10} className="shrink-0 mt-0.5 text-white/80" />
-                  <span>Skin Type: Combination</span>
-                </div>
-                <div className="flex items-start gap-1.5 text-[9.5px] sm:text-[11px] text-white/90 leading-tight">
-                  <Target size={10} className="shrink-0 mt-0.5 text-white/80" />
-                  <span>Skin Concerns: Dullness, uneven texture</span>
-                </div>
-                <div className="flex items-start gap-1.5 text-[9.5px] sm:text-[11px] text-white/90 leading-tight">
-                  <Layers size={10} className="shrink-0 mt-0.5 text-white/80" />
-                  <span>Routine: Morning Glow</span>
-                </div>
-              </div>
-
               {/* Bottom-right Video Duration */}
               <span className="absolute right-2.5 bottom-2.5 z-10 px-2 py-0.5 rounded-[6px] bg-black/70 text-white text-[11px] font-semibold tabular-nums">
                 4:28
               </span>
             </div>
 
-            {/* Bold Caption */}
+            {/* Caption Line with Creator Text and up to Two Hashtags */}
             <p
               onClick={() => navigateContext({ type: "moment", id: mayaFeaturedMoment.id })}
               className="text-[14.5px] sm:text-[15px] font-semibold leading-snug text-[#111111] dark:text-[#F5F3F2] cursor-pointer"
             >
               {mayaFeaturedMoment.caption}
+              {mayaHashtags.length > 0 ? (
+                <span className="text-[#690719] dark:text-[#D1687A] font-medium">
+                  {" "}
+                  {mayaHashtags.join(" ")}
+                </span>
+              ) : null}
             </p>
 
             {/* Context Tags Row (Clickable Interactive Context Buttons) */}
@@ -739,7 +900,7 @@ export function HomePage() {
                   mayaFeaturedMoment.journeyId &&
                   navigateContext({ type: "journey", id: mayaFeaturedMoment.journeyId })
                 }
-                className="min-h-[32px] px-2.5 py-1 rounded-[8px] bg-[#FDF2F4] dark:bg-[#1B1316] border border-[#F0D4DA] dark:border-[#3A2227] text-[12px] font-semibold text-[#690719] dark:text-[#D1687A] inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
+                className="min-h-[44px] px-3 py-1.5 rounded-[10px] bg-[#FDF2F4] dark:bg-[#1B1316] border border-[#F0D4DA] dark:border-[#3A2227] text-[12px] font-semibold text-[#690719] dark:text-[#D1687A] inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
               >
                 <TrendingUp size={13} />
                 <span>Journey · Week 4</span>
@@ -750,7 +911,7 @@ export function HomePage() {
                 onClick={() =>
                   navigateContext({ type: "creator", id: mayaFeaturedMoment.creatorId })
                 }
-                className="min-h-[32px] px-2.5 py-1 rounded-[8px] bg-[#F7F6F5] dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] text-[12px] font-medium text-[#4A4445] dark:text-[#A8A1A2] inline-flex items-center gap-1.5 cursor-pointer hover:border-[#690719]/35 dark:hover:border-[#3A2B30]"
+                className="min-h-[44px] px-3 py-1.5 rounded-[10px] bg-[#F7F6F5] dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] text-[12px] font-medium text-[#4A4445] dark:text-[#A8A1A2] inline-flex items-center gap-1.5 cursor-pointer hover:border-[#690719]/35 dark:hover:border-[#3A2B30]"
               >
                 <Droplet size={12} className="text-[#6B6B6B] dark:text-[#A8A1A2]" />
                 <span>Combination Skin</span>
@@ -758,12 +919,13 @@ export function HomePage() {
             </div>
 
             {/* Engagement Row */}
-            <div className="flex items-center justify-between pt-0.5">
-              <div className="flex items-center gap-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
                 <button
                   type="button"
+                  aria-label="Like post"
                   onClick={() => toggleLikeMoment(mayaFeaturedMoment.id)}
-                  className="min-h-[40px] -ml-1.5 px-1.5 inline-flex items-center gap-1.5 text-[13px] font-medium text-[#111111] dark:text-[#F5F3F2] cursor-pointer tabular-nums"
+                  className="min-h-[44px] min-w-[44px] -ml-1.5 px-2 inline-flex items-center gap-1.5 text-[13px] font-medium text-[#111111] dark:text-[#F5F3F2] cursor-pointer tabular-nums"
                 >
                   <Heart
                     size={18}
@@ -778,8 +940,9 @@ export function HomePage() {
 
                 <button
                   type="button"
+                  aria-label="Open comments"
                   onClick={() => navigateContext({ type: "moment", id: mayaFeaturedMoment.id })}
-                  className="min-h-[40px] px-1.5 inline-flex items-center gap-1.5 text-[13px] font-medium text-[#111111] dark:text-[#F5F3F2] cursor-pointer tabular-nums"
+                  className="min-h-[44px] min-w-[44px] px-2 inline-flex items-center gap-1.5 text-[13px] font-medium text-[#111111] dark:text-[#F5F3F2] cursor-pointer tabular-nums"
                 >
                   <MessageCircle size={18} className="text-[#4A4445] dark:text-[#A8A1A2]" />
                   <span>{mayaFeaturedMoment.comments}</span>
@@ -787,6 +950,7 @@ export function HomePage() {
 
                 <button
                   type="button"
+                  aria-label="Share post"
                   onClick={() => {
                     if (navigator.share) {
                       void navigator.share({
@@ -795,7 +959,7 @@ export function HomePage() {
                       });
                     }
                   }}
-                  className="min-h-[40px] px-1.5 inline-flex items-center gap-1.5 text-[13px] font-medium text-[#111111] dark:text-[#F5F3F2] cursor-pointer tabular-nums"
+                  className="min-h-[44px] min-w-[44px] px-2 inline-flex items-center gap-1.5 text-[13px] font-medium text-[#111111] dark:text-[#F5F3F2] cursor-pointer tabular-nums"
                 >
                   <Share2 size={17} className="text-[#4A4445] dark:text-[#A8A1A2]" />
                   <span>102</span>
@@ -806,7 +970,7 @@ export function HomePage() {
                 type="button"
                 aria-label={mayaSaved ? "Unsave post" : "Save post"}
                 onClick={() => toggleSaveMoment(mayaFeaturedMoment.id)}
-                className="min-h-[40px] min-w-[40px] -mr-2 flex items-center justify-center text-[#4A4445] dark:text-[#A8A1A2] cursor-pointer"
+                className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center text-[#4A4445] dark:text-[#A8A1A2] cursor-pointer"
               >
                 <Bookmark
                   size={18}
@@ -892,7 +1056,7 @@ export function HomePage() {
         ) : null}
 
         {/* 7. Hot on Unmask */}
-        <section aria-label="Hot on Unmask" className="space-y-2.5 pt-1">
+        <section aria-label="Hot on Unmask" className="space-y-2.5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5">
               <Flame size={16} className="text-[#B31D38] dark:text-[#D1687A] fill-[#B31D38]/20" />
@@ -903,7 +1067,7 @@ export function HomePage() {
             <button
               type="button"
               onClick={() => setRoute("discover")}
-              className="text-[12.5px] font-semibold text-[#690719] dark:text-[#D1687A] inline-flex items-center gap-0.5 cursor-pointer hover:underline"
+              className="min-h-[44px] px-2 -mr-2 text-[12.5px] font-semibold text-[#690719] dark:text-[#D1687A] inline-flex items-center gap-0.5 cursor-pointer hover:underline"
             >
               <span>See all</span>
               <ChevronRight size={14} />
@@ -916,7 +1080,7 @@ export function HomePage() {
                 key={card.id}
                 type="button"
                 onClick={() => navigateContext(card.target)}
-                className="min-w-[186px] rounded-[14px] bg-[#FAF8F8] dark:bg-[#120C0E] border border-[#ECE8E8] dark:border-[#261C1F] p-2 pr-3 flex items-center gap-2.5 text-left shrink-0 cursor-pointer hover:border-[#690719]/40 dark:hover:border-[#3A2B30] transition-colors"
+                className="min-w-[186px] min-h-[60px] rounded-[14px] bg-[#FAF8F8] dark:bg-[#120C0E] border border-[#ECE8E8] dark:border-[#261C1F] p-2 pr-3 flex items-center gap-2.5 text-left shrink-0 cursor-pointer hover:border-[#690719]/40 dark:hover:border-[#3A2B30] transition-colors"
               >
                 <SafeImage
                   src={card.thumb}
@@ -937,7 +1101,7 @@ export function HomePage() {
         </section>
 
         {/* 8. From Your Circles */}
-        <section aria-label="From Your Circles" className="space-y-2.5 pt-1">
+        <section aria-label="From Your Circles" className="space-y-2.5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5">
               <Users size={16} className="text-[#690719] dark:text-[#D1687A]" />
@@ -951,7 +1115,7 @@ export function HomePage() {
                 featuredCircles[0] &&
                 navigateContext({ type: "circle", id: featuredCircles[0].id })
               }
-              className="text-[12.5px] font-semibold text-[#690719] dark:text-[#D1687A] inline-flex items-center gap-0.5 cursor-pointer hover:underline"
+              className="min-h-[44px] px-2 -mr-2 text-[12.5px] font-semibold text-[#690719] dark:text-[#D1687A] inline-flex items-center gap-0.5 cursor-pointer hover:underline"
             >
               <span>See all</span>
               <ChevronRight size={14} />
@@ -964,7 +1128,7 @@ export function HomePage() {
                 key={circle.id}
                 type="button"
                 onClick={() => navigateContext({ type: "circle", id: circle.id })}
-                className="min-w-[205px] rounded-[14px] bg-[#FAF8F8] dark:bg-[#120C0E] border border-[#ECE8E8] dark:border-[#261C1F] px-3 py-2.5 flex items-center gap-2.5 text-left shrink-0 cursor-pointer hover:border-[#690719]/40 dark:hover:border-[#3A2B30] transition-colors"
+                className="min-w-[205px] min-h-[56px] rounded-[14px] bg-[#FAF8F8] dark:bg-[#120C0E] border border-[#ECE8E8] dark:border-[#261C1F] px-3 py-2.5 flex items-center gap-2.5 text-left shrink-0 cursor-pointer hover:border-[#690719]/40 dark:hover:border-[#3A2B30] transition-colors"
               >
                 <div className="flex items-center -space-x-2 shrink-0">
                   <SafeImage
@@ -1001,7 +1165,7 @@ export function HomePage() {
         {/* 9. Brand Spotlight Banner (CeraVe) */}
         <section
           aria-label="Brand Spotlight: CeraVe"
-          className="relative rounded-[22px] overflow-hidden bg-gradient-to-r from-[#FAF0F2] via-[#F6E4E9] to-[#EAD1D8] dark:from-[#160E10] dark:via-[#120C0E] dark:to-[#0C0708] border border-[#EFE2E5] dark:border-[#261C1F] min-h-[154px] p-5 sm:p-6 flex items-center justify-between gap-4 mt-1"
+          className="relative rounded-[22px] overflow-hidden bg-gradient-to-r from-[#FAF0F2] via-[#F6E4E9] to-[#EAD1D8] dark:from-[#160E10] dark:via-[#120C0E] dark:to-[#0C0708] border border-[#EFE2E5] dark:border-[#261C1F] min-h-[154px] p-5 sm:p-6 flex items-center justify-between gap-4"
         >
           {/* Curved Geometric Backdrop */}
           <svg
@@ -1035,7 +1199,7 @@ export function HomePage() {
               <button
                 type="button"
                 onClick={() => navigateContext({ type: "brand", id: "brand-cerave" })}
-                className="min-h-[38px] px-4 py-2 rounded-full bg-gradient-to-r from-[#6D081B] to-[#4A0410] hover:from-[#801126] hover:to-[#5C0616] dark:from-[#7A0B20] dark:to-[#690719] dark:hover:from-[#8F122A] dark:hover:to-[#7A0B20] text-white dark:text-[#F5F3F2] text-[12px] font-semibold inline-flex items-center gap-1.5 shadow-sm cursor-pointer whitespace-nowrap"
+                className="min-h-[44px] px-4 py-2.5 rounded-full bg-gradient-to-r from-[#6D081B] to-[#4A0410] hover:from-[#801126] hover:to-[#5C0616] dark:from-[#7A0B20] dark:to-[#690719] dark:hover:from-[#8F122A] dark:hover:to-[#7A0B20] text-white dark:text-[#F5F3F2] text-[12px] font-semibold inline-flex items-center gap-1.5 shadow-sm cursor-pointer whitespace-nowrap"
               >
                 <span>Explore Brand</span>
                 <ArrowRight size={13} strokeWidth={2.2} />
@@ -1071,7 +1235,7 @@ export function HomePage() {
 
         {/* 10. Continuing Social Feed (Moments & Questions below the fold) */}
         {activeCategoryFilter !== "questions" ? (
-          <section aria-label="More from Unmask" className="space-y-4 pt-3">
+          <section aria-label="More from Unmask" className="space-y-4">
             {extraFeedItems.length === 0 ? (
               <EmptyState
                 title="You are caught up"
@@ -1093,7 +1257,7 @@ export function HomePage() {
       </div>
 
       {/* Desktop Editorial Companion Rail (keeps 1440px viewports rich & balanced) */}
-      <aside className="hidden lg:block space-y-5 sticky top-6">
+      <aside className="hidden lg:block space-y-4 sticky top-6">
         {activeRitual ? (
           <section className="rounded-[20px] bg-[#FAF8F8] dark:bg-[#120C0E] border border-[#ECE8E8] dark:border-[#261C1F] p-4 space-y-3">
             <div className="flex items-center justify-between">
@@ -1103,7 +1267,7 @@ export function HomePage() {
               <button
                 type="button"
                 onClick={() => setRoute("ritual")}
-                className="text-[12px] font-semibold text-[#690719] dark:text-[#D1687A] hover:underline cursor-pointer"
+                className="min-h-[44px] px-2 -mr-2 text-[12px] font-semibold text-[#690719] dark:text-[#D1687A] hover:underline inline-flex items-center cursor-pointer"
               >
                 Open
               </button>
@@ -1118,7 +1282,7 @@ export function HomePage() {
             <button
               type="button"
               onClick={() => setRoute("ritual")}
-              className="w-full min-h-[40px] rounded-[12px] bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2] text-[13px] font-semibold cursor-pointer transition-colors"
+              className="w-full min-h-[44px] rounded-[12px] bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2] text-[13px] font-semibold cursor-pointer transition-colors"
             >
               Continue Ritual
             </button>
@@ -1142,7 +1306,7 @@ export function HomePage() {
                 joinPrompt(prompts[0].id);
                 openMomentComposer("Skin update");
               }}
-              className="w-full min-h-[40px] rounded-[12px] border border-[#690719]/30 dark:border-[#2C2023] dark:bg-[#1B1316] text-[#690719] dark:text-[#F5F3F2] text-[12.5px] font-semibold hover:bg-[#FAF0F2] dark:hover:bg-[#241A1D] cursor-pointer transition-colors"
+              className="w-full min-h-[44px] rounded-[12px] border border-[#690719]/30 dark:border-[#2C2023] dark:bg-[#1B1316] text-[#690719] dark:text-[#F5F3F2] text-[12.5px] font-semibold hover:bg-[#FAF0F2] dark:hover:bg-[#241A1D] cursor-pointer transition-colors"
             >
               {prompts[0].ctaLabel}
             </button>
@@ -1157,7 +1321,7 @@ export function HomePage() {
             <button
               type="button"
               onClick={() => setRoute("discover")}
-              className="text-[12px] font-semibold text-[#690719] dark:text-[#D1687A] hover:underline cursor-pointer"
+              className="min-h-[44px] px-2 -mr-2 text-[12px] font-semibold text-[#690719] dark:text-[#D1687A] hover:underline inline-flex items-center cursor-pointer"
             >
               See all
             </button>
@@ -1168,7 +1332,7 @@ export function HomePage() {
                 key={product.id}
                 type="button"
                 onClick={() => navigateContext({ type: "product", id: product.id })}
-                className="w-full flex items-center gap-3 text-left p-1.5 -mx-1.5 rounded-[12px] hover:bg-[#FAF8F8] dark:hover:bg-[#1B1316] transition-colors cursor-pointer"
+                className="w-full min-h-[44px] flex items-center gap-3 text-left p-1.5 -mx-1.5 rounded-[12px] hover:bg-[#FAF8F8] dark:hover:bg-[#1B1316] transition-colors cursor-pointer"
               >
                 <SafeImage
                   src={product.heroImageUrl}

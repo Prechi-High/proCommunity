@@ -1,18 +1,28 @@
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { AdminDashboard } from "@/admin/AdminDashboard";
+import { AccountStatusPreviewScreens } from "@/components/moderation/AccountStatusPreviewScreens";
+import { ModerationPreviewSwitch } from "@/components/moderation/ModerationPreviewSwitch";
+import { CreatorProfileOverlay } from "@/components/navigation/CreatorProfileOverlay";
+import { KeepAliveTabs } from "@/components/navigation/KeepAliveTabs";
 import { GlobalSheets } from "@/components/sheets/GlobalSheets";
+import { ReportContentSheet } from "@/components/sheets/ReportContentSheet";
 import { AppShell } from "@/components/shell/AppShell";
-import { ContextViewRenderer } from "@/components/views/ContextViews";
-import { DiscoverPage } from "@/pages/DiscoverPage";
-import { HomePage } from "@/pages/HomePage";
-import { ProfilePage } from "@/pages/ProfilePage";
-import { RitualPage } from "@/pages/RitualPage";
+import { useBackNavigation } from "@/navigation/useBackNavigation";
+import { CreatorStudioPage } from "@/pages/CreatorStudioPage";
+import { NotificationsPage } from "@/pages/NotificationsPage";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 
-export function App() {
-  const route = useUnmaskStore((s) => s.route);
-  const contextStack = useUnmaskStore((s) => s.contextStack);
+function isAdminPath(pathname: string): boolean {
+  return pathname === "/admin" || pathname.startsWith("/admin/");
+}
+
+function ConsumerApp() {
   const themeMode = useUnmaskStore((s) => s.themeMode);
   const reducedMotion = useUnmaskStore((s) => s.settings.reducedMotion);
+  const appMode = useUnmaskStore((s) => s.appMode);
+  const profile = useUnmaskStore((s) => s.profile);
+
+  useBackNavigation();
 
   useEffect(() => {
     const root = document.documentElement;
@@ -24,25 +34,49 @@ export function App() {
     document.documentElement.classList.toggle("reduced-motion", reducedMotion);
   }, [reducedMotion]);
 
-  const topContext =
-    contextStack.length > 0 ? contextStack[contextStack.length - 1] : null;
+  const isCreatorMode = appMode === "creator" && !!profile.isCreator;
 
   return (
     <>
-      <AppShell>
-        {topContext ? (
-          <ContextViewRenderer view={topContext} />
-        ) : (
-          <>
-            {route === "home" ? <HomePage /> : null}
-            {route === "discover" ? <DiscoverPage /> : null}
-            {route === "ritual" ? <RitualPage /> : null}
-            {route === "profile" ? <ProfilePage /> : null}
-          </>
-        )}
-      </AppShell>
+      {isCreatorMode ? (
+        <CreatorStudioPage />
+      ) : (
+        <AppShell>
+          <KeepAliveTabs />
+        </AppShell>
+      )}
+      <NotificationsPage />
+      <CreatorProfileOverlay />
       <GlobalSheets />
+      <ReportContentSheet />
+      <AccountStatusPreviewScreens />
+      <ModerationPreviewSwitch />
     </>
+  );
+}
+
+export function App() {
+  const [pathname, setPathname] = useState(() =>
+    typeof window !== "undefined" ? window.location.pathname : "/",
+  );
+
+  useEffect(() => {
+    const syncPath = () => setPathname(window.location.pathname);
+    window.addEventListener("popstate", syncPath);
+    return () => window.removeEventListener("popstate", syncPath);
+  }, []);
+
+  const navigateToPath = useCallback((nextPath: string) => {
+    if (window.location.pathname !== nextPath) {
+      window.history.pushState({}, "", nextPath);
+    }
+    setPathname(nextPath);
+  }, []);
+
+  return isAdminPath(pathname) ? (
+    <AdminDashboard onExitAdmin={() => navigateToPath("/")} />
+  ) : (
+    <ConsumerApp />
   );
 }
 

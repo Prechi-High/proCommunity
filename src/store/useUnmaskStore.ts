@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { useNavigationStore } from "@/store/useNavigationStore";
 import {
   BRANDS,
   CATALOG_PRODUCTS,
@@ -11,23 +12,29 @@ import {
   DEFAULT_PROFILE,
   DEFAULT_SETTINGS,
   INITIAL_JOURNEYS,
+  INITIAL_MOMENT_DRAFTS,
   INITIAL_RITUALS,
   INITIAL_SHELF,
   INITIAL_UPDATES,
   PREVIEW_MOMENTS,
+  PULL_REFRESH_UPDATES,
   RITUAL_SESSIONS,
 } from "@/data/mockData";
 import type {
+  AppMode,
   BeautyDomain,
   BrandProfile,
   Circle,
+  CircleRoomPost,
   CommunityAnswer,
   CommunityExperience,
   CommunityPrompt,
   CommunityQuestion,
   ContextView,
   CreatorProfile,
+  CreatorStudioScreen,
   MainRoute,
+  MomentDraft,
   Product,
   PulseComment,
   PulseMoment,
@@ -41,6 +48,7 @@ import type {
   UserSettings,
 } from "@/types/unmask";
 
+
 interface UnmaskState {
   route: MainRoute;
   contextStack: ContextView[];
@@ -49,6 +57,7 @@ interface UnmaskState {
   settings: UserSettings;
 
   moments: PulseMoment[];
+  momentDrafts: MomentDraft[];
   likedMoments: Record<string, boolean>;
   savedMoments: Record<string, boolean>;
   repostedMoments: Record<string, boolean>;
@@ -76,15 +85,19 @@ interface UnmaskState {
   savedProducts: string[];
 
   updates: UpdateNotification[];
+  unreadCount: number;
   searchHistory: string[];
   customProducts: Product[];
+  messagesOpen: boolean;
 
   // Sheets & Viewers
   createSheetOpen: boolean;
   momentComposerOpen: boolean;
   momentComposerInitialBeat?: string;
+  momentComposerInitialCircleId?: string;
   askModalOpen: boolean;
   askModalProductId?: string;
+  askModalCircleId?: string;
   addShelfModalOpen: boolean;
   addShelfInitialProductId?: string;
   createRitualModalOpen: boolean;
@@ -101,9 +114,9 @@ interface UnmaskState {
 
   // Sheet Triggers
   setCreateSheetOpen: (open: boolean) => void;
-  openMomentComposer: (beat?: string) => void;
+  openMomentComposer: (beat?: string, circleId?: string) => void;
   closeMomentComposer: () => void;
-  openAskModal: (productId?: string) => void;
+  openAskModal: (productId?: string, circleId?: string) => void;
   closeAskModal: () => void;
   openAddShelfModal: (productId?: string) => void;
   closeAddShelfModal: () => void;
@@ -122,13 +135,23 @@ interface UnmaskState {
     momentBeat: string;
     media: string;
     productId?: string;
+    productTags?: import("@/types/unmask").ProductTag[];
     ritualId?: string;
     journeyId?: string;
     circleId?: string;
     skinType: string;
     timeline?: string;
+    occasion?: string;
+    location?: string;
+    taggedPeople?: string[];
+    slides?: string[];
     kind?: PulseMoment["kind"];
+    draftId?: string;
+    keepOpen?: boolean;
+    skipFeed?: boolean;
   }) => void;
+  saveMomentDraft: (draft: Omit<MomentDraft, "id" | "updatedAt"> & { id?: string }) => void;
+  deleteMomentDraft: (draftId: string) => void;
   toggleStoryLike: (id: string) => void;
 
   // Questions & Answers
@@ -136,6 +159,12 @@ interface UnmaskState {
     title: string;
     body: string;
     productId?: string;
+    ritualId?: string;
+    ritualTitle?: string;
+    journeyId?: string;
+    journeyTitle?: string;
+    circleId?: string;
+    tags?: string[];
     skinType: string;
     duration: string;
     routine: string;
@@ -189,17 +218,45 @@ interface UnmaskState {
   toggleFollowProduct: (productId: string) => void;
   toggleSaveProduct: (productId: string) => void;
   toggleJoinCircle: (circleId: string) => void;
+  joinCircle: (circleId: string) => void;
   joinRitualSession: (sessionId: string) => void;
   toggleFollowCreator: (creatorId: string) => void;
   joinPrompt: (promptId: string) => void;
 
   // Utility
   addSearchHistory: (query: string) => void;
+  removeSearchHistoryItem: (query: string) => void;
   clearSearchHistory: () => void;
+  // Creator Studio
+  appMode: AppMode;
+  creatorStudioScreen: CreatorStudioScreen;
+  creatorScreenHistory: CreatorStudioScreen[];
+  activeManageCircleId: string | null;
+
+  setAppMode: (mode: AppMode) => void;
+  setCreatorStudioScreen: (screen: CreatorStudioScreen) => void;
+  pushCreatorScreen: (screen: CreatorStudioScreen) => void;
+  popCreatorScreen: () => void;
+  setActiveManageCircleId: (id: string | null) => void;
+  createCircle: (data: {
+    name: string;
+    topic: string;
+    description: string;
+    coverImage?: string;
+    tagline?: string;
+  }) => Circle;
+  postToCircle: (
+    circleId: string,
+    post: { caption: string; media?: string; category?: "experiences" | "progress" | "media" },
+  ) => void;
+
+  setMessagesOpen: (open: boolean) => void;
   updateProfile: (patch: Partial<UserProfile>) => void;
   updateSettings: (patch: Partial<UserSettings>) => void;
   markAllNotificationsRead: () => void;
   markNotificationRead: (id: string) => void;
+  refreshNotifications: () => number;
+  resetUnreadCount: () => void;
 }
 
 export const useUnmaskStore = create<UnmaskState>()(
@@ -211,7 +268,15 @@ export const useUnmaskStore = create<UnmaskState>()(
       profile: DEFAULT_PROFILE,
       settings: DEFAULT_SETTINGS,
 
+      // Creator Studio
+      appMode: "user",
+      creatorStudioScreen: "overview",
+      creatorScreenHistory: ["overview"],
+      activeManageCircleId: "circle-glow",
+
+
       moments: PREVIEW_MOMENTS,
+      momentDrafts: INITIAL_MOMENT_DRAFTS,
       likedMoments: {},
       savedMoments: {},
       repostedMoments: {
@@ -252,49 +317,72 @@ export const useUnmaskStore = create<UnmaskState>()(
       savedProducts: ["prod-ordinary-niacinamide"],
 
       updates: INITIAL_UPDATES,
+      unreadCount: INITIAL_UPDATES.filter((u) => u.unread).length,
       searchHistory: ["Sunroom SPF", "CeraVe", "Niacinamide"],
       customProducts: [],
 
       createSheetOpen: false,
       momentComposerOpen: false,
       momentComposerInitialBeat: undefined,
+      momentComposerInitialCircleId: undefined,
       askModalOpen: false,
       askModalProductId: undefined,
+      askModalCircleId: undefined,
       addShelfModalOpen: false,
       addShelfInitialProductId: undefined,
       createRitualModalOpen: false,
       notificationsOpen: false,
       storyViewerQueue: [],
       storyViewerIndex: 0,
+      messagesOpen: false,
 
-      setRoute: (route) => set({ route, contextStack: [] }),
-      navigateContext: (view) =>
-        set((s) => ({
-          contextStack: [...s.contextStack, view],
-          notificationsOpen: false,
-        })),
-      popContext: () =>
-        set((s) => ({ contextStack: s.contextStack.slice(0, -1) })),
-      clearContext: () => set({ contextStack: [] }),
+      setRoute: (route) => {
+        useNavigationStore.getState().selectTab(route, { clearTabStack: true });
+      },
+      navigateContext: (view) => {
+        useNavigationStore.getState().closeNotifications();
+        set({ notificationsOpen: false });
+        if (view.type === "creator") {
+          useNavigationStore.getState().openProfile(view.id);
+          return;
+        }
+        useNavigationStore.getState().pushTabContext(view);
+      },
+      popContext: () => {
+        useNavigationStore.getState().popTabContext();
+      },
+      clearContext: () => {
+        useNavigationStore.getState().clearTabContext();
+      },
       setThemeMode: (themeMode) => set({ themeMode }),
 
       setCreateSheetOpen: (createSheetOpen) => set({ createSheetOpen }),
-      openMomentComposer: (beat) =>
+      openMomentComposer: (beat, circleId) =>
         set({
           createSheetOpen: false,
           momentComposerOpen: true,
           momentComposerInitialBeat: beat,
+          momentComposerInitialCircleId: circleId,
         }),
       closeMomentComposer: () =>
-        set({ momentComposerOpen: false, momentComposerInitialBeat: undefined }),
-      openAskModal: (productId) =>
+        set({
+          momentComposerOpen: false,
+          momentComposerInitialBeat: undefined,
+          momentComposerInitialCircleId: undefined,
+        }),
+      openAskModal: (productId, circleId) =>
         set({
           createSheetOpen: false,
           askModalOpen: true,
           askModalProductId: productId,
+          askModalCircleId: circleId,
         }),
       closeAskModal: () =>
-        set({ askModalOpen: false, askModalProductId: undefined }),
+        set({
+          askModalOpen: false,
+          askModalProductId: undefined,
+          askModalCircleId: undefined,
+        }),
       openAddShelfModal: (productId) =>
         set({
           createSheetOpen: false,
@@ -305,10 +393,26 @@ export const useUnmaskStore = create<UnmaskState>()(
         set({ addShelfModalOpen: false, addShelfInitialProductId: undefined }),
       setCreateRitualModalOpen: (createRitualModalOpen) =>
         set({ createSheetOpen: false, createRitualModalOpen }),
-      setNotificationsOpen: (notificationsOpen) => set({ notificationsOpen }),
-      openStoryViewer: (storyViewerQueue, storyViewerIndex = 0) =>
-        set({ storyViewerQueue, storyViewerIndex }),
-      closeStoryViewer: () => set({ storyViewerQueue: [], storyViewerIndex: 0 }),
+      setNotificationsOpen: (notificationsOpen) => {
+        const nav = useNavigationStore.getState();
+        if (notificationsOpen) {
+          nav.openNotifications();
+        } else {
+          nav.closeNotifications();
+        }
+        set({ notificationsOpen });
+      },
+      openStoryViewer: (storyViewerQueue, storyViewerIndex = 0) => {
+        useNavigationStore
+          .getState()
+          .setStoryViewerOpen(storyViewerQueue.length > 0);
+        set({ storyViewerQueue, storyViewerIndex });
+      },
+      closeStoryViewer: () => {
+        useNavigationStore.getState().setStoryViewerOpen(false);
+        set({ storyViewerQueue: [], storyViewerIndex: 0 });
+      },
+      setMessagesOpen: (messagesOpen) => set({ messagesOpen }),
 
       toggleLikeMoment: (id) =>
         set((s) => {
@@ -374,11 +478,16 @@ export const useUnmaskStore = create<UnmaskState>()(
           storyLabel: input.momentBeat,
           product: product?.name,
           productId: product?.id,
+          productTags: input.productTags,
           ritualId: ritual?.id,
           ritualTitle: ritual?.title,
           journeyId: input.journeyId,
           circleId: circle?.id,
           circleName: circle?.name,
+          occasion: input.occasion,
+          location: input.location,
+          taggedPeople: input.taggedPeople,
+          slides: input.slides,
           timeline: input.timeline || "Day 1",
           skinType: input.skinType,
           usageDuration: input.timeline || "Day 1",
@@ -389,13 +498,63 @@ export const useUnmaskStore = create<UnmaskState>()(
           timeLabel: "Now",
           isYours: true,
         };
+        const hadCircleOrigin = Boolean(state.momentComposerInitialCircleId);
+        const nav = useNavigationStore.getState();
+        const inCircleOrSession = nav.tabContextStacks[nav.activeTab].some(
+          (v) => v.type === "circle" || v.type === "session",
+        );
+
         set((s) => ({
-          moments: [newMoment, ...s.moments],
-          momentComposerOpen: false,
-          route: "home",
-          contextStack: [],
+          moments: input.skipFeed ? s.moments : [newMoment, ...s.moments],
+          momentDrafts: input.draftId
+            ? s.momentDrafts.filter((d) => d.id !== input.draftId)
+            : s.momentDrafts,
+          ...(input.keepOpen
+            ? {}
+            : {
+                momentComposerOpen: false,
+                momentComposerInitialBeat: undefined,
+                momentComposerInitialCircleId: undefined,
+                ...(hadCircleOrigin || inCircleOrSession
+                  ? {}
+                  : { route: "home" as MainRoute, contextStack: [] }),
+              }),
         }));
+        if (!input.keepOpen && !hadCircleOrigin && !inCircleOrSession) {
+          nav.selectTab("home", { clearTabStack: true });
+        }
       },
+
+      saveMomentDraft: (draft) =>
+        set((s) => {
+          const id = draft.id || `draft-${Date.now()}`;
+          const nextDraft: MomentDraft = {
+            id,
+            title: draft.title.trim() || `${draft.formatLabel} Draft`,
+            formatId: draft.formatId,
+            formatLabel: draft.formatLabel,
+            media: draft.media,
+            caption: draft.caption,
+            productId: draft.productId,
+            ritualId: draft.ritualId,
+            circleId: draft.circleId,
+            updatedAt: "Just now",
+          };
+          const exists = s.momentDrafts.some((d) => d.id === id);
+          return {
+            momentDrafts: exists
+              ? s.momentDrafts.map((d) => (d.id === id ? nextDraft : d))
+              : [nextDraft, ...s.momentDrafts],
+            momentComposerOpen: false,
+            momentComposerInitialBeat: undefined,
+            momentComposerInitialCircleId: undefined,
+          };
+        }),
+
+      deleteMomentDraft: (draftId) =>
+        set((s) => ({
+          momentDrafts: s.momentDrafts.filter((d) => d.id !== draftId),
+        })),
 
       toggleStoryLike: (id) =>
         set((s) => ({
@@ -407,7 +566,18 @@ export const useUnmaskStore = create<UnmaskState>()(
         const product = [...CATALOG_PRODUCTS, ...state.customProducts].find(
           (p) => p.id === input.productId,
         );
+        const ritual = state.rituals.find((r) => r.id === input.ritualId);
+        const journey = state.journeys.find((j) => j.id === input.journeyId);
         const id = `q-${Date.now()}`;
+        const derivedTags =
+          input.tags && input.tags.length > 0
+            ? input.tags
+            : [
+                input.skinType
+                  ? `${input.skinType.replace(/ skin$/i, "")} Skin`
+                  : "Routine",
+                ritual ? ritual.title : "Routine",
+              ];
         const newQ: CommunityQuestion = {
           id,
           author: state.profile.displayName,
@@ -420,11 +590,13 @@ export const useUnmaskStore = create<UnmaskState>()(
           productBrand: product?.brand,
           productSubtitle: product?.subtitle,
           productImage: product?.heroImageUrl,
+          ritualId: ritual?.id ?? input.ritualId,
+          ritualTitle: ritual?.title ?? input.ritualTitle,
+          journeyId: journey?.id ?? input.journeyId,
+          journeyTitle: journey?.title ?? input.journeyTitle,
+          circleId: input.circleId ?? ritual?.id,
           skinType: input.skinType,
-          tags: [
-            input.skinType ? `${input.skinType.replace(/ skin$/i, "")} Skin` : "Routine",
-            "Routine",
-          ],
+          tags: derivedTags,
           context: `${input.duration} · ${input.routine}`,
           category: input.category ?? "Skincare",
           helpful: 1,
@@ -437,8 +609,9 @@ export const useUnmaskStore = create<UnmaskState>()(
           questions: [newQ, ...s.questions],
           askModalOpen: false,
           askModalProductId: undefined,
-          contextStack: [...s.contextStack, { type: "question", id }],
+          askModalCircleId: undefined,
         }));
+        useNavigationStore.getState().pushTabContext({ type: "question", id });
         return id;
       },
 
@@ -580,6 +753,7 @@ export const useUnmaskStore = create<UnmaskState>()(
           route: "ritual",
           contextStack: [],
         }));
+        useNavigationStore.getState().selectTab("ritual", { clearTabStack: true });
       },
 
       activateRitual: (ritualId) =>
@@ -745,6 +919,19 @@ export const useUnmaskStore = create<UnmaskState>()(
           };
         }),
 
+      joinCircle: (circleId) =>
+        set((s) => {
+          if (s.joinedCircles[circleId]) return s;
+          return {
+            joinedCircles: { ...s.joinedCircles, [circleId]: true },
+            circles: s.circles.map((c) =>
+              c.id === circleId
+                ? { ...c, memberCount: c.memberCount + 1 }
+                : c,
+            ),
+          };
+        }),
+
       joinRitualSession: (sessionId) =>
         set((s) => {
           const already = !!s.joinedSessions[sessionId];
@@ -789,6 +976,13 @@ export const useUnmaskStore = create<UnmaskState>()(
           return { searchHistory: next };
         }),
 
+      removeSearchHistoryItem: (query) =>
+        set((s) => ({
+          searchHistory: s.searchHistory.filter(
+            (item) => item.toLowerCase() !== query.toLowerCase(),
+          ),
+        })),
+
       clearSearchHistory: () => set({ searchHistory: [] }),
 
       updateProfile: (patch) =>
@@ -800,20 +994,162 @@ export const useUnmaskStore = create<UnmaskState>()(
       markAllNotificationsRead: () =>
         set((s) => ({
           updates: s.updates.map((u) => ({ ...u, unread: false })),
+          unreadCount: 0,
         })),
 
       markNotificationRead: (id) =>
+        set((s) => {
+          const nextUpdates = s.updates.map((u) =>
+            u.id === id ? { ...u, unread: false } : u,
+          );
+          return {
+            updates: nextUpdates,
+            unreadCount: nextUpdates.filter((u) => u.unread).length,
+          };
+        }),
+
+      refreshNotifications: () => {
+        const s = get();
+        const existingIds = new Set(s.updates.map((u) => u.id));
+        const nextNew = PULL_REFRESH_UPDATES.find((u) => !existingIds.has(u.id));
+        if (!nextNew) {
+          return 0;
+        }
+        const nextUpdates = [{ ...nextNew, unread: true }, ...s.updates];
+        set({
+          updates: nextUpdates,
+          unreadCount: nextUpdates.filter((u) => u.unread).length,
+        });
+        return 1;
+      },
+
+      setAppMode: (mode) => set({ appMode: mode }),
+      setCreatorStudioScreen: (screen) => set({ creatorStudioScreen: screen }),
+      pushCreatorScreen: (screen) =>
         set((s) => ({
-          updates: s.updates.map((u) => (u.id === id ? { ...u, unread: false } : u)),
+          creatorStudioScreen: screen,
+          creatorScreenHistory: [...s.creatorScreenHistory, screen],
         })),
+      popCreatorScreen: () =>
+        set((s) => {
+          if (s.creatorScreenHistory.length <= 1) {
+            return {
+              creatorStudioScreen: "overview",
+              creatorScreenHistory: ["overview"],
+            };
+          }
+          const nextHistory = s.creatorScreenHistory.slice(0, -1);
+          const prevScreen = nextHistory[nextHistory.length - 1];
+          return {
+            creatorStudioScreen: prevScreen,
+            creatorScreenHistory: nextHistory,
+          };
+        }),
+      setActiveManageCircleId: (id) => set({ activeManageCircleId: id }),
+      createCircle: (data) => {
+        const state = get();
+        const newCircle: Circle = {
+          id: `circle-${Date.now()}`,
+          name: data.name.trim(),
+          topic: data.topic.trim() || "Community routines & experiences",
+          description: data.description.trim(),
+          tagline: data.tagline?.trim() || "Community Circle",
+          creatorId: state.profile.id,
+          creatorName: state.profile.displayName,
+          creatorAvatar: state.profile.avatarUrl,
+          memberCount: 1,
+          activeNowCount: 1,
+          coverImage: data.coverImage || state.profile.avatarUrl,
+          recentActivity: "Circle just created",
+          featuredProductIds: [],
+          posts: [],
+        };
+        set((s) => ({
+          circles: [newCircle, ...s.circles],
+          joinedCircles: { ...s.joinedCircles, [newCircle.id]: true },
+          activeManageCircleId: newCircle.id,
+          creatorStudioScreen: "circle-manage",
+          creatorScreenHistory: [...s.creatorScreenHistory, "circle-manage"],
+        }));
+        return newCircle;
+      },
+      postToCircle: (circleId, post) => {
+        const state = get();
+        const newPost: CircleRoomPost = {
+          id: `cp-${Date.now()}`,
+          authorId: state.profile.id,
+          authorName: state.profile.displayName,
+          authorAvatar: state.profile.avatarUrl,
+          timeAgo: "Just now",
+          category: post.category || "experiences",
+          caption: post.caption,
+          mediaImage: post.media,
+          likes: 0,
+          comments: 0,
+        };
+        set((s) => ({
+          circles: s.circles.map((c) =>
+            c.id === circleId
+              ? { ...c, posts: [newPost, ...(c.posts || [])] }
+              : c,
+          ),
+        }));
+      },
+
+      resetUnreadCount: () => set({ unreadCount: 0 }),
     }),
     {
       name: "unmask_master_state_v5",
+      merge: (persistedState, currentState) => {
+        const persisted = (persistedState ?? {}) as Partial<UnmaskState>;
+        const merged = { ...currentState, ...persisted };
+
+        // Ensure newly introduced Flow 5 mock records are always present even on older persisted sessions
+        const existingMomentIds = new Set(merged.moments.map((m) => m.id));
+        const missingMoments = PREVIEW_MOMENTS.filter((m) => !existingMomentIds.has(m.id));
+        if (missingMoments.length > 0) {
+          merged.moments = [...missingMoments, ...merged.moments];
+        }
+
+        const existingRitualIds = new Set(merged.rituals.map((r) => r.id));
+        const missingRituals = INITIAL_RITUALS.filter((r) => !existingRitualIds.has(r.id));
+        if (missingRituals.length > 0) {
+          merged.rituals = [...missingRituals, ...merged.rituals];
+        }
+
+        const existingJourneyIds = new Set(merged.journeys.map((j) => j.id));
+        const missingJourneys = INITIAL_JOURNEYS.filter((j) => !existingJourneyIds.has(j.id));
+        if (missingJourneys.length > 0) {
+          merged.journeys = [...missingJourneys, ...merged.journeys];
+        }
+
+        if (!Array.isArray(merged.momentDrafts)) {
+          merged.momentDrafts = INITIAL_MOMENT_DRAFTS;
+        }
+
+        // Backfill actor avatars/names on persisted notifications and keep unreadCount synced
+        const seedById = new Map(
+          [...INITIAL_UPDATES, ...PULL_REFRESH_UPDATES].map((u) => [u.id, u]),
+        );
+        merged.updates = (merged.updates ?? INITIAL_UPDATES).map((u) => {
+          const seed = seedById.get(u.id);
+          return seed
+            ? {
+                ...u,
+                actorName: u.actorName ?? seed.actorName,
+                actorAvatar: u.actorAvatar ?? seed.actorAvatar,
+              }
+            : u;
+        });
+        merged.unreadCount = merged.updates.filter((u) => u.unread).length;
+        return merged;
+      },
       partialize: (state) => ({
         themeMode: state.themeMode,
         profile: state.profile,
         settings: state.settings,
         moments: state.moments,
+        momentDrafts: state.momentDrafts,
         likedMoments: state.likedMoments,
         savedMoments: state.savedMoments,
         repostedMoments: state.repostedMoments,
@@ -829,8 +1165,27 @@ export const useUnmaskStore = create<UnmaskState>()(
         followingProducts: state.followingProducts,
         savedProducts: state.savedProducts,
         updates: state.updates,
+        unreadCount: state.unreadCount,
         searchHistory: state.searchHistory,
+        messagesOpen: state.messagesOpen,
       }),
     },
   ),
 );
+
+// Keep useUnmaskStore.route, contextStack & notificationsOpen mirrored to useNavigationStore
+useNavigationStore.subscribe((navState) => {
+  const nextStack = navState.tabContextStacks[navState.activeTab];
+  const current = useUnmaskStore.getState();
+  if (
+    current.route !== navState.activeTab ||
+    current.contextStack !== nextStack ||
+    current.notificationsOpen !== navState.notificationsOpen
+  ) {
+    useUnmaskStore.setState({
+      route: navState.activeTab,
+      contextStack: nextStack,
+      notificationsOpen: navState.notificationsOpen,
+    });
+  }
+});

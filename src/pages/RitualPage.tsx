@@ -1,4 +1,4 @@
-import { useMemo, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -27,6 +27,7 @@ import {
   VerifiedShelfIndicator,
 } from "@/components/ui/Primitives";
 import { HOME_VISUALS } from "@/data/mockData";
+import { useNavigationStore } from "@/store/useNavigationStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import type { Ritual } from "@/types/unmask";
 
@@ -97,6 +98,29 @@ export function RitualPage() {
     myRituals.find((r) => r.id === selectedRitualId) ??
     activeRituals[0] ??
     myRituals[0];
+
+  const setTabLocalSubScreen = useNavigationStore((s) => s.setTabLocalSubScreen);
+
+  useEffect(() => {
+    const isPushed = viewMode !== "hub";
+    const depth =
+      viewMode === "player" || viewMode === "complete"
+        ? 2
+        : viewMode !== "hub"
+          ? 1
+          : 0;
+
+    setTabLocalSubScreen("ritual", isPushed, {
+      depth,
+      onBack: () => {
+        if (viewMode === "player" || viewMode === "complete") {
+          setViewMode("detail");
+        } else if (viewMode !== "hub") {
+          setViewMode("hub");
+        }
+      },
+    });
+  }, [viewMode, setTabLocalSubScreen]);
 
   const filteredHubRituals = useMemo(() => {
     if (statusFilter === "active") return activeRituals;

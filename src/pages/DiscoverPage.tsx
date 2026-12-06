@@ -37,7 +37,11 @@ import {
 } from "@/data/mockData";
 import imgMomentMorning from "@/assets/images/unmask_moment_morning_1796043601307.jpg";
 import { searchProducts } from "@/services/catalogService";
+import { useNavigationStore } from "@/store/useNavigationStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
+import { DiscoverSearchBar } from "@/components/discover/DiscoverSearchBar";
+import { DiscoverRecentAndTrending } from "@/components/discover/DiscoverRecentAndTrending";
+import { DiscoverSearchResults } from "@/components/discover/DiscoverSearchResults";
 import type {
   BeautyDomain,
   CommunityExperience,
@@ -600,8 +604,11 @@ export function DiscoverPage() {
   const creatorsRailRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
+
   const searchHistory = useUnmaskStore((s) => s.searchHistory);
   const addSearchHistory = useUnmaskStore((s) => s.addSearchHistory);
+  const removeSearchHistoryItem = useUnmaskStore((s) => s.removeSearchHistoryItem);
   const clearSearchHistory = useUnmaskStore((s) => s.clearSearchHistory);
 
   const creators = useUnmaskStore((s) => s.creators);
@@ -628,6 +635,30 @@ export function DiscoverPage() {
     () => [...CATALOG_PRODUCTS, ...customProducts],
     [customProducts],
   );
+
+  const setTabLocalSubScreen = useNavigationStore((s) => s.setTabLocalSubScreen);
+
+  useEffect(() => {
+    const isPushed = stage !== "hub";
+    const depth =
+      stage === "product" ? (previousStage === "search" ? 2 : 1) : stage === "search" ? 1 : 0;
+
+    setTabLocalSubScreen("discover", isPushed, {
+      depth,
+      onBack: () => {
+        if (stage === "product") {
+          if (productSubView !== "overview") {
+            setProductSubView("overview");
+          } else {
+            setStage(previousStage);
+          }
+        } else if (stage === "search") {
+          setStage("hub");
+          setActiveDropdown(null);
+        }
+      },
+    });
+  }, [stage, previousStage, productSubView, setTabLocalSubScreen]);
 
   useEffect(() => {
     let active = true;
@@ -1835,61 +1866,114 @@ export function DiscoverPage() {
   /* ============================================================================
      STAGE 01: DISCOVER HUB (+ PRESERVED "CREATORS TO DISCOVER" & "EXPLORE BY TOPIC")
      ============================================================================ */
+  const circles = useUnmaskStore((s) => s.circles);
+  const searchMatchedCircles = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return circles;
+    return circles.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        c.topic.toLowerCase().includes(q) ||
+        c.description.toLowerCase().includes(q),
+    );
+  }, [circles, query]);
+
+  const searchMatchedRituals = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return rituals;
+    return rituals.filter(
+      (r) =>
+        r.title.toLowerCase().includes(q) ||
+        r.subtitle.toLowerCase().includes(q),
+    );
+  }, [rituals, query]);
+
   return (
     <div className="space-y-5">
-      {/* 1. Header + Search Bar + Quick Filter Chips */}
+      {/* 1. Header + Search Bar */}
       <section className="space-y-3.5">
         <h1 className="text-[28px] sm:text-[32px] font-bold tracking-[-0.02em] leading-none text-[#2A060D] dark:text-[#F5F3F2]">
           Discover
         </h1>
 
-        {/* Search Input Pill (clicking/typing enters Stage 02 Search Results seamlessly) */}
-        <div
-          onClick={() => openSearchStage({ focusInput: true })}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              openSearchStage({ focusInput: true });
-            }
+        <DiscoverSearchBar
+          query={query}
+          onQueryChange={(val) => setQuery(val)}
+          isFocused={isSearchFocused}
+          onFocusChange={(focused) => setIsSearchFocused(focused)}
+          onClear={() => setQuery("")}
+          onCancel={() => {
+            setIsSearchFocused(false);
+            setQuery("");
           }}
-          className="h-[46px] px-4 rounded-full bg-[#F5F1F1] dark:bg-[#120C0E] border border-[#ECE6E7] dark:border-[#261C1F] hover:border-[#690719]/40 dark:hover:border-[#3A2B30] flex items-center gap-2.5 cursor-text transition-colors"
-        >
-          <Search
-            size={18}
-            strokeWidth={2}
-            className="text-[#690719] dark:text-[#A8A1A2] shrink-0"
-          />
-          <span className="text-[14.5px] text-[#6B6B6B] dark:text-[#787072] truncate">
-            Search products, people, questions...
-          </span>
-        </div>
-
-        {/* Horizontal Filter Pills */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-          {HUB_FILTERS.map((item) => {
-            const active = hubFilter === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setHubFilter(item.id)}
-                className={`min-h-[36px] px-3.5 py-1.5 rounded-full text-[12.5px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                  active
-                    ? "bg-gradient-to-r from-[#6D081B] to-[#4A0410] dark:from-[#7A0B20] dark:to-[#690719] text-white dark:text-[#F5F3F2] shadow-xs"
-                    : "bg-[#F6F3F2] dark:bg-[#120C0E] border border-[#ECE8E6] dark:border-[#261C1F] text-[#2A1B1D] dark:text-[#A8A1A2] hover:border-[#690719]/40 dark:hover:border-[#3A2B30] dark:hover:text-[#F5F3F2]"
-                }`}
-              >
-                {item.hasSparkle ? (
-                  <Sparkles size={13} strokeWidth={2.1} />
-                ) : null}
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
-        </div>
+          inputRef={searchInputRef}
+        />
       </section>
+
+      {isSearchFocused && !query.trim() ? (
+        <DiscoverRecentAndTrending
+          searchHistory={searchHistory}
+          onSelectQuery={(q) => {
+            setQuery(q);
+            addSearchHistory(q);
+          }}
+          onRemoveHistoryItem={removeSearchHistoryItem}
+          onClearHistory={clearSearchHistory}
+          onSelectTrending={(item) => {
+            setQuery(item.searchQuery);
+            addSearchHistory(item.searchQuery);
+          }}
+        />
+      ) : query.trim() !== "" ? (
+        <DiscoverSearchResults
+          products={filteredSearchProducts}
+          creators={orderedCreators}
+          circles={searchMatchedCircles}
+          rituals={searchMatchedRituals}
+          query={query}
+          onSelectProduct={(id) => {
+            addSearchHistory(query.trim());
+            openProductStage(id, "search", "overview");
+          }}
+          onSelectCreator={(id) => {
+            addSearchHistory(query.trim());
+            navigateContext({ type: "creator", id });
+          }}
+          onSelectCircle={(id) => {
+            addSearchHistory(query.trim());
+            navigateContext({ type: "circle", id });
+          }}
+          onSelectRitual={() => {
+            addSearchHistory(query.trim());
+            useNavigationStore.getState().selectTab("ritual");
+          }}
+          onResetSearch={() => setQuery("")}
+        />
+      ) : (
+        <>
+          {/* Horizontal Filter Pills */}
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+            {HUB_FILTERS.map((item) => {
+              const active = hubFilter === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setHubFilter(item.id)}
+                  className={`min-h-[36px] px-3.5 py-1.5 rounded-full text-[12.5px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                    active
+                      ? "bg-gradient-to-r from-[#6D081B] to-[#4A0410] dark:from-[#7A0B20] dark:to-[#690719] text-white dark:text-[#F5F3F2] shadow-xs"
+                      : "bg-[#F6F3F2] dark:bg-[#120C0E] border border-[#ECE8E6] dark:border-[#261C1F] text-[#2A1B1D] dark:text-[#A8A1A2] hover:border-[#690719]/40 dark:hover:border-[#3A2B30] dark:hover:text-[#F5F3F2]"
+                  }`}
+                >
+                  {item.hasSparkle ? (
+                    <Sparkles size={13} strokeWidth={2.1} />
+                  ) : null}
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
 
       {/* 2. Dark Wine / Obsidian Discovery Banner */}
       <section
@@ -2059,6 +2143,8 @@ export function DiscoverPage() {
           ))}
         </div>
       </section>
+        </>
+      )}
     </div>
   );
 }

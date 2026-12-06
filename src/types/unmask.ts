@@ -10,6 +10,7 @@ export type ContextView =
   | { type: "journey"; id: string }
   | { type: "moment"; id: string }
   | { type: "circle"; id: string }
+  | { type: "session"; id: string }
   | { type: "creator"; id: string }
   | { type: "brand"; id: string }
   | { type: "studio" }
@@ -47,6 +48,7 @@ export interface PulseMoment {
   journeyId?: string;
   circleId?: string;
   circleName?: string;
+  sessionId?: string;
   brandId?: string;
   isOfficialBrand?: boolean;
   momentBeat?: string;
@@ -57,6 +59,9 @@ export interface PulseMoment {
   usageFrequency?: string;
   usageDuration?: string;
   occasion?: string;
+  location?: string;
+  taggedPeople?: string[];
+  slides?: string[];
   likes: number;
   comments: number;
   viewsCount?: number;
@@ -65,6 +70,28 @@ export interface PulseMoment {
   timeLabel: string;
   isYours?: boolean;
   storyLabel?: string;
+}
+
+export type MomentFormatId =
+  | "my-morning"
+  | "grwm"
+  | "my-product-story"
+  | "my-evening"
+  | "currently-using"
+  | "quick-experience"
+  | "just-post";
+
+export interface MomentDraft {
+  id: string;
+  title: string;
+  formatId: MomentFormatId;
+  formatLabel: string;
+  media: string;
+  caption: string;
+  productId?: string;
+  ritualId?: string;
+  circleId?: string;
+  updatedAt: string;
 }
 
 export interface Product {
@@ -107,6 +134,7 @@ export interface CommunityAnswer {
   helpfulCount: number;
   commentsCount?: number;
   isBrand?: boolean;
+  isCreator?: boolean;
   brandId?: string;
   attachedJourneyId?: string;
   attachedJourneyTitle?: string;
@@ -127,7 +155,9 @@ export interface CommunityQuestion {
   productSubtitle?: string;
   productImage?: string;
   ritualId?: string;
+  ritualTitle?: string;
   journeyId?: string;
+  journeyTitle?: string;
   circleId?: string;
   skinType?: string;
   tags?: string[];
@@ -198,6 +228,7 @@ export interface TrackedJourney {
   visibility: "private" | "public";
   ownershipVerified: boolean;
   note: string;
+  summaryQuote?: string;
   milestones: JourneyMilestone[];
 }
 
@@ -247,9 +278,27 @@ export interface Ritual {
   journeyId?: string;
 }
 
+export interface CircleRoomPost {
+  id: string;
+  authorId: string;
+  authorName: string;
+  authorAvatar: string;
+  timeAgo: string;
+  category: "experiences" | "progress" | "media";
+  caption: string;
+  beforeImage?: string;
+  afterImage?: string;
+  beforeLabel?: string;
+  afterLabel?: string;
+  mediaImage?: string;
+  likes: number;
+  comments: number;
+}
+
 export interface Circle {
   id: string;
   name: string;
+  tagline?: string;
   topic: string;
   description: string;
   creatorId: string;
@@ -257,10 +306,24 @@ export interface Circle {
   creatorAvatar: string;
   memberCount: number;
   activeNowCount: number;
+  isLiveNow?: boolean;
   coverImage: string;
   recentActivity: string;
   sharedRitualId?: string;
   featuredProductIds: string[];
+  announcement?: {
+    id: string;
+    text: string;
+    previewThumb: string;
+    sessionId: string;
+    postedAgo: string;
+  };
+  highlights?: {
+    newMoments: number;
+    newQuestions: number;
+    completedRoutine: number;
+  };
+  posts?: CircleRoomPost[];
 }
 
 export interface RitualSession {
@@ -270,11 +333,22 @@ export interface RitualSession {
   hostId: string;
   circleId?: string;
   circleName?: string;
+  ritualId?: string;
   timeWindow: string;
   mode: "Ritual Session" | "Audio Room" | "Live";
   participantsCount: number;
+  completedTotalMembers?: number;
+  previewImage?: string;
+  nextSessionLabel?: string;
   productsUsed: ProductTag[];
   statusLabel: string;
+  liveComments?: {
+    id: string;
+    name: string;
+    avatar: string;
+    text: string;
+    timeAgo: string;
+  }[];
 }
 
 export interface CreatorProfile {
@@ -367,6 +441,8 @@ export interface UserSettings {
 
 export interface UpdateNotification {
   id: string;
+  actorName?: string;
+  actorAvatar?: string;
   title: string;
   detail: string;
   timeAgo: string;
@@ -374,3 +450,26 @@ export interface UpdateNotification {
   targetRoute?: MainRoute;
   targetContext?: ContextView;
 }
+
+export type AppMode = "user" | "creator";
+
+export type CreatorStudioScreen =
+  | "overview"
+  | "circle-manage"
+  | "post-to-circle"
+  | "audience"
+  | "circle-members"
+  | "questions"
+  | "activity"
+  | "content";
+
+export interface CreatorMember {
+  id: string;
+  name: string;
+  avatar: string;
+  joinedAgo: string;
+  skinType?: string;
+  startedRitual?: boolean;
+  trackingProduct?: boolean;
+}
+

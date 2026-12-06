@@ -1,18 +1,27 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
+  BadgeCheck,
   Bookmark,
   Check,
   CheckCircle2,
+  ChevronLeft,
   ChevronRight,
+  Droplet,
+  Flag,
   Heart,
+  Layers,
   MessageCircle,
+  MoreHorizontal,
   Package,
+  Play,
   Share2,
   ShieldCheck,
   Sparkles,
+  Target,
   Users,
   X,
 } from "lucide-react";
+import { useModerationStore } from "@/store/useModerationStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import type {
   BrandProfile,
@@ -31,6 +40,34 @@ import type {
 export function formatCompactCount(n: number): string {
   if (n >= 1000) return `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k`;
   return String(n);
+}
+
+export function getMomentHashtags(moment: PulseMoment): string[] {
+  if (/#\w+/.test(moment.caption)) return [];
+  const tags: string[] = [];
+  if (moment.id === "m-maya-reset") {
+    return ["#SkinReset", "#BarrierCare"];
+  }
+  if (moment.momentBeat) {
+    const cleanBeat = moment.momentBeat.replace(/[^a-zA-Z0-9]+/g, "");
+    if (cleanBeat) tags.push(`#${cleanBeat}`);
+  }
+  if (moment.concern) {
+    const firstConcern = moment.concern.split(",")[0]?.trim().replace(/[^a-zA-Z0-9]+/g, "");
+    if (firstConcern && !tags.includes(`#${firstConcern}`)) {
+      tags.push(`#${firstConcern}`);
+    }
+  }
+  if (tags.length < 2 && moment.circleName) {
+    const cleanCircle = moment.circleName.replace(/[^a-zA-Z0-9]+/g, "");
+    if (cleanCircle && !tags.includes(`#${cleanCircle}`)) {
+      tags.push(`#${cleanCircle}`);
+    }
+  }
+  if (tags.length === 0) {
+    tags.push("#SkincareRoutine", "#BarrierCare");
+  }
+  return tags.slice(0, 2);
 }
 
 export function SafeImage({
@@ -110,22 +147,24 @@ export function OfficialBrandIndicator({ label = "Official Brand" }: { label?: s
 export function BrandMuseBadge({
   brandName,
   roleTitle,
+  compact = false,
   onClick,
 }: {
   brandName: string;
   roleTitle?: string;
+  compact?: boolean;
   onClick?: () => void;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#690719] dark:text-[#D1687A] hover:underline cursor-pointer min-h-[28px] whitespace-nowrap"
+      className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#690719] dark:text-[#D1687A] hover:underline cursor-pointer min-h-[28px] whitespace-nowrap max-w-full"
     >
-      <Sparkles size={13} strokeWidth={2} />
-      <span>
+      <Sparkles size={13} strokeWidth={2} className="shrink-0" />
+      <span className="truncate">
         Brand Muse · {brandName}
-        {roleTitle ? ` (${roleTitle})` : ""}
+        {!compact && roleTitle ? ` (${roleTitle})` : ""}
       </span>
     </button>
   );
@@ -154,7 +193,7 @@ export function ProductTagLink({
         e.stopPropagation();
         onSelect(tag.id);
       }}
-      className="inline-flex items-center gap-2 pr-3 pl-1.5 py-1.5 min-h-[40px] rounded-[12px] bg-[#F9F8F7] dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] text-left hover:border-[#690719]/40 dark:hover:border-[#3A2B30] transition-colors cursor-pointer"
+      className="inline-flex items-center gap-2 pr-3 pl-1.5 py-1.5 min-h-[44px] rounded-[12px] bg-[#F9F8F7] dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] text-left hover:border-[#690719]/40 dark:hover:border-[#3A2B30] transition-colors cursor-pointer"
     >
       <SafeImage
         src={tag.thumb}
@@ -216,33 +255,80 @@ export function ProductCard({
 }
 
 export function MomentCard({ moment }: { moment: PulseMoment }) {
+  const profile = useUnmaskStore((s) => s.profile);
+  const creators = useUnmaskStore((s) => s.creators);
   const likedMoments = useUnmaskStore((s) => s.likedMoments);
   const savedMoments = useUnmaskStore((s) => s.savedMoments);
   const toggleLikeMoment = useUnmaskStore((s) => s.toggleLikeMoment);
   const toggleSaveMoment = useUnmaskStore((s) => s.toggleSaveMoment);
   const navigateContext = useUnmaskStore((s) => s.navigateContext);
+  const openReportSheet = useModerationStore((s) => s.openReportSheet);
+  const removedContentIds = useModerationStore((s) => s.removedContentIds);
 
+  const [profilePopupOpen, setProfilePopupOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [slideIdx, setSlideIdx] = useState(0);
+  const profileAnchorRef = useRef<HTMLDivElement>(null);
+  const menuAnchorRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!profilePopupOpen && !menuOpen) return;
+    const handlePointerDown = (e: PointerEvent) => {
+      if (!profileAnchorRef.current?.contains(e.target as Node)) {
+        setProfilePopupOpen(false);
+      }
+      if (!menuAnchorRef.current?.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setProfilePopupOpen(false);
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [profilePopupOpen, menuOpen]);
+
+  if (removedContentIds[moment.id]) {
+    return null;
+  }
+
+  const isOwnMoment = Boolean(moment.isYours || moment.creatorId === profile.id);
   const loved = !!likedMoments[moment.id];
   const saved = !!savedMoments[moment.id];
+  const hashtags = getMomentHashtags(moment);
+
+  const slides = moment.slides && moment.slides.length > 1 ? moment.slides : null;
+  const activeMedia = slides ? slides[slideIdx % slides.length] : moment.media;
 
   const metaParts = [
     moment.timeLabel,
     moment.momentBeat,
+    moment.occasion && moment.occasion !== moment.usageDuration ? moment.occasion : undefined,
     moment.skinType ? `${moment.skinType} skin` : undefined,
-    moment.usageDuration,
+    moment.usageDuration && moment.usageDuration !== moment.occasion
+      ? moment.usageDuration
+      : undefined,
   ].filter(Boolean);
 
   return (
-    <article className="bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] rounded-[20px] overflow-hidden">
+    <article className="bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] rounded-[20px]">
       {/* Header */}
-      <div className="px-4 pt-4 pb-3 flex items-center gap-3">
+      <div
+        ref={profileAnchorRef}
+        className="relative px-4 pt-3.5 pb-2.5 flex items-center gap-3"
+      >
         <button
           type="button"
-          onClick={() =>
-            moment.brandId && moment.isOfficialBrand
-              ? navigateContext({ type: "brand", id: moment.brandId })
-              : navigateContext({ type: "creator", id: moment.creatorId })
-          }
+          aria-label={`View ${moment.name} profile summary`}
+          aria-expanded={profilePopupOpen}
+          onClick={() => setProfilePopupOpen((prev) => !prev)}
           className="w-11 h-11 rounded-full overflow-hidden shrink-0 cursor-pointer border border-[#E8E7E5] dark:border-[#261C1F]"
         >
           <SafeImage
@@ -253,17 +339,20 @@ export function MomentCard({ moment }: { moment: PulseMoment }) {
         </button>
 
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-1.5 flex-wrap">
             <button
               type="button"
-              onClick={() =>
-                moment.brandId && moment.isOfficialBrand
-                  ? navigateContext({ type: "brand", id: moment.brandId })
-                  : navigateContext({ type: "creator", id: moment.creatorId })
-              }
-              className="text-[15px] font-semibold text-[#111111] dark:text-[#F5F3F2] hover:underline cursor-pointer truncate"
+              aria-expanded={profilePopupOpen}
+              onClick={() => setProfilePopupOpen((prev) => !prev)}
+              className="min-h-[44px] -my-2 inline-flex items-center gap-1 text-[15px] font-semibold text-[#111111] dark:text-[#F5F3F2] hover:underline cursor-pointer truncate max-w-full"
             >
-              {moment.name}
+              <span className="truncate">{moment.name}</span>
+              {moment.verified && !moment.isOfficialBrand ? (
+                <BadgeCheck
+                  size={14}
+                  className="text-[#690719] dark:text-[#D1687A] shrink-0"
+                />
+              ) : null}
             </button>
             {moment.isOfficialBrand ? <OfficialBrandIndicator /> : null}
           </div>
@@ -276,27 +365,178 @@ export function MomentCard({ moment }: { moment: PulseMoment }) {
           <button
             type="button"
             onClick={() => navigateContext({ type: "circle", id: moment.circleId! })}
-            className="text-[12px] font-medium text-[#690719] dark:text-[#D1687A] hover:underline whitespace-nowrap shrink-0 cursor-pointer min-h-[36px] px-1"
+            className="min-h-[44px] px-2 text-[12px] font-medium text-[#690719] dark:text-[#D1687A] hover:underline whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center"
           >
             {moment.circleName}
           </button>
         ) : null}
+
+        <div ref={menuAnchorRef} className="relative shrink-0">
+          <button
+            type="button"
+            aria-label="Open moment options"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((prev) => !prev)}
+            className="w-9 h-9 -mr-1.5 rounded-full flex items-center justify-center text-[#6B6B6B] dark:text-[#A8A1A2] hover:bg-[#F9F8F7] dark:hover:bg-[#1B1316] cursor-pointer"
+          >
+            <MoreHorizontal size={17} />
+          </button>
+
+          {menuOpen ? (
+            <div
+              role="menu"
+              aria-label="Video actions"
+              className="absolute right-0 top-[calc(100%+4px)] z-30 w-44 rounded-[14px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] shadow-xl py-1.5"
+            >
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  navigateContext({ type: "moment", id: moment.id });
+                }}
+                className="w-full px-3.5 py-2 text-left text-[13px] font-medium text-[#111111] dark:text-[#F5F3F2] hover:bg-[#F9F8F7] dark:hover:bg-[#1B1316] flex items-center gap-2 cursor-pointer"
+              >
+                <Play size={14} className="text-[#6B6B6B] dark:text-[#A8A1A2]" />
+                <span>Watch video</span>
+              </button>
+              {!isOwnMoment ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    const matchedCreator = creators.find(
+                      (c) => c.id === moment.creatorId,
+                    );
+                    openReportSheet({
+                      targetId: moment.id,
+                      targetType: "video",
+                      creatorId: moment.creatorId,
+                      creatorName: moment.name,
+                      creatorHandle: matchedCreator?.handle
+                        ? `@${matchedCreator.handle}`
+                        : `@${moment.name.toLowerCase().replace(/[^a-z0-9]+/g, "")}`,
+                      creatorAvatar: moment.face,
+                      contentPreview: moment.caption,
+                      fullContent: moment.caption,
+                      contextLabel: `${moment.circleName || "Unmask"} · Video`,
+                      mediaUrl: moment.media,
+                    });
+                  }}
+                  className="w-full px-3.5 py-2 text-left text-[13px] font-medium text-[#B91C1C] dark:text-[#D1687A] hover:bg-[#F9F8F7] dark:hover:bg-[#1B1316] flex items-center gap-2 cursor-pointer"
+                >
+                  <Flag size={14} />
+                  <span>Report</span>
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+
+        {profilePopupOpen ? (
+          <div
+            role="dialog"
+            aria-label={`${moment.name} profile details`}
+            className="absolute left-4 top-[calc(100%-2px)] z-30 w-[248px] rounded-[16px] bg-[#FFFFFF] dark:bg-[#140E10] text-[#111111] dark:text-[#F5F3F2] border border-[#E8E7E5] dark:border-[#3A2B30] shadow-xl p-3.5 space-y-2"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#690719] dark:text-[#D1687A]">
+                <Users size={13} className="shrink-0" />
+                <span>My Profile</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setProfilePopupOpen(false);
+                  if (moment.brandId && moment.isOfficialBrand) {
+                    navigateContext({ type: "brand", id: moment.brandId });
+                  } else {
+                    navigateContext({ type: "creator", id: moment.creatorId });
+                  }
+                }}
+                className="min-h-[44px] -my-2 px-2 text-[11.5px] font-semibold text-[#690719] dark:text-[#D1687A] hover:underline inline-flex items-center gap-0.5 cursor-pointer"
+              >
+                <span>Open</span>
+                <ChevronRight size={12} />
+              </button>
+            </div>
+            <div className="space-y-1.5 text-[12px] text-[#4A4445] dark:text-[#CFC8C9]">
+              <div className="flex items-start gap-2">
+                <Droplet size={12} className="shrink-0 mt-0.5 text-[#690719] dark:text-[#D1687A]" />
+                <span>Skin Type: {moment.skinType || "Combination"}</span>
+              </div>
+              <div className="flex items-start gap-2">
+                <Target size={12} className="shrink-0 mt-0.5 text-[#690719] dark:text-[#D1687A]" />
+                <span>Skin Concerns: {moment.concern || "Texture, Dullness"}</span>
+              </div>
+              <div className="flex items-start gap-2">
+                <Layers size={12} className="shrink-0 mt-0.5 text-[#690719] dark:text-[#D1687A]" />
+                <span>Routine: {moment.ritualTitle || moment.momentBeat || "Daily Routine"}</span>
+              </div>
+            </div>
+          </div>
+        ) : null}
       </div>
 
       {/* Media 4:5 Editorial Crop */}
-      <button
-        type="button"
-        onClick={() => navigateContext({ type: "moment", id: moment.id })}
-        className="block w-full text-left cursor-pointer bg-[#F9F8F7] dark:bg-[#1B1316]"
-      >
-        <div className="relative aspect-[4/5] max-h-[480px] w-full overflow-hidden">
-          <SafeImage
-            src={moment.media}
-            alt={moment.caption}
-            className="w-full h-full object-cover"
-          />
-        </div>
-      </button>
+      <div className="relative bg-[#F9F8F7] dark:bg-[#1B1316]">
+        <button
+          type="button"
+          onClick={() => navigateContext({ type: "moment", id: moment.id })}
+          className="block w-full text-left cursor-pointer"
+        >
+          <div className="relative aspect-[4/5] max-h-[480px] w-full overflow-hidden">
+            <SafeImage
+              src={activeMedia}
+              alt={moment.caption}
+              className="w-full h-full object-cover"
+            />
+          </div>
+        </button>
+
+        {slides ? (
+          <>
+            <span className="absolute top-3 right-3 px-2.5 py-0.5 rounded-full bg-black/55 text-white text-[11px] font-semibold tabular-nums pointer-events-none">
+              {(slideIdx % slides.length) + 1} / {slides.length}
+            </span>
+            <button
+              type="button"
+              aria-label="Previous slide"
+              onClick={(e) => {
+                e.stopPropagation();
+                setSlideIdx((prev) => (prev - 1 + slides.length) % slides.length);
+              }}
+              className="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/45 hover:bg-black/65 text-white flex items-center justify-center cursor-pointer"
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <button
+              type="button"
+              aria-label="Next slide"
+              onClick={(e) => {
+                e.stopPropagation();
+                setSlideIdx((prev) => (prev + 1) % slides.length);
+              }}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/45 hover:bg-black/65 text-white flex items-center justify-center cursor-pointer"
+            >
+              <ChevronRight size={16} />
+            </button>
+            <div className="absolute inset-x-0 bottom-3 flex items-center justify-center gap-1.5 pointer-events-none">
+              {slides.map((_, idx) => (
+                <span
+                  key={idx}
+                  className={`h-1.5 rounded-full transition-all ${
+                    idx === slideIdx % slides.length
+                      ? "w-4 bg-white"
+                      : "w-1.5 bg-white/50"
+                  }`}
+                />
+              ))}
+            </div>
+          </>
+        ) : null}
+      </div>
 
       {/* Body & Attached Social Objects */}
       <div className="p-4 space-y-3">
@@ -305,6 +545,12 @@ export function MomentCard({ moment }: { moment: PulseMoment }) {
           className="text-[15px] leading-[1.55] text-[#111111] dark:text-[#F5F3F2] cursor-pointer"
         >
           {moment.caption}
+          {hashtags.length > 0 ? (
+            <span className="text-[#690719] dark:text-[#D1687A] font-medium">
+              {" "}
+              {hashtags.join(" ")}
+            </span>
+          ) : null}
         </p>
 
         {/* Attached Products / Journey / Ritual */}
@@ -322,7 +568,7 @@ export function MomentCard({ moment }: { moment: PulseMoment }) {
               <button
                 type="button"
                 onClick={() => navigateContext({ type: "product", id: moment.productId! })}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-[10px] bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[12px] font-medium text-[#111111] dark:text-[#F5F3F2] cursor-pointer hover:border-[#690719]/40"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-[10px] bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[12px] font-medium text-[#111111] dark:text-[#F5F3F2] cursor-pointer hover:border-[#690719]/40"
               >
                 <Package size={13} className="text-[#690719] dark:text-[#D1687A]" />
                 <span>{moment.product}</span>
@@ -333,7 +579,7 @@ export function MomentCard({ moment }: { moment: PulseMoment }) {
               <button
                 type="button"
                 onClick={() => navigateContext({ type: "journey", id: moment.journeyId! })}
-                className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[36px] rounded-[10px] border border-[#E8E7E5] dark:border-[#261C1F] text-[12px] font-medium text-[#690719] dark:text-[#D1687A] cursor-pointer hover:bg-[#F9F8F7] dark:hover:bg-[#1B1316]"
+                className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[44px] rounded-[10px] border border-[#E8E7E5] dark:border-[#261C1F] text-[12px] font-medium text-[#690719] dark:text-[#D1687A] cursor-pointer hover:bg-[#F9F8F7] dark:hover:bg-[#1B1316]"
               >
                 <span>View Journey evidence</span>
                 <ChevronRight size={13} />

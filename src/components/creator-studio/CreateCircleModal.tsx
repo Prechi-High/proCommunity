@@ -1,0 +1,160 @@
+import { useState } from "react";
+import { Check, Plus, X } from "lucide-react";
+import { SafeImage } from "@/components/ui/Primitives";
+import { useUnmaskStore } from "@/store/useUnmaskStore";
+
+interface CreateCircleModalProps {
+  open: boolean;
+  onClose: () => void;
+  onCreated?: (circleId: string) => void;
+}
+
+const COVER_OPTIONS = [
+  "/assets/journal/shine.webp",
+  "/assets/journal/cleansing.webp",
+  "/assets/journal/sensitivity.webp",
+  "/assets/journal/skin-progress-example.webp",
+];
+
+export function CreateCircleModal({
+  open,
+  onClose,
+  onCreated,
+}: CreateCircleModalProps) {
+  const createCircle = useUnmaskStore((s) => s.createCircle);
+
+  const [name, setName] = useState("");
+  const [topic, setTopic] = useState("");
+  const [description, setDescription] = useState("");
+  const [tagline, setTagline] = useState("");
+  const [selectedCover, setSelectedCover] = useState(COVER_OPTIONS[0]);
+
+  if (!open) return null;
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+
+    const created = createCircle({
+      name: name.trim(),
+      topic: topic.trim() || "Community routines & experiences",
+      description: description.trim() || "A community dedicated to steady skin progress.",
+      tagline: tagline.trim() || "Consistency Room",
+      coverImage: selectedCover,
+    });
+
+    onCreated?.(created.id);
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
+      <div className="w-full max-w-md rounded-[28px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between">
+          <h2 className="font-serif text-[22px] font-bold text-[#22070B] dark:text-[#F5F3F2]">
+            Create a Circle
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-8 h-8 rounded-full flex items-center justify-center text-[#6B575A] hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Circle Name */}
+          <div className="space-y-1.5">
+            <label className="text-[13px] font-semibold text-[#22070B] dark:text-[#F5F3F2]">
+              Circle Name *
+            </label>
+            <input
+              type="text"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Glow Circle 💛"
+              className="w-full min-h-[44px] px-3.5 rounded-[14px] bg-[#FAF4F4] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#261C1F] text-[14px] text-[#22070B] dark:text-[#F5F3F2] focus:outline-none focus:border-[#690719]"
+            />
+          </div>
+
+          {/* Topic / Focus */}
+          <div className="space-y-1.5">
+            <label className="text-[13px] font-semibold text-[#22070B] dark:text-[#F5F3F2]">
+              Focus / Topic
+            </label>
+            <input
+              type="text"
+              value={topic}
+              onChange={(e) => setTopic(e.target.value)}
+              placeholder="e.g. 4-week consistent routines & barrier proof"
+              className="w-full min-h-[44px] px-3.5 rounded-[14px] bg-[#FAF4F4] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#261C1F] text-[14px] text-[#22070B] dark:text-[#F5F3F2] focus:outline-none focus:border-[#690719]"
+            />
+          </div>
+
+          {/* Description */}
+          <div className="space-y-1.5">
+            <label className="text-[13px] font-semibold text-[#22070B] dark:text-[#F5F3F2]">
+              Description
+            </label>
+            <textarea
+              rows={3}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Tell your audience what this Circle is about..."
+              className="w-full p-3.5 rounded-[14px] bg-[#FAF4F4] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#261C1F] text-[13px] text-[#22070B] dark:text-[#F5F3F2] focus:outline-none focus:border-[#690719] resize-none"
+            />
+          </div>
+
+          {/* Cover Visual Selection */}
+          <div className="space-y-2">
+            <label className="text-[13px] font-semibold text-[#22070B] dark:text-[#F5F3F2]">
+              Cover Visual
+            </label>
+            <div className="grid grid-cols-4 gap-2">
+              {COVER_OPTIONS.map((img) => {
+                const active = selectedCover === img;
+                return (
+                  <button
+                    key={img}
+                    type="button"
+                    onClick={() => setSelectedCover(img)}
+                    className={`aspect-square rounded-[14px] overflow-hidden relative border cursor-pointer transition-all ${
+                      active
+                        ? "border-[#690719] ring-2 ring-[#690719]/25 scale-102"
+                        : "border-[#EFE2E2] dark:border-[#261C1F] opacity-70 hover:opacity-100"
+                    }`}
+                  >
+                    <SafeImage
+                      src={img}
+                      alt="Cover option"
+                      className="w-full h-full object-cover"
+                    />
+                    {active && (
+                      <div className="absolute inset-0 bg-black/25 flex items-center justify-center text-white">
+                        <Check size={16} strokeWidth={3} />
+                      </div>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Submit */}
+          <div className="pt-2">
+            <button
+              type="submit"
+              disabled={!name.trim()}
+              className="w-full min-h-[48px] rounded-[22px] bg-gradient-to-r from-[#800A20] via-[#690719] to-[#500412] text-white font-semibold text-[14px] flex items-center justify-center gap-2 shadow-md cursor-pointer hover:opacity-95 disabled:opacity-50 transition-all"
+            >
+              <Plus size={17} strokeWidth={2.5} />
+              <span>Create Circle</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
