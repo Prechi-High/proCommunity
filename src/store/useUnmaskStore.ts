@@ -20,7 +20,7 @@ import {
   PREVIEW_MOMENTS,
   PULL_REFRESH_UPDATES,
   RITUAL_SESSIONS,
-} from "@/data/mockData";
+} from "@/data/runtimeData";
 import type {
   AppMode,
   BeautyDomain,
