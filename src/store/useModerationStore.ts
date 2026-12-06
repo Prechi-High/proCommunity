@@ -6,7 +6,7 @@ import {
   INITIAL_MODERATED_CREATORS,
   INITIAL_REPORT_ASSIGNMENTS,
   INITIAL_USER_REPORTS,
-} from "@/data/moderationMockData";
+} from "@/data/runtimeModeration";
 import type {
   AdminAssignee,
   GroupedReportItem,
