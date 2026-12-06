@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { useNavigationStore } from "@/store/useNavigationStore";
+import { logoutUnmaskUser } from "@/services/authClient";
 import {
   BRANDS,
   CATALOG_PRODUCTS,
@@ -89,6 +90,47 @@ interface UnmaskState {
   searchHistory: string[];
   customProducts: Product[];
   messagesOpen: boolean;
+
+  // Auth state
+  isAuthenticated: boolean;
+  currentUser: any | null;
+  authModalOpen: boolean;
+  authModalStep:
+    | "gateway"
+    | "login"
+    | "signup_identity"
+    | "signup_credentials"
+    | "signup_location"
+    | "signup_skin"
+    | "signup_concerns"
+    | "completion";
+  pendingAction: (() => void) | null;
+  setAuthModalOpen: (
+    open: boolean,
+    step?:
+      | "gateway"
+      | "login"
+      | "signup_identity"
+      | "signup_credentials"
+      | "signup_location"
+      | "signup_skin"
+      | "signup_concerns"
+      | "completion",
+    pendingAction?: (() => void) | null,
+  ) => void;
+  setAuthModalStep: (
+    step:
+      | "gateway"
+      | "login"
+      | "signup_identity"
+      | "signup_credentials"
+      | "signup_location"
+      | "signup_skin"
+      | "signup_concerns"
+      | "completion",
+  ) => void;
+  requireAuth: (action: () => void) => boolean;
+  logoutUser: () => Promise<void>;
 
   // Sheets & Viewers
   createSheetOpen: boolean;
@@ -268,57 +310,71 @@ export const useUnmaskStore = create<UnmaskState>()(
       profile: DEFAULT_PROFILE,
       settings: DEFAULT_SETTINGS,
 
+      isAuthenticated: false,
+      currentUser: null,
+      authModalOpen: false,
+      authModalStep: "gateway",
+      pendingAction: null,
+      setAuthModalOpen: (open, step = "gateway", pendingAction = null) =>
+        set({
+          authModalOpen: open,
+          authModalStep: step,
+          pendingAction: pendingAction ?? get().pendingAction,
+        }),
+      setAuthModalStep: (step) => set({ authModalStep: step }),
+      requireAuth: (action) => {
+        const state = get();
+        if (state.isAuthenticated) {
+          action();
+          return true;
+        } else {
+          state.setAuthModalOpen(true, "gateway", action);
+          return false;
+        }
+      },
+      logoutUser: async () => {
+        await logoutUnmaskUser();
+        set({ isAuthenticated: false, currentUser: null });
+      },
+
       // Creator Studio
       appMode: "user",
       creatorStudioScreen: "overview",
       creatorScreenHistory: ["overview"],
-      activeManageCircleId: "circle-glow",
+      activeManageCircleId: null,
 
 
-      moments: PREVIEW_MOMENTS,
-      momentDrafts: INITIAL_MOMENT_DRAFTS,
+      moments: [],
+      momentDrafts: [],
       likedMoments: {},
       savedMoments: {},
-      repostedMoments: {
-        "m-maya-reset": true,
-        "m-tiana": true,
-        "m-zuri": true,
-      },
+      repostedMoments: {},
       storyLikes: {},
 
-      questions: COMMUNITY_QUESTIONS,
-      experiences: COMMUNITY_EXPERIENCES,
+      questions: [],
+      experiences: [],
       helpfulAnswers: {},
 
-      rituals: INITIAL_RITUALS,
-      shelf: INITIAL_SHELF,
-      journeys: INITIAL_JOURNEYS,
+      rituals: [],
+      shelf: [],
+      journeys: [],
 
-      circles: CIRCLES,
-      joinedCircles: {
-        "circle-glow": true,
-        "circle-acne": true,
-        "circle-ingredients": true,
-        "circle-barrier": true,
-      },
-      ritualSessions: RITUAL_SESSIONS,
+      circles: [],
+      joinedCircles: {},
+      ritualSessions: [],
       joinedSessions: {},
-      prompts: COMMUNITY_PROMPTS,
+      prompts: [],
       joinedPrompts: {},
 
-      creators: CREATORS,
-      followedCreators: {
-        "creator-maya": true,
-        "creator-tiana": true,
-        "creator-zuri": true,
-      },
+      creators: [],
+      followedCreators: {},
       brands: BRANDS,
-      followingProducts: ["prod-cerave-cleanser", "prod-sunroom-spf"],
-      savedProducts: ["prod-ordinary-niacinamide"],
+      followingProducts: [],
+      savedProducts: [],
 
-      updates: INITIAL_UPDATES,
-      unreadCount: INITIAL_UPDATES.filter((u) => u.unread).length,
-      searchHistory: ["Sunroom SPF", "CeraVe", "Niacinamide"],
+      updates: [],
+      unreadCount: 0,
+      searchHistory: [],
       customProducts: [],
 
       createSheetOpen: false,
@@ -1103,45 +1159,7 @@ export const useUnmaskStore = create<UnmaskState>()(
       merge: (persistedState, currentState) => {
         const persisted = (persistedState ?? {}) as Partial<UnmaskState>;
         const merged = { ...currentState, ...persisted };
-
-        // Ensure newly introduced Flow 5 mock records are always present even on older persisted sessions
-        const existingMomentIds = new Set(merged.moments.map((m) => m.id));
-        const missingMoments = PREVIEW_MOMENTS.filter((m) => !existingMomentIds.has(m.id));
-        if (missingMoments.length > 0) {
-          merged.moments = [...missingMoments, ...merged.moments];
-        }
-
-        const existingRitualIds = new Set(merged.rituals.map((r) => r.id));
-        const missingRituals = INITIAL_RITUALS.filter((r) => !existingRitualIds.has(r.id));
-        if (missingRituals.length > 0) {
-          merged.rituals = [...missingRituals, ...merged.rituals];
-        }
-
-        const existingJourneyIds = new Set(merged.journeys.map((j) => j.id));
-        const missingJourneys = INITIAL_JOURNEYS.filter((j) => !existingJourneyIds.has(j.id));
-        if (missingJourneys.length > 0) {
-          merged.journeys = [...missingJourneys, ...merged.journeys];
-        }
-
-        if (!Array.isArray(merged.momentDrafts)) {
-          merged.momentDrafts = INITIAL_MOMENT_DRAFTS;
-        }
-
-        // Backfill actor avatars/names on persisted notifications and keep unreadCount synced
-        const seedById = new Map(
-          [...INITIAL_UPDATES, ...PULL_REFRESH_UPDATES].map((u) => [u.id, u]),
-        );
-        merged.updates = (merged.updates ?? INITIAL_UPDATES).map((u) => {
-          const seed = seedById.get(u.id);
-          return seed
-            ? {
-                ...u,
-                actorName: u.actorName ?? seed.actorName,
-                actorAvatar: u.actorAvatar ?? seed.actorAvatar,
-              }
-            : u;
-        });
-        merged.unreadCount = merged.updates.filter((u) => u.unread).length;
+        merged.unreadCount = (merged.updates ?? []).filter((u) => u.unread).length;
         return merged;
       },
       partialize: (state) => ({

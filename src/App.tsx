@@ -10,6 +10,7 @@ import { AppShell } from "@/components/shell/AppShell";
 import { useBackNavigation } from "@/navigation/useBackNavigation";
 import { CreatorStudioPage } from "@/pages/CreatorStudioPage";
 import { NotificationsPage } from "@/pages/NotificationsPage";
+import { AuthModal } from "@/components/auth/AuthModal";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 
 function isAdminPath(pathname: string): boolean {
@@ -50,6 +51,7 @@ function ConsumerApp() {
       <GlobalSheets />
       <ReportContentSheet />
       <AccountStatusPreviewScreens />
+      <AuthModal />
       <ModerationPreviewSwitch />
     </>
   );
