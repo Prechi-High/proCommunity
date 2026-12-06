@@ -1,5 +1,5 @@
 import { CheckCircle2, Minus, Plus, ShieldAlert } from "lucide-react";
-import { SUSPENSION_LENGTH_OPTIONS } from "@/admin/data/settingsMockData";
+import { SUSPENSION_LENGTH_OPTIONS } from "@/admin/data/runtimeSettingsConfig";
 import { useAdminSettingsStore } from "@/admin/store/useAdminSettingsStore";
 
 export function SafetyRulesTab() {
