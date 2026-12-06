@@ -12,7 +12,7 @@ import {
   Video,
   X,
 } from "lucide-react";
-import { ADMIN_NAV_ITEMS } from "@/admin/data/adminMockData";
+import { ADMIN_NAV_ITEMS } from "@/admin/data/runtimeAdminConfig";
 import { useAdminStore } from "@/admin/store/useAdminStore";
 import type { AdminSectionId } from "@/admin/types";
 import { useModerationStore } from "@/store/useModerationStore";
