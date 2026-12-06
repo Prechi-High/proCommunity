@@ -26,7 +26,7 @@ import {
   SafeImage,
   VerifiedShelfIndicator,
 } from "@/components/ui/Primitives";
-import { HOME_VISUALS } from "@/data/mockData";
+import { HOME_VISUALS } from "@/data/runtimeData";
 import { useNavigationStore } from "@/store/useNavigationStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import type { Ritual } from "@/types/unmask";
