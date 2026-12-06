@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ArrowLeft, MessageSquare, Send } from "lucide-react";
 import { BottomSheet, SafeImage } from "@/components/ui/Primitives";
-import { MOCK_MESSAGE_THREADS, type MessageThread } from "@/data/mockData";
+import { MOCK_MESSAGE_THREADS, type MessageThread } from "@/data/runtimeData";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 
 export function MessagesSheet() {
