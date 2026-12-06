@@ -10,7 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { SafeImage } from "@/components/ui/Primitives";
-import { INITIAL_CIRCLE_MEMBERS, type CreatorMemberItem } from "@/data/creatorStudioData";
+import { INITIAL_CIRCLE_MEMBERS, type CreatorMemberItem } from "@/data/runtimeCreatorStudio";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 
 interface CircleMembersScreenProps {
