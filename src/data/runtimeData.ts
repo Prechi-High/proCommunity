@@ -24,6 +24,23 @@ export const DEFAULT_SETTINGS: UserSettings = {
 export const BRANDS: any[] = [];
 export const CREATORS: any[] = [];
 export const CATALOG_PRODUCTS: any[] = [];
+export const EMPTY_PRODUCT = {
+  id: "",
+  name: "",
+  brand: "",
+  brandId: "",
+  category: "",
+  domain: "Skincare",
+  heroImageUrl: "",
+  description: "",
+  rating: 0,
+  ratingCount: 0,
+  claimsSummary: [],
+  watchFor: [],
+  keyIngredients: [],
+  whereToBuy: [],
+  activeUsersCount: 0,
+} as any;
 export const CIRCLES: any[] = [];
 export const RITUAL_SESSIONS: any[] = [];
 export const INITIAL_JOURNEYS: any[] = [];
