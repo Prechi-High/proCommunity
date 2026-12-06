@@ -14,7 +14,7 @@ import {
   ADMIN_PROFILE,
   ADMIN_TIME_FILTERS,
   SEARCHABLE_ADMIN_ENTRIES,
-} from "@/admin/data/adminMockData";
+} from "@/admin/data/runtimeAdminConfig";
 import { useAdminStore } from "@/admin/store/useAdminStore";
 
 interface AdminTopBarProps {
