@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { ADMIN_NAV_ITEMS, ADMIN_NOTIFICATIONS } from "@/admin/data/adminMockData";
+import { ADMIN_NAV_ITEMS, ADMIN_NOTIFICATIONS } from "@/admin/data/runtimeAdminConfig";
 import type {
   AdminChartRange,
   AdminNotificationItem,
