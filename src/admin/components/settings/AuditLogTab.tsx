@@ -8,7 +8,7 @@ import {
   X,
 } from "lucide-react";
 import { AdminDataTable, type AdminTableColumn } from "@/admin/components/AdminDataTable";
-import { AUDIT_ACTION_TYPES } from "@/admin/data/settingsMockData";
+import { AUDIT_ACTION_TYPES } from "@/admin/data/runtimeSettingsConfig";
 import { useAdminSettingsStore } from "@/admin/store/useAdminSettingsStore";
 import type {
   AuditActionType,
