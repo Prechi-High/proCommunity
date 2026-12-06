@@ -9,7 +9,7 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
-import { INITIAL_CREATOR_ACTIVITIES, type CreatorActivityItem } from "@/data/creatorStudioData";
+import { INITIAL_CREATOR_ACTIVITIES, type CreatorActivityItem } from "@/data/runtimeCreatorStudio";
 
 interface CreatorActivityScreenProps {
   onBack: () => void;
