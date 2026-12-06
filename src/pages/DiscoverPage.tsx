@@ -32,11 +32,10 @@ import {
   formatCompactCount,
 } from "@/components/ui/Primitives";
 import {
-  CATALOG_PRODUCTS,
   DISCOVER_TOPIC_CARDS,
 } from "@/data/runtimeData";
-import imgMomentMorning from "@/assets/images/unmask_moment_morning_1796043601307.jpg";
-import { searchProducts } from "@/services/catalogService";
+
+import { listProducts, searchProducts } from "@/services/catalogService";
 import { useNavigationStore } from "@/store/useNavigationStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import { DiscoverSearchBar } from "@/components/discover/DiscoverSearchBar";
@@ -515,7 +514,7 @@ function DiscoverQuestionRowCard({
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-9 h-9 rounded-full overflow-hidden border border-[#ECE8E8] dark:border-[#261C1F] shrink-0 bg-[#F4F1EF] dark:bg-[#1B1316]">
             <SafeImage
-              src={question.authorAvatar || thumb || imgMomentMorning}
+              src={question.authorAvatar || thumb || ""}
               alt={question.author}
               className="w-full h-full object-cover"
             />
@@ -583,13 +582,11 @@ export function DiscoverPage() {
   const [activeDropdown, setActiveDropdown] = useState<
     "skin" | "concern" | "price" | null
   >(null);
-  const [productResults, setProductResults] = useState<Product[]>(CATALOG_PRODUCTS);
+  const [productResults, setProductResults] = useState<Product[]>([]);
   const [loading, setLoading] = useState(false);
 
   /* Stage 03 / 04 / 05 Product State */
-  const [selectedProductId, setSelectedProductId] = useState<string>(
-    CATALOG_PRODUCTS[0].id,
-  );
+  const [selectedProductId, setSelectedProductId] = useState<string>("");
   const [productSubView, setProductSubView] =
     useState<ProductSubView>("overview");
   const [overviewTab, setOverviewTab] = useState<"experiences" | "questions">(
@@ -620,7 +617,6 @@ export function DiscoverPage() {
   const experiences = useUnmaskStore((s) => s.experiences);
   const rituals = useUnmaskStore((s) => s.rituals);
   const savedProducts = useUnmaskStore((s) => s.savedProducts);
-  const customProducts = useUnmaskStore((s) => s.customProducts);
 
   const toggleSaveProduct = useUnmaskStore((s) => s.toggleSaveProduct);
   const navigateContext = useUnmaskStore((s) => s.navigateContext);
@@ -631,10 +627,7 @@ export function DiscoverPage() {
     (s) => s.setCreateRitualModalOpen,
   );
 
-  const allCatalogProducts = useMemo(
-    () => [...CATALOG_PRODUCTS, ...customProducts],
-    [customProducts],
-  );
+  const allCatalogProducts = productResults;
 
   const setTabLocalSubScreen = useNavigationStore((s) => s.setTabLocalSubScreen);
 
@@ -663,13 +656,9 @@ export function DiscoverPage() {
   useEffect(() => {
     let active = true;
     const term = query.trim();
-    if (!term) {
-      setProductResults(allCatalogProducts);
-      setLoading(false);
-      return;
-    }
     setLoading(true);
-    void searchProducts(term).then((items) => {
+    const request = term ? searchProducts(term) : listProducts();
+    void request.then((items) => {
       if (active) {
         setProductResults(items);
         setLoading(false);
@@ -678,7 +667,7 @@ export function DiscoverPage() {
     return () => {
       active = false;
     };
-  }, [query, allCatalogProducts]);
+  }, [query]);
 
   const openSearchStage = (opts?: {
     q?: string;
@@ -745,18 +734,8 @@ export function DiscoverPage() {
 
   /* Stage 01 Hub Trending Products filtered by hubFilter pill */
   const hubTrendingProducts = useMemo(() => {
-    const priority = [
-      "prod-nova-barrier",
-      "prod-lume-clarifying",
-      "prod-vere-balance",
-      "prod-ordinary-niacinamide",
-      "prod-cerave-cleanser",
-      "prod-sunroom-spf",
-      "prod-dew-days",
-    ];
-    const rank = new Map(priority.map((id, idx) => [id, idx]));
-    const sorted = [...allCatalogProducts].sort(
-      (a, b) => (rank.get(a.id) ?? 99) - (rank.get(b.id) ?? 99),
+    const sorted = [...allCatalogProducts].sort((a, b) =>
+      a.name.localeCompare(b.name),
     );
 
     if (hubFilter === "For you") return sorted;
@@ -1984,7 +1963,7 @@ export function DiscoverPage() {
         {/* Right Portrait Blend */}
         <div className="absolute right-0 top-0 bottom-0 w-[56%] sm:w-[46%] pointer-events-none">
           <SafeImage
-            src={imgMomentMorning}
+            src=""
             alt="What people are discovering"
             className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
           />
