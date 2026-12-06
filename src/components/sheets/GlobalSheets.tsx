@@ -30,7 +30,7 @@ import {
   SafeImage,
   formatCompactCount,
 } from "@/components/ui/Primitives";
-import { BEAUTY_DOMAINS, CATALOG_PRODUCTS, SAMPLE_MOMENT_MEDIA } from "@/data/mockData";
+import { BEAUTY_DOMAINS, CATALOG_PRODUCTS, SAMPLE_MOMENT_MEDIA } from "@/data/runtimeData";
 import { searchProducts } from "@/services/catalogService";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import type { BeautyDomain, Product, Ritual, ShelfItem } from "@/types/unmask";
