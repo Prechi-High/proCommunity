@@ -14,7 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { PanelAssignmentBar } from "@/admin/components/AssignmentControls";
-import { ADMIN_PROFILE } from "@/admin/data/adminMockData";
+import { ADMIN_PROFILE } from "@/admin/data/runtimeAdminConfig";
 import { useAdminStore } from "@/admin/store/useAdminStore";
 import { useModerationStore } from "@/store/useModerationStore";
 import type {
