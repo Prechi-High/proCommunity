@@ -62,7 +62,7 @@ import {
   formatCompactCount,
 } from "@/components/ui/Primitives";
 import { VideoCommentSheet } from "@/components/sheets/VideoCommentSheet";
-import { AFFILIATE_PRODUCTS, BEAUTY_DOMAINS, CATALOG_PRODUCTS } from "@/data/mockData";
+import { AFFILIATE_PRODUCTS, BEAUTY_DOMAINS, CATALOG_PRODUCTS } from "@/data/runtimeData";
 import { CreatorProfileExperience } from "@/pages/ProfilePage";
 import { useModerationStore } from "@/store/useModerationStore";
 import { useNavigationStore } from "@/store/useNavigationStore";
