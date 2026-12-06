@@ -1155,7 +1155,7 @@ export const useUnmaskStore = create<UnmaskState>()(
       resetUnreadCount: () => set({ unreadCount: 0 }),
     }),
     {
-      name: "unmask_master_state_v5",
+      name: "unmask_master_state_clean_v1",
       merge: (persistedState, currentState) => {
         const persisted = (persistedState ?? {}) as Partial<UnmaskState>;
         const merged = { ...currentState, ...persisted };
