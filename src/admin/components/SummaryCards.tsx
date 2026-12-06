@@ -7,7 +7,7 @@ import {
   Store,
   Users,
 } from "lucide-react";
-import { SUMMARY_METRICS } from "@/admin/data/adminMockData";
+import { SUMMARY_METRICS } from "@/admin/data/runtimeAdminConfig";
 import { useAdminStore } from "@/admin/store/useAdminStore";
 import type { AdminTimeFilter, SummaryMetricCardData } from "@/admin/types";
 
