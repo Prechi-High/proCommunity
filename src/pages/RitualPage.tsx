@@ -85,13 +85,8 @@ export function RitualPage() {
   const [playerStepIndex, setPlayerStepIndex] = useState(0);
   const [showHowToTip, setShowHowToTip] = useState(false);
 
-  const [logPhotos, setLogPhotos] = useState<string[]>([
-    HOME_VISUALS.avatarMaya,
-    HOME_VISUALS.progressThumb,
-  ]);
-  const [logNote, setLogNote] = useState(
-    "Skin feels calmer and more hydrated today. No irritation.",
-  );
+  const [logPhotos, setLogPhotos] = useState<string[]>([]);
+  const [logNote, setLogNote] = useState("");
   const [savedMilestoneId, setSavedMilestoneId] = useState<string | null>(null);
 
   const selectedRitual: Ritual | undefined =
@@ -190,8 +185,7 @@ export function RitualPage() {
   const handleSaveToJourney = () => {
     if (!selectedRitual) return;
     const label = `Day ${Math.max(1, selectedRitual.dayCount)}`;
-    const noteToSave =
-      logNote.trim() || "Completed today's sequence with calm, hydrated finish.";
+    const noteToSave = logNote.trim();
     const photo = logPhotos[logPhotos.length - 1] ?? HOME_VISUALS.progressThumb;
 
     if (linkedJourney) {
