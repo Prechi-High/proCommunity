@@ -152,50 +152,9 @@ const FILTER_PRESETS = [
   },
 ] as const;
 
-const DEFAULT_SLIDES: GrwmSlide[] = [
-  {
-    id: "grwm-s1",
-    src: EMPTY_MEDIA,
-    label: "Base & Brush Prep",
-    overlayTitle: "GRWM",
-    sticker: "GRWM",
-  },
-  {
-    id: "grwm-s2",
-    src: EMPTY_MEDIA,
-    label: "Mirror Outfit Check",
-    overlayTitle: "GRWM",
-    sticker: "GRWM",
-  },
-  {
-    id: "grwm-s3",
-    src: EMPTY_MEDIA,
-    label: "Evening Glow Check",
-    overlayTitle: "GRWM",
-    sticker: "Night Out ✨",
-  },
-  {
-    id: "grwm-s4",
-    src: EMPTY_MEDIA,
-    label: "Dinner Table Toast",
-    overlayTitle: "GRWM",
-    sticker: "Night Out ✨",
-  },
-  {
-    id: "grwm-s5",
-    src: EMPTY_MEDIA,
-    label: "Night Out Atmosphere",
-    overlayTitle: "GRWM",
-    sticker: "GRWM",
-  },
-];
+const DEFAULT_SLIDES: GrwmSlide[] = [];
 
-const EXTRA_MEDIA_POOL = [
-  { id: "pool-care", src: EMPTY_MEDIA, label: "Pre-glam towel wrap" },
-  { id: "pool-morning", src: EMPTY_MEDIA, label: "Dewy skin prep" },
-  { id: "pool-serum", src: EMPTY_MEDIA, label: "Serum & gloss lineup" },
-  { id: "pool-cleanser", src: EMPTY_MEDIA, label: "Bathroom counter essentials" },
-];
+const EXTRA_MEDIA_POOL: { id: string; src: string; label: string }[] = [];
 
 const PEOPLE_DIRECTORY: { handle: string; name: string }[] = [];
 
