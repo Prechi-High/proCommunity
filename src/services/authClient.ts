@@ -78,6 +78,38 @@ export async function loadUserProfile(user: User): Promise<UserProfile> {
     throw creatorResult.error;
   }
 
+  const metadata = (user.user_metadata ?? {}) as Record<string, unknown>;
+  if (!profileResult.data) {
+    const { error } = await supabase.from("profiles").upsert(
+      {
+        id: user.id,
+        display_name: String(metadata.full_name ?? user.email?.split("@")[0] ?? ""),
+        country: typeof metadata.country === "string" ? metadata.country : null,
+        region: typeof metadata.state === "string" ? metadata.state : null,
+        skin_type: typeof metadata.skin_type === "string" ? metadata.skin_type : "unknown",
+        concerns: Array.isArray(metadata.skin_concerns) ? metadata.skin_concerns : [],
+        onboarding_completed: false,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "id" },
+    );
+    if (error) throw error;
+  }
+
+  if (!publicResult.data) {
+    const { error } = await supabase.from("unmask_public_profiles").upsert(
+      {
+        user_id: user.id,
+        display_name: String(metadata.full_name ?? user.email?.split("@")[0] ?? ""),
+        handle: String(metadata.handle ?? "").replace(/^@/, "").trim().toLowerCase(),
+        bio: "",
+        avatar_url: null,
+      },
+      { onConflict: "user_id" },
+    );
+    if (error) throw error;
+  }
+
   return mapProfile(
     user,
     profileResult.data,
@@ -135,7 +167,7 @@ export async function registerUnmaskUser(input: {
 
   if (error) throw error;
 
-  if (data.user) {
+  if (data.user && data.session) {
     const [profileResult, publicResult] = await Promise.all([
       supabase.from("profiles").upsert(
         {
