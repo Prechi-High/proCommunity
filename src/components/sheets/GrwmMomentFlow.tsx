@@ -43,21 +43,13 @@ import {
   Wine,
   X,
 } from "lucide-react";
-import imgMomentGrwm from "@/assets/images/unmask_moment_grwm_1796043602284.jpg";
-import imgMomentMorning from "@/assets/images/unmask_moment_morning_1796043601307.jpg";
-import imgMomentStudio from "@/assets/images/unmask_moment_studio_1796043602069.jpg";
-import imgProdCleanser from "@/assets/images/unmask_product_cleanser_1796043603029.jpg";
-import imgProdSerum from "@/assets/images/unmask_product_serum_1796043603146.jpg";
 import { SafeImage } from "@/components/ui/Primitives";
 import { CATALOG_PRODUCTS, EMPTY_PRODUCT } from "@/data/runtimeData";
 import { useNavigationStore } from "@/store/useNavigationStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import type { ProductTag } from "@/types/unmask";
 
-const imgCare = "/assets/search-home/categories/care.jpg";
-const imgStyle = "/assets/search-home/categories/style.jpg";
-const imgFood = "/assets/search-home/categories/food.jpg";
-const imgShine = "/assets/journal/shine.webp";
+const EMPTY_MEDIA = "";
 
 type GrwmStep =
   | "create"
@@ -163,35 +155,35 @@ const FILTER_PRESETS = [
 const DEFAULT_SLIDES: GrwmSlide[] = [
   {
     id: "grwm-s1",
-    src: imgMomentGrwm,
+    src: EMPTY_MEDIA,
     label: "Base & Brush Prep",
     overlayTitle: "GRWM",
     sticker: "GRWM",
   },
   {
     id: "grwm-s2",
-    src: imgStyle,
+    src: EMPTY_MEDIA,
     label: "Mirror Outfit Check",
     overlayTitle: "GRWM",
     sticker: "GRWM",
   },
   {
     id: "grwm-s3",
-    src: imgMomentStudio,
+    src: EMPTY_MEDIA,
     label: "Evening Glow Check",
     overlayTitle: "GRWM",
     sticker: "Night Out ✨",
   },
   {
     id: "grwm-s4",
-    src: imgFood,
+    src: EMPTY_MEDIA,
     label: "Dinner Table Toast",
     overlayTitle: "GRWM",
     sticker: "Night Out ✨",
   },
   {
     id: "grwm-s5",
-    src: imgShine,
+    src: EMPTY_MEDIA,
     label: "Night Out Atmosphere",
     overlayTitle: "GRWM",
     sticker: "GRWM",
@@ -199,10 +191,10 @@ const DEFAULT_SLIDES: GrwmSlide[] = [
 ];
 
 const EXTRA_MEDIA_POOL = [
-  { id: "pool-care", src: imgCare, label: "Pre-glam towel wrap" },
-  { id: "pool-morning", src: imgMomentMorning, label: "Dewy skin prep" },
-  { id: "pool-serum", src: imgProdSerum, label: "Serum & gloss lineup" },
-  { id: "pool-cleanser", src: imgProdCleanser, label: "Bathroom counter essentials" },
+  { id: "pool-care", src: EMPTY_MEDIA, label: "Pre-glam towel wrap" },
+  { id: "pool-morning", src: EMPTY_MEDIA, label: "Dewy skin prep" },
+  { id: "pool-serum", src: EMPTY_MEDIA, label: "Serum & gloss lineup" },
+  { id: "pool-cleanser", src: EMPTY_MEDIA, label: "Bathroom counter essentials" },
 ];
 
 const PEOPLE_DIRECTORY: { handle: string; name: string }[] = [];
@@ -394,7 +386,7 @@ export function GrwmMomentFlow({
           reader.onload = () => {
             resolve({
               id: `grwm-up-${Date.now()}-${i}`,
-              src: typeof reader.result === "string" ? reader.result : imgMomentGrwm,
+              src: typeof reader.result === "string" ? reader.result : EMPTY_MEDIA,
               label: file.name,
               overlayTitle: "GRWM",
               sticker: "GRWM",
@@ -421,7 +413,7 @@ export function GrwmMomentFlow({
   };
 
   const handleCameraCapture = () => {
-    const pool = [imgMomentGrwm, imgStyle, imgMomentStudio, imgCare, imgFood];
+    const pool = [EMPTY_MEDIA, EMPTY_MEDIA, EMPTY_MEDIA, EMPTY_MEDIA, EMPTY_MEDIA];
     const picked = pool[cameraFlip % pool.length];
 
     if (formatMode === "video") {
@@ -587,7 +579,7 @@ export function GrwmMomentFlow({
     publishMoment({
       caption: finalCaption,
       momentBeat: "GRWM",
-      media: slides[0]?.src || imgMomentGrwm,
+      media: slides[0]?.src || EMPTY_MEDIA,
       productId: primaryProduct?.id,
       productTags,
       journeyId: linkedJourneyId,
@@ -629,10 +621,10 @@ export function GrwmMomentFlow({
   };
 
   const collageFrames = [
-    [imgMomentGrwm, imgStyle, imgFood, imgMomentStudio, imgCare, imgShine],
-    [imgStyle, imgMomentGrwm, imgMomentStudio, imgFood, imgShine, imgCare],
-    [imgMomentStudio, imgFood, imgMomentGrwm, imgStyle, imgCare, imgShine],
-    [imgFood, imgShine, imgMomentGrwm, imgStyle, imgMomentMorning, imgCare],
+    [EMPTY_MEDIA, EMPTY_MEDIA, EMPTY_MEDIA, EMPTY_MEDIA, EMPTY_MEDIA, EMPTY_MEDIA],
+    [EMPTY_MEDIA, EMPTY_MEDIA, EMPTY_MEDIA, EMPTY_MEDIA, EMPTY_MEDIA, EMPTY_MEDIA],
+    [EMPTY_MEDIA, EMPTY_MEDIA, EMPTY_MEDIA, EMPTY_MEDIA, EMPTY_MEDIA, EMPTY_MEDIA],
+    [EMPTY_MEDIA, EMPTY_MEDIA, EMPTY_MEDIA, EMPTY_MEDIA, EMPTY_MEDIA, EMPTY_MEDIA],
   ][collagePage % 4];
 
   const renderProductSummary = () => {
@@ -2217,7 +2209,7 @@ export function GrwmMomentFlow({
                       title: `GRWM · ${occasion}`,
                       formatId: "grwm",
                       formatLabel: "GRWM",
-                      media: slides[0]?.src || imgMomentGrwm,
+                      media: slides[0]?.src || EMPTY_MEDIA,
                       caption: storyCaption,
                       productId: selectedProducts[0]?.id,
                       circleId: shareToCircle ? selectedCircle?.id : undefined,
@@ -2235,7 +2227,7 @@ export function GrwmMomentFlow({
           <div className="relative h-[43%] min-h-[200px] px-4 pt-2 bg-[#FCF9F8] dark:bg-[#0D0708]">
             <div className="relative w-full h-full rounded-t-[24px] overflow-hidden">
               <SafeImage
-                src={slides[0]?.src || imgMomentGrwm}
+                src={slides[0]?.src || EMPTY_MEDIA}
                 alt="GRWM preview"
                 className={`w-full h-full object-cover object-top ${activeFilter.filterClass}`}
               />
@@ -2404,7 +2396,7 @@ export function GrwmMomentFlow({
       {step === "live" ? (
         <div className="flex-1 relative overflow-hidden bg-[#1D070B] text-white flex flex-col justify-between">
           <SafeImage
-            src={slides[0]?.src || imgMomentGrwm}
+            src={slides[0]?.src || EMPTY_MEDIA}
             alt="Published GRWM Moment"
             className={`absolute inset-0 w-full h-full object-cover object-top ${activeFilter.filterClass}`}
           />
@@ -2525,7 +2517,7 @@ export function GrwmMomentFlow({
         <div className="absolute inset-0 z-40 bg-[#0A0506] text-white flex flex-col justify-between">
           <SafeImage
             src={
-              [imgMomentGrwm, imgStyle, imgMomentStudio, imgFood][
+              [EMPTY_MEDIA, EMPTY_MEDIA, EMPTY_MEDIA, EMPTY_MEDIA][
                 cameraFlip % 4
               ]
             }
