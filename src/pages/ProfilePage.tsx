@@ -1203,24 +1203,18 @@ export function CreatorProfileExperience({
               </div>
             </div>
 
-            {/* 3 Metric Summary Cards */}
-            <div className="grid grid-cols-3 gap-2.5">
+            {/* Journey metrics are rendered only from actual journey records. */}
+            <div className="grid grid-cols-2 gap-2.5">
               <div className="rounded-[16px] bg-[#FAF4F4] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] p-3 text-center space-y-1">
                 <Calendar size={16} className="mx-auto text-[#690719] dark:text-[#D1687A]" />
                 <p className="text-[13px] font-bold text-[#22070B] dark:text-[#F5F3F2] tabular-nums">
-                  {featuredJourney.usageDuration}
+                  {featuredJourney.usageDuration || "—"}
                 </p>
               </div>
               <div className="rounded-[16px] bg-[#FAF4F4] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] p-3 text-center space-y-1">
                 <ImageIcon size={16} className="mx-auto text-[#690719] dark:text-[#D1687A]" />
                 <p className="text-[13px] font-bold text-[#22070B] dark:text-[#F5F3F2] tabular-nums">
                   {featuredJourney.milestones.length} updates
-                </p>
-              </div>
-              <div className="rounded-[16px] bg-[#FAF4F4] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] p-3 text-center space-y-1">
-                <TrendingUp size={16} className="mx-auto text-[#690719] dark:text-[#D1687A]" />
-                <p className="text-[13px] font-bold text-[#22070B] dark:text-[#F5F3F2] tabular-nums">
-                  +78% progress
                 </p>
               </div>
             </div>
@@ -1255,12 +1249,7 @@ export function CreatorProfileExperience({
                     <div className="aspect-[4/3.6] rounded-[14px] overflow-hidden bg-[#FAF4F4] dark:bg-[#120C0E]">
                       <SafeImage
                         src={
-                          m.photo ??
-                          [
-                            HOME_VISUALS.progressThumb,
-                            HOME_VISUALS.avatarMaya,
-                            HOME_VISUALS.challengePortrait,
-                          ][idx % 3]
+                          m.photo ?? ""
                         }
                         alt={m.label}
                         className="w-full h-full object-cover"
