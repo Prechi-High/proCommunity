@@ -43,6 +43,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const setCreateSheetOpen = useUnmaskStore((s) => s.setCreateSheetOpen);
   const setMessagesOpen = useUnmaskStore((s) => s.setMessagesOpen);
   const profile = useUnmaskStore((s) => s.profile);
+  const isAuthenticated = useUnmaskStore((s) => s.isAuthenticated);
+  const setAuthModalOpen = useUnmaskStore((s) => s.setAuthModalOpen);
   const unreadCount = useUnmaskStore((s) => s.unreadCount);
 
   const isCreateFlowOpen =
@@ -294,20 +296,26 @@ export function AppShell({ children }: { children: ReactNode }) {
 
           <button
             type="button"
-            onClick={() => selectTab("profile")}
+            onClick={() => {
+              if (!isAuthenticated) {
+                setAuthModalOpen(true, "gateway", null);
+                return;
+              }
+              selectTab("profile");
+            }}
             className="w-full min-h-[52px] px-3 py-2 rounded-[12px] flex items-center gap-3 text-left hover:bg-[#F9F8F7] dark:hover:bg-[#120C0E] cursor-pointer"
           >
             <SafeImage
               src={profile.avatarUrl}
-              alt={profile.displayName}
+              alt={profile.displayName || "Unmask"}
               className="w-8 h-8 rounded-full object-cover shrink-0 border border-[#E8E7E5] dark:border-[#261C1F]"
             />
             <div className="min-w-0">
               <p className="text-[13px] font-semibold text-[#111111] dark:text-[#F5F3F2] truncate">
-                {profile.displayName}
+                {isAuthenticated ? profile.displayName : "Guest"}
               </p>
               <p className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2] truncate">
-                @{profile.handle}
+                {isAuthenticated ? `@${profile.handle}` : "Log in to participate"}
               </p>
             </div>
           </button>
