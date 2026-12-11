@@ -1,7 +1,18 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { useNavigationStore } from "@/store/useNavigationStore";
-import { logoutUnmaskUser } from "@/services/authClient";
+import {
+  getCurrentSession,
+  loadUserProfile,
+  logoutUnmaskUser,
+  saveUserProfile,
+  subscribeToAuthChanges,
+} from "@/services/authClient";
+import {
+  createMoment,
+  createQuestion,
+  loadPublicCommunityContent,
+} from "@/services/communityDataService";
 import {
   BRANDS,
   CATALOG_PRODUCTS,
@@ -299,6 +310,7 @@ interface UnmaskState {
   markNotificationRead: (id: string) => void;
   refreshNotifications: () => number;
   resetUnreadCount: () => void;
+  hydrateFromDatabase: () => Promise<void>;
 }
 
 export const useUnmaskStore = create<UnmaskState>()(
@@ -334,7 +346,40 @@ export const useUnmaskStore = create<UnmaskState>()(
       },
       logoutUser: async () => {
         await logoutUnmaskUser();
-        set({ isAuthenticated: false, currentUser: null });
+        set({
+          isAuthenticated: false,
+          currentUser: null,
+          profile: DEFAULT_PROFILE,
+          moments: [],
+          questions: [],
+        });
+      },
+      hydrateFromDatabase: async () => {
+        try {
+          const session = await getCurrentSession();
+          if (session?.user) {
+            const profile = await loadUserProfile(session.user);
+            set({
+              isAuthenticated: true,
+              currentUser: session.user,
+              profile,
+            });
+          } else {
+            set({
+              isAuthenticated: false,
+              currentUser: null,
+              profile: DEFAULT_PROFILE,
+            });
+          }
+
+          const content = await loadPublicCommunityContent();
+          set({
+            moments: content.moments,
+            questions: content.questions,
+          });
+        } catch (error) {
+          console.error("Failed to hydrate Unmask data", error);
+        }
       },
 
       // Creator Studio
@@ -516,6 +561,10 @@ export const useUnmaskStore = create<UnmaskState>()(
 
       publishMoment: (input) => {
         const state = get();
+        if (!state.isAuthenticated || !state.currentUser?.id) {
+          state.setAuthModalOpen(true, "gateway", null);
+          return;
+        }
         const product = [...CATALOG_PRODUCTS, ...state.customProducts].find(
           (p) => p.id === input.productId,
         );
@@ -560,25 +609,52 @@ export const useUnmaskStore = create<UnmaskState>()(
           (v) => v.type === "circle" || v.type === "session",
         );
 
-        set((s) => ({
-          moments: input.skipFeed ? s.moments : [newMoment, ...s.moments],
-          momentDrafts: input.draftId
-            ? s.momentDrafts.filter((d) => d.id !== input.draftId)
-            : s.momentDrafts,
-          ...(input.keepOpen
-            ? {}
-            : {
-                momentComposerOpen: false,
-                momentComposerInitialBeat: undefined,
-                momentComposerInitialCircleId: undefined,
-                ...(hadCircleOrigin || inCircleOrSession
-                  ? {}
-                  : { route: "home" as MainRoute, contextStack: [] }),
-              }),
-        }));
-        if (!input.keepOpen && !hadCircleOrigin && !inCircleOrSession) {
-          nav.selectTab("home", { clearTabStack: true });
-        }
+        void createMoment({
+          userId: state.currentUser.id,
+          authorName: state.profile.displayName,
+          authorHandle: state.profile.handle,
+          authorAvatar: state.profile.avatarUrl,
+          caption: input.caption,
+          momentBeat: input.momentBeat,
+          media: input.media,
+          productId: product?.id,
+          ritualId: ritual?.id,
+          journeyId: input.journeyId,
+          circleId: circle?.id,
+          skinType: input.skinType,
+          timeline: input.timeline,
+          occasion: input.occasion,
+          location: input.location,
+          taggedPeople: input.taggedPeople,
+          slides: input.slides,
+          kind: input.kind,
+        })
+          .then((persistedMoment) => {
+            set((s) => ({
+              moments: input.skipFeed
+                ? s.moments
+                : [persistedMoment, ...s.moments.filter((m) => m.id !== persistedMoment.id)],
+              momentDrafts: input.draftId
+                ? s.momentDrafts.filter((d) => d.id !== input.draftId)
+                : s.momentDrafts,
+              ...(input.keepOpen
+                ? {}
+                : {
+                    momentComposerOpen: false,
+                    momentComposerInitialBeat: undefined,
+                    momentComposerInitialCircleId: undefined,
+                    ...(hadCircleOrigin || inCircleOrSession
+                      ? {}
+                      : { route: "home" as MainRoute, contextStack: [] }),
+                  }),
+            }));
+            if (!input.keepOpen && !hadCircleOrigin && !inCircleOrSession) {
+              nav.selectTab("home", { clearTabStack: true });
+            }
+          })
+          .catch((error) => {
+            console.error("Failed to publish moment", error);
+          });
       },
 
       saveMomentDraft: (draft) =>
@@ -619,6 +695,10 @@ export const useUnmaskStore = create<UnmaskState>()(
 
       addQuestion: (input) => {
         const state = get();
+        if (!state.isAuthenticated || !state.currentUser?.id) {
+          state.setAuthModalOpen(true, "gateway", null);
+          return "";
+        }
         const product = [...CATALOG_PRODUCTS, ...state.customProducts].find(
           (p) => p.id === input.productId,
         );
@@ -661,13 +741,30 @@ export const useUnmaskStore = create<UnmaskState>()(
           createdAt: "Just now",
           answers: [],
         };
-        set((s) => ({
-          questions: [newQ, ...s.questions],
-          askModalOpen: false,
-          askModalProductId: undefined,
-          askModalCircleId: undefined,
-        }));
-        useNavigationStore.getState().pushTabContext({ type: "question", id });
+        void createQuestion({
+          userId: state.currentUser.id,
+          authorName: state.profile.displayName,
+          body: input.body,
+          productId: product?.id,
+          ritualId: ritual?.id,
+          skinType: input.skinType,
+          context: `${input.duration} · ${input.routine}`,
+        })
+          .then((persistedQuestion) => {
+            set((s) => ({
+              questions: [persistedQuestion, ...s.questions.filter((q) => q.id !== persistedQuestion.id)],
+              askModalOpen: false,
+              askModalProductId: undefined,
+              askModalCircleId: undefined,
+            }));
+            useNavigationStore.getState().pushTabContext({
+              type: "question",
+              id: persistedQuestion.id,
+            });
+          })
+          .catch((error) => {
+            console.error("Failed to create question", error);
+          });
         return id;
       },
 
@@ -1041,8 +1138,16 @@ export const useUnmaskStore = create<UnmaskState>()(
 
       clearSearchHistory: () => set({ searchHistory: [] }),
 
-      updateProfile: (patch) =>
-        set((s) => ({ profile: { ...s.profile, ...patch } })),
+      updateProfile: (patch) => {
+        const current = get();
+        const next = { ...current.profile, ...patch };
+        set({ profile: next });
+        if (current.isAuthenticated && current.currentUser?.id) {
+          void saveUserProfile(current.currentUser.id, patch).catch((error) => {
+            console.error("Failed to save profile", error);
+          });
+        }
+      },
 
       updateSettings: (patch) =>
         set((s) => ({ settings: { ...s.settings, ...patch } })),
@@ -1164,28 +1269,8 @@ export const useUnmaskStore = create<UnmaskState>()(
       },
       partialize: (state) => ({
         themeMode: state.themeMode,
-        profile: state.profile,
         settings: state.settings,
-        moments: state.moments,
-        momentDrafts: state.momentDrafts,
-        likedMoments: state.likedMoments,
-        savedMoments: state.savedMoments,
-        repostedMoments: state.repostedMoments,
-        storyLikes: state.storyLikes,
-        questions: state.questions,
-        helpfulAnswers: state.helpfulAnswers,
-        rituals: state.rituals,
-        shelf: state.shelf,
-        journeys: state.journeys,
-        joinedCircles: state.joinedCircles,
-        joinedSessions: state.joinedSessions,
-        followedCreators: state.followedCreators,
-        followingProducts: state.followingProducts,
-        savedProducts: state.savedProducts,
-        updates: state.updates,
-        unreadCount: state.unreadCount,
         searchHistory: state.searchHistory,
-        messagesOpen: state.messagesOpen,
       }),
     },
   ),
