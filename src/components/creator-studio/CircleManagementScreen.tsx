@@ -38,9 +38,7 @@ export function CircleManagementScreen({
 
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const memberCountFormatted = circle?.memberCount
-    ? circle.memberCount.toLocaleString()
-    : "2,450";
+  const memberCountFormatted = circle?.memberCount?.toLocaleString() ?? "0";
 
   return (
     <div className="space-y-6 pb-28 animate-in fade-in duration-200">
