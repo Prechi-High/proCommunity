@@ -38,18 +38,12 @@ import {
   Video,
   X,
 } from "lucide-react";
-import imgMomentMorning from "@/assets/images/unmask_moment_morning_1796043601307.jpg";
-import imgMomentStudio from "@/assets/images/unmask_moment_studio_1796043602069.jpg";
-import imgProdCleanser from "@/assets/images/unmask_product_cleanser_1796043603029.jpg";
-import imgProdSerum from "@/assets/images/unmask_product_serum_1796043603146.jpg";
 import { SafeImage } from "@/components/ui/Primitives";
 import { CATALOG_PRODUCTS, EMPTY_PRODUCT } from "@/data/runtimeData";
 import { useNavigationStore } from "@/store/useNavigationStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 
-const imgCare = "/assets/search-home/categories/care.jpg";
-const imgProgress = "/assets/journal/skin-progress-example.webp";
-const imgSensitivity = "/assets/journal/sensitivity.webp";
+const EMPTY_MEDIA = "";
 
 type ProductStoryStep =
   | "enter"
@@ -284,7 +278,7 @@ export function ProductStoryFlow({
               src:
                 typeof reader.result === "string"
                   ? reader.result
-                  : imgMomentMorning,
+                  : EMPTY_MEDIA,
               label: file.name,
               selected: true,
             });
@@ -324,7 +318,7 @@ export function ProductStoryFlow({
   };
 
   const handleCameraShutter = () => {
-    const frames = [imgCare, imgMomentMorning, imgProdSerum, imgProgress];
+    const frames = [];
     const picked = frames[cameraFlip % frames.length];
 
     if (cameraMode === "photo") {
@@ -443,7 +437,7 @@ export function ProductStoryFlow({
     const finalCaption =
       storyText.trim() ||
       `Honest thoughts after testing ${selectedProduct.name} in my daily routine.`;
-    const cover = coverFrame || effectiveSlides[0]?.src || imgCare;
+    const cover = coverFrame || effectiveSlides[0]?.src || EMPTY_MEDIA;
 
     let linkedJourneyId = attachedJourney?.id;
     if (saveToJourney) {
@@ -526,7 +520,7 @@ export function ProductStoryFlow({
     }
   };
 
-  const renderCoverMedia = coverFrame || activePreviewSlide?.src || imgCare;
+  const renderCoverMedia = coverFrame || activePreviewSlide?.src || EMPTY_MEDIA;
 
   return (
     <div className="flex-1 flex flex-col overflow-hidden bg-[#FCF9F8] dark:bg-[#0D0708] text-[#111111] dark:text-[#F5F3F2] relative">
@@ -578,7 +572,7 @@ export function ProductStoryFlow({
             {/* Hero Product Story Card */}
             <div className="relative aspect-[4/4.3] rounded-[26px] overflow-hidden bg-[#3B1C10] shadow-[0_12px_28px_rgba(48,12,18,0.16)]">
               <SafeImage
-                src={imgCare}
+                src={EMPTY_MEDIA}
                 alt="Creator applying skincare product"
                 className="w-full h-full object-cover object-top"
               />
@@ -1182,7 +1176,7 @@ export function ProductStoryFlow({
                       }`}
                     >
                       <SafeImage
-                        src={ritual.coverImage || imgMomentMorning}
+                        src={ritual.coverImage || EMPTY_MEDIA}
                         alt={ritual.title}
                         className="w-10 h-10 rounded-[10px] object-cover shrink-0"
                       />
@@ -1510,9 +1504,9 @@ export function ProductStoryFlow({
                 {styleTool === "cover" ? (
                   <div className="grid grid-cols-4 gap-2">
                     {[
-                      imgCare,
-                      imgProgress,
-                      imgMomentMorning,
+                      EMPTY_MEDIA,
+                      EMPTY_MEDIA,
+                      EMPTY_MEDIA,
                       selectedProduct.heroImageUrl,
                     ].map((src, idx) => (
                       <button
@@ -2004,7 +1998,7 @@ export function ProductStoryFlow({
         <div className="absolute inset-0 z-40 bg-[#0A0506] text-white flex flex-col justify-between">
           <SafeImage
             src={
-              [imgCare, imgMomentMorning, imgProdSerum, imgMomentStudio][
+              [][
                 cameraFlip % 4
               ]
             }
