@@ -31,19 +31,13 @@ import {
   Users,
   X,
 } from "lucide-react";
-import imgMomentGrwm from "@/assets/images/unmask_moment_grwm_1796043602284.jpg";
-import imgMomentMorning from "@/assets/images/unmask_moment_morning_1796043601307.jpg";
-import imgMomentStudio from "@/assets/images/unmask_moment_studio_1796043602069.jpg";
-import imgProdCleanser from "@/assets/images/unmask_product_cleanser_1796043603029.jpg";
-import imgProdSerum from "@/assets/images/unmask_product_serum_1796043603146.jpg";
 import { SafeImage } from "@/components/ui/Primitives";
 import { CATALOG_PRODUCTS, EMPTY_PRODUCT } from "@/data/runtimeData";
 import { useNavigationStore } from "@/store/useNavigationStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import type { MomentFormatId, Ritual } from "@/types/unmask";
 
-const imgCare = "/assets/search-home/categories/care.jpg";
-const imgProgress = "/assets/journal/skin-progress-example.webp";
+const EMPTY_MEDIA = "";
 
 export type RoutinePeriod = "morning" | "evening";
 
@@ -63,81 +57,9 @@ interface SoundTrack {
   bars: number[];
 }
 
-const ROUTINE_SOUNDS: SoundTrack[] = [
-  {
-    id: "snd-morning-vibes",
-    title: "Morning Vibes",
-    duration: "1:24",
-    mood: "Warm acoustic lo-fi",
-    bars: [35, 65, 90, 50, 78, 95, 60, 45, 82, 70, 55, 88, 64, 42, 74, 52],
-  },
-  {
-    id: "snd-self-care",
-    title: "Self Care",
-    duration: "2:08",
-    mood: "Soft piano & sun",
-    bars: [50, 75, 45, 88, 60, 40, 72, 95, 68, 52, 85, 60, 48, 78, 55, 40],
-  },
-  {
-    id: "snd-golden-dew",
-    title: "Golden Dew",
-    duration: "1:46",
-    mood: "Breezy synth",
-    bars: [40, 58, 82, 70, 92, 48, 66, 80, 54, 72, 88, 62, 44, 76, 65, 50],
-  },
-  {
-    id: "snd-quiet-window",
-    title: "Quiet Window",
-    duration: "1:12",
-    mood: "Calm ambient chimes",
-    bars: [28, 48, 72, 60, 44, 84, 68, 52, 76, 90, 58, 42, 64, 52, 38, 30],
-  },
-];
+const ROUTINE_SOUNDS: SoundTrack[] = [];
 
-const RECENT_MEDIA_ITEMS = [
-  {
-    id: "mr-1",
-    src: imgCare,
-    label: "Morning towel skincare clip",
-    duration: "00:24",
-    isVideo: true,
-  },
-  {
-    id: "mr-2",
-    src: imgProdCleanser,
-    label: "Shelf bottles lineup",
-    duration: "00:18",
-    isVideo: false,
-  },
-  {
-    id: "mr-3",
-    src: imgMomentMorning,
-    label: "Cheek moisturizer glow",
-    duration: "00:32",
-    isVideo: false,
-  },
-  {
-    id: "mr-4",
-    src: imgMomentStudio,
-    label: "Evening candlelit skin check-in",
-    duration: "00:38",
-    isVideo: true,
-  },
-  {
-    id: "mr-5",
-    src: imgProdSerum,
-    label: "Serum dropper texture",
-    duration: "00:42",
-    isVideo: true,
-  },
-  {
-    id: "mr-6",
-    src: imgProgress,
-    label: "Skin texture close-up",
-    duration: "00:15",
-    isVideo: false,
-  },
-];
+const RECENT_MEDIA_ITEMS: { id: string; src: string; label: string; duration: string; isVideo: boolean }[] = [];
 
 const FILTER_PRESETS = [
   { id: "original", label: "Original", filterClass: "" },
@@ -213,7 +135,7 @@ const ROUTINE_CONFIG: Record<RoutinePeriod, RoutinePeriodConfig> = {
     momentBeat: "Morning routine",
     heroLines: ["My", "Morning"],
     heroSubtitle: "Start the day with me. ♡",
-    heroImage: imgCare,
+    heroImage: EMPTY_MEDIA,
     heroBackdropClass: "bg-[#3B1C10]",
     bringInTitle: "Bring your morning in",
     defaultSoundId: "snd-morning-vibes",
@@ -238,7 +160,7 @@ const ROUTINE_CONFIG: Record<RoutinePeriod, RoutinePeriodConfig> = {
     momentBeat: "Evening routine",
     heroLines: ["My", "Evening"],
     heroSubtitle: "Wind down with me. ♡",
-    heroImage: imgMomentStudio,
+    heroImage: EMPTY_MEDIA,
     heroBackdropClass: "bg-[#26060F]",
     bringInTitle: "Bring your evening in",
     defaultSoundId: "snd-quiet-window",
@@ -325,7 +247,7 @@ export function RoutineMomentFlow({
     EMPTY_PRODUCT;
   const [productId, setProductId] = useState(defaultProduct.id);
   const [productPickerOpen, setProductPickerOpen] = useState(false);
-  const [skinType, setSkinType] = useState(profile.skinType || "Combination");
+  const [skinType, setSkinType] = useState(profile.skinType || "");
   const [journeyDay, setJourneyDay] = useState("Day 14");
   const [ritualId, setRitualId] = useState(matchingRitual?.id || "");
   const [ritualPickerOpen, setRitualPickerOpen] = useState(false);
@@ -412,7 +334,7 @@ export function RoutineMomentFlow({
   };
 
   const handleCameraShutter = () => {
-    const frames = [cfg.heroImage, imgMomentMorning, imgMomentGrwm, imgMomentStudio];
+    const frames = [cfg.heroImage, EMPTY_MEDIA, EMPTY_MEDIA, EMPTY_MEDIA];
     const picked = frames[cameraFlip % frames.length];
     if (cameraMode === "photo") {
       setMedia(picked);
@@ -1498,9 +1420,9 @@ export function RoutineMomentFlow({
                   <div className="grid grid-cols-4 gap-2">
                     {[
                       cfg.heroImage,
-                      imgMomentMorning,
-                      imgProdCleanser,
-                      imgMomentStudio,
+                      EMPTY_MEDIA,
+                      EMPTY_MEDIA,
+                      EMPTY_MEDIA,
                     ].map((src, idx) => (
                       <button
                         key={src}
@@ -1932,7 +1854,7 @@ export function RoutineMomentFlow({
         <div className="absolute inset-0 z-40 bg-[#0A0506] text-white flex flex-col justify-between">
           <SafeImage
             src={
-              [cfg.heroImage, imgMomentMorning, imgMomentGrwm, imgMomentStudio][
+              [cfg.heroImage, EMPTY_MEDIA, EMPTY_MEDIA, EMPTY_MEDIA][
                 cameraFlip % 4
               ]
             }
