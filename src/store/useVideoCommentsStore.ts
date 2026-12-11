@@ -28,9 +28,8 @@ export function getTotalCommentsCount(comments: VideoComment[]): number {
 }
 
 export const useVideoCommentsStore = create<VideoCommentsState>()(
-  persist(
-    (set) => ({
-      commentsByVideo: buildInitialCommentsByVideo(),
+  (set) => ({
+      commentsByVideo: {},
 
       addComment: (videoId, { authorId, authorName, text }) => {
         const clean = text.trim();
@@ -133,11 +132,4 @@ export const useVideoCommentsStore = create<VideoCommentsState>()(
         });
       },
     }),
-    {
-      name: "unmask_video_comments_clean_v1",
-      partialize: (state) => ({
-        commentsByVideo: state.commentsByVideo,
-      }),
-    },
-  ),
 );
