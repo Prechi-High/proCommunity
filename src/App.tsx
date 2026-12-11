@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import { AdminDashboard } from "@/admin/AdminDashboard";
-import { AccountStatusPreviewScreens } from "@/components/moderation/AccountStatusPreviewScreens";
-import { ModerationPreviewSwitch } from "@/components/moderation/ModerationPreviewSwitch";
 import { CreatorProfileOverlay } from "@/components/navigation/CreatorProfileOverlay";
 import { KeepAliveTabs } from "@/components/navigation/KeepAliveTabs";
 import { GlobalSheets } from "@/components/sheets/GlobalSheets";
@@ -11,6 +9,7 @@ import { useBackNavigation } from "@/navigation/useBackNavigation";
 import { CreatorStudioPage } from "@/pages/CreatorStudioPage";
 import { NotificationsPage } from "@/pages/NotificationsPage";
 import { AuthModal } from "@/components/auth/AuthModal";
+import { subscribeToAuthChanges } from "@/services/authClient";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 
 function isAdminPath(pathname: string): boolean {
@@ -24,6 +23,35 @@ function ConsumerApp() {
   const profile = useUnmaskStore((s) => s.profile);
 
   useBackNavigation();
+
+  const hydrateFromDatabase = useUnmaskStore((s) => s.hydrateFromDatabase);
+
+  useEffect(() => {
+    void hydrateFromDatabase();
+    const unsubscribe = subscribeToAuthChanges((user) => {
+      if (user) {
+        void hydrateFromDatabase();
+      } else {
+        useUnmaskStore.setState({
+          isAuthenticated: false,
+          currentUser: null,
+          profile: {
+            id: "",
+            displayName: "",
+            handle: "",
+            bio: "",
+            skinType: "",
+            location: "",
+            avatarUrl: "",
+            isCreator: false,
+          },
+          moments: [],
+          questions: [],
+        });
+      }
+    });
+    return unsubscribe;
+  }, [hydrateFromDatabase]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -50,9 +78,7 @@ function ConsumerApp() {
       <CreatorProfileOverlay />
       <GlobalSheets />
       <ReportContentSheet />
-      <AccountStatusPreviewScreens />
       <AuthModal />
-      <ModerationPreviewSwitch />
     </>
   );
 }
