@@ -86,40 +86,7 @@ interface GrwmSoundTrack {
   bars: number[];
 }
 
-const GRWM_SOUNDS: GrwmSoundTrack[] = [
-  {
-    id: "grwm-calm-nights",
-    title: "Calm Nights",
-    artist: "Tems",
-    duration: "2:36",
-    cover: imgMomentStudio,
-    bars: [30, 52, 85, 68, 92, 46, 74, 88, 56, 78, 95, 62, 48, 82, 65, 42, 70, 50],
-  },
-  {
-    id: "grwm-golden-hour",
-    title: "Golden Hour",
-    artist: "Ayra Starr",
-    duration: "2:14",
-    cover: imgMomentGrwm,
-    bars: [42, 70, 55, 88, 64, 94, 52, 76, 62, 85, 48, 74, 90, 58, 68, 44, 72, 54],
-  },
-  {
-    id: "grwm-velvet-dusk",
-    title: "Velvet Dusk",
-    artist: "SZA Mood",
-    duration: "1:58",
-    cover: imgStyle,
-    bars: [28, 48, 76, 60, 44, 82, 90, 54, 70, 86, 58, 42, 74, 62, 80, 50, 64, 38],
-  },
-  {
-    id: "grwm-bistro-glow",
-    title: "Soft Bistro",
-    artist: "Late Set",
-    duration: "1:42",
-    cover: imgFood,
-    bars: [36, 62, 48, 78, 84, 56, 70, 92, 60, 44, 76, 64, 52, 80, 68, 46, 58, 40],
-  },
-];
+const GRWM_SOUNDS: GrwmSoundTrack[] = [];
 
 const OCCASION_PRESETS = [
   {
@@ -238,12 +205,7 @@ const EXTRA_MEDIA_POOL = [
   { id: "pool-cleanser", src: imgProdCleanser, label: "Bathroom counter essentials" },
 ];
 
-const PEOPLE_DIRECTORY = [
-  { handle: "@tara.rituals", name: "Tara M." },
-  { handle: "@zuri.chen", name: "Zuri Chen" },
-  { handle: "@maya.resets", name: "Maya Cole" },
-  { handle: "@kemi.r", name: "Kemi R." },
-];
+const PEOPLE_DIRECTORY: { handle: string; name: string }[] = [];
 
 function LipKissMark({ className = "w-6 h-4" }: { className?: string }) {
   return (
