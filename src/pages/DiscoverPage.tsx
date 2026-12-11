@@ -1731,7 +1731,7 @@ export function DiscoverPage() {
         {!loading && allCount === 0 ? (
           <EmptyState
             title={`No results for “${query || "current filters"}”`}
-            reason="Try searching niacinamide serum, CeraVe, Sunroom SPF, or reset your active filters."
+            reason="No matching products or community content are available for this search."
             actionLabel="Reset Search"
             onAction={() => {
               setQuery("");
