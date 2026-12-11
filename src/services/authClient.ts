@@ -1,39 +1,103 @@
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type User } from "@supabase/supabase-js";
+import type { UserProfile } from "@/types/unmask";
 
 const SUPABASE_URL =
   import.meta.env.VITE_SUPABASE_URL || "https://aqdptcuwpneuyzjavjak.supabase.co";
 const SUPABASE_ANON_KEY =
   import.meta.env.VITE_SUPABASE_ANON_KEY ||
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFxZHB0Y3V3cG5ldXl6amF2amFrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0NjQzNjYsImV4cCI6MjEwNTA0MDM2Nn0.jbIzvkqQ7qnYhH45uvIwDI97-tjdHsPY4S-0yv9XBXg";
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJhcWRwdGN1d3BueXV5emphdmphayIsInJvbGUiOiJhbm9uIiwiaWF0IjoxNzg5NDY0MzY2LCJleHAiOjIxMDUwNDAzNjZ9.jbIzvkqQ7qnYH45uvIwDI97-tjdHsPY4S-0yv9XBXg";
 
 export const supabase =
   SUPABASE_URL && SUPABASE_ANON_KEY
     ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
     : null;
 
+function mapProfile(
+  user: User,
+  profileRow?: Record<string, unknown> | null,
+  publicRow?: Record<string, unknown> | null,
+  creatorRow?: Record<string, unknown> | null,
+): UserProfile {
+  const metadata = (user.user_metadata ?? {}) as Record<string, unknown>;
+  const displayName = String(
+    profileRow?.display_name ??
+      publicRow?.display_name ??
+      metadata.full_name ??
+      user.email?.split("@")[0] ??
+      "",
+  );
+  const handle = String(
+    publicRow?.handle ?? metadata.handle ?? "",
+  ).replace(/^@/, "");
+
+  return {
+    id: user.id,
+    displayName,
+    handle,
+    bio: String(publicRow?.bio ?? ""),
+    skinType: String(profileRow?.skin_type ?? "unknown"),
+    location: [profileRow?.region, profileRow?.country]
+      .filter((value) => typeof value === "string" && value.trim())
+      .join(", "),
+    avatarUrl: String(profileRow?.avatar_url ?? publicRow?.avatar_url ?? ""),
+    isCreator: Boolean(creatorRow?.published && creatorRow?.status === "active"),
+  };
+}
+
+export async function loadUserProfile(user: User): Promise<UserProfile> {
+  if (!supabase) {
+    throw new Error("Supabase client is not initialized.");
+  }
+
+  const [profileResult, publicResult, creatorResult] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("display_name,skin_type,concerns,country,region,avatar_url")
+      .eq("id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("unmask_public_profiles")
+      .select("display_name,handle,bio,avatar_url")
+      .eq("user_id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("unmask_creators")
+      .select("published,status")
+      .eq("user_id", user.id)
+      .maybeSingle(),
+  ]);
+
+  if (profileResult.error && profileResult.error.code !== "PGRST116") {
+    throw profileResult.error;
+  }
+  if (publicResult.error && publicResult.error.code !== "PGRST116") {
+    throw publicResult.error;
+  }
+  if (creatorResult.error && creatorResult.error.code !== "PGRST116") {
+    throw creatorResult.error;
+  }
+
+  return mapProfile(
+    user,
+    profileResult.data,
+    publicResult.data,
+    creatorResult.data,
+  );
+}
+
 export async function checkUsernameAvailable(handle: string): Promise<boolean> {
   const clean = handle.replace(/^@/, "").trim().toLowerCase();
   if (!clean || clean.length < 2) return false;
+  if (!supabase) return true;
 
-  if (!supabase) {
-    return true;
-  }
+  const { data, error } = await supabase
+    .from("unmask_public_profiles")
+    .select("handle")
+    .ilike("handle", clean)
+    .limit(1);
 
-  try {
-    const { data, error } = await supabase
-      .from("profiles")
-      .select("handle")
-      .ilike("handle", clean)
-      .limit(1);
-
-    if (error) {
-      return true;
-    }
-
-    return !data || data.length === 0;
-  } catch {
-    return true;
-  }
+  if (error) return false;
+  return !data || data.length === 0;
 }
 
 export async function registerUnmaskUser(input: {
@@ -50,12 +114,13 @@ export async function registerUnmaskUser(input: {
     throw new Error("Supabase client is not initialized.");
   }
 
-  const cleanHandle = input.handle.replace(/^@/, "").trim();
+  const cleanHandle = input.handle.replace(/^@/, "").trim().toLowerCase();
 
   const { data, error } = await supabase.auth.signUp({
     email: input.email.trim(),
     password: input.password,
     options: {
+      emailRedirectTo: "https://unmaskers.live/",
       data: {
         full_name: input.fullName.trim(),
         handle: cleanHandle,
@@ -67,26 +132,37 @@ export async function registerUnmaskUser(input: {
     },
   });
 
-  if (error) {
-    throw error;
-  }
+  if (error) throw error;
 
   if (data.user) {
-    try {
-      await supabase.from("profiles").upsert({
-        id: data.user.id,
-        email: input.email.trim(),
-        full_name: input.fullName.trim(),
-        handle: cleanHandle,
-        country: input.country,
-        state: input.state,
-        skin_type: input.skinType,
-        skin_concerns: input.skinConcerns,
-        updated_at: new Date().toISOString(),
-      });
-    } catch {
-      // Non-blocking
-    }
+    const [profileResult, publicResult] = await Promise.all([
+      supabase.from("profiles").upsert(
+        {
+          id: data.user.id,
+          display_name: input.fullName.trim(),
+          country: input.country,
+          region: input.state,
+          skin_type: input.skinType,
+          concerns: input.skinConcerns,
+          onboarding_completed: true,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "id" },
+      ),
+      supabase.from("unmask_public_profiles").upsert(
+        {
+          user_id: data.user.id,
+          display_name: input.fullName.trim(),
+          handle: cleanHandle,
+          bio: "",
+          avatar_url: null,
+        },
+        { onConflict: "user_id" },
+      ),
+    ]);
+
+    if (profileResult.error) throw profileResult.error;
+    if (publicResult.error) throw publicResult.error;
   }
 
   return data;
@@ -96,28 +172,92 @@ export async function loginUnmaskUser(email: string, password: string) {
   if (!supabase) {
     throw new Error("Supabase client is not initialized.");
   }
-
   const { data, error } = await supabase.auth.signInWithPassword({
     email: email.trim(),
     password,
   });
-
-  if (error) {
-    throw error;
-  }
-
+  if (error) throw error;
   return data;
 }
 
-export async function logoutUnmaskUser() {
-  if (!supabase) return;
-  await supabase.auth.signOut();
+export async function getCurrentSession() {
+  if (!supabase) return null;
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw error;
+  return data.session;
+}
+
+export function subscribeToAuthChanges(
+  callback: (user: User | null) => void,
+) {
+  if (!supabase) return () => undefined;
+  const {
+    data: { subscription },
+  } = supabase.auth.onAuthStateChange((_event, session) => {
+    callback(session?.user ?? null);
+  });
+  return () => subscription.unsubscribe();
+}
+
+export async function saveUserProfile(userId: string, patch: Partial<UserProfile>) {
+  if (!supabase) throw new Error("Supabase client is not initialized.");
+
+  const publicPatch: Record<string, unknown> = {};
+  const profilePatch: Record<string, unknown> = {
+    updated_at: new Date().toISOString(),
+  };
+
+  if (patch.displayName !== undefined) {
+    profilePatch.display_name = patch.displayName;
+    publicPatch.display_name = patch.displayName;
+  }
+  if (patch.skinType !== undefined) profilePatch.skin_type = patch.skinType;
+  if (patch.avatarUrl !== undefined) {
+    profilePatch.avatar_url = patch.avatarUrl;
+    publicPatch.avatar_url = patch.avatarUrl || null;
+  }
+  if (patch.location !== undefined) {
+    const [region, ...countryParts] = patch.location.split(",").map((v) => v.trim());
+    profilePatch.region = region || null;
+    if (countryParts.length) profilePatch.country = countryParts.join(", ");
+  }
+  if (patch.bio !== undefined) publicPatch.bio = patch.bio;
+  if (patch.handle !== undefined) publicPatch.handle = patch.handle.replace(/^@/, "").trim().toLowerCase();
+
+  const { error: profileError } = await supabase
+    .from("profiles")
+    .update(profilePatch)
+    .eq("id", userId);
+  if (profileError) throw profileError;
+
+  if (Object.keys(publicPatch).length > 0) {
+    const { error: publicError } = await supabase
+      .from("unmask_public_profiles")
+      .upsert(
+        {
+          user_id: userId,
+          display_name: String(publicPatch.display_name ?? ""),
+          handle: String(publicPatch.handle ?? ""),
+          bio: String(publicPatch.bio ?? ""),
+          avatar_url: publicPatch.avatar_url ?? null,
+        },
+        { onConflict: "user_id" },
+      );
+    if (publicError) throw publicError;
+  }
 }
 
 export async function resetPassword(email: string) {
   if (!supabase) {
     throw new Error("Supabase client is not initialized.");
   }
-  const { error } = await supabase.auth.resetPasswordForEmail(email.trim());
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+    redirectTo: "https://unmaskers.live/",
+  });
   if (error) throw error;
+}
+
+export async function logoutUnmaskUser() {
+  if (!supabase) return;
+  await supabase.auth.signOut();
 }
