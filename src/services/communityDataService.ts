@@ -126,6 +126,9 @@ export async function createMoment(input: {
   if (!supabase) throw new Error("Supabase client is not initialized.");
 
   const mediaUrl = await persistMediaAsset(input.userId, input.media);
+  const slideUrls = await Promise.all(
+    (input.slides ?? []).map((slide) => persistMediaAsset(input.userId, slide)),
+  );
 
   const { data, error } = await supabase
     .from("unmask_moments")
@@ -146,7 +149,7 @@ export async function createMoment(input: {
       occasion: input.occasion || null,
       location: input.location || null,
       tagged_people: input.taggedPeople ?? [],
-      slides: input.slides ?? [],
+      slides: slideUrls,
       kind: input.kind ?? "moment",
     })
     .select("*")
