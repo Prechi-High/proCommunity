@@ -195,21 +195,21 @@ export function AuthModal() {
         skinConcerns,
       });
 
-      useUnmaskStore.setState({
-        isAuthenticated: true,
-        currentUser: res.user,
-      });
-
-      // Update local profile state
-      updateProfile({
-        displayName: fullName.trim() || "Unmask Member",
-        handle: handle.replace(/^@/, "").trim() || "unmask_user",
-        location: `${stateRegion}, ${country}`,
-        skinType,
-      });
-
-      setIsLoading(false);
-      setAuthModalStep("completion");
+      if (res.session && res.user) {
+        useUnmaskStore.setState({
+          isAuthenticated: true,
+          currentUser: res.user,
+        });
+        await useUnmaskStore.getState().hydrateFromDatabase();
+        setIsLoading(false);
+        setAuthModalStep("completion");
+      } else {
+        setIsLoading(false);
+        setErrorMessage(
+          "Your account was created. Check your email to verify your address, then log in to continue.",
+        );
+        setAuthModalStep("login");
+      }
     } catch (err: any) {
       setIsLoading(false);
       setErrorMessage(err?.message || "Something went wrong during account creation.");
