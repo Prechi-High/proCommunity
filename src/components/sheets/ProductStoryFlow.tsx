@@ -68,14 +68,10 @@ interface StorySlide {
   selected: boolean;
 }
 
-const EXAMPLE_STORIES: typeof Array.prototype.slice = [];
+const EXAMPLE_STORIES: Array<{ id: string; src: string; label: string; productId: string; note: string }> = [];
+const DEFAULT_MEDIA_SLIDES: StorySlide[] = [];
 
-const STORY_SOUNDS = [
-  { id: "ps-snd-1", title: "Calm Morning", duration: "1:36" },
-  { id: "ps-snd-2", title: "Window Light", duration: "2:04" },
-  { id: "ps-snd-3", title: "Quiet Shelf", duration: "1:48" },
-  { id: "ps-snd-none", title: "Original Audio", duration: "0:00" },
-];
+const STORY_SOUNDS: { id: string; title: string; duration: string }[] = [];
 
 const STORY_STICKERS = [
   "None",
@@ -181,7 +177,7 @@ export function ProductStoryFlow({
   // Screen 04: Make It Yours
   const [headlineText, setHeadlineText] = useState("My Product Story");
   const [selectedSticker, setSelectedSticker] = useState<string>("None");
-  const [selectedSoundId, setSelectedSoundId] = useState(STORY_SOUNDS[0].id);
+  const [selectedSoundId, setSelectedSoundId] = useState("");
   const [selectedFilterId, setSelectedFilterId] = useState("original");
   const [coverFrame, setCoverFrame] = useState("");
   const [styleTool, setStyleTool] = useState<
@@ -194,7 +190,7 @@ export function ProductStoryFlow({
   const [saveToJourney, setSaveToJourney] = useState(true);
   const [shareToCircle, setShareToCircle] = useState(Boolean(initialCircleId));
   const [circleId, setCircleId] = useState(
-    initialCircleId || circles[0]?.id || "circle-tara",
+    initialCircleId || circles[0]?.id || "",
   );
   const [publishMenuOpen, setPublishMenuOpen] = useState(false);
 
@@ -228,8 +224,7 @@ export function ProductStoryFlow({
   const attachedRitual = rituals.find((r) => r.id === attachedRitualId);
   const attachedJourney = journeys.find((j) => j.id === attachedJourneyId);
   const selectedCircle = circles.find((c) => c.id === circleId) ?? circles[0];
-  const selectedSound =
-    STORY_SOUNDS.find((s) => s.id === selectedSoundId) ?? STORY_SOUNDS[0];
+  const selectedSound = STORY_SOUNDS.find((s) => s.id === selectedSoundId);
   const activeFilter =
     STORY_FILTERS.find((f) => f.id === selectedFilterId) ?? STORY_FILTERS[0];
 
