@@ -157,15 +157,16 @@ export function CreatorProfileExperience({
 
   const skinTags = useMemo(() => {
     if (mode === "self") {
-      return [`${profile.skinType} Skin`, "Uneven Texture", "Barrier-First"];
+      return [
+        profile.skinType ? `${profile.skinType} Skin` : "",
+        ...(profile.bio ? profile.bio.split(/[•|,]/).map((p) => p.trim()).filter(Boolean).slice(0, 2) : []),
+      ].filter(Boolean);
     }
-    const raw = creator?.skinContext ?? "Combination · Glow";
-    const parts = raw
+    return (creator?.skinContext ?? "")
       .split("·")
       .map((p) => p.trim())
       .filter(Boolean);
-    return parts.length >= 2 ? parts : [...parts, "Sensitive"];
-  }, [mode, profile.skinType, creator?.skinContext]);
+  }, [mode, profile.skinType, profile.bio, creator?.skinContext]);
 
   const profileMoments = useMemo(() => {
     const owned = moments.filter((m) =>
@@ -180,26 +181,25 @@ export function CreatorProfileExperience({
 
   const profileJourneys = useMemo(() => {
     const filtered = journeys.filter((j) => j.authorId === targetId);
-    return filtered.length > 0 ? filtered : journeys.slice(0, 1);
+    return filtered;
   }, [journeys, targetId]);
 
   const profileRituals = useMemo(() => {
     const filtered = rituals.filter((r) => r.creatorId === targetId);
-    return filtered.length > 0 ? filtered : rituals.slice(0, 3);
+    return filtered;
   }, [rituals, targetId]);
 
   const activeRituals = profileRituals.filter((r) => r.status === "active");
   const pastRituals = profileRituals.filter((r) => r.status !== "active");
 
   const isFollowingCreator = creator ? !!followedCreators[creator.id] : false;
-  const followingCount =
-    425 + Object.values(followedCreators).filter(Boolean).length;
+  const followingCount = mode === "creator"
+    ? Object.values(followedCreators).filter(Boolean).length
+    : 0;
   const followersDisplay =
-    mode === "self"
-      ? "12.4K"
-      : formatCompactCount(
-          (creator?.insights.engagedPeople ?? 4800) + (isFollowingCreator ? 1 : 0),
-        );
+    mode === "creator"
+      ? formatCompactCount(creator?.insights.engagedPeople ?? 0)
+      : "0";
 
   const selectedMoment: PulseMoment | undefined = useMemo(
     () =>
@@ -401,25 +401,25 @@ export function CreatorProfileExperience({
               <div className="rounded-[12px] bg-white/10 p-2.5">
                 <p className="text-white/65">Skin Context</p>
                 <p className="font-semibold text-white">
-                  {selectedMoment.skinType ?? "Combination"}
+                  {selectedMoment.skinType ?? "—"}
                 </p>
               </div>
               <div className="rounded-[12px] bg-white/10 p-2.5">
                 <p className="text-white/65">Timeline</p>
                 <p className="font-semibold text-white">
-                  {selectedMoment.usageDuration ?? selectedMoment.timeline ?? "Week 2"}
+                  {selectedMoment.usageDuration ?? selectedMoment.timeline ?? "—"}
                 </p>
               </div>
               <div className="rounded-[12px] bg-white/10 p-2.5">
                 <p className="text-white/65">Cadence</p>
                 <p className="font-semibold text-white">
-                  {selectedMoment.usageFrequency ?? "Every morning"}
+                  {selectedMoment.usageFrequency ?? "—"}
                 </p>
               </div>
               <div className="rounded-[12px] bg-white/10 p-2.5">
                 <p className="text-white/65">Ritual</p>
                 <p className="font-semibold text-white truncate">
-                  {selectedMoment.ritualTitle ?? "Morning Glow"}
+                  {selectedMoment.ritualTitle ?? "—"}
                 </p>
               </div>
             </div>
@@ -465,7 +465,7 @@ export function CreatorProfileExperience({
 
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span className="px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-sm text-[11px] font-medium">
-                  {selectedMoment.skinType ?? "Combination"} Skin
+                  {selectedMoment.skinType ? `${selectedMoment.skinType} Skin` : "—"}
                 </span>
                 <span className="px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-sm text-[11px] font-medium">
                   {selectedMoment.momentBeat ?? "Routine Update"}
