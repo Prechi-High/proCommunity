@@ -370,7 +370,13 @@ export function AppShell({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 aria-label="Open profile"
-                onClick={() => selectTab("profile")}
+                onClick={() => {
+                  if (!isAuthenticated) {
+                    setAuthModalOpen(true, "gateway", null);
+                    return;
+                  }
+                  selectTab("profile");
+                }}
                 className="w-11 h-11 rounded-full flex items-center justify-center cursor-pointer"
               >
                 <SafeImage
