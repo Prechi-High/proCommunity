@@ -6,7 +6,6 @@ import {
   loadUserProfile,
   logoutUnmaskUser,
   saveUserProfile,
-  subscribeToAuthChanges,
 } from "@/services/authClient";
 import {
   createMoment,
