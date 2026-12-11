@@ -3379,9 +3379,9 @@ function RitualSessionView({ id }: { id: string }) {
   ].filter(Boolean);
 
   const highlights = linkedCircle?.highlights ?? {
-    newMoments: 126,
-    newQuestions: 18,
-    completedRoutine: 438,
+    newMoments: 0,
+    newQuestions: 0,
+    completedRoutine: 0,
   };
 
   const journeyDay = Math.max(1, linkedRitual.dayCount || 8);
