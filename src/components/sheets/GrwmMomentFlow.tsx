@@ -280,7 +280,7 @@ export function GrwmMomentFlow({
   const [trimHint, setTrimHint] = useState<string | null>(null);
 
   // Soundtrack state
-  const [selectedSoundId, setSelectedSoundId] = useState(GRWM_SOUNDS[0].id);
+  const [selectedSoundId, setSelectedSoundId] = useState("");
   const [soundPlaying, setSoundPlaying] = useState(false);
   const [soundDrawerOpen, setSoundDrawerOpen] = useState(false);
 
@@ -333,8 +333,7 @@ export function GrwmMomentFlow({
 
   const safeIdx = Math.min(activeSlideIdx, Math.max(0, slides.length - 1));
   const activeSlide = slides[safeIdx] ?? slides[0];
-  const selectedSound =
-    GRWM_SOUNDS.find((s) => s.id === selectedSoundId) ?? GRWM_SOUNDS[0];
+  const selectedSound = GRWM_SOUNDS.find((s) => s.id === selectedSoundId);
   const activeFilter =
     FILTER_PRESETS.find((f) => f.id === selectedFilterId) ?? FILTER_PRESETS[0];
   const selectedProducts = CATALOG_PRODUCTS.filter((p) =>
