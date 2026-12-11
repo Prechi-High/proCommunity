@@ -1,6 +1,31 @@
 import { supabase } from "@/services/authClient";
 import type { CommunityQuestion, PulseMoment } from "@/types/unmask";
 
+async function persistMediaAsset(userId: string, media: string): Promise<string> {
+  if (!media) throw new Error("A photo or video is required.");
+  if (!supabase || (!media.startsWith("blob:") && !media.startsWith("data:"))) {
+    return media;
+  }
+
+  const response = await fetch(media);
+  const blob = await response.blob();
+  const extension =
+    blob.type.split("/")[1]?.split(";")[0]?.replace("jpeg", "jpg") || "bin";
+  const path = `${userId}/moments/${crypto.randomUUID()}.${extension}`;
+
+  const { error } = await supabase.storage
+    .from("community")
+    .upload(path, blob, {
+      contentType: blob.type || "application/octet-stream",
+      upsert: false,
+    });
+
+  if (error) throw error;
+
+  const { data } = supabase.storage.from("community").getPublicUrl(path);
+  return data.publicUrl;
+}
+
 function mapMoment(row: Record<string, any>): PulseMoment {
   const createdAt = row.created_at ? new Date(row.created_at) : new Date();
   return {
@@ -100,6 +125,8 @@ export async function createMoment(input: {
 }) {
   if (!supabase) throw new Error("Supabase client is not initialized.");
 
+  const mediaUrl = await persistMediaAsset(input.userId, input.media);
+
   const { data, error } = await supabase
     .from("unmask_moments")
     .insert({
@@ -109,7 +136,7 @@ export async function createMoment(input: {
       author_avatar: input.authorAvatar || null,
       caption: input.caption,
       moment_beat: input.momentBeat,
-      media_url: input.media,
+      media_url: mediaUrl,
       product_id: input.productId || null,
       ritual_id: input.ritualId || null,
       journey_id: input.journeyId || null,
