@@ -1,6 +1,7 @@
 import { createClient, type User } from "@supabase/supabase-js";
 import type { UserProfile } from "@/types/unmask";
 
+const APP_URL = import.meta.env.VITE_APP_URL || "https://unmaskers.live";
 const SUPABASE_URL =
   import.meta.env.VITE_SUPABASE_URL || "https://aqdptcuwpneuyzjavjak.supabase.co";
 const SUPABASE_ANON_KEY =
@@ -120,7 +121,7 @@ export async function registerUnmaskUser(input: {
     email: input.email.trim(),
     password: input.password,
     options: {
-      emailRedirectTo: "https://unmaskers.live/",
+      emailRedirectTo: `${APP_URL}/`,
       data: {
         full_name: input.fullName.trim(),
         handle: cleanHandle,
@@ -252,7 +253,7 @@ export async function resetPassword(email: string) {
     throw new Error("Supabase client is not initialized.");
   }
   const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-    redirectTo: "https://unmaskers.live/",
+    redirectTo: `${APP_URL}/`,
   });
   if (error) throw error;
 }
