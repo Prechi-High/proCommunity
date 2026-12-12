@@ -16,7 +16,7 @@ interface CreatorActivityScreenProps {
   onNavigateItem?: (item: CreatorActivityItem) => void;
 }
 
-type FilterChip = "All" | "Circles" | "Questions" | "Posts" | "Rituals";
+type FilterChip = "All" | "Circles" | "Questions" | "Posts" | "Routines";
 
 export function CreatorActivityScreen({
   onBack,
@@ -30,7 +30,7 @@ export function CreatorActivityScreen({
     if (activeFilter === "Circles") return activities.filter((a) => a.type === "circle");
     if (activeFilter === "Questions") return activities.filter((a) => a.type === "question");
     if (activeFilter === "Posts") return activities.filter((a) => a.type === "post");
-    if (activeFilter === "Rituals") return activities.filter((a) => a.type === "ritual");
+    if (activeFilter === "Routines") return activities.filter((a) => a.type === "ritual");
     return activities;
   }, [activities, activeFilter]);
 
@@ -53,7 +53,7 @@ export function CreatorActivityScreen({
     }
   };
 
-  const chips: FilterChip[] = ["All", "Circles", "Questions", "Posts", "Rituals"];
+  const chips: FilterChip[] = ["All", "Circles", "Questions", "Posts", "Routines"];
 
   return (
     <div className="space-y-6 pb-28 animate-in fade-in duration-200">
