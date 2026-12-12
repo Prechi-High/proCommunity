@@ -931,7 +931,7 @@ export const useUnmaskStore = create<UnmaskState>()(
         const state = get();
         const userId = state.currentUser?.id;
         if (!userId) {
-          set({ authModalOpen: true, authModalStep: "gateway", pendingAction: "shelf" });
+          set({ authModalOpen: true, authModalStep: "gateway" });
           return;
         }
 
