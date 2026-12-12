@@ -88,3 +88,21 @@ export async function listProducts(limit = 30): Promise<Product[]> {
     }))
     .filter((product) => product.id && product.name);
 }
+
+
+export async function getProductById(id: string): Promise<Product | null> {
+  if (!supabase || !id) return null;
+  const { data, error } = await supabase
+    .from("products")
+    .select("id,name,brand,category,hero_image_url,description")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (error || !data) return null;
+  const product = mapCatalogRow({
+    ...data,
+    image_url: data.hero_image_url,
+    formulation: data.description,
+  });
+  return product.id && product.name ? product : null;
+}
