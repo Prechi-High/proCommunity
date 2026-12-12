@@ -33,7 +33,7 @@ import {
 import { BEAUTY_DOMAINS, CATALOG_PRODUCTS, SAMPLE_MOMENT_MEDIA } from "@/data/runtimeData";
 import { searchProducts } from "@/services/catalogService";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
-import type { BeautyDomain, Product, Routine, ShelfItem } from "@/types/unmask";
+import type { BeautyDomain, Product, Ritual, ShelfItem } from "@/types/unmask";
 
 /* 1. Universal Create (+) Sheet */
 function CreateSheet() {
@@ -42,7 +42,7 @@ function CreateSheet() {
   const openMomentComposer = useUnmaskStore((s) => s.openMomentComposer);
   const openAskModal = useUnmaskStore((s) => s.openAskModal);
   const openAddShelfModal = useUnmaskStore((s) => s.openAddShelfModal);
-  const setCreateRoutineModalOpen = useUnmaskStore((s) => s.setCreateRoutineModalOpen);
+  const setCreateRitualModalOpen = useUnmaskStore((s) => s.setCreateRitualModalOpen);
 
   const actions = [
     {
@@ -71,7 +71,7 @@ function CreateSheet() {
       title: "Create Routine",
       detail: "Build a repeatable morning, evening, or reset sequence.",
       Icon: Layers,
-      onSelect: () => setCreateRoutineModalOpen(true),
+      onSelect: () => setCreateRitualModalOpen(true),
     },
     {
       id: "shelf",
@@ -159,7 +159,7 @@ function AskQuestionSheet() {
   const [customTagInputOpen, setCustomTagInputOpen] = useState(false);
   const [customTagValue, setCustomTagValue] = useState("");
 
-  const [ritualId, setRoutineId] = useState("");
+  const [ritualId, setRitualId] = useState("");
   const [journeyId, setJourneyId] = useState("");
 
   const questionInputRef = useRef<HTMLTextAreaElement | null>(null);
@@ -188,7 +188,7 @@ function AskQuestionSheet() {
     setSelectedTags(defaultSkin === "Combination Skin" ? ["Combination Skin", "Texture"] : [defaultSkin]);
     setCustomTagInputOpen(false);
     setCustomTagValue("");
-    setRoutineId("");
+    setRitualId("");
     setJourneyId("");
     const timer = window.setTimeout(() => questionInputRef.current?.focus(), 80);
     return () => window.clearTimeout(timer);
@@ -226,7 +226,7 @@ function AskQuestionSheet() {
   if (!open) return null;
 
   const selectedProduct = allProducts.find((p) => p.id === productId);
-  const selectedRoutine = rituals.find((r) => r.id === ritualId);
+  const selectedRitual = rituals.find((r) => r.id === ritualId);
   const selectedJourney = journeys.find((j) => j.id === journeyId);
 
   const toggleTag = (tag: string) => {
@@ -272,8 +272,8 @@ function AskQuestionSheet() {
       title: headline,
       body: extraBody.trim(),
       productId: selectedProduct?.id,
-      ritualId: selectedRoutine?.id,
-      ritualTitle: selectedRoutine?.title,
+      ritualId: selectedRitual?.id,
+      ritualTitle: selectedRitual?.title,
       journeyId: selectedJourney?.id,
       journeyTitle: selectedJourney?.title,
       circleId: initialCircleId,
@@ -282,11 +282,11 @@ function AskQuestionSheet() {
         selectedTags.length > 0
           ? [
               ...selectedTags,
-              ...(selectedRoutine ? [selectedRoutine.title] : []),
+              ...(selectedRitual ? [selectedRitual.title] : []),
             ]
           : undefined,
       duration: selectedJourney ? selectedJourney.usageDuration : "Considering",
-      routine: selectedRoutine ? `${selectedRoutine.title} Routine` : "Daily routine",
+      routine: selectedRitual ? `${selectedRitual.title} Routine` : "Daily routine",
       category,
     });
   };
@@ -435,7 +435,7 @@ function AskQuestionSheet() {
                   type="button"
                   onClick={() => jumpToContext("ritual")}
                   className={`rounded-[14px] px-1.5 py-2.5 flex flex-col items-center justify-center gap-1.5 min-h-[72px] border cursor-pointer transition-colors ${
-                    selectedRoutine
+                    selectedRitual
                       ? "bg-[#F8EFF1] dark:bg-[#231418] border-[#690719] dark:border-[#D1687A]"
                       : "bg-[#FAF6F6] dark:bg-[#1B1316] border-[#EDE3E5] dark:border-[#2C2023] hover:border-[#690719]/40"
                   }`}
@@ -527,7 +527,7 @@ function AskQuestionSheet() {
                     type="button"
                     onClick={() => {
                       setProductId("");
-                      setRoutineId("");
+                      setRitualId("");
                       setJourneyId("");
                       setSelectedTags([]);
                       setExtraBody("");
@@ -755,27 +755,27 @@ function AskQuestionSheet() {
                   </span>
                 </span>
 
-                {selectedRoutine ? (
+                {selectedRitual ? (
                   <div className="rounded-[16px] bg-[#FDFBFA] dark:bg-[#1B1316] border border-[#EDE4E5] dark:border-[#2C2023] p-2.5 flex items-center gap-3">
                     <div className="w-16 h-11 rounded-[10px] overflow-hidden bg-[#F3ECEB] shrink-0">
                       <SafeImage
-                        src={selectedRoutine.coverImage}
-                        alt={selectedRoutine.title}
+                        src={selectedRitual.coverImage}
+                        alt={selectedRitual.title}
                         className="w-full h-full object-cover"
                       />
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="text-[13.5px] font-bold text-[#111111] dark:text-[#F5F3F2] truncate">
-                        {selectedRoutine.title}
+                        {selectedRitual.title}
                       </p>
                       <p className="text-[11.5px] text-[#6B6B6B] dark:text-[#A8A1A2] truncate">
-                        {selectedRoutine.steps.slice(0, 3).map((s) => s.actionTitle).join(" · ")}
+                        {selectedRitual.steps.slice(0, 3).map((s) => s.actionTitle).join(" · ")}
                       </p>
                     </div>
                     <button
                       type="button"
                       aria-label="Remove ritual"
-                      onClick={() => setRoutineId("")}
+                      onClick={() => setRitualId("")}
                       className="min-w-[36px] min-h-[36px] rounded-full flex items-center justify-center text-[#690719] dark:text-[#D1687A] hover:bg-[#F8EFF1] dark:hover:bg-[#231418] cursor-pointer shrink-0"
                     >
                       <X size={17} />
@@ -783,11 +783,11 @@ function AskQuestionSheet() {
                   </div>
                 ) : (
                   <div className="flex flex-wrap gap-2">
-                    {rituals.map((rit: Routine) => (
+                    {rituals.map((rit: Ritual) => (
                       <button
                         key={rit.id}
                         type="button"
-                        onClick={() => setRoutineId(rit.id)}
+                        onClick={() => setRitualId(rit.id)}
                         className="min-h-[38px] px-3 py-1.5 rounded-[12px] bg-[#FAF6F6] dark:bg-[#1B1316] border border-[#EDE3E5] dark:border-[#2C2023] hover:border-[#690719]/45 text-[12.5px] font-medium text-[#2A1B1D] dark:text-[#E7E2E0] inline-flex items-center gap-2 cursor-pointer"
                       >
                         <Calendar
@@ -1001,13 +1001,13 @@ function AskQuestionSheet() {
                   </div>
                 ) : null}
 
-                {selectedRoutine ? (
+                {selectedRitual ? (
                   <div className="rounded-[12px] bg-[#FBF8F8] dark:bg-[#1E1518] border border-[#EFE7E8] dark:border-[#2C2023] px-3 py-2 flex items-center gap-2 text-[12.5px] font-medium text-[#2A1F21] dark:text-[#E7E2E0]">
                     <Calendar
                       size={15}
                       className="text-[#690719] dark:text-[#D1687A] shrink-0"
                     />
-                    <span className="truncate">{selectedRoutine.title} Routine</span>
+                    <span className="truncate">{selectedRitual.title} Routine</span>
                   </div>
                 ) : null}
 
@@ -1233,10 +1233,10 @@ function AddShelfSheet() {
 }
 
 /* 5. Create Routine Sheet */
-function CreateRoutineSheet() {
-  const open = useUnmaskStore((s) => s.createRoutineModalOpen);
-  const setOpen = useUnmaskStore((s) => s.setCreateRoutineModalOpen);
-  const createRoutine = useUnmaskStore((s) => s.createRoutine);
+function CreateRitualSheet() {
+  const open = useUnmaskStore((s) => s.createRitualModalOpen);
+  const setOpen = useUnmaskStore((s) => s.setCreateRitualModalOpen);
+  const createRitual = useUnmaskStore((s) => s.createRitual);
 
   const [title, setTitle] = useState("");
   const [subtitle, setSubtitle] = useState("");
@@ -1255,7 +1255,7 @@ function CreateRoutineSheet() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedIds.length) return;
-    createRoutine({
+    createRitual({
       title: title.trim() || `${timeOfDay} Practice`,
       subtitle: subtitle.trim() || `${selectedIds.length}-step personal sequence`,
       timeOfDay,
@@ -1651,7 +1651,7 @@ export function GlobalSheets() {
       <MomentSelectionFlow />
       <AskQuestionSheet />
       <AddShelfSheet />
-      <CreateRoutineSheet />
+      <CreateRitualSheet />
       <StoryViewer />
       <MessagesSheet />
     </>
