@@ -1,5 +1,6 @@
 import { Camera, ChevronRight, HelpCircle, Layers, PackagePlus, Sparkles } from "lucide-react";
 import { BottomSheet } from "@/components/ui/Primitives";
+import { AddShelfFlow } from "@/components/sheets/AddShelfFlow";
 import { MomentSelectionFlow } from "@/components/sheets/MomentSelectionFlow";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
@@ -85,6 +86,7 @@ export function CreateFlowSheets() {
     <>
       <CreateSheet />
       <MomentSelectionFlow />
+      <AddShelfFlow />
       <AuthModal />
     </>
   );
