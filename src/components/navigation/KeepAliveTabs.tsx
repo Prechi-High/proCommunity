@@ -26,9 +26,8 @@ function renderTabPage(tab: MainRoute) {
 }
 
 /**
- * Keeps all 4 primary tabs mounted so switching between tabs preserves content,
- * loaded media, and scroll positions without reloading feeds. Also preserves
- * open context views (such as the vertical Moment video feed) per tab.
+ * Renders only the active primary tab. This prevents an empty/partially hydrated
+ * secondary screen from crashing the entire application before it is visited.
  */
 export function KeepAliveTabs() {
   const activeTab = useNavigationStore((s) => s.activeTab);
@@ -92,32 +91,22 @@ export function KeepAliveTabs() {
     prevScrollCountersRef.current = scrollToTopCounters;
   }, [activeTab, scrollToTopCounters]);
 
+  const stack = tabContextStacks[activeTab];
+  const topContext = stack.length > 0 ? stack[stack.length - 1] : null;
+
   return (
     <>
-      {TABS.map((tab) => {
-        const isActiveTab = activeTab === tab;
-        const stack = tabContextStacks[tab];
-        const topContext = stack.length > 0 ? stack[stack.length - 1] : null;
+      <div aria-hidden={false} className="block">
+        <div className={topContext ? "hidden" : "block"}>
+          {renderTabPage(activeTab)}
+        </div>
 
-        return (
-          <div
-            key={tab}
-            aria-hidden={!isActiveTab}
-            className={isActiveTab ? "block" : "hidden"}
-          >
-            {/* Keep root tab page mounted even while a context screen (like Moment video feed) is open */}
-            <div className={topContext ? "hidden" : "block"}>
-              {renderTabPage(tab)}
-            </div>
-
-            {topContext ? (
-              <div className="unmask-screen-fade-in">
-                <ContextViewRenderer view={topContext} />
-              </div>
-            ) : null}
+        {topContext ? (
+          <div className="unmask-screen-fade-in">
+            <ContextViewRenderer view={topContext} />
           </div>
-        );
-      })}
+        ) : null}
+      </div>
     </>
   );
 }
