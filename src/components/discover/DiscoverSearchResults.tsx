@@ -2,19 +2,18 @@ import { SafeImage } from "@/components/ui/Primitives";
 import type {
   Product,
   CreatorProfile,
-  Circle,
-  Routine,
+  Circle, Ritual,
 } from "@/types/unmask";
 
 interface DiscoverSearchResultsProps {
   products: Product[];
   creators: CreatorProfile[];
   circles: Circle[];
-  rituals: Routine[];
+  rituals: Ritual[];
   onSelectProduct: (id: string) => void;
   onSelectCreator: (id: string) => void;
   onSelectCircle: (id: string) => void;
-  onSelectRoutine: (id: string) => void;
+  onSelectRitual: (id: string) => void;
   query: string;
   onResetSearch: () => void;
 }
@@ -27,7 +26,7 @@ export function DiscoverSearchResults({
   onSelectProduct,
   onSelectCreator,
   onSelectCircle,
-  onSelectRoutine,
+  onSelectRitual,
   query,
   onResetSearch,
 }: DiscoverSearchResultsProps) {
@@ -182,12 +181,12 @@ export function DiscoverSearchResults({
         </section>
       ) : null}
 
-      {/* Routines Group */}
+      {/* Rituals Group */}
       {rituals.length > 0 ? (
         <section className="space-y-2.5">
           <div className="flex items-center justify-between px-1">
             <h2 className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[#6B6B6B] dark:text-[#A8A1A2]">
-              Routines
+              Rituals
             </h2>
             <span className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2] tabular-nums">
               {rituals.length}
@@ -199,7 +198,7 @@ export function DiscoverSearchResults({
               <button
                 key={ritual.id}
                 type="button"
-                onClick={() => onSelectRoutine(ritual.id)}
+                onClick={() => onSelectRitual(ritual.id)}
                 className="w-full p-3.5 flex items-center gap-3 text-left hover:bg-[#F9F8F7] dark:hover:bg-[#181013] transition-colors cursor-pointer"
               >
                 <div className="w-12 h-12 rounded-[12px] bg-[#F5EEF0] dark:bg-[#231519] text-[#690719] dark:text-[#D1687A] flex items-center justify-center font-bold text-[15px] shrink-0 border border-[#E8E7E5] dark:border-[#261C1F]">
