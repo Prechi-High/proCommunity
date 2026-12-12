@@ -11,7 +11,7 @@ function CreateSheet() {
   const openMomentComposer = useUnmaskStore((s) => s.openMomentComposer);
   const openAskModal = useUnmaskStore((s) => s.openAskModal);
   const openAddShelfModal = useUnmaskStore((s) => s.openAddShelfModal);
-  const setCreateRitualModalOpen = useUnmaskStore((s) => s.setCreateRitualModalOpen);
+  const setCreateRoutineModalOpen = useUnmaskStore((s) => s.setCreateRoutineModalOpen);
 
   const actions = [
     {
@@ -37,10 +37,10 @@ function CreateSheet() {
     },
     {
       id: "ritual",
-      title: "Create Ritual",
+      title: "Create Routine",
       detail: "Build a repeatable routine.",
       Icon: Layers,
-      onSelect: () => setCreateRitualModalOpen(true),
+      onSelect: () => setCreateRoutineModalOpen(true),
     },
     {
       id: "shelf",
