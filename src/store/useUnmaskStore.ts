@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { useNavigationStore } from "@/store/useNavigationStore";
+import { addShelfProduct, loadShelf } from "@/services/shelfService";
 import {
   getCurrentSession,
   loadUserProfile,
@@ -247,7 +248,7 @@ interface UnmaskState {
     verifiedShelf: boolean;
     note: string;
     usageContext: string;
-  }) => void;
+  }) => Promise<void>;
   toggleShelfVerification: (shelfItemId: string) => void;
   addJourney: (input: {
     title?: string;
@@ -358,16 +359,19 @@ export const useUnmaskStore = create<UnmaskState>()(
           const session = await getCurrentSession();
           if (session?.user) {
             const profile = await loadUserProfile(session.user);
+            const shelf = await loadShelf(session.user.id);
             set({
               isAuthenticated: true,
               currentUser: session.user,
               profile,
+              shelf,
             });
           } else {
             set({
               isAuthenticated: false,
               currentUser: null,
               profile: DEFAULT_PROFILE,
+              shelf: [],
             });
           }
 
@@ -923,45 +927,30 @@ export const useUnmaskStore = create<UnmaskState>()(
           };
         }),
 
-      addToShelf: (input) => {
+      addToShelf: async (input) => {
         const state = get();
-        const product = CATALOG_PRODUCTS.find((p) => p.id === input.productId);
-        if (!product) return;
-        const existing = state.shelf.find((item) => item.productId === product.id);
-        if (existing) {
-          set((s) => ({
-            shelf: s.shelf.map((item) =>
-              item.id === existing.id
-                ? {
-                    ...item,
-                    ownershipState: input.ownershipState,
-                    verifiedShelf: input.verifiedShelf || item.verifiedShelf,
-                    note: input.note || item.note,
-                    usageContext: input.usageContext || item.usageContext,
-                  }
-                : item,
-            ),
-            addShelfModalOpen: false,
-          }));
+        const userId = state.currentUser?.id;
+        if (!userId) {
+          set({ authModalOpen: true, authModalStep: "gateway", pendingAction: "shelf" });
           return;
         }
-        const newItem: ShelfItem = {
-          id: `shelf-${Date.now()}`,
-          productId: product.id,
-          productName: product.name,
-          brand: product.brand,
-          image: product.heroImageUrl,
-          domain: product.domain,
-          ownershipState: input.ownershipState,
-          verifiedShelf: input.verifiedShelf,
-          note: input.note || "Added to personal shelf.",
-          usageContext: input.usageContext || "Daily rotation",
-          addedAt: "Today",
-        };
-        set((s) => ({
-          shelf: [newItem, ...s.shelf],
-          addShelfModalOpen: false,
-        }));
+
+        const product = await import("@/services/catalogService").then(({ listProducts }) => listProducts(200))
+          .then((products) => products.find((p) => p.id === input.productId));
+        if (!product) return;
+
+        const result = await addShelfProduct(
+          userId,
+          product,
+          input.ownershipState !== "wishlist",
+        );
+        if (!result.ok) {
+          console.error("Failed to add product to shelf", result.error);
+          return;
+        }
+
+        const shelf = await loadShelf(userId);
+        set({ shelf, addShelfModalOpen: false });
       },
 
       toggleShelfVerification: (shelfItemId) =>
