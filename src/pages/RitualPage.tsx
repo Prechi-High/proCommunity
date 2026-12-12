@@ -259,7 +259,7 @@ export function RitualPage() {
               Show Your Shelf
             </p>
             <p className="text-[13px] text-[#6B575A] dark:text-[#A8A1A2]">
-              Everything you own — separate from what you are actively applying today.
+              All the products you own and use. When you create a routine, you choose the products you are currently using from your Shelf.
             </p>
           </div>
           <button
@@ -274,7 +274,7 @@ export function RitualPage() {
         {shelf.length === 0 ? (
           <EmptyState
             title="Your Shelf is waiting"
-            reason="Add products you own so you can track usage context, build Rituals, or start a Journey."
+            reason="Add products you own so you can track usage context, build routines, or start a Journey."
             actionLabel="Add first product"
             onAction={() => openAddShelfModal()}
           />
