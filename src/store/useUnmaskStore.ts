@@ -935,8 +935,7 @@ export const useUnmaskStore = create<UnmaskState>()(
           return;
         }
 
-        const product = await import("@/services/catalogService").then(({ listProducts }) => listProducts(200))
-          .then((products) => products.find((p) => p.id === input.productId));
+        const product = await import("@/services/catalogService").then(({ getProductById }) => getProductById(input.productId));
         if (!product) return;
 
         const result = await addShelfProduct(
