@@ -56,8 +56,8 @@ import {
   OfficialBrandIndicator,
   ProductCard,
   QuestionCard,
-  RitualCard,
-  RitualSessionCard,
+  RoutineCard,
+  RoutineSessionCard,
   SafeImage,
   formatCompactCount,
 } from "@/components/ui/Primitives";
@@ -147,7 +147,7 @@ function ProductDetailView({ id }: { id: string }) {
   const productQuestions = questions.filter((q) => q.productId === product.id);
   const productJourneys = journeys.filter((j) => j.productId === product.id);
   const productMoments = moments.filter((m) => m.productId === product.id);
-  const productRituals = rituals.filter((r) =>
+  const productRoutines = rituals.filter((r) =>
     r.steps.some((st) => st.productId === product.id),
   );
   const onShelf = shelf.some((s) => s.productId === product.id);
@@ -308,14 +308,14 @@ function ProductDetailView({ id }: { id: string }) {
             </div>
           </div>
 
-          {productRituals.length > 0 ? (
+          {productRoutines.length > 0 ? (
             <div className="md:col-span-2 space-y-3">
               <h3 className="text-[16px] font-semibold text-[#111111] dark:text-[#F5F3F2]">
-                Rituals including this product
+                Routines including this product
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {productRituals.map((r) => (
-                  <RitualCard
+                {productRoutines.map((r) => (
+                  <RoutineCard
                     key={r.id}
                     ritual={r}
                     onSelect={() =>
@@ -656,11 +656,11 @@ function QuestionDetailView({ id }: { id: string }) {
         {/* Context Tags Row */}
         <div className="flex flex-wrap items-center gap-1.5">
           {contextTags.map((tag) => {
-            const isRitual =
+            const isRoutine =
               question.ritualId &&
               question.ritualTitle &&
               tag.toLowerCase() === question.ritualTitle.toLowerCase();
-            if (isRitual && question.ritualId) {
+            if (isRoutine && question.ritualId) {
               return (
                 <button
                   key={tag}
@@ -1175,12 +1175,12 @@ function JourneyDetailView({ id }: { id: string }) {
       ?.avatar ||
     journey.image;
   const heroPortrait = journey.heroImage || authorAvatar;
-  const linkedRitual = rituals.find((r) => r.id === journey.ritualId);
+  const linkedRoutine = rituals.find((r) => r.id === journey.ritualId);
 
   const journeyProducts = [
     CATALOG_PRODUCTS.find((p) => p.id === journey.productId),
-    ...(linkedRitual
-      ? linkedRitual.steps
+    ...(linkedRoutine
+      ? linkedRoutine.steps
           .map((s) => CATALOG_PRODUCTS.find((p) => p.id === s.productId))
           .filter(Boolean)
       : []),
@@ -1358,7 +1358,7 @@ function JourneyDetailView({ id }: { id: string }) {
       {/* TAB 2: ROUTINE */}
       {activeTab === "routine" ? (
         <div className="space-y-3">
-          {linkedRitual ? (
+          {linkedRoutine ? (
             <>
               <button
                 type="button"
@@ -1367,17 +1367,17 @@ function JourneyDetailView({ id }: { id: string }) {
               >
                 <div className="w-14 h-14 rounded-[12px] overflow-hidden bg-[#F9F8F7] shrink-0">
                   <SafeImage
-                    src={linkedRitual.coverImage}
-                    alt={linkedRitual.title}
+                    src={linkedRoutine.coverImage}
+                    alt={linkedRoutine.title}
                     className="w-full h-full object-cover"
                   />
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-[14px] font-bold text-[#111111] dark:text-[#F5F3F2] truncate">
-                    {linkedRitual.title} Ritual
+                    {linkedRoutine.title} Routine
                   </p>
                   <p className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2] truncate">
-                    {linkedRitual.subtitle} · {journey.frequency}
+                    {linkedRoutine.subtitle} · {journey.frequency}
                   </p>
                 </div>
                 <ChevronRight
@@ -1387,7 +1387,7 @@ function JourneyDetailView({ id }: { id: string }) {
               </button>
 
               <div className="space-y-2">
-                {linkedRitual.steps.map((step) => (
+                {linkedRoutine.steps.map((step) => (
                   <button
                     key={step.id}
                     type="button"
@@ -2177,7 +2177,7 @@ function MomentDetailView({ id }: { id: string }) {
             </div>
           </div>
 
-          {/* Primary Flow 5 Dual CTAs: Join My Circle + Try This Ritual */}
+          {/* Primary Flow 5 Dual CTAs: Join My Circle + Try This Routine */}
           <div className="grid grid-cols-2 gap-2.5 pt-0.5">
             <button
               type="button"
@@ -2197,7 +2197,7 @@ function MomentDetailView({ id }: { id: string }) {
               className="min-h-[46px] px-3 rounded-full bg-[#1C1417]/88 hover:bg-[#2A1C21] backdrop-blur-md text-white border border-white/20 text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 shadow-lg cursor-pointer transition-all whitespace-nowrap"
             >
               <Zap size={14} className="text-[#FF8EA4]" />
-              <span>Try This Ritual</span>
+              <span>Try This Routine</span>
             </button>
           </div>
 
@@ -2316,7 +2316,7 @@ function CircleDetailView({ id }: { id: string }) {
   const journeys = useUnmaskStore((s) => s.journeys);
   const ritualSessions = useUnmaskStore((s) => s.ritualSessions);
   const joinedSessions = useUnmaskStore((s) => s.joinedSessions);
-  const joinRitualSession = useUnmaskStore((s) => s.joinRitualSession);
+  const joinRoutineSession = useUnmaskStore((s) => s.joinRoutineSession);
   const openMomentComposer = useUnmaskStore((s) => s.openMomentComposer);
   const openAskModal = useUnmaskStore((s) => s.openAskModal);
   const navigateContext = useUnmaskStore((s) => s.navigateContext);
@@ -2335,19 +2335,19 @@ function CircleDetailView({ id }: { id: string }) {
   const circleSessions = ritualSessions.filter((s) => s.circleId === circle.id);
   const primarySession =
     circleSessions[0] ||
-    ritualSessions.find((s) => s.ritualId === circle.sharedRitualId) ||
+    ritualSessions.find((s) => s.ritualId === circle.sharedRoutineId) ||
     ritualSessions[0];
-  const sharedRitual = rituals.find((r) => r.id === circle.sharedRitualId);
+  const sharedRoutine = rituals.find((r) => r.id === circle.sharedRoutineId);
   const circleJourneys = journeys.filter(
     (j) =>
-      j.ritualId === circle.sharedRitualId ||
+      j.ritualId === circle.sharedRoutineId ||
       circle.featuredProductIds.includes(j.productId) ||
       j.authorId === circle.creatorId,
   );
 
   const announcement = circle.announcement || {
     id: `ann-${circle.id}`,
-    text: `${sharedRitual?.title || circle.name} Ritual Session is active! Bring your routine products and check in live inside the Room.`,
+    text: `${sharedRoutine?.title || circle.name} Routine Session is active! Bring your routine products and check in live inside the Room.`,
     previewThumb: circle.coverImage,
     sessionId: primarySession?.id || "sess-sunday-reset",
     postedAgo: "2h ago",
@@ -2539,7 +2539,7 @@ function CircleDetailView({ id }: { id: string }) {
                 <BadgeCheck size={18} className="fill-white text-[#690719] shrink-0" />
               </div>
               <p className="text-[13.5px] font-medium text-white/80">
-                {circle.tagline || "The Ritual Room"}
+                {circle.tagline || "The Routine Room"}
               </p>
             </div>
 
@@ -2575,7 +2575,7 @@ function CircleDetailView({ id }: { id: string }) {
             <div className="grid grid-cols-4 gap-3.5 w-full max-w-[320px] pt-2">
               {(
                 [
-                  { id: "rituals", label: "Rituals", Icon: Layers },
+                  { id: "rituals", label: "Routines", Icon: Layers },
                   { id: "sessions", label: "Sessions", Icon: Radio },
                   { id: "journeys", label: "Journeys", Icon: TrendingUp },
                   { id: "qa", label: "Q&A", Icon: HelpCircle },
@@ -2718,12 +2718,12 @@ function CircleDetailView({ id }: { id: string }) {
             </button>
           </div>
 
-          {/* 4-Tab Bar: Room | Rituals | Journeys | Q&A */}
+          {/* 4-Tab Bar: Room | Routines | Journeys | Q&A */}
           <div className="grid grid-cols-4 gap-1.5 pt-0.5">
             {(
               [
                 ["room", "Room"],
-                ["rituals", "Rituals"],
+                ["rituals", "Routines"],
                 ["journeys", "Journeys"],
                 ["qa", "Q&A"],
               ] as const
@@ -2789,7 +2789,7 @@ function CircleDetailView({ id }: { id: string }) {
                     onClick={() =>
                       navigateContext({ type: "session", id: announcement.sessionId })
                     }
-                    aria-label="Open Sunday Reset Ritual Session"
+                    aria-label="Open Sunday Reset Routine Session"
                     className="relative w-20 h-16 rounded-[12px] overflow-hidden shrink-0 border border-white/20 cursor-pointer group"
                   >
                     <SafeImage
@@ -2806,13 +2806,13 @@ function CircleDetailView({ id }: { id: string }) {
                 <button
                   type="button"
                   onClick={() => {
-                    if (primarySession) joinRitualSession(primarySession.id);
+                    if (primarySession) joinRoutineSession(primarySession.id);
                     navigateContext({ type: "session", id: announcement.sessionId });
                   }}
                   className="w-full min-h-[38px] rounded-full bg-white/12 hover:bg-white/20 border border-white/15 text-[12px] font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                 >
                   <Radio size={13} className="text-[#FF8EA4]" />
-                  <span>Join Live Ritual Session</span>
+                  <span>Join Live Routine Session</span>
                   <ArrowRight size={13} />
                 </button>
               </div>
@@ -3090,7 +3090,7 @@ function CircleDetailView({ id }: { id: string }) {
               {circleSessions.length > 0 ? (
                 <section className="space-y-2.5">
                   <h2 className="text-[14px] font-bold text-white/90">
-                    Ritual Sessions
+                    Routine Sessions
                   </h2>
                   {circleSessions.map((s) => (
                     <div
@@ -3114,7 +3114,7 @@ function CircleDetailView({ id }: { id: string }) {
                       <button
                         type="button"
                         onClick={() => {
-                          joinRitualSession(s.id);
+                          joinRoutineSession(s.id);
                           navigateContext({ type: "session", id: s.id });
                         }}
                         className="min-h-[38px] px-4 rounded-full bg-[#7A0B20] hover:bg-[#931129] text-white text-[12px] font-semibold shrink-0 cursor-pointer"
@@ -3126,21 +3126,21 @@ function CircleDetailView({ id }: { id: string }) {
                 </section>
               ) : null}
 
-              {sharedRitual ? (
+              {sharedRoutine ? (
                 <section className="rounded-[20px] bg-[#180E11] border border-white/10 p-4 space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <p className="text-[11px] font-semibold text-[#FF8EA4]">
-                        Shared Circle Ritual · {sharedRitual.steps.length} steps
+                        Shared Circle Routine · {sharedRoutine.steps.length} steps
                       </p>
                       <h3 className="text-[16px] font-bold text-white">
-                        {sharedRitual.title}
+                        {sharedRoutine.title}
                       </h3>
-                      <p className="text-[12px] text-white/65">{sharedRitual.subtitle}</p>
+                      <p className="text-[12px] text-white/65">{sharedRoutine.subtitle}</p>
                     </div>
                   </div>
                   <div className="space-y-2">
-                    {sharedRitual.steps.map((step) => (
+                    {sharedRoutine.steps.map((step) => (
                       <div
                         key={step.id}
                         className="flex items-center gap-3 rounded-[12px] bg-white/5 border border-white/10 p-2.5"
@@ -3172,7 +3172,7 @@ function CircleDetailView({ id }: { id: string }) {
                     className="w-full min-h-[44px] rounded-full bg-gradient-to-r from-[#8C1129] to-[#690719] text-white text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <Play size={14} className="fill-white" />
-                    <span>Start Ritual Session</span>
+                    <span>Start Routine Session</span>
                   </button>
                 </section>
               ) : null}
@@ -3265,16 +3265,16 @@ function CircleDetailView({ id }: { id: string }) {
   );
 }
 
-/* 5B. RITUAL SESSION VIEW (Flow 5 Screens 04 & 05: Live Guided Ritual Session -> Session Complete!) */
-function RitualSessionView({ id }: { id: string }) {
+/* 5B. RITUAL SESSION VIEW (Flow 5 Screens 04 & 05: Live Guided Routine Session -> Session Complete!) */
+function RoutineSessionView({ id }: { id: string }) {
   const ritualSessions = useUnmaskStore((s) => s.ritualSessions);
   const rituals = useUnmaskStore((s) => s.rituals);
   const journeys = useUnmaskStore((s) => s.journeys);
   const moments = useUnmaskStore((s) => s.moments);
   const circles = useUnmaskStore((s) => s.circles);
   const profile = useUnmaskStore((s) => s.profile);
-  const completeRitualStep = useUnmaskStore((s) => s.completeRitualStep);
-  const joinRitualSession = useUnmaskStore((s) => s.joinRitualSession);
+  const completeRoutineStep = useUnmaskStore((s) => s.completeRoutineStep);
+  const joinRoutineSession = useUnmaskStore((s) => s.joinRoutineSession);
   const openMomentComposer = useUnmaskStore((s) => s.openMomentComposer);
   const addJourneyMilestone = useUnmaskStore((s) => s.addJourneyMilestone);
   const navigateContext = useUnmaskStore((s) => s.navigateContext);
@@ -3282,18 +3282,18 @@ function RitualSessionView({ id }: { id: string }) {
 
   const session =
     ritualSessions.find((s) => s.id === id) ?? ritualSessions[0];
-  const linkedRitual =
+  const linkedRoutine =
     rituals.find((r) => r.id === session?.ritualId) ??
     rituals.find((r) => r.id === "rit-sunday-reset") ??
     rituals[0];
   const linkedCircle =
     circles.find((c) => c.id === session?.circleId) ?? circles[0];
   const linkedJourney =
-    journeys.find((j) => j.id === linkedRitual?.journeyId) ??
+    journeys.find((j) => j.id === linkedRoutine?.journeyId) ??
     journeys.find((j) => j.authorId === profile.id) ??
     journeys[0];
 
-  const steps = linkedRitual?.steps ?? [];
+  const steps = linkedRoutine?.steps ?? [];
 
   const [sessionStage, setSessionStage] = useState<"active" | "complete">("active");
   const [completedStepIds, setCompletedStepIds] = useState<string[]>(() => {
@@ -3327,9 +3327,9 @@ function RitualSessionView({ id }: { id: string }) {
 
   useEffect(() => {
     if (session?.id) {
-      joinRitualSession(session.id);
+      joinRoutineSession(session.id);
     }
-  }, [session?.id, joinRitualSession]);
+  }, [session?.id, joinRoutineSession]);
 
   useEffect(() => {
     if (!isPlaying || sessionStage !== "active") return;
@@ -3339,8 +3339,8 @@ function RitualSessionView({ id }: { id: string }) {
     return () => window.clearInterval(interval);
   }, [isPlaying, sessionStage]);
 
-  if (!session || !linkedRitual) {
-    return <ContextHeader title="Ritual session not found" />;
+  if (!session || !linkedRoutine) {
+    return <ContextHeader title="Routine session not found" />;
   }
 
   const activeStepIndex = Math.max(
@@ -3360,7 +3360,7 @@ function RitualSessionView({ id }: { id: string }) {
       setSessionStage("complete");
       return;
     }
-    completeRitualStep(linkedRitual.id, activeStep.id);
+    completeRoutineStep(linkedRoutine.id, activeStep.id);
     const nextCompleted = completedStepIds.includes(activeStep.id)
       ? completedStepIds
       : [...completedStepIds, activeStep.id];
@@ -3384,8 +3384,8 @@ function RitualSessionView({ id }: { id: string }) {
     completedRoutine: 0,
   };
 
-  const journeyDay = Math.max(1, linkedRitual.dayCount || 8);
-  const journeyTotal = Math.max(journeyDay, linkedRitual.totalDays || 30);
+  const journeyDay = Math.max(1, linkedRoutine.dayCount || 8);
+  const journeyTotal = Math.max(journeyDay, linkedRoutine.totalDays || 30);
   const journeyBarPct = Math.min(100, Math.round((journeyDay / journeyTotal) * 100));
 
   // ============================================================================
@@ -3581,7 +3581,7 @@ function RitualSessionView({ id }: { id: string }) {
             </div>
           </div>
 
-          {/* Next Ritual Session Bar */}
+          {/* Next Routine Session Bar */}
           <button
             type="button"
             onClick={() => setReminderSet((v) => !v)}
@@ -3589,7 +3589,7 @@ function RitualSessionView({ id }: { id: string }) {
           >
             <span className="inline-flex items-center gap-2 text-white/80 font-medium">
               <Calendar size={14} className="text-[#FF8EA4]" />
-              <span>Next Ritual Session</span>
+              <span>Next Routine Session</span>
             </span>
             <span className="font-semibold text-white">
               {reminderSet
@@ -3620,7 +3620,7 @@ function RitualSessionView({ id }: { id: string }) {
           </button>
 
           <p className="text-[15.5px] font-bold tracking-tight text-white">
-            Ritual Session
+            Routine Session
           </p>
 
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#3A0914] border border-[#9E1630]/60 text-[11px] font-semibold text-[#FF8EA4]">
@@ -3707,7 +3707,7 @@ function RitualSessionView({ id }: { id: string }) {
           }`}
         >
           <SafeImage
-            src={activeStep?.image || session.previewImage || linkedRitual.coverImage || ""}
+            src={activeStep?.image || session.previewImage || linkedRoutine.coverImage || ""}
             alt={activeStep?.productName || session.title}
             className="w-full h-full object-cover"
           />
@@ -3934,13 +3934,13 @@ function CreatorStudioView() {
   const openMomentComposer = useUnmaskStore((s) => s.openMomentComposer);
 
   const myMoments = moments.filter((m) => m.isYours || m.creatorId === profile.id);
-  const myRituals = rituals.filter((r) => r.creatorId === profile.id);
+  const myRoutines = rituals.filter((r) => r.creatorId === profile.id);
   const myJourneys = journeys.filter((j) => j.authorId === profile.id);
 
   const metrics = [
     { label: "People reached", value: "14,200" },
     { label: "Engaged people", value: "2,640" },
-    { label: "Ritual participants", value: "87" },
+    { label: "Routine participants", value: "87" },
     { label: "Journey interactions", value: "618" },
   ];
 
@@ -4022,7 +4022,7 @@ function CreatorStudioView() {
         <div className="space-y-1">
           <h2 className="text-[18px] font-semibold">Affiliate products</h2>
           <p className="text-[13px] text-[#6B6B6B] dark:text-[#A8A1A2]">
-            Attach verified products to your Moments and Rituals where commerce context is helpful.
+            Attach verified products to your Moments and Routines where commerce context is helpful.
           </p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -4235,7 +4235,7 @@ function SettingsView() {
             },
             {
               key: "notificationsCircles",
-              title: "Circle & Ritual Session updates",
+              title: "Circle & Routine Session updates",
               detail: "Surface when Circles you joined start a group routine",
               value: settings.notificationsCircles,
             },
@@ -4337,7 +4337,7 @@ export function ContextViewRenderer({ view }: { view: ContextView }) {
     case "circle":
       return <CircleDetailView key={view.id} id={view.id} />;
     case "session":
-      return <RitualSessionView key={view.id} id={view.id} />;
+      return <RoutineSessionView key={view.id} id={view.id} />;
     case "creator":
       return <CreatorProfileView id={view.id} />;
     case "brand":
