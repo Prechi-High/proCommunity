@@ -2101,6 +2101,8 @@ export function DiscoverPage() {
       </section>
       </>
       ) : null}
+        </>
+      )}
     </div>
   );
 }
