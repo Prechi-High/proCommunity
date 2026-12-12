@@ -27,7 +27,7 @@ import {
 } from "lucide-react";
 import {
   EmptyState,
-  RoutineCard,
+  RitualCard,
   SafeImage,
   formatCompactCount,
 } from "@/components/ui/Primitives";
@@ -124,7 +124,7 @@ function DiscoverCreatorTile({
 }) {
   const shortFocus =
     creator.id === "creator-maya"
-      ? "Skincare · Routines"
+      ? "Skincare · Rituals"
       : creator.id === "creator-tobi"
         ? "Product Reviews"
         : creator.id === "creator-amara"
@@ -640,8 +640,8 @@ export function DiscoverPage() {
   const openAskModal = useUnmaskStore((s) => s.openAskModal);
   const openMomentComposer = useUnmaskStore((s) => s.openMomentComposer);
   const openAddShelfModal = useUnmaskStore((s) => s.openAddShelfModal);
-  const setCreateRoutineModalOpen = useUnmaskStore(
-    (s) => s.setCreateRoutineModalOpen,
+  const setCreateRitualModalOpen = useUnmaskStore(
+    (s) => s.setCreateRitualModalOpen,
   );
 
   const allCatalogProducts = productResults;
@@ -896,7 +896,7 @@ export function DiscoverPage() {
     return [...direct, ...filler].slice(0, 6);
   }, [moments, activeProduct.id]);
 
-  const productRoutines = useMemo(() => {
+  const productRituals = useMemo(() => {
     const direct = rituals.filter((r) =>
       r.steps.some((s) => s.productId === activeProduct.id),
     );
@@ -936,7 +936,7 @@ export function DiscoverPage() {
             },
             {
               id: "rituals",
-              label: "Routines",
+              label: "Rituals",
               active: productSubView === "rituals",
             },
             {
@@ -1275,7 +1275,7 @@ export function DiscoverPage() {
       );
     }
 
-    /* Screens 04 & 05 (+ Routines / Moments sub-views) */
+    /* Screens 04 & 05 (+ Rituals / Moments sub-views) */
     return (
       <div className="space-y-4">
         {/* Sticky-feeling Top Back + 4 Tab Pills Header */}
@@ -1409,11 +1409,11 @@ export function DiscoverPage() {
           <section className="space-y-4">
             <div className="flex items-center justify-between gap-3">
               <h1 className="text-[22px] sm:text-[24px] font-bold tracking-tight text-[#111111] dark:text-[#F5F3F2]">
-                Routines with {shortTitle}
+                Rituals with {shortTitle}
               </h1>
               <button
                 type="button"
-                onClick={() => setCreateRoutineModalOpen(true)}
+                onClick={() => setCreateRitualModalOpen(true)}
                 className="min-h-[36px] px-3.5 rounded-full bg-[#690719] dark:bg-[#7A0B20] text-white text-[12.5px] font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
               >
                 <Plus size={14} />
@@ -1422,8 +1422,8 @@ export function DiscoverPage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {productRoutines.map((ritual) => (
-                <RoutineCard
+              {productRituals.map((ritual) => (
+                <RitualCard
                   key={ritual.id}
                   ritual={ritual}
                   onSelect={() =>
@@ -1859,7 +1859,7 @@ export function DiscoverPage() {
     );
   }, [circles, query]);
 
-  const searchMatchedRoutines = useMemo(() => {
+  const searchMatchedRituals = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return rituals;
     return rituals.filter(
@@ -1910,7 +1910,7 @@ export function DiscoverPage() {
           products={filteredSearchProducts}
           creators={orderedCreators}
           circles={searchMatchedCircles}
-          rituals={searchMatchedRoutines}
+          rituals={searchMatchedRituals}
           query={query}
           onSelectProduct={(id) => {
             addSearchHistory(query.trim());
@@ -1924,7 +1924,7 @@ export function DiscoverPage() {
             addSearchHistory(query.trim());
             navigateContext({ type: "circle", id });
           }}
-          onSelectRoutine={() => {
+          onSelectRitual={() => {
             addSearchHistory(query.trim());
             useNavigationStore.getState().selectTab("ritual");
           }}
