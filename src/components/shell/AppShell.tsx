@@ -40,7 +40,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const momentComposerOpen = useUnmaskStore((s) => s.momentComposerOpen);
   const askModalOpen = useUnmaskStore((s) => s.askModalOpen);
   const addShelfModalOpen = useUnmaskStore((s) => s.addShelfModalOpen);
-  const createRoutineModalOpen = useUnmaskStore((s) => s.createRoutineModalOpen);
+  const createRitualModalOpen = useUnmaskStore((s) => s.createRitualModalOpen);
   const setCreateSheetOpen = useUnmaskStore((s) => s.setCreateSheetOpen);
   const setMessagesOpen = useUnmaskStore((s) => s.setMessagesOpen);
   const profile = useUnmaskStore((s) => s.profile);
@@ -53,7 +53,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     momentComposerOpen ||
     askModalOpen ||
     addShelfModalOpen ||
-    createRoutineModalOpen;
+    createRitualModalOpen;
 
   const stopTimerRef = useRef<number | null>(null);
   const lastWindowYRef = useRef(
@@ -404,7 +404,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <CreateFlowSheets />
 
-      {/* Mobile Floating Pill Bottom Navigation (Home, Discover, Create, Routine, Profile) */}
+      {/* Mobile Floating Pill Bottom Navigation (Home, Discover, Create, Ritual, Profile) */}
       <nav
         aria-label="Mobile navigation"
         aria-hidden={!isNavVisible}
