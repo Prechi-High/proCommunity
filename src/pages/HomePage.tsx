@@ -14,7 +14,7 @@ import type { HomeFeedFilter } from "@/types/unmask";
 const QUICK_CATEGORIES = [
   { id: "questions", label: "Q&A", Icon: HelpCircle },
   { id: "products", label: "Products", Icon: Sparkles },
-  { id: "rituals", label: "Routines", Icon: Layers },
+  { id: "rituals", label: "Rituals", Icon: Layers },
   { id: "circles", label: "Circles", Icon: Users },
   { id: "contests", label: "Content", Icon: Trophy },
   { id: "brands", label: "Brands", Icon: Tag },
