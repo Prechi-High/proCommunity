@@ -10,7 +10,11 @@
       "destination": "/api/r/:token"
     },
     {
-      "source": "/((?!api|assets).*)",
+      "source": "/admin",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/:path*",
       "destination": "/index.html"
     }
   ]
