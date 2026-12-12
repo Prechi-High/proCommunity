@@ -1956,7 +1956,7 @@ export function DiscoverPage() {
             })}
           </div>
 
-      {hubTrendingProducts.length > 0 ? (\n      {/* 3. Trending Products Horizontal Rail */}
+      {hubTrendingProducts.length > 0 ? (\n      <>
       <section aria-label="Trending Products" className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-[17px] font-bold tracking-tight text-[#111111] dark:text-[#F5F3F2]">
@@ -1983,7 +1983,7 @@ export function DiscoverPage() {
         </div>
       </section>
 
-      {hubTrendingMoments.length > 0 ? (\n      ) : null}\n\n      {/* 4. Trending Moments Horizontal Rail */}
+      {hubTrendingMoments.length > 0 ? (\n      <>
       <section aria-label="Trending Moments" className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-[17px] font-bold tracking-tight text-[#111111] dark:text-[#F5F3F2]">
@@ -2011,7 +2011,7 @@ export function DiscoverPage() {
         </div>
       </section>
 
-      {orderedCreators.length > 0 ? (\n      ) : null}\n\n      {/* 5. PRESERVED: Creators to Discover */}
+      {orderedCreators.length > 0 ? (\n      <>
       <section aria-label="Creators to Discover" className="space-y-2.5">
         <div className="flex items-center justify-between">
           <h2 className="text-[16.5px] font-bold tracking-tight text-[#111111] dark:text-[#F5F3F2]">
@@ -2057,7 +2057,7 @@ export function DiscoverPage() {
         </div>
       </section>
 
-      ) : null}\n\n      {DISCOVER_TOPIC_CARDS.length > 0 ? (\n      {/* 6. PRESERVED: Explore by Topic */}
+      ) : null}\n\n      {DISCOVER_TOPIC_CARDS.length > 0 ? (\n      <>
       <section aria-label="Explore by Topic" className="space-y-2.5">
         <h2 className="text-[16.5px] font-bold tracking-tight text-[#111111] dark:text-[#F5F3F2]">
           Explore by Topic
