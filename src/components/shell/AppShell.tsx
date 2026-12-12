@@ -19,6 +19,7 @@ import {
 } from "@/store/useNavigationStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import type { MainRoute } from "@/types/unmask";
+import { CreateFlowSheets } from "@/components/sheets/CreateFlowSheets";
 
 const MOBILE_MEDIA_QUERY = "(max-width: 767px)";
 const SCROLL_STOP_DELAY_MS = 300;
@@ -400,6 +401,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           {children}
         </main>
       </div>
+
+      <CreateFlowSheets />
 
       {/* Mobile Floating Pill Bottom Navigation (Home, Discover, Create, Ritual, Profile) */}
       <nav
