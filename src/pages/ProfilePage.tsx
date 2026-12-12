@@ -42,7 +42,7 @@ import {
   getTotalCommentsCount,
   useVideoCommentsStore,
 } from "@/store/useVideoCommentsStore";
-import type { CreatorProfile, PulseMoment, Ritual } from "@/types/unmask";
+import type { CreatorProfile, PulseMoment, Routine } from "@/types/unmask";
 
 type ProfileContentTab = "moments" | "reposts" | "journeys" | "rituals" | "shelf";
 type MomentDetailMode = "moment" | "experience";
@@ -113,7 +113,7 @@ export function CreatorProfileExperience({
   const toggleFollowCreator = useUnmaskStore((s) => s.toggleFollowCreator);
   const toggleShelfVerification = useUnmaskStore((s) => s.toggleShelfVerification);
   const openAddShelfModal = useUnmaskStore((s) => s.openAddShelfModal);
-  const setCreateRitualModalOpen = useUnmaskStore((s) => s.setCreateRitualModalOpen);
+  const setCreateRoutineModalOpen = useUnmaskStore((s) => s.setCreateRoutineModalOpen);
   const openMomentComposer = useUnmaskStore((s) => s.openMomentComposer);
   const navigateContext = useUnmaskStore((s) => s.navigateContext);
   const setRoute = useUnmaskStore((s) => s.setRoute);
@@ -184,13 +184,13 @@ export function CreatorProfileExperience({
     return filtered;
   }, [journeys, targetId]);
 
-  const profileRituals = useMemo(() => {
+  const profileRoutines = useMemo(() => {
     const filtered = rituals.filter((r) => r.creatorId === targetId);
     return filtered;
   }, [rituals, targetId]);
 
-  const activeRituals = profileRituals.filter((r) => r.status === "active");
-  const pastRituals = profileRituals.filter((r) => r.status !== "active");
+  const activeRoutines = profileRoutines.filter((r) => r.status === "active");
+  const pastRoutines = profileRoutines.filter((r) => r.status !== "active");
 
   const isFollowingCreator = creator ? !!followedCreators[creator.id] : false;
   const followingCount = mode === "creator"
@@ -234,7 +234,7 @@ export function CreatorProfileExperience({
     setEditing(false);
   };
 
-  const computeRitualProgressPct = (ritual: Ritual) => {
+  const computeRoutineProgressPct = (ritual: Routine) => {
     if (ritual.status === "past") return 100;
     if (ritual.status === "planned" || ritual.dayCount <= 0) return 0;
     const totalDays = ritual.totalDays ?? 30;
@@ -417,7 +417,7 @@ export function CreatorProfileExperience({
                 </p>
               </div>
               <div className="rounded-[12px] bg-white/10 p-2.5">
-                <p className="text-white/65">Ritual</p>
+                <p className="text-white/65">Routine</p>
                 <p className="font-semibold text-white truncate">
                   {selectedMoment.ritualTitle ?? "—"}
                 </p>
@@ -1033,7 +1033,7 @@ export function CreatorProfileExperience({
         ) : null}
       </section>
 
-      {/* 5 Content Tabs: Moments / Reposts / Journeys / Rituals / Shelf */}
+      {/* 5 Content Tabs: Moments / Reposts / Journeys / Routines / Shelf */}
       <div className="border-b border-[#EFE2E2] dark:border-[#261C1F]">
         <nav
           aria-label="Profile content sections"
@@ -1044,7 +1044,7 @@ export function CreatorProfileExperience({
               ["moments", "Moments"],
               ["reposts", "Reposts"],
               ["journeys", "Journeys"],
-              ["rituals", "Rituals"],
+              ["rituals", "Routines"],
               ["shelf", "Shelf"],
             ] as const
           ).map(([tabId, label]) => {
@@ -1351,7 +1351,7 @@ export function CreatorProfileExperience({
           <EmptyState
             title="No Journeys yet"
             reason="Document how a product behaves over weeks so your answers carry lived evidence."
-            actionLabel="Go to Ritual"
+            actionLabel="Go to Routine"
             onAction={() => setRoute("ritual")}
           />
         )
@@ -1362,16 +1362,16 @@ export function CreatorProfileExperience({
       {/* ====================================================================== */}
       {activeTab === "rituals" ? (
         <div className="space-y-5">
-          {/* Active Rituals */}
+          {/* Active Routines */}
           <section className="space-y-3">
             <h2 className="font-editorial text-[21px] font-bold text-[#22070B] dark:text-[#F5F3F2] tabular-nums">
-              Active Rituals ({activeRituals.length})
+              Active Routines ({activeRoutines.length})
             </h2>
 
             <div className="space-y-3">
-              {activeRituals.map((ritual) => {
+              {activeRoutines.map((ritual) => {
                 const totalDays = ritual.totalDays ?? 30;
-                const pct = computeRitualProgressPct(ritual);
+                const pct = computeRoutineProgressPct(ritual);
                 return (
                   <button
                     key={ritual.id}
@@ -1426,15 +1426,15 @@ export function CreatorProfileExperience({
             </div>
           </section>
 
-          {/* Past / Planned Rituals */}
-          {pastRituals.length > 0 ? (
+          {/* Past / Planned Routines */}
+          {pastRoutines.length > 0 ? (
             <section className="space-y-2.5">
               <h2 className="font-editorial text-[21px] font-bold text-[#22070B] dark:text-[#F5F3F2] tabular-nums">
-                Past Rituals ({pastRituals.length})
+                Past Routines ({pastRoutines.length})
               </h2>
 
               <div className="space-y-2.5">
-                {pastRituals.map((ritual) => (
+                {pastRoutines.map((ritual) => (
                   <button
                     key={ritual.id}
                     type="button"
@@ -1468,11 +1468,11 @@ export function CreatorProfileExperience({
 
           <button
             type="button"
-            onClick={() => setCreateRitualModalOpen(true)}
+            onClick={() => setCreateRoutineModalOpen(true)}
             className="w-full min-h-[48px] rounded-full bg-[#F8EEEE] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#2C2023] text-[#690719] dark:text-[#F5F3F2] text-[14px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[#F2E2E2] dark:hover:bg-[#241A1D] transition-colors"
           >
             <Plus size={16} />
-            <span>Create a Ritual</span>
+            <span>Create a Routine</span>
           </button>
         </div>
       ) : null}
