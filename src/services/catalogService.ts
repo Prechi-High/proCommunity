@@ -47,25 +47,33 @@ export async function searchProducts(query: string): Promise<Product[]> {
   const q = query.trim();
   if (!supabase || q.length < 2) return [];
 
-  const { data, error } = await supabase.rpc("unmask_find_products", {
-    p_query: q,
-  });
+  const escaped = q.replace(/%/g, "\\%").replace(/_/g, "\\_");
+  const pattern = "%" + escaped + "%";
+  const { data, error } = await supabase
+    .from("products")
+    .select("id,name,brand,category,hero_image_url,description")
+    .or("name.ilike." + pattern + ",brand.ilike." + pattern)
+    .order("name", { ascending: true })
+    .limit(30);
 
   if (error || !Array.isArray(data)) return [];
 
   return data
     .filter((row): row is Record<string, unknown> => Boolean(row && typeof row === "object"))
-    .map(mapCatalogRow)
-    .filter((product) => product.id && product.name)
-    .slice(0, 30);
+    .map((row) => mapCatalogRow({
+      ...row,
+      image_url: row.hero_image_url,
+      formulation: row.description,
+    }))
+    .filter((product) => product.id && product.name);
 }
 
 export async function listProducts(limit = 30): Promise<Product[]> {
   if (!supabase) return [];
 
   const { data, error } = await supabase
-    .from("unmask_catalog")
-    .select("id,name,brand,category,image_url,company_id,formulation")
+    .from("products")
+    .select("id,name,brand,category,hero_image_url,description")
     .order("name", { ascending: true })
     .limit(limit);
 
@@ -73,6 +81,10 @@ export async function listProducts(limit = 30): Promise<Product[]> {
 
   return data
     .filter((row): row is Record<string, unknown> => Boolean(row && typeof row === "object"))
-    .map(mapCatalogRow)
+    .map((row) => mapCatalogRow({
+      ...row,
+      image_url: row.hero_image_url,
+      formulation: row.description,
+    }))
     .filter((product) => product.id && product.name);
 }
