@@ -1956,42 +1956,7 @@ export function DiscoverPage() {
             })}
           </div>
 
-      {/* 2. Dark Wine / Obsidian Discovery Banner */}
-      <section
-        aria-label="What people are discovering"
-        onClick={() => openSearchStage({ q: "niacinamide serum" })}
-        className="relative rounded-[20px] overflow-hidden bg-gradient-to-r from-[#4D0412] via-[#5E0818] to-[#3B030D] dark:from-[#160E10] dark:via-[#120C0E] dark:to-[#0C0708] dark:border dark:border-[#261C1F] min-h-[168px] sm:min-h-[190px] flex items-center cursor-pointer group shadow-sm"
-      >
-        {/* Right Portrait Blend */}
-        <div className="absolute right-0 top-0 bottom-0 w-[56%] sm:w-[46%] pointer-events-none">
-          <SafeImage
-            src=""
-            alt="What people are discovering"
-            className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
-          />
-          <div className="absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-[#580716] via-[#580716]/75 to-transparent dark:from-[#120C0E] dark:via-[#120C0E]/80" />
-          <div className="absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-[#3B030D]/55 to-transparent dark:from-[#0C0708]/75" />
-        </div>
-
-        {/* Left Copy */}
-        <div className="relative z-10 p-5 sm:p-6 max-w-[64%] sm:max-w-[55%] space-y-1.5">
-          <h2 className="text-[22px] sm:text-[26px] font-bold leading-[1.12] tracking-tight text-white dark:text-[#F5F3F2]">
-            What people
-            <br />
-            are discovering
-          </h2>
-          <p className="text-[12.5px] sm:text-[13.5px] text-white/85 dark:text-[#A8A1A2] leading-snug max-w-[230px]">
-            Real products, real routines, real results.
-          </p>
-        </div>
-
-        {/* Bottom-right Circular Arrow CTA */}
-        <span className="absolute right-3.5 bottom-3.5 z-10 w-10 h-10 rounded-full bg-white dark:bg-[#7A0B20] text-[#5B0816] dark:text-[#F5F3F2] flex items-center justify-center shadow-md transition-transform duration-200 group-hover:translate-x-0.5">
-          <ArrowRight size={18} strokeWidth={2.2} />
-        </span>
-      </section>
-
-      {/* 3. Trending Products Horizontal Rail */}
+      {hubTrendingProducts.length > 0 ? (\n      {/* 3. Trending Products Horizontal Rail */}
       <section aria-label="Trending Products" className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-[17px] font-bold tracking-tight text-[#111111] dark:text-[#F5F3F2]">
@@ -2018,7 +1983,7 @@ export function DiscoverPage() {
         </div>
       </section>
 
-      {/* 4. Trending Moments Horizontal Rail */}
+      {hubTrendingMoments.length > 0 ? (\n      ) : null}\n\n      {/* 4. Trending Moments Horizontal Rail */}
       <section aria-label="Trending Moments" className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-[17px] font-bold tracking-tight text-[#111111] dark:text-[#F5F3F2]">
@@ -2046,7 +2011,7 @@ export function DiscoverPage() {
         </div>
       </section>
 
-      {/* 5. PRESERVED: Creators to Discover */}
+      {orderedCreators.length > 0 ? (\n      ) : null}\n\n      {/* 5. PRESERVED: Creators to Discover */}
       <section aria-label="Creators to Discover" className="space-y-2.5">
         <div className="flex items-center justify-between">
           <h2 className="text-[16.5px] font-bold tracking-tight text-[#111111] dark:text-[#F5F3F2]">
@@ -2092,7 +2057,7 @@ export function DiscoverPage() {
         </div>
       </section>
 
-      {/* 6. PRESERVED: Explore by Topic */}
+      ) : null}\n\n      {DISCOVER_TOPIC_CARDS.length > 0 ? (\n      {/* 6. PRESERVED: Explore by Topic */}
       <section aria-label="Explore by Topic" className="space-y-2.5">
         <h2 className="text-[16.5px] font-bold tracking-tight text-[#111111] dark:text-[#F5F3F2]">
           Explore by Topic
@@ -2124,7 +2089,7 @@ export function DiscoverPage() {
           ))}
         </div>
       </section>
-        </>
+      ) : null}\n        </>
       )}
     </div>
   );
