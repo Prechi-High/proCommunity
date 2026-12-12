@@ -136,3 +136,34 @@ export async function verifyShelfProduct(
     reason: data?.reason || data?.tip || undefined,
   };
 }
+
+
+export async function identifyProductsFromPhoto(file: File): Promise<{ query: string; products: Product[]; error?: string }> {
+  if (!supabase) return { query: "", products: [], error: "Database connection unavailable." };
+
+  const dataUri = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () =>
+      typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Could not read image."));
+    reader.onerror = () => reject(reader.error ?? new Error("Could not read image."));
+    reader.readAsDataURL(file);
+  });
+
+  const { data, error } = await supabase.functions.invoke("product-vision", {
+    body: {
+      imageDataUri: dataUri,
+      fileName: file.name,
+      mimeType: file.type || "image/jpeg",
+      format: "json",
+    },
+  });
+
+  if (error) return { query: "", products: [], error: error.message || "Could not identify the product." };
+
+  const query = [data?.brand, data?.name].filter(Boolean).join(" ").trim() || String(data?.label ?? "").trim();
+  if (!query) return { query: "", products: [], error: "No clear product was identified. Try a closer photo." };
+
+  const { searchProducts } = await import("@/services/catalogService");
+  const products = await searchProducts(query);
+  return { query, products };
+}
