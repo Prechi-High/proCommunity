@@ -29,56 +29,56 @@ import {
 import { HOME_VISUALS } from "@/data/runtimeData";
 import { useNavigationStore } from "@/store/useNavigationStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
-import type { Routine } from "@/types/unmask";
+import type { Ritual } from "@/types/unmask";
 
-type RoutineViewMode = "hub" | "detail" | "player" | "complete" | "shelf" | "insights";
-type RoutineStatusFilter = "active" | "planned" | "past";
-type RoutineDetailTab = "overview" | "journey" | "details";
+type RitualViewMode = "hub" | "detail" | "player" | "complete" | "shelf" | "insights";
+type RitualStatusFilter = "active" | "planned" | "past";
+type RitualDetailTab = "overview" | "journey" | "details";
 
-export function RoutinePage() {
+export function RitualPage() {
   const profile = useUnmaskStore((s) => s.profile);
   const rituals = useUnmaskStore((s) => s.rituals);
   const shelf = useUnmaskStore((s) => s.shelf);
   const journeys = useUnmaskStore((s) => s.journeys);
 
-  const toggleRoutineStep = useUnmaskStore((s) => s.toggleRoutineStep);
-  const completeRoutineStep = useUnmaskStore((s) => s.completeRoutineStep);
-  const activateRoutine = useUnmaskStore((s) => s.activateRoutine);
+  const toggleRitualStep = useUnmaskStore((s) => s.toggleRitualStep);
+  const completeRitualStep = useUnmaskStore((s) => s.completeRitualStep);
+  const activateRitual = useUnmaskStore((s) => s.activateRitual);
   const toggleShelfVerification = useUnmaskStore((s) => s.toggleShelfVerification);
   const toggleJourneyVisibility = useUnmaskStore((s) => s.toggleJourneyVisibility);
   const openAddShelfModal = useUnmaskStore((s) => s.openAddShelfModal);
-  const setCreateRoutineModalOpen = useUnmaskStore((s) => s.setCreateRoutineModalOpen);
+  const setCreateRitualModalOpen = useUnmaskStore((s) => s.setCreateRitualModalOpen);
   const navigateContext = useUnmaskStore((s) => s.navigateContext);
   const addJourney = useUnmaskStore((s) => s.addJourney);
   const addJourneyMilestone = useUnmaskStore((s) => s.addJourneyMilestone);
 
-  const myRoutines = useMemo(
+  const myRituals = useMemo(
     () => rituals.filter((r) => r.creatorId === profile.id),
     [rituals, profile.id],
   );
-  const activeRoutines = useMemo(
-    () => myRoutines.filter((r) => r.status === "active"),
-    [myRoutines],
+  const activeRituals = useMemo(
+    () => myRituals.filter((r) => r.status === "active"),
+    [myRituals],
   );
-  const plannedRoutines = useMemo(
-    () => myRoutines.filter((r) => r.status === "planned"),
-    [myRoutines],
+  const plannedRituals = useMemo(
+    () => myRituals.filter((r) => r.status === "planned"),
+    [myRituals],
   );
-  const pastRoutines = useMemo(
-    () => myRoutines.filter((r) => r.status === "past"),
-    [myRoutines],
+  const pastRituals = useMemo(
+    () => myRituals.filter((r) => r.status === "past"),
+    [myRituals],
   );
   const myJourneys = useMemo(
     () => journeys.filter((j) => j.authorId === profile.id),
     [journeys, profile.id],
   );
 
-  const [viewMode, setViewMode] = useState<RoutineViewMode>("hub");
-  const [statusFilter, setStatusFilter] = useState<RoutineStatusFilter>("active");
-  const [selectedRoutineId, setSelectedRoutineId] = useState<string>(
-    () => activeRoutines[0]?.id ?? myRoutines[0]?.id ?? "",
+  const [viewMode, setViewMode] = useState<RitualViewMode>("hub");
+  const [statusFilter, setStatusFilter] = useState<RitualStatusFilter>("active");
+  const [selectedRitualId, setSelectedRitualId] = useState<string>(
+    () => activeRituals[0]?.id ?? myRituals[0]?.id ?? "",
   );
-  const [detailTab, setDetailTab] = useState<RoutineDetailTab>("overview");
+  const [detailTab, setDetailTab] = useState<RitualDetailTab>("overview");
   const [detailTimeToggle, setDetailTimeToggle] = useState<"Morning" | "Evening">("Morning");
   const [detailMenuOpen, setDetailMenuOpen] = useState(false);
 
@@ -89,10 +89,10 @@ export function RoutinePage() {
   const [logNote, setLogNote] = useState("");
   const [savedMilestoneId, setSavedMilestoneId] = useState<string | null>(null);
 
-  const selectedRoutine: Routine | undefined =
-    myRoutines.find((r) => r.id === selectedRoutineId) ??
-    activeRoutines[0] ??
-    myRoutines[0];
+  const selectedRitual: Ritual | undefined =
+    myRituals.find((r) => r.id === selectedRitualId) ??
+    activeRituals[0] ??
+    myRituals[0];
 
   const setTabLocalSubScreen = useNavigationStore((s) => s.setTabLocalSubScreen);
 
@@ -117,13 +117,13 @@ export function RoutinePage() {
     });
   }, [viewMode, setTabLocalSubScreen]);
 
-  const filteredHubRoutines = useMemo(() => {
-    if (statusFilter === "active") return activeRoutines;
-    if (statusFilter === "planned") return plannedRoutines;
-    return pastRoutines;
-  }, [statusFilter, activeRoutines, plannedRoutines, pastRoutines]);
+  const filteredHubRituals = useMemo(() => {
+    if (statusFilter === "active") return activeRituals;
+    if (statusFilter === "planned") return plannedRituals;
+    return pastRituals;
+  }, [statusFilter, activeRituals, plannedRituals, pastRituals]);
 
-  const computeRoutineProgressPct = (ritual: Routine) => {
+  const computeRitualProgressPct = (ritual: Ritual) => {
     if (ritual.status === "past") return 100;
     if (ritual.status === "planned" || ritual.dayCount <= 0) return 0;
     const totalDays = ritual.totalDays ?? 30;
@@ -134,17 +134,17 @@ export function RoutinePage() {
     return Math.min(100, Math.max(4, raw));
   };
 
-  const openRoutineDetail = (ritual: Routine) => {
-    setSelectedRoutineId(ritual.id);
+  const openRitualDetail = (ritual: Ritual) => {
+    setSelectedRitualId(ritual.id);
     setDetailTab("overview");
     setDetailTimeToggle(ritual.timeOfDay === "Evening" ? "Evening" : "Morning");
     setDetailMenuOpen(false);
     setViewMode("detail");
   };
 
-  const startStepPlayer = (ritual: Routine, explicitIndex?: number) => {
+  const startStepPlayer = (ritual: Ritual, explicitIndex?: number) => {
     if (ritual.status === "planned") {
-      activateRoutine(ritual.id);
+      activateRitual(ritual.id);
     }
     const firstIncomplete = ritual.steps.findIndex((s) => !s.completedToday);
     const startIdx =
@@ -153,7 +153,7 @@ export function RoutinePage() {
         : firstIncomplete >= 0
           ? firstIncomplete
           : 0;
-    setSelectedRoutineId(ritual.id);
+    setSelectedRitualId(ritual.id);
     setPlayerStepIndex(Math.min(Math.max(0, startIdx), Math.max(0, ritual.steps.length - 1)));
     setShowHowToTip(false);
     setSavedMilestoneId(null);
@@ -174,17 +174,17 @@ export function RoutinePage() {
   };
 
   const linkedJourney = useMemo(() => {
-    if (!selectedRoutine) return myJourneys[0];
+    if (!selectedRitual) return myJourneys[0];
     return (
-      journeys.find((j) => j.id === selectedRoutine.journeyId) ??
-      journeys.find((j) => j.ritualId === selectedRoutine.id) ??
+      journeys.find((j) => j.id === selectedRitual.journeyId) ??
+      journeys.find((j) => j.ritualId === selectedRitual.id) ??
       myJourneys[0]
     );
-  }, [selectedRoutine, journeys, myJourneys]);
+  }, [selectedRitual, journeys, myJourneys]);
 
   const handleSaveToJourney = () => {
-    if (!selectedRoutine) return;
-    const label = `Day ${Math.max(1, selectedRoutine.dayCount)}`;
+    if (!selectedRitual) return;
+    const label = `Day ${Math.max(1, selectedRitual.dayCount)}`;
     const noteToSave = logNote.trim();
     const photo = logPhotos[logPhotos.length - 1] ?? HOME_VISUALS.progressThumb;
 
@@ -200,15 +200,15 @@ export function RoutinePage() {
       return;
     }
 
-    const firstStep = selectedRoutine.steps[0];
+    const firstStep = selectedRitual.steps[0];
     if (firstStep) {
       const newId = addJourney({
-        title: `${selectedRoutine.title} Log`,
+        title: `${selectedRitual.title} Log`,
         productId: firstStep.productId,
-        frequency: `${selectedRoutine.timeOfDay} routine`,
+        frequency: `${selectedRitual.timeOfDay} routine`,
         visibility: "private",
         note: noteToSave,
-        ritualId: selectedRoutine.id,
+        ritualId: selectedRitual.id,
       });
       if (newId) {
         addJourneyMilestone(newId, label, noteToSave, "Logged", photo);
@@ -264,7 +264,7 @@ export function RoutinePage() {
           </div>
           <button
             type="button"
-            onClick={() => setCreateRoutineModalOpen(true)}
+            onClick={() => setCreateRitualModalOpen(true)}
             className="min-h-[40px] px-4 py-2 rounded-full border border-[#690719] dark:border-[#2C2023] dark:bg-[#1B1316] dark:hover:bg-[#241A1D] text-[#690719] dark:text-[#F5F3F2] text-[13px] font-semibold whitespace-nowrap cursor-pointer transition-colors"
           >
             Build Routine from Shelf
@@ -274,7 +274,7 @@ export function RoutinePage() {
         {shelf.length === 0 ? (
           <EmptyState
             title="Your Shelf is waiting"
-            reason="Add products you own so you can track usage context, build Routines, or start a Journey."
+            reason="Add products you own so you can track usage context, build Rituals, or start a Journey."
             actionLabel="Add first product"
             onAction={() => openAddShelfModal()}
           />
@@ -366,21 +366,21 @@ export function RoutinePage() {
   // VIEW 6: INTEGRATED RITUAL INSIGHTS VIEW
   // ============================================================================
   if (viewMode === "insights") {
-    const totalStepsToday = activeRoutines.reduce(
+    const totalStepsToday = activeRituals.reduce(
       (sum, r) => sum + r.steps.length,
       0,
     );
-    const doneStepsToday = activeRoutines.reduce(
+    const doneStepsToday = activeRituals.reduce(
       (sum, r) => sum + r.steps.filter((s) => s.completedToday).length,
       0,
     );
     const avgCompletion =
-      activeRoutines.length > 0
+      activeRituals.length > 0
         ? Math.round(
-            activeRoutines.reduce(
-              (sum, r) => sum + computeRoutineProgressPct(r),
+            activeRituals.reduce(
+              (sum, r) => sum + computeRitualProgressPct(r),
               0,
-            ) / activeRoutines.length,
+            ) / activeRituals.length,
           )
         : 0;
 
@@ -414,7 +414,7 @@ export function RoutinePage() {
                 {avgCompletion}%
               </p>
               <p className="text-[12px] text-[#6B575A] dark:text-[#A8A1A2] tabular-nums">
-                Across {activeRoutines.length} active rituals
+                Across {activeRituals.length} active rituals
               </p>
             </div>
 
@@ -483,10 +483,10 @@ export function RoutinePage() {
   // ============================================================================
   // STAGE 3: TODAY'S ROUTINE STEP-BY-STEP PLAYER
   // ============================================================================
-  if (viewMode === "player" && selectedRoutine) {
-    const totalSteps = selectedRoutine.steps.length;
+  if (viewMode === "player" && selectedRitual) {
+    const totalSteps = selectedRitual.steps.length;
     const safeIdx = Math.min(Math.max(0, playerStepIndex), Math.max(0, totalSteps - 1));
-    const currentStep = selectedRoutine.steps[safeIdx];
+    const currentStep = selectedRitual.steps[safeIdx];
 
     if (!currentStep) {
       setViewMode("detail");
@@ -494,7 +494,7 @@ export function RoutinePage() {
     }
 
     const handleMarkDone = () => {
-      completeRoutineStep(selectedRoutine.id, currentStep.id);
+      completeRitualStep(selectedRitual.id, currentStep.id);
       setShowHowToTip(false);
       if (safeIdx < totalSteps - 1) {
         setPlayerStepIndex(safeIdx + 1);
@@ -527,10 +527,10 @@ export function RoutinePage() {
 
           <div className="text-center">
             <h1 className="font-editorial text-[20px] font-bold text-[#22070B] dark:text-[#F5F3F2] leading-tight">
-              {selectedRoutine.title}
+              {selectedRitual.title}
             </h1>
             <p className="text-[12px] text-[#6B575A] dark:text-[#A8A1A2] tabular-nums">
-              Day {Math.max(1, selectedRoutine.dayCount)} · {selectedRoutine.timeOfDay} Routine
+              Day {Math.max(1, selectedRitual.dayCount)} · {selectedRitual.timeOfDay} Routine
             </p>
           </div>
 
@@ -549,7 +549,7 @@ export function RoutinePage() {
         {/* Segmented Step Bar */}
         <div className="space-y-1.5">
           <div className="flex items-center gap-1.5">
-            {selectedRoutine.steps.map((s, idx) => {
+            {selectedRitual.steps.map((s, idx) => {
               const filled = idx <= safeIdx || s.completedToday;
               return (
                 <button
@@ -624,7 +624,7 @@ export function RoutinePage() {
               className="w-16 h-16 rounded-[12px] overflow-hidden relative shrink-0 cursor-pointer group"
             >
               <SafeImage
-                src={selectedRoutine.coverImage ?? HOME_VISUALS.avatarMaya}
+                src={selectedRitual.coverImage ?? HOME_VISUALS.avatarMaya}
                 alt="Application technique"
                 className="w-full h-full object-cover"
               />
@@ -693,8 +693,8 @@ export function RoutinePage() {
   // ============================================================================
   // STAGE 4: LOG & JOURNEY UPDATE (COMPLETION SCREEN)
   // ============================================================================
-  if (viewMode === "complete" && selectedRoutine) {
-    const totalDays = selectedRoutine.totalDays ?? 30;
+  if (viewMode === "complete" && selectedRitual) {
+    const totalDays = selectedRitual.totalDays ?? 30;
     const targetJourneyId = savedMilestoneId ?? linkedJourney?.id;
     const day1Photo =
       linkedJourney?.milestones[0]?.photo ?? HOME_VISUALS.progressThumb;
@@ -721,10 +721,10 @@ export function RoutinePage() {
             <Check size={28} strokeWidth={2.4} />
           </div>
           <h1 className="font-editorial text-[32px] font-bold leading-tight">
-            {selectedRoutine.timeOfDay} Routine Complete!
+            {selectedRitual.timeOfDay} Routine Complete!
           </h1>
           <p className="text-[14px] text-white/85 dark:text-[#A8A1A2] mt-1 tabular-nums">
-            Day {Math.max(1, selectedRoutine.dayCount)} of {totalDays}
+            Day {Math.max(1, selectedRitual.dayCount)} of {totalDays}
           </p>
         </div>
 
@@ -831,12 +831,12 @@ export function RoutinePage() {
                 <div className="aspect-[4/3.4] rounded-[14px] overflow-hidden bg-[#FAF4F4] dark:bg-[#1B1316]">
                   <SafeImage
                     src={latestPhoto}
-                    alt={`Day ${selectedRoutine.dayCount} progress`}
+                    alt={`Day ${selectedRitual.dayCount} progress`}
                     className="w-full h-full object-cover"
                   />
                 </div>
                 <p className="text-[12px] font-semibold text-[#22070B] dark:text-[#F5F3F2] tabular-nums">
-                  Day {Math.max(1, selectedRoutine.dayCount)}
+                  Day {Math.max(1, selectedRitual.dayCount)}
                 </p>
               </div>
             </div>
@@ -890,10 +890,10 @@ export function RoutinePage() {
   // ============================================================================
   // STAGE 2: RITUAL DETAIL & PROGRESS
   // ============================================================================
-  if (viewMode === "detail" && selectedRoutine) {
-    const totalDays = selectedRoutine.totalDays ?? 30;
-    const progressPct = computeRoutineProgressPct(selectedRoutine);
-    const completedCount = selectedRoutine.steps.filter(
+  if (viewMode === "detail" && selectedRitual) {
+    const totalDays = selectedRitual.totalDays ?? 30;
+    const progressPct = computeRitualProgressPct(selectedRitual);
+    const completedCount = selectedRitual.steps.filter(
       (s) => s.completedToday,
     ).length;
 
@@ -901,7 +901,7 @@ export function RoutinePage() {
     const ringCircumference = 2 * Math.PI * ringRadius;
     const ringOffset = ringCircumference * (1 - progressPct / 100);
 
-    const currentDay = Math.max(1, selectedRoutine.dayCount || 1);
+    const currentDay = Math.max(1, selectedRitual.dayCount || 1);
     const pastNodes = [
       Math.max(1, currentDay - 4),
       Math.max(1, currentDay - 3),
@@ -934,8 +934,8 @@ export function RoutinePage() {
           {/* Right-blended Portrait */}
           <div className="absolute inset-y-0 right-0 w-[64%] sm:w-[56%] pointer-events-none">
             <SafeImage
-              src={selectedRoutine.coverImage ?? HOME_VISUALS.avatarMaya}
-              alt={selectedRoutine.title}
+              src={selectedRitual.coverImage ?? HOME_VISUALS.avatarMaya}
+              alt={selectedRitual.title}
               className="w-full h-full object-cover object-center"
             />
             <div className="absolute inset-0 bg-gradient-to-r from-[#5D0415] via-[#5D0415]/55 dark:from-[#120C0E] dark:via-[#120C0E]/55 to-transparent" />
@@ -969,17 +969,17 @@ export function RoutinePage() {
                     type="button"
                     onClick={() => {
                       setDetailMenuOpen(false);
-                      setCreateRoutineModalOpen(true);
+                      setCreateRitualModalOpen(true);
                     }}
                     className="w-full px-3.5 py-2 text-left text-[13px] font-medium hover:bg-[#FAF2F2] dark:hover:bg-[#1B1316] cursor-pointer"
                   >
                     Create New Routine
                   </button>
-                  {selectedRoutine.status !== "active" ? (
+                  {selectedRitual.status !== "active" ? (
                     <button
                       type="button"
                       onClick={() => {
-                        activateRoutine(selectedRoutine.id);
+                        activateRitual(selectedRitual.id);
                         setDetailMenuOpen(false);
                       }}
                       className="w-full px-3.5 py-2 text-left text-[13px] font-medium hover:bg-[#FAF2F2] dark:hover:bg-[#1B1316] cursor-pointer"
@@ -1010,10 +1010,10 @@ export function RoutinePage() {
           {/* Hero Title & Subtitle */}
           <div className="relative z-10 px-5 sm:px-6 pt-5 pb-11 max-w-[66%] space-y-2">
             <h1 className="font-editorial text-[34px] sm:text-[40px] font-bold leading-[1.02] text-white dark:text-[#F5F3F2]">
-              {selectedRoutine.title}
+              {selectedRitual.title}
             </h1>
             <p className="text-[13px] sm:text-[14px] text-white/85 dark:text-[#A8A1A2]">
-              {selectedRoutine.subtitle}
+              {selectedRitual.subtitle}
             </p>
           </div>
         </div>
@@ -1054,7 +1054,7 @@ export function RoutinePage() {
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex items-baseline gap-1.5">
                     <span className="font-editorial text-[28px] font-bold text-[#22070B] dark:text-[#F5F3F2] tabular-nums">
-                      Day {selectedRoutine.dayCount}
+                      Day {selectedRitual.dayCount}
                     </span>
                     <span className="text-[19px] text-[#6B575A] dark:text-[#A8A1A2] tabular-nums">
                       of {totalDays}
@@ -1133,7 +1133,7 @@ export function RoutinePage() {
                     </h2>
                   </div>
                   <span className="text-[13px] font-medium text-[#6B575A] dark:text-[#A8A1A2] tabular-nums">
-                    {completedCount} of {selectedRoutine.steps.length} steps
+                    {completedCount} of {selectedRitual.steps.length} steps
                   </span>
                 </div>
 
@@ -1165,11 +1165,11 @@ export function RoutinePage() {
 
                 {/* 5-Step Product Strip with Interactive Checkboxes */}
                 <div className="grid grid-cols-5 gap-2 sm:gap-3">
-                  {selectedRoutine.steps.map((step, idx) => (
+                  {selectedRitual.steps.map((step, idx) => (
                     <div key={step.id} className="space-y-2 text-center">
                       <button
                         type="button"
-                        onClick={() => startStepPlayer(selectedRoutine, idx)}
+                        onClick={() => startStepPlayer(selectedRitual, idx)}
                         title={step.productName}
                         className="w-full aspect-[4/4.6] rounded-[14px] bg-[#FFFFFF] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#261C1F] p-1.5 flex items-center justify-center overflow-hidden hover:border-[#690719] dark:hover:border-[#7A0B20] transition-colors cursor-pointer"
                       >
@@ -1184,7 +1184,7 @@ export function RoutinePage() {
                         type="button"
                         aria-label={`Toggle ${step.productName} completed`}
                         onClick={() =>
-                          toggleRoutineStep(selectedRoutine.id, step.id)
+                          toggleRitualStep(selectedRitual.id, step.id)
                         }
                         className={`w-6 h-6 rounded-full mx-auto flex items-center justify-center transition-colors cursor-pointer ${
                           step.completedToday
@@ -1203,11 +1203,11 @@ export function RoutinePage() {
                 {/* Continue Morning Routine CTA */}
                 <button
                   type="button"
-                  onClick={() => startStepPlayer(selectedRoutine)}
+                  onClick={() => startStepPlayer(selectedRitual)}
                   className="w-full min-h-[48px] rounded-full bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2] text-[14px] sm:text-[15px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer shadow-sm hover:opacity-95 transition-all"
                 >
                   <span>
-                    {selectedRoutine.status === "planned"
+                    {selectedRitual.status === "planned"
                       ? `Start ${detailTimeToggle} Routine`
                       : `Continue ${detailTimeToggle} Routine`}
                   </span>
@@ -1371,15 +1371,15 @@ export function RoutinePage() {
               <div className="rounded-[20px] bg-[#FAF4F4] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <p className="text-[14px] font-bold text-[#22070B] dark:text-[#F5F3F2]">
-                    Full Sequence ({selectedRoutine.steps.length} steps)
+                    Full Sequence ({selectedRitual.steps.length} steps)
                   </p>
                   <span className="text-[12px] text-[#6B575A] dark:text-[#A8A1A2] tabular-nums">
-                    {selectedRoutine.participantsCount} practicing
+                    {selectedRitual.participantsCount} practicing
                   </span>
                 </div>
 
                 <div className="divide-y divide-[#EFE2E2] dark:divide-[#261C1F]">
-                  {selectedRoutine.steps.map((step, idx) => (
+                  {selectedRitual.steps.map((step, idx) => (
                     <div
                       key={step.id}
                       className="py-3 first:pt-1 last:pb-1 flex items-center gap-3"
@@ -1387,7 +1387,7 @@ export function RoutinePage() {
                       <button
                         type="button"
                         onClick={() =>
-                          toggleRoutineStep(selectedRoutine.id, step.id)
+                          toggleRitualStep(selectedRitual.id, step.id)
                         }
                         className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 cursor-pointer ${
                           step.completedToday
@@ -1404,7 +1404,7 @@ export function RoutinePage() {
 
                       <button
                         type="button"
-                        onClick={() => startStepPlayer(selectedRoutine, idx)}
+                        onClick={() => startStepPlayer(selectedRitual, idx)}
                         className="flex-1 min-w-0 text-left cursor-pointer"
                       >
                         <p className="text-[14px] font-semibold text-[#22070B] dark:text-[#F5F3F2] truncate">
@@ -1493,15 +1493,15 @@ export function RoutinePage() {
         </div>
       </button>
 
-      {/* Your Routines Section */}
+      {/* Your Rituals Section */}
       <section className="space-y-4">
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-editorial text-[24px] font-bold text-[#22070B] dark:text-[#F5F3F2]">
-            Your Routines
+            Your Rituals
           </h2>
           <button
             type="button"
-            onClick={() => setCreateRoutineModalOpen(true)}
+            onClick={() => setCreateRitualModalOpen(true)}
             className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-[#FAF2F2] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#2C2023] text-[13px] font-semibold text-[#22070B] dark:text-[#F5F3F2] inline-flex items-center gap-1.5 hover:border-[#690719] dark:hover:border-[#3A2B30] cursor-pointer"
           >
             <Plus size={15} className="text-[#690719] dark:text-[#D1687A]" />
@@ -1513,9 +1513,9 @@ export function RoutinePage() {
         <div className="flex items-center gap-2 flex-wrap">
           {(
             [
-              ["active", `Active (${activeRoutines.length})`],
-              ["planned", `Planned (${plannedRoutines.length})`],
-              ["past", `Past (${pastRoutines.length})`],
+              ["active", `Active (${activeRituals.length})`],
+              ["planned", `Planned (${plannedRituals.length})`],
+              ["past", `Past (${pastRituals.length})`],
             ] as const
           ).map(([tabId, label]) => {
             const isSelected = statusFilter === tabId;
@@ -1537,18 +1537,18 @@ export function RoutinePage() {
         </div>
 
         {/* Routine Cards List */}
-        {filteredHubRoutines.length === 0 ? (
+        {filteredHubRituals.length === 0 ? (
           <EmptyState
             title={`No ${statusFilter} rituals yet`}
             reason="Select 2 to 5 products from your Shelf to create a calm daily sequence."
             actionLabel="New Routine"
-            onAction={() => setCreateRoutineModalOpen(true)}
+            onAction={() => setCreateRitualModalOpen(true)}
           />
         ) : (
           <div className="space-y-3">
-            {filteredHubRoutines.map((ritual) => {
+            {filteredHubRituals.map((ritual) => {
               const totalDays = ritual.totalDays ?? 30;
-              const pct = computeRoutineProgressPct(ritual);
+              const pct = computeRitualProgressPct(ritual);
               const cover =
                 ritual.coverImage ??
                 ritual.steps[0]?.image ??
@@ -1557,13 +1557,13 @@ export function RoutinePage() {
               return (
                 <div
                   key={ritual.id}
-                  onClick={() => openRoutineDetail(ritual)}
+                  onClick={() => openRitualDetail(ritual)}
                   role="button"
                   tabIndex={0}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();
-                      openRoutineDetail(ritual);
+                      openRitualDetail(ritual);
                     }
                   }}
                   className="rounded-[22px] bg-gradient-to-r from-[#FAF2F2] via-[#FCF8F8] to-[#F3E7E7] dark:from-[#120C0E] dark:via-[#120C0E] dark:to-[#181013] border border-[#EFE2E2] dark:border-[#261C1F] p-3 flex items-center gap-3.5 hover:border-[#690719]/50 dark:hover:border-[#3A2B30] transition-colors cursor-pointer shadow-xs"
@@ -1608,7 +1608,7 @@ export function RoutinePage() {
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        activateRoutine(ritual.id);
+                        activateRitual(ritual.id);
                         setStatusFilter("active");
                       }}
                       className="min-h-[34px] px-3 rounded-full bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2] text-[12px] font-semibold shrink-0 cursor-pointer"
