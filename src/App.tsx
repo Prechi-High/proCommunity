@@ -74,11 +74,6 @@ function ConsumerApp() {
           <KeepAliveTabs />
         </AppShell>
       )}
-      <NotificationsPage />
-      <CreatorProfileOverlay />
-      <GlobalSheets />
-      <ReportContentSheet />
-      <AuthModal />
     </>
   );
 }
