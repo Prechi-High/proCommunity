@@ -283,7 +283,7 @@ export function AuthModal() {
                 else if (authModalStep === "signup_identity") setAuthModalStep("gateway");
                 else if (authModalStep === "signup_credentials") setAuthModalStep("signup_identity");
                 else if (authModalStep === "signup_verify_email") setAuthModalStep("signup_credentials");
-                else if (authModalStep === "signup_location") setAuthModalStep("signup_credentials");
+                else if (authModalStep === "signup_location") setAuthModalStep("signup_verify_email");
                 else if (authModalStep === "signup_skin") setAuthModalStep("signup_location");
                 else if (authModalStep === "signup_concerns") setAuthModalStep("signup_skin");
               }}
@@ -348,7 +348,7 @@ export function AuthModal() {
               <div className="space-y-3 pt-2">
                 <button
                   type="button"
-                  onClick={handleGoogle}
+                  onClick={() => setAuthModalStep("signup_identity")}
                   className="w-full min-h-[50px] rounded-[16px] bg-[#690719] hover:bg-[#801126] text-white font-semibold text-[15px] shadow-lg shadow-[#690719]/25 transition-all cursor-pointer flex items-center justify-center gap-2"
                 >
                   <User size={18} />
@@ -357,7 +357,16 @@ export function AuthModal() {
 
                 <button
                   type="button"
-                  onClick={() => setAuthModalStep("login")}
+                  onClick={handleGoogle}
+                  className="w-full min-h-[48px] rounded-[14px] bg-white dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[#111111] dark:text-[#F5F3F2] font-semibold text-[14px] flex items-center justify-center gap-2"
+                >
+                  <span className="w-5 h-5 rounded-full border border-[#6B6B6B] flex items-center justify-center text-[11px] font-bold">G</span>
+                  Continue with Google
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setAuthModalStep("login")
                   className="w-full min-h-[50px] rounded-[16px] bg-[#F3F0EE] dark:bg-[#1B1316] hover:bg-[#EAE5E2] dark:hover:bg-[#261C1F] text-[#111111] dark:text-[#F5F3F2] font-semibold text-[15px] transition-all cursor-pointer flex items-center justify-center gap-2 border border-[#E8E7E5] dark:border-[#261C1F]"
                 >
                   <span>Log in</span>
