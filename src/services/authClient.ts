@@ -45,6 +45,13 @@ function mapProfile(
   };
 }
 
+export async function getOnboardingCompleted(userId: string): Promise<boolean> {
+  if (!supabase) return false;
+  const { data, error } = await supabase.from("profiles").select("onboarding_completed").eq("id", userId).maybeSingle();
+  if (error && error.code !== "PGRST116") throw error;
+  return Boolean(data?.onboarding_completed);
+}
+
 export async function loadUserProfile(user: User): Promise<UserProfile> {
   if (!supabase) {
     throw new Error("Supabase client is not initialized.");
