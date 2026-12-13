@@ -253,7 +253,7 @@ export function AuthModal() {
         
         {/* Top Header Bar */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-[#E8E7E5] dark:border-[#261C1F]">
-          {authModalStep !== "gateway" && authModalStep !== "completion" ? (
+          {authModalStep !== "gateway" && authModalStep !== "completion" && authModalStep !== "signup_success" ? (
             <button
               type="button"
               onClick={() => {
