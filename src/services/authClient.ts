@@ -157,8 +157,38 @@ export async function registerUnmaskUser(input: {
 
 export async function resendVerificationEmail(email: string) {
   if (!supabase) throw new Error("Supabase client is not initialized.");
-  const { error } = await supabase.auth.resend({ type: "signup", email: email.trim(), options: { emailRedirectTo: `${APP_URL}/` } });
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email: email.trim(),
+    options: { emailRedirectTo: ${APP_URL}/ },
+  });
   if (error) throw error;
+}
+
+/**
+ * Verify the 6-digit signup code sent by Supabase Auth.
+ * The Supabase "Confirm signup" email template must contain {{ .Token }}
+ * so Auth sends a code rather than a confirmation link.
+ */
+export async function verifySignupEmailCode(email: string, token: string) {
+  if (!supabase) throw new Error("Supabase client is not initialized.");
+  const cleanEmail = email.trim();
+  const cleanToken = token.replace(/\D/g, "").trim();
+
+  if (!cleanEmail) throw new Error("Enter your email address.");
+  if (!/^\d{6}$/.test(cleanToken)) {
+    throw new Error("Enter the 6-digit verification code from your email.");
+  }
+
+  const { data, error } = await supabase.auth.verifyOtp({
+    email: cleanEmail,
+    token: cleanToken,
+    type: "email",
+  });
+
+  if (error) throw error;
+  if (!data.user) throw new Error("We couldn't complete email verification. Please request a new code.");
+  return data;
 }
 
 export async function completeOnboarding(input: {
