@@ -138,69 +138,39 @@ export async function registerUnmaskUser(input: {
   password: string;
   fullName: string;
   handle: string;
-  country: string;
-  state: string;
-  skinType: string;
-  skinConcerns: string[];
 }) {
-  if (!supabase) {
-    throw new Error("Supabase client is not initialized.");
-  }
-
+  if (!supabase) throw new Error("Supabase client is not initialized.");
   const cleanHandle = input.handle.replace(/^@/, "").trim().toLowerCase();
-
   const { data, error } = await supabase.auth.signUp({
-    email: input.email.trim(),
-    password: input.password,
-    options: {
-      emailRedirectTo: `${APP_URL}/`,
-      data: {
-        full_name: input.fullName.trim(),
-        handle: cleanHandle,
-        country: input.country,
-        state: input.state,
-        skin_type: input.skinType,
-        skin_concerns: input.skinConcerns,
-      },
-    },
+    email: input.email.trim(), password: input.password,
+    options: { emailRedirectTo: `${APP_URL}/`, data: { full_name: input.fullName.trim(), handle: cleanHandle } },
   });
-
-  if (error) throw error;
-
-  if (data.user && data.session) {
-    const [profileResult, publicResult] = await Promise.all([
-      supabase.from("profiles").upsert(
-        {
-          id: data.user.id,
-          display_name: input.fullName.trim(),
-          country: input.country,
-          region: input.state,
-          skin_type: input.skinType,
-          concerns: input.skinConcerns,
-          onboarding_completed: true,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "id" },
-      ),
-      supabase.from("unmask_public_profiles").upsert(
-        {
-          user_id: data.user.id,
-          display_name: input.fullName.trim(),
-          handle: cleanHandle,
-          bio: "",
-          avatar_url: null,
-        },
-        { onConflict: "user_id" },
-      ),
-    ]);
-
-    if (profileResult.error) throw profileResult.error;
-    if (publicResult.error) throw publicResult.error;
-  }
-
-  return data;
+  if (error) throw error; return data;
 }
 
+export async function resendVerificationEmail(email: string) {
+  if (!supabase) throw new Error("Supabase client is not initialized.");
+  const { error } = await supabase.auth.resend({ type: "signup", email: email.trim(), options: { emailRedirectTo: `${APP_URL}/` } });
+  if (error) throw error;
+}
+
+export async function completeOnboarding(input: {
+  userId: string; fullName: string; handle: string; country: string; state: string; skinType: string; skinConcerns: string[];
+}) {
+  if (!supabase) throw new Error("Supabase client is not initialized.");
+  const cleanHandle = input.handle.replace(/^@/, "").trim().toLowerCase();
+  const [profileResult, publicResult] = await Promise.all([
+    supabase.from("profiles").upsert({ id: input.userId, display_name: input.fullName.trim(), country: input.country, region: input.state, skin_type: input.skinType, concerns: input.skinConcerns, onboarding_completed: true, updated_at: new Date().toISOString() }, { onConflict: "id" }),
+    supabase.from("unmask_public_profiles").upsert({ user_id: input.userId, display_name: input.fullName.trim(), handle: cleanHandle, bio: "", avatar_url: null }, { onConflict: "user_id" }),
+  ]);
+  if (profileResult.error) throw profileResult.error; if (publicResult.error) throw publicResult.error;
+}
+
+export async function signInWithGoogle() {
+  if (!supabase) throw new Error("Supabase client is not initialized.");
+  const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${APP_URL}/` } });
+  if (error) throw error;
+}
 export async function loginUnmaskUser(email: string, password: string) {
   if (!supabase) {
     throw new Error("Supabase client is not initialized.");
