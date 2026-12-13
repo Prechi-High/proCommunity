@@ -160,7 +160,7 @@ export async function resendVerificationEmail(email: string) {
   const { error } = await supabase.auth.resend({
     type: "signup",
     email: email.trim(),
-    options: { emailRedirectTo: ${APP_URL}/ },
+    options: { emailRedirectTo: `${APP_URL}/` },
   });
   if (error) throw error;
 }
