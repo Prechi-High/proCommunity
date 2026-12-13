@@ -17,55 +17,12 @@ import {
   loginUnmaskUser,
   resetPassword,
   resendVerificationEmail,
+  verifySignupEmailCode,
   completeOnboarding,
-  signInWithGoogle,
   getCurrentSession,
 } from "@/services/authClient";
 import { loadCountriesAndStates, type GeographyCountry } from "@/services/geographyService";
 import { SafeImage } from "@/components/ui/Primitives";
-
-const COUNTRIES_AND_STATES: Record<string, string[]> = {
-  Nigeria: [
-    "Abuja (FCT)",
-    "Lagos",
-    "Rivers",
-    "Kaduna",
-    "Oyo",
-    "Enugu",
-    "Delta",
-    "Ogun",
-    "Kano",
-    "Edo",
-  ],
-  "United States": [
-    "California",
-    "New York",
-    "Texas",
-    "Florida",
-    "Washington",
-    "Illinois",
-    "Massachusetts",
-    "Georgia",
-  ],
-  "United Kingdom": [
-    "London",
-    "Greater Manchester",
-    "West Midlands",
-    "Scotland",
-    "Wales",
-    "Northern Ireland",
-  ],
-  Ghana: ["Greater Accra", "Ashanti", "Central", "Western", "Eastern"],
-  Kenya: ["Nairobi", "Mombasa", "Kisumu", "Nakuru", "Uasin Gishu"],
-  Canada: ["Ontario", "British Columbia", "Quebec", "Alberta", "Nova Scotia"],
-  "South Africa": [
-    "Gauteng",
-    "Western Cape",
-    "KwaZulu-Natal",
-    "Eastern Cape",
-  ],
-  "Other / Global": ["Worldwide Region"],
-};
 
 const SKIN_TYPES = [
   { id: "Normal", label: "Normal", icon: "✨" },
@@ -116,6 +73,7 @@ export function AuthModal() {
   const [errorMessage, setErrorMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [verificationEmail, setVerificationEmail] = useState("");
+  const [verificationCode, setVerificationCode] = useState("");
 
   useEffect(() => {
     if (!authModalOpen || !["signup_location", "signup_verify_email"].includes(authModalStep)) return;
@@ -237,27 +195,36 @@ export function AuthModal() {
     }
   };
 
-  const handleGoogle = async () => {
-    setErrorMessage("");
-    setIsLoading(true);
-    try { await signInWithGoogle(); }
-    catch (err: any) { setIsLoading(false); setErrorMessage(err?.message || "Google sign-in is not available yet."); }
-  };
+  const handleVerifyEmailCode = async () => {
+    const code = verificationCode.replace(/\D/g, "");
+    if (code.length !== 6) {
+      setErrorMessage("Enter the 6-digit verification code from your email.");
+      return;
+    }
 
-  const handleContinueAfterVerification = async () => {
     setIsLoading(true);
     setErrorMessage("");
     try {
-      const session = await getCurrentSession();
-      if (!session?.user?.email_confirmed_at) {
-        setErrorMessage("Please confirm your email from the message we sent, then tap this button again.");
-        return;
+      const data = await verifySignupEmailCode(verificationEmail || email, code);
+      if (!data.user?.email_confirmed_at) {
+        throw new Error("The code was accepted, but your email is not marked as verified yet. Please request a new code.");
       }
+
+      useUnmaskStore.setState({
+        isAuthenticated: true,
+        currentUser: data.user,
+      });
+      setVerificationCode("");
       setIsLoading(false);
       setAuthModalStep("signup_location");
     } catch (err: any) {
-      setErrorMessage(err?.message || "We couldn't verify your email yet.");
-    } finally { setIsLoading(false); }
+      setIsLoading(false);
+      setErrorMessage(
+        err?.message?.toLowerCase().includes("expired")
+          ? "That code has expired. Request a new code and try again."
+          : err?.message || "We couldn't verify that code. Please check it and try again.",
+      );
+    }
   };
 
   const handleFinishOnboarding = async () => {
@@ -362,15 +329,6 @@ export function AuthModal() {
                 >
                   <User size={18} />
                   <span>Create account</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleGoogle}
-                  className="w-full min-h-[48px] rounded-[14px] bg-white dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[#111111] dark:text-[#F5F3F2] font-semibold text-[14px] flex items-center justify-center gap-2"
-                >
-                  <span className="w-5 h-5 rounded-full border border-[#6B6B6B] flex items-center justify-center text-[11px] font-bold">G</span>
-                  Continue with Google
                 </button>
 
                 <button
@@ -564,16 +522,76 @@ export function AuthModal() {
             </div>
           )}
 
-          {/* SCREEN 4: CREDENTIALS */}
+          {/* EMAIL VERIFICATION */}
           {authModalStep === "signup_verify_email" && (
-            <div className="space-y-6 text-center py-6">
-              <div className="space-y-2">
-                <h2 className="font-editorial text-3xl font-bold text-[#111111] dark:text-[#F5F3F2]">Check your email</h2>
-                <p className="text-[15px] text-[#6B6B6B] dark:text-[#A8A1A2]">We created your account. Confirm <strong>{verificationEmail || email}</strong> before we ask you for anything else.</p>
+            <div className="space-y-6 py-6">
+              <div className="space-y-2 text-center">
+                <h2 className="font-editorial text-3xl font-bold text-[#111111] dark:text-[#F5F3F2]">Verify your email</h2>
+                <p className="text-[15px] text-[#6B6B6B] dark:text-[#A8A1A2]">
+                  We sent a 6-digit verification code to <strong>{verificationEmail || email}</strong>.
+                </p>
               </div>
-              <button type="button" onClick={handleContinueAfterVerification} disabled={isLoading} className="w-full min-h-[50px] rounded-[16px] bg-[#690719] text-white font-semibold disabled:opacity-50">{isLoading ? "Checking..." : "I've verified my email"}</button>
-              <button type="button" onClick={async () => { try { await resendVerificationEmail(verificationEmail || email); setErrorMessage("A new verification email has been sent."); } catch (err: any) { setErrorMessage(err?.message || "Could not resend the verification email."); } }} className="text-[14px] font-semibold text-[#690719] dark:text-[#D1687A] hover:underline">Resend verification email</button>
-              <p className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2]">Check your spam or junk folder if you don't see it.</p>
+
+              <div className="space-y-2">
+                <label className="text-[13px] font-medium text-[#111111] dark:text-[#F5F3F2]">
+                  Verification code
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  value={verificationCode}
+                  onChange={(e) => {
+                    setErrorMessage("");
+                    setVerificationCode(e.target.value.replace(/\D/g, "").slice(0, 6));
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      void handleVerifyEmailCode();
+                    }
+                  }}
+                  placeholder="000000"
+                  aria-label="6-digit email verification code"
+                  className="w-full min-h-[58px] rounded-[16px] bg-white dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[#111111] dark:text-[#F5F3F2] text-[28px] tracking-[0.35em] text-center font-semibold focus:outline-none focus:border-[#690719]"
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={() => void handleVerifyEmailCode()}
+                disabled={isLoading || verificationCode.length !== 6}
+                className="w-full min-h-[50px] rounded-[16px] bg-[#690719] text-white font-semibold disabled:opacity-50"
+              >
+                {isLoading ? "Verifying..." : "Verify email"}
+              </button>
+
+              <div className="text-center space-y-2">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setIsLoading(true);
+                    setErrorMessage("");
+                    try {
+                      await resendVerificationEmail(verificationEmail || email);
+                      setVerificationCode("");
+                      setErrorMessage("A new verification code has been sent.");
+                    } catch (err: any) {
+                      setErrorMessage(err?.message || "Could not send a new verification code.");
+                    } finally {
+                      setIsLoading(false);
+                    }
+                  }}
+                  disabled={isLoading}
+                  className="text-[14px] font-semibold text-[#690719] dark:text-[#D1687A] hover:underline disabled:opacity-50"
+                >
+                  Resend verification code
+                </button>
+                <p className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2]">
+                  Didn't receive it? Check spam or junk, then request a new code.
+                </p>
+              </div>
             </div>
           )}
 
