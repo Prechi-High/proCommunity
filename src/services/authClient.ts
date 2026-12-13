@@ -215,8 +215,13 @@ export async function completeOnboarding(input: {
 }) {
   if (!supabase) throw new Error("Supabase client is not initialized.");
   const cleanHandle = input.handle.replace(/^@/, "").trim().toLowerCase();
+  const cleanSkinType = input.skinType.trim().toLowerCase();
+  const allowedSkinTypes = new Set(["dry", "oily", "combination", "sensitive", "normal", "unknown"]);
+  if (!allowedSkinTypes.has(cleanSkinType)) {
+    throw new Error("Please select a valid skin type.");
+  }
   const [profileResult, publicResult] = await Promise.all([
-    supabase.from("profiles").upsert({ id: input.userId, display_name: input.fullName.trim(), country: input.country, region: input.state, skin_type: input.skinType, concerns: input.skinConcerns, onboarding_completed: true, updated_at: new Date().toISOString() }, { onConflict: "id" }),
+    supabase.from("profiles").upsert({ id: input.userId, display_name: input.fullName.trim(), country: input.country, region: input.state, skin_type: cleanSkinType, concerns: input.skinConcerns, onboarding_completed: true, updated_at: new Date().toISOString() }, { onConflict: "id" }),
     supabase.from("unmask_public_profiles").upsert({ user_id: input.userId, display_name: input.fullName.trim(), handle: cleanHandle, bio: "", avatar_url: null }, { onConflict: "user_id" }),
   ]);
   if (profileResult.error) throw profileResult.error; if (publicResult.error) throw publicResult.error;
