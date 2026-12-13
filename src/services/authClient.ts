@@ -147,12 +147,31 @@ export async function registerUnmaskUser(input: {
   handle: string;
 }) {
   if (!supabase) throw new Error("Supabase client is not initialized.");
+
+  const cleanEmail = input.email.trim();
   const cleanHandle = input.handle.replace(/^@/, "").trim().toLowerCase();
+
   const { data, error } = await supabase.auth.signUp({
-    email: input.email.trim(), password: input.password,
-    options: { emailRedirectTo: `${APP_URL}/`, data: { full_name: input.fullName.trim(), handle: cleanHandle } },
+    email: cleanEmail,
+    password: input.password,
+    options: {
+      emailRedirectTo: `${APP_URL}/`,
+      data: {
+        full_name: input.fullName.trim(),
+        handle: cleanHandle,
+      },
+    },
   });
-  if (error) throw error; return data;
+
+  if (error) throw error;
+
+  // A 200 response can mean an existing account was submitted again.
+  // Do not treat a repeated signup as proof that a new verification email was sent.
+  if (data.user && data.user.email_confirmed_at) {
+    throw new Error("An account already exists with this email. Please log in instead.");
+  }
+
+  return data;
 }
 
 export async function resendVerificationEmail(email: string) {
