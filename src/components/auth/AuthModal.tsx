@@ -95,6 +95,7 @@ export function AuthModal() {
   const setAuthModalStep = useUnmaskStore((s) => s.setAuthModalStep);
   const pendingAction = useUnmaskStore((s) => s.pendingAction);
   const profile = useUnmaskStore((s) => s.profile);
+  const currentUser = useUnmaskStore((s) => s.currentUser);
   const updateProfile = useUnmaskStore((s) => s.updateProfile);
 
   // Local form state
@@ -140,6 +141,14 @@ export function AuthModal() {
       if (draft.handle) setHandle(draft.handle);
     } catch { /* ignore malformed draft */ }
   }, [authModalOpen]);
+
+  useEffect(() => {
+    if (!authModalOpen || !currentUser) return;
+    const metadata = (currentUser.user_metadata ?? {}) as Record<string, unknown>;
+    if (!fullName) setFullName(String(metadata.full_name ?? metadata.name ?? currentUser.email?.split("@")[0] ?? ""));
+    if (!handle) setHandle(String(metadata.handle ?? currentUser.email?.split("@")[0] ?? "").replace(/[^a-zA-Z0-9_]/g, "").toLowerCase());
+    if (!email && currentUser.email) setEmail(currentUser.email);
+  }, [authModalOpen, currentUser]);
 
   // Live username availability check
   useEffect(() => {
