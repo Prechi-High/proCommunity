@@ -62,6 +62,7 @@ export function AuthModal() {
   const [fullName, setFullName] = useState("");
   const [handle, setHandle] = useState("");
   const [country, setCountry] = useState("");
+  const [countrySearch, setCountrySearch] = useState("");
   const [stateRegion, setStateRegion] = useState("");
   const [geography, setGeography] = useState<GeographyCountry[]>([]);
   const [skinType, setSkinType] = useState("Combination");
@@ -82,6 +83,7 @@ export function AuthModal() {
         setGeography(items);
         if (!country && items.length) {
           setCountry(items[0].name);
+          setCountrySearch(items[0].name);
           setStateRegion(items[0].states[0] || "");
         }
       })
@@ -216,7 +218,7 @@ export function AuthModal() {
       });
       setVerificationCode("");
       setIsLoading(false);
-      setAuthModalStep("signup_location");
+      setAuthModalStep("signup_success");
     } catch (err: any) {
       setIsLoading(false);
       setErrorMessage(
@@ -663,7 +665,31 @@ export function AuthModal() {
             </div>
           )}
 
-          {/* SCREEN 5: LOCATION */}
+          {/* SCREEN 5: SIGNUP SUCCESS */}
+          {authModalStep === "signup_success" && (
+            <div className="space-y-6 text-center py-6">
+              <div className="w-20 h-20 rounded-full bg-[#690719]/15 dark:bg-[#7A0B20]/30 text-[#690719] dark:text-[#D1687A] flex items-center justify-center mx-auto text-3xl">
+                ✓
+              </div>
+              <div className="space-y-2">
+                <h2 className="font-editorial text-3xl font-bold text-[#111111] dark:text-[#F5F3F2]">
+                  Your email is verified!
+                </h2>
+                <p className="text-[15px] text-[#6B6B6B] dark:text-[#A8A1A2] max-w-sm mx-auto leading-relaxed">
+                  Your Unmask account has been created successfully. Now let’s personalize your experience so we can make the content and recommendations more relevant to you.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAuthModalStep("signup_location")}
+                className="w-full min-h-[50px] rounded-[16px] bg-[#690719] hover:bg-[#801126] text-white font-semibold text-[15px] shadow-lg shadow-[#690719]/25 transition-all cursor-pointer flex items-center justify-center gap-2 mt-4"
+              >
+                Continue to personalize →
+              </button>
+            </div>
+          )}
+
+          {/* SCREEN 6: LOCATION */}
           {authModalStep === "signup_location" && (
             <div className="space-y-5">
               <div className="space-y-1.5">
@@ -680,21 +706,44 @@ export function AuthModal() {
                   <label className="text-[13px] font-medium text-[#111111] dark:text-[#F5F3F2]">
                     Country
                   </label>
-                  <div className="relative flex items-center">
-                    <MapPin size={18} className="absolute left-3.5 text-[#6B6B6B]" />
-                    <select
-                      value={country}
-                      onChange={(e) => {
-                        const nextCountry = e.target.value;
-                        setCountry(nextCountry);
-                        const states = geography.find((item) => item.name === nextCountry)?.states || [];
-                        setStateRegion(states[0] || "");
-                      }}
-                      className="w-full min-h-[48px] pl-11 pr-4 rounded-[14px] bg-white dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[#111111] dark:text-[#F5F3F2] text-[15px] focus:outline-none focus:border-[#690719] cursor-pointer"
-                    >
-                      {geography.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}
-                    </select>
+                  <div className="relative">
+                    <MapPin size={18} className="absolute left-3.5 top-4 text-[#6B6B6B] z-10" />
+                    <input
+                      type="text"
+                      value={countrySearch}
+                      onChange={(e) => setCountrySearch(e.target.value)}
+                      placeholder="Search for a country..."
+                      autoComplete="off"
+                      className="w-full min-h-[48px] pl-11 pr-4 rounded-[14px] bg-white dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[#111111] dark:text-[#F5F3F2] text-[15px] focus:outline-none focus:border-[#690719]"
+                    />
+                    {countrySearch.trim() && (
+                      <div className="absolute z-20 mt-2 w-full max-h-52 overflow-y-auto rounded-[14px] bg-white dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] shadow-xl">
+                        {geography
+                          .filter((item) => item.name.toLowerCase().includes(countrySearch.trim().toLowerCase()))
+                          .slice(0, 30)
+                          .map((item) => (
+                            <button
+                              key={item.name}
+                              type="button"
+                              onClick={() => {
+                                setCountry(item.name);
+                                setCountrySearch(item.name);
+                                setStateRegion(item.states[0] || "");
+                              }}
+                              className="w-full px-4 py-3 text-left text-[14px] text-[#111111] dark:text-[#F5F3F2] hover:bg-[#F3F0EE] dark:hover:bg-[#261C1F]"
+                            >
+                              {item.name}
+                            </button>
+                          ))}
+                        {geography.filter((item) => item.name.toLowerCase().includes(countrySearch.trim().toLowerCase())).length === 0 && (
+                          <p className="px-4 py-3 text-[14px] text-[#6B6B6B]">No country found.</p>
+                        )}
+                      </div>
+                    )}
                   </div>
+                  {country && country !== countrySearch && (
+                    <p className="text-[12px] text-[#6B6B6B]">Selected: {country}</p>
+                  )}
                 </div>
 
                 <div className="space-y-1.5">
@@ -706,7 +755,8 @@ export function AuthModal() {
                     <select
                       value={stateRegion}
                       onChange={(e) => setStateRegion(e.target.value)}
-                      className="w-full min-h-[48px] pl-11 pr-4 rounded-[14px] bg-white dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[#111111] dark:text-[#F5F3F2] text-[15px] focus:outline-none focus:border-[#690719] cursor-pointer"
+                      disabled={!country}
+                      className="w-full min-h-[48px] pl-11 pr-4 rounded-[14px] bg-white dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[#111111] dark:text-[#F5F3F2] text-[15px] focus:outline-none focus:border-[#690719] cursor-pointer disabled:opacity-50"
                     >
                       {(geography.find((item) => item.name === country)?.states || []).map((st) => (
                         <option key={st} value={st}>{st}</option>
@@ -717,8 +767,9 @@ export function AuthModal() {
 
                 <button
                   type="button"
+                  disabled={!country || !stateRegion}
                   onClick={() => setAuthModalStep("signup_skin")}
-                  className="w-full min-h-[50px] rounded-[16px] bg-[#690719] hover:bg-[#801126] text-white font-semibold text-[15px] shadow-lg shadow-[#690719]/25 transition-all cursor-pointer flex items-center justify-center mt-4"
+                  className="w-full min-h-[50px] rounded-[16px] bg-[#690719] hover:bg-[#801126] text-white font-semibold text-[15px] shadow-lg shadow-[#690719]/25 transition-all cursor-pointer flex items-center justify-center mt-4 disabled:opacity-50"
                 >
                   Continue →
                 </button>
