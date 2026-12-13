@@ -203,11 +203,6 @@ export async function completeOnboarding(input: {
   if (profileResult.error) throw profileResult.error; if (publicResult.error) throw publicResult.error;
 }
 
-export async function signInWithGoogle() {
-  if (!supabase) throw new Error("Supabase client is not initialized.");
-  const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${APP_URL}/` } });
-  if (error) throw error;
-}
 export async function loginUnmaskUser(email: string, password: string) {
   if (!supabase) {
     throw new Error("Supabase client is not initialized.");
