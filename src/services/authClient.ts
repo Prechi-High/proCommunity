@@ -202,7 +202,7 @@ export async function verifySignupEmailCode(email: string, token: string) {
   const { data, error } = await supabase.auth.verifyOtp({
     email: cleanEmail,
     token: cleanToken,
-    type: "email",
+    type: "signup",
   });
 
   if (error) throw error;
