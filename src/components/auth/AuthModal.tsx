@@ -16,7 +16,12 @@ import {
   registerUnmaskUser,
   loginUnmaskUser,
   resetPassword,
+  resendVerificationEmail,
+  completeOnboarding,
+  signInWithGoogle,
+  getCurrentSession,
 } from "@/services/authClient";
+import { loadCountriesAndStates, type GeographyCountry } from "@/services/geographyService";
 import { SafeImage } from "@/components/ui/Primitives";
 
 const COUNTRIES_AND_STATES: Record<string, string[]> = {
@@ -98,8 +103,9 @@ export function AuthModal() {
   const [showPassword, setShowPassword] = useState(false);
   const [fullName, setFullName] = useState("");
   const [handle, setHandle] = useState("");
-  const [country, setCountry] = useState("Nigeria");
-  const [stateRegion, setStateRegion] = useState("Lagos");
+  const [country, setCountry] = useState("");
+  const [stateRegion, setStateRegion] = useState("");
+  const [geography, setGeography] = useState<GeographyCountry[]>([]);
   const [skinType, setSkinType] = useState("Combination");
   const [skinConcerns, setSkinConcerns] = useState<string[]>([]);
 
@@ -108,6 +114,32 @@ export function AuthModal() {
   >("idle");
   const [errorMessage, setErrorMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [verificationEmail, setVerificationEmail] = useState("");
+
+  useEffect(() => {
+    if (!authModalOpen || !["signup_location", "signup_verify_email"].includes(authModalStep)) return;
+    void loadCountriesAndStates()
+      .then((items) => {
+        setGeography(items);
+        if (!country && items.length) {
+          setCountry(items[0].name);
+          setStateRegion(items[0].states[0] || "");
+        }
+      })
+      .catch((error) => setErrorMessage(error instanceof Error ? error.message : "Could not load locations."));
+  }, [authModalOpen, authModalStep]);
+
+  useEffect(() => {
+    if (!authModalOpen) return;
+    try {
+      const raw = sessionStorage.getItem("unmask_pending_signup");
+      if (!raw) return;
+      const draft = JSON.parse(raw) as { email?: string; fullName?: string; handle?: string };
+      if (draft.email) { setEmail(draft.email); setVerificationEmail(draft.email); }
+      if (draft.fullName) setFullName(draft.fullName);
+      if (draft.handle) setHandle(draft.handle);
+    } catch { /* ignore malformed draft */ }
+  }, [authModalOpen]);
 
   // Live username availability check
   useEffect(() => {
@@ -180,41 +212,62 @@ export function AuthModal() {
     }
   };
 
-  const handleRegisterSubmit = async () => {
+  const handleCreateAccount = async () => {
+    if (!email.trim() || password.length < 8) return;
     setIsLoading(true);
     setErrorMessage("");
     try {
-      const res = await registerUnmaskUser({
-        email,
-        password,
-        fullName,
-        handle: handle.replace(/^@/, "").trim(),
-        country,
-        state: stateRegion,
-        skinType,
-        skinConcerns,
-      });
-
-      if (res.session && res.user) {
-        useUnmaskStore.setState({
-          isAuthenticated: true,
-          currentUser: res.user,
-        });
-        await useUnmaskStore.getState().hydrateFromDatabase();
-        setIsLoading(false);
-        setAuthModalStep("completion");
-      } else {
-        setIsLoading(false);
-        setErrorMessage(
-          "Your account was created. Check your email to verify your address, then log in to continue.",
-        );
-        setAuthModalStep("login");
-      }
+      const res = await registerUnmaskUser({ email, password, fullName, handle: handle.replace(/^@/, "").trim() });
+      sessionStorage.setItem("unmask_pending_signup", JSON.stringify({ userId: res.user?.id, email, fullName, handle: handle.replace(/^@/, "").trim() }));
+      setVerificationEmail(email.trim());
+      setIsLoading(false);
+      setAuthModalStep("signup_verify_email");
     } catch (err: any) {
       setIsLoading(false);
-      setErrorMessage(err?.message || "Something went wrong during account creation.");
+      setErrorMessage(err?.message || "Something went wrong while creating your account.");
     }
   };
+
+  const handleGoogle = async () => {
+    setErrorMessage("");
+    setIsLoading(true);
+    try { await signInWithGoogle(); }
+    catch (err: any) { setIsLoading(false); setErrorMessage(err?.message || "Google sign-in is not available yet."); }
+  };
+
+  const handleContinueAfterVerification = async () => {
+    setIsLoading(true);
+    setErrorMessage("");
+    try {
+      const session = await getCurrentSession();
+      if (!session?.user?.email_confirmed_at) {
+        setErrorMessage("Please confirm your email from the message we sent, then tap this button again.");
+        return;
+      }
+      setIsLoading(false);
+      setAuthModalStep("signup_location");
+    } catch (err: any) {
+      setErrorMessage(err?.message || "We couldn't verify your email yet.");
+    } finally { setIsLoading(false); }
+  };
+
+  const handleFinishOnboarding = async () => {
+    setIsLoading(true);
+    setErrorMessage("");
+    try {
+      const session = await getCurrentSession();
+      if (!session?.user) throw new Error("Your session has expired. Please log in again.");
+      await completeOnboarding({ userId: session.user.id, fullName, handle, country, state: stateRegion, skinType, skinConcerns });
+      sessionStorage.removeItem("unmask_pending_signup");
+      await useUnmaskStore.getState().hydrateFromDatabase();
+      setIsLoading(false);
+      setAuthModalStep("completion");
+    } catch (err: any) {
+      setIsLoading(false);
+      setErrorMessage(err?.message || "We couldn't finish setting up your profile.");
+    }
+  };
+
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
@@ -229,6 +282,7 @@ export function AuthModal() {
                 if (authModalStep === "login") setAuthModalStep("gateway");
                 else if (authModalStep === "signup_identity") setAuthModalStep("gateway");
                 else if (authModalStep === "signup_credentials") setAuthModalStep("signup_identity");
+                else if (authModalStep === "signup_verify_email") setAuthModalStep("signup_credentials");
                 else if (authModalStep === "signup_location") setAuthModalStep("signup_credentials");
                 else if (authModalStep === "signup_skin") setAuthModalStep("signup_location");
                 else if (authModalStep === "signup_concerns") setAuthModalStep("signup_skin");
@@ -254,6 +308,7 @@ export function AuthModal() {
               <span className="text-[12px] font-semibold text-[#6B6B6B] dark:text-[#A8A1A2]">
                 {authModalStep === "signup_identity" && "1 of 4"}
                 {authModalStep === "signup_credentials" && "2 of 4"}
+                {authModalStep === "signup_verify_email" && "Verify email"}
                 {authModalStep === "signup_location" && "3 of 4"}
                 {authModalStep === "signup_skin" && "4 of 4"}
                 {authModalStep === "signup_concerns" && "Optional"}
@@ -293,7 +348,7 @@ export function AuthModal() {
               <div className="space-y-3 pt-2">
                 <button
                   type="button"
-                  onClick={() => setAuthModalStep("signup_identity")}
+                  onClick={handleGoogle}
                   className="w-full min-h-[50px] rounded-[16px] bg-[#690719] hover:bg-[#801126] text-white font-semibold text-[15px] shadow-lg shadow-[#690719]/25 transition-all cursor-pointer flex items-center justify-center gap-2"
                 >
                   <User size={18} />
@@ -492,6 +547,18 @@ export function AuthModal() {
           )}
 
           {/* SCREEN 4: CREDENTIALS */}
+          {authModalStep === "signup_verify_email" && (
+            <div className="space-y-6 text-center py-6">
+              <div className="space-y-2">
+                <h2 className="font-editorial text-3xl font-bold text-[#111111] dark:text-[#F5F3F2]">Check your email</h2>
+                <p className="text-[15px] text-[#6B6B6B] dark:text-[#A8A1A2]">We created your account. Confirm <strong>{verificationEmail || email}</strong> before we ask you for anything else.</p>
+              </div>
+              <button type="button" onClick={handleContinueAfterVerification} disabled={isLoading} className="w-full min-h-[50px] rounded-[16px] bg-[#690719] text-white font-semibold disabled:opacity-50">{isLoading ? "Checking..." : "I've verified my email"}</button>
+              <button type="button" onClick={async () => { try { await resendVerificationEmail(verificationEmail || email); setErrorMessage("A new verification email has been sent."); } catch (err: any) { setErrorMessage(err?.message || "Could not resend the verification email."); } }} className="text-[14px] font-semibold text-[#690719] dark:text-[#D1687A] hover:underline">Resend verification email</button>
+              <p className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2]">Check your spam or junk folder if you don't see it.</p>
+            </div>
+          )}
+
           {authModalStep === "signup_credentials" && (
             <div className="space-y-5">
               <div className="space-y-1.5">
@@ -551,7 +618,7 @@ export function AuthModal() {
                 <button
                   type="button"
                   disabled={!email || password.length < 8}
-                  onClick={() => setAuthModalStep("signup_location")}
+                  onClick={handleCreateAccount}
                   className="w-full min-h-[50px] rounded-[16px] bg-[#690719] hover:bg-[#801126] text-white font-semibold text-[15px] shadow-lg shadow-[#690719]/25 transition-all cursor-pointer flex items-center justify-center disabled:opacity-50 mt-4"
                 >
                   Continue →
@@ -584,16 +651,12 @@ export function AuthModal() {
                       onChange={(e) => {
                         const nextCountry = e.target.value;
                         setCountry(nextCountry);
-                        const states = COUNTRIES_AND_STATES[nextCountry] || ["General"];
-                        setStateRegion(states[0]);
+                        const states = geography.find((item) => item.name === nextCountry)?.states || [];
+                        setStateRegion(states[0] || "");
                       }}
                       className="w-full min-h-[48px] pl-11 pr-4 rounded-[14px] bg-white dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[#111111] dark:text-[#F5F3F2] text-[15px] focus:outline-none focus:border-[#690719] cursor-pointer"
                     >
-                      {Object.keys(COUNTRIES_AND_STATES).map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
+                      {geography.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}
                     </select>
                   </div>
                 </div>
@@ -609,10 +672,8 @@ export function AuthModal() {
                       onChange={(e) => setStateRegion(e.target.value)}
                       className="w-full min-h-[48px] pl-11 pr-4 rounded-[14px] bg-white dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[#111111] dark:text-[#F5F3F2] text-[15px] focus:outline-none focus:border-[#690719] cursor-pointer"
                     >
-                      {(COUNTRIES_AND_STATES[country] || []).map((st) => (
-                        <option key={st} value={st}>
-                          {st}
-                        </option>
+                      {(geography.find((item) => item.name === country)?.states || []).map((st) => (
+                        <option key={st} value={st}>{st}</option>
                       ))}
                     </select>
                   </div>
@@ -728,7 +789,7 @@ export function AuthModal() {
               <button
                 type="button"
                 disabled={isLoading}
-                onClick={handleRegisterSubmit}
+                onClick={handleFinishOnboarding}
                 className="w-full min-h-[50px] rounded-[16px] bg-[#690719] hover:bg-[#801126] text-white font-semibold text-[15px] shadow-lg shadow-[#690719]/25 transition-all cursor-pointer flex items-center justify-center mt-6 disabled:opacity-50"
               >
                 {isLoading ? "Setting up..." : "Finish setup →"}
