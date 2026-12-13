@@ -366,7 +366,7 @@ export function AuthModal() {
 
                 <button
                   type="button"
-                  onClick={() => setAuthModalStep("login")
+                  onClick={() => setAuthModalStep("login")}
                   className="w-full min-h-[50px] rounded-[16px] bg-[#F3F0EE] dark:bg-[#1B1316] hover:bg-[#EAE5E2] dark:hover:bg-[#261C1F] text-[#111111] dark:text-[#F5F3F2] font-semibold text-[15px] transition-all cursor-pointer flex items-center justify-center gap-2 border border-[#E8E7E5] dark:border-[#261C1F]"
                 >
                   <span>Log in</span>
