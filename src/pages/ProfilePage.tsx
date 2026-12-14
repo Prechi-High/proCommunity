@@ -1615,5 +1615,47 @@ export function CreatorProfileExperience({
 }
 
 export function ProfilePage() {
+  const isAuthenticated = useUnmaskStore((s) => s.isAuthenticated);
+  const setAuthModalOpen = useUnmaskStore((s) => s.setAuthModalOpen);
+
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-[calc(100vh-88px)] flex items-center justify-center px-6 py-12 bg-white dark:bg-[#0F0A0C]">
+        <div className="w-full max-w-md text-center">
+          <div className="mx-auto mb-6 w-16 h-16 rounded-[20px] bg-[#690719] text-white flex items-center justify-center shadow-lg shadow-[#690719]/20">
+            <User size={30} strokeWidth={1.9} />
+          </div>
+          <h1 className="font-editorial text-[30px] font-bold text-[#111111] dark:text-[#F5F3F2]">
+            Your Unmask profile
+          </h1>
+          <p className="mt-3 text-[15px] leading-relaxed text-[#6B6B6B] dark:text-[#A8A1A2]">
+            Create an account or log in to build your profile, save your Shelf, share Moments, and take part in the community.
+          </p>
+
+          <div className="mt-8 space-y-3">
+            <button
+              type="button"
+              onClick={() => setAuthModalOpen(true, "signup_identity")}
+              className="w-full min-h-[52px] rounded-[16px] bg-[#690719] hover:bg-[#801126] text-white font-semibold text-[15px] shadow-lg shadow-[#690719]/20 transition-all active:scale-[0.99]"
+            >
+              Create account
+            </button>
+            <button
+              type="button"
+              onClick={() => setAuthModalOpen(true, "login")}
+              className="w-full min-h-[52px] rounded-[16px] bg-[#F3F0EE] dark:bg-[#1B1316] text-[#111111] dark:text-[#F5F3F2] font-semibold text-[15px] border border-[#E8E7E5] dark:border-[#261C1F] transition-all active:scale-[0.99]"
+            >
+              Log in
+            </button>
+          </div>
+
+          <p className="mt-6 text-[12px] text-[#8A7A7D] dark:text-[#8F8587]">
+            You can continue browsing Unmask without an account.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return <CreatorProfileExperience mode="self" />;
 }
