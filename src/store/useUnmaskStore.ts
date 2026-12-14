@@ -249,11 +249,12 @@ interface UnmaskState {
   activateRitual: (ritualId: string) => void;
   addToShelf: (input: {
     productId: string;
+    product?: import("@/types/unmask").Product;
     ownershipState: ShelfItem["ownershipState"];
     verifiedShelf: boolean;
     note: string;
     usageContext: string;
-  }) => Promise<void>;
+  }) => Promise<{ ok: boolean; error?: string }>;
   toggleShelfVerification: (shelfItemId: string) => void;
   addJourney: (input: {
     title?: string;
@@ -961,11 +962,11 @@ export const useUnmaskStore = create<UnmaskState>()(
         const userId = state.currentUser?.id;
         if (!userId) {
           set({ authModalOpen: true, authModalStep: "gateway" });
-          return;
+          return { ok: false, error: "Sign in required." };
         }
 
-        const product = await import("@/services/catalogService").then(({ getProductById }) => getProductById(input.productId));
-        if (!product) return;
+        const product = input.product ?? await import("@/services/catalogService").then(({ getProductById }) => getProductById(input.productId));
+        if (!product) return { ok: false, error: "Product could not be loaded." };
 
         const result = await addShelfProduct(
           userId,
@@ -974,11 +975,12 @@ export const useUnmaskStore = create<UnmaskState>()(
         );
         if (!result.ok) {
           console.error("Failed to add product to shelf", result.error);
-          return;
+          return result;
         }
 
         const shelf = await loadShelf(userId);
         set({ shelf, addShelfModalOpen: false });
+        return { ok: true };
       },
 
       toggleShelfVerification: (shelfItemId) =>
