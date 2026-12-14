@@ -77,17 +77,11 @@ export function AuthModal() {
   const [verificationCode, setVerificationCode] = useState("");
 
   useEffect(() => {
-    if (!authModalOpen || !["signup_location", "signup_verify_email"].includes(authModalStep)) return;
-    void loadCountriesAndStates()
-      .then((items) => {
-        setGeography(items);
-        if (!country && items.length) {
-          setCountry(items[0].name);
-          setCountrySearch(items[0].name);
-          setStateRegion(items[0].states[0] || "");
-        }
-      })
-      .catch((error) => setErrorMessage(error instanceof Error ? error.message : "Could not load locations."));
+    if (!authModalOpen || authModalStep !== "signup_location") return;
+    setErrorMessage("");
+    void loadCountriesAndStates().then((items) => {
+      setGeography(items);
+    });
   }, [authModalOpen, authModalStep]);
 
   useEffect(() => {
@@ -697,7 +691,7 @@ export function AuthModal() {
                   Where are you?
                 </h2>
                 <p className="text-[14px] text-[#6B6B6B] dark:text-[#A8A1A2]">
-                  This helps make recommendations and content more relevant to you.
+                  This helps make recommendations and content more relevant to you. You can add or change this later in your profile.
                 </p>
               </div>
 
@@ -711,8 +705,12 @@ export function AuthModal() {
                     <input
                       type="text"
                       value={countrySearch}
-                      onChange={(e) => setCountrySearch(e.target.value)}
-                      placeholder="Search for a country..."
+                      onChange={(e) => {
+                        setCountrySearch(e.target.value);
+                        setCountry("");
+                        setStateRegion("");
+                      }}
+                      placeholder="Search for any country..."
                       autoComplete="off"
                       className="w-full min-h-[48px] pl-11 pr-4 rounded-[14px] bg-white dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[#111111] dark:text-[#F5F3F2] text-[15px] focus:outline-none focus:border-[#690719]"
                     />
@@ -741,38 +739,61 @@ export function AuthModal() {
                       </div>
                     )}
                   </div>
-                  {country && country !== countrySearch && (
-                    <p className="text-[12px] text-[#6B6B6B]">Selected: {country}</p>
-                  )}
                 </div>
 
                 <div className="space-y-1.5">
                   <label className="text-[13px] font-medium text-[#111111] dark:text-[#F5F3F2]">
                     State / Region
                   </label>
-                  <div className="relative flex items-center">
-                    <MapPin size={18} className="absolute left-3.5 text-[#6B6B6B]" />
-                    <select
+                  {(geography.find((item) => item.name === country)?.states || []).length > 0 ? (
+                    <div className="relative flex items-center">
+                      <MapPin size={18} className="absolute left-3.5 text-[#6B6B6B]" />
+                      <select
+                        value={stateRegion}
+                        onChange={(e) => setStateRegion(e.target.value)}
+                        disabled={!country}
+                        className="w-full min-h-[48px] pl-11 pr-4 rounded-[14px] bg-white dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[#111111] dark:text-[#F5F3F2] text-[15px] focus:outline-none focus:border-[#690719] cursor-pointer disabled:opacity-50"
+                      >
+                        <option value="">Select a state / region</option>
+                        {(geography.find((item) => item.name === country)?.states || []).map((st) => (
+                          <option key={st} value={st}>{st}</option>
+                        ))}
+                      </select>
+                    </div>
+                  ) : (
+                    <input
+                      type="text"
                       value={stateRegion}
                       onChange={(e) => setStateRegion(e.target.value)}
                       disabled={!country}
-                      className="w-full min-h-[48px] pl-11 pr-4 rounded-[14px] bg-white dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[#111111] dark:text-[#F5F3F2] text-[15px] focus:outline-none focus:border-[#690719] cursor-pointer disabled:opacity-50"
-                    >
-                      {(geography.find((item) => item.name === country)?.states || []).map((st) => (
-                        <option key={st} value={st}>{st}</option>
-                      ))}
-                    </select>
-                  </div>
+                      placeholder="Enter your state / region (optional)"
+                      className="w-full min-h-[48px] px-4 rounded-[14px] bg-white dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[#111111] dark:text-[#F5F3F2] text-[15px] focus:outline-none focus:border-[#690719] disabled:opacity-50"
+                    />
+                  )}
                 </div>
 
-                <button
-                  type="button"
-                  disabled={!country || !stateRegion}
-                  onClick={() => setAuthModalStep("signup_skin")}
-                  className="w-full min-h-[50px] rounded-[16px] bg-[#690719] hover:bg-[#801126] text-white font-semibold text-[15px] shadow-lg shadow-[#690719]/25 transition-all cursor-pointer flex items-center justify-center mt-4 disabled:opacity-50"
-                >
-                  Continue →
-                </button>
+                <div className="flex gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCountry("");
+                      setCountrySearch("");
+                      setStateRegion("");
+                      setAuthModalStep("signup_skin");
+                    }}
+                    className="flex-1 min-h-[50px] rounded-[16px] bg-[#F3F0EE] dark:bg-[#1B1316] text-[#690719] dark:text-[#F5F3F2] font-semibold text-[15px] border border-[#E8E7E5] dark:border-[#261C1F]"
+                  >
+                    Skip for now
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!country}
+                    onClick={() => setAuthModalStep("signup_skin")}
+                    className="flex-1 min-h-[50px] rounded-[16px] bg-[#690719] hover:bg-[#801126] text-white font-semibold text-[15px] shadow-lg shadow-[#690719]/25 transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    Continue →
+                  </button>
+                </div>
               </div>
             </div>
           )}
