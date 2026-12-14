@@ -56,9 +56,12 @@ export async function searchProducts(query: string): Promise<Product[]> {
     .order("name", { ascending: true })
     .limit(30);
 
-  if (error || !Array.isArray(data)) return [];
+  if (error) {
+    console.warn("catalog search failed", error);
+    return [];
+  }
 
-  return data
+  const localProducts = (Array.isArray(data) ? data : [])
     .filter((row): row is Record<string, unknown> => Boolean(row && typeof row === "object"))
     .map((row) => mapCatalogRow({
       ...row,
@@ -66,6 +69,54 @@ export async function searchProducts(query: string): Promise<Product[]> {
       formulation: row.description,
     }))
     .filter((product) => product.id && product.name);
+
+  if (localProducts.length) return localProducts;
+
+  // The catalog is the first source of truth. If the product is not in it,
+  // fall back to the existing Supabase product-intelligence Edge Function,
+  // which searches Serper and returns real online product candidates.
+  try {
+    const { data: online, error: onlineError } = await supabase.functions.invoke("product-intelligence", {
+      body: { action: "search", query: q, country: "ng" },
+    });
+    if (onlineError || !Array.isArray(online?.products)) return [];
+
+    return online.products
+      .filter((row: Record<string, unknown>) => row && row.name)
+      .map((row: Record<string, unknown>) => {
+        const name = String(row.name ?? "");
+        const brand = String(row.brand ?? "");
+        const category = String(row.category ?? "Product");
+        const image = typeof row.image === "string" ? row.image : "";
+        const id = `online:${String(row.id ?? `${brand} ${name}`).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 100)}`;
+        return {
+          id,
+          name,
+          brand,
+          brandId: "",
+          category,
+          domain:
+            category.toLowerCase().includes("makeup") ? "Makeup" :
+            category.toLowerCase().includes("hair") ? "Hair" :
+            category.toLowerCase().includes("body") ? "Body care" :
+            category.toLowerCase().includes("fragrance") ? "Fragrance" : "Skincare",
+          heroImageUrl: image,
+          subtitle: typeof row.source === "string" ? `Found online via ${row.source}` : "Found online",
+          description: typeof row.link === "string" ? row.link : "Found online",
+          rating: typeof row.rating === "number" ? row.rating : 0,
+          ratingCount: typeof row.ratingCount === "number" ? row.ratingCount : 0,
+          claimsSummary: [],
+          watchFor: [],
+          keyIngredients: [],
+          whereToBuy: [],
+          activeUsersCount: 0,
+        } satisfies Product;
+      })
+      .filter((product: Product) => product.id && product.name);
+  } catch (fallbackError) {
+    console.warn("online product search failed", fallbackError);
+    return [];
+  }
 }
 
 export async function listProducts(limit = 30): Promise<Product[]> {
