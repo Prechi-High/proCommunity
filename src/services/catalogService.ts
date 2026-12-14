@@ -9,6 +9,25 @@ const supabase =
     ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
     : null;
 
+function normalizedTokens(value: string): string[] {
+  return value
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9 ]+/g, " ")
+    .split(/\s+/)
+    .filter((token) => token.length > 1 && !["the", "and", "for", "with", "of", "a", "an"].includes(token));
+}
+
+function relevance(query: string, product: Product): number {
+  const q = new Set(normalizedTokens(query));
+  const p = new Set(normalizedTokens(product.brand + " " + product.name + " " + (product.variantLabel ?? "")));
+  if (!q.size || !p.size) return 0;
+  let hits = 0;
+  for (const token of q) if (p.has(token)) hits += 1;
+  return hits / q.size;
+}
+
 function mapCatalogRow(row: Record<string, unknown>): Product {
   const category = typeof row.category === "string" ? row.category : "";
   const normalizedCategory = category.toLowerCase();
@@ -31,6 +50,10 @@ function mapCatalogRow(row: Record<string, unknown>): Product {
     category,
     domain,
     heroImageUrl: typeof row.image_url === "string" ? row.image_url : "",
+    variantLabel: typeof row.variant_label === "string" ? row.variant_label : undefined,
+    canonicalKey: typeof row.canonical_key === "string" ? row.canonical_key : undefined,
+    officialUrl: typeof row.official_url === "string" ? row.official_url : undefined,
+    source: typeof row.source === "string" ? row.source : undefined,
     subtitle: typeof row.formulation === "string" ? row.formulation : undefined,
     description: typeof row.formulation === "string" ? row.formulation : "",
     rating: 0,
@@ -51,7 +74,7 @@ export async function searchProducts(query: string): Promise<Product[]> {
   const pattern = "%" + escaped + "%";
   const { data, error } = await supabase
     .from("products")
-    .select("id,name,brand,category,hero_image_url,description")
+    .select("id,name,brand,category,hero_image_url,description,canonical_key,variant_label,official_url,source")
     .or("name.ilike." + pattern + ",brand.ilike." + pattern)
     .order("name", { ascending: true })
     .limit(30);
@@ -68,7 +91,11 @@ export async function searchProducts(query: string): Promise<Product[]> {
       image_url: row.hero_image_url,
       formulation: row.description,
     }))
-    .filter((product) => product.id && product.name);
+    .filter((product) => product.id && product.name)
+    .map((product) => ({ product, score: relevance(q, product) }))
+    .filter(({ score }) => score >= 0.5)
+    .sort((a, b) => b.score - a.score)
+    .map(({ product }) => product);
 
   if (localProducts.length) return localProducts;
 
@@ -77,7 +104,7 @@ export async function searchProducts(query: string): Promise<Product[]> {
   // which searches Serper and returns real online product candidates.
   try {
     const { data: online, error: onlineError } = await supabase.functions.invoke("product-intelligence", {
-      body: { action: "search", query: q, country: "ng" },
+      body: { action: "search", query: q, country: "ng", source: "shelf_search_v2" },
     });
     if (onlineError || !Array.isArray(online?.products)) return [];
 
@@ -113,14 +140,16 @@ export async function searchProducts(query: string): Promise<Product[]> {
 
       // Search providers often return the same product from multiple sellers.
       // Keep one selectable product per canonical brand + product name.
-      const key = `${brand}|${name}`.toLowerCase().replace(/\s+/g, " ").trim();
+      const key = (canonicalKey || (brand + "|" + name)) + "|" + variantLabel;
       const existing = deduped.get(key);
       if (!existing || (!existing.heroImageUrl && product.heroImageUrl)) {
         deduped.set(key, product);
       }
       if (deduped.size >= 8) break;
     }
-    return Array.from(deduped.values()).filter((product) => product.id && product.name);
+    return Array.from(deduped.values())
+      .filter((product) => product.id && product.name)
+      .filter((product) => relevance(q, product) >= 0.5);
   } catch (fallbackError) {
     console.warn("online product search failed", fallbackError);
     return [];
