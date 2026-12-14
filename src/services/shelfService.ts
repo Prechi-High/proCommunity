@@ -88,6 +88,9 @@ export async function addShelfProduct(
         category: product.category,
         imageUrl: product.heroImageUrl,
         sourceLink: product.description,
+        variantLabel: product.variantLabel,
+        canonicalKey: product.canonicalKey,
+        officialUrl: product.officialUrl,
       },
     });
 
