@@ -28,6 +28,7 @@ import { MessagesSheet } from "@/components/sheets/MessagesSheet";
 import {
   BottomSheet,
   SafeImage,
+  UnmaskProgress,
   formatCompactCount,
 } from "@/components/ui/Primitives";
 import { BEAUTY_DOMAINS, CATALOG_PRODUCTS, SAMPLE_MOMENT_MEDIA } from "@/data/runtimeData";
@@ -628,9 +629,13 @@ function AskQuestionSheet() {
 
                     <div className="max-h-[176px] overflow-y-auto space-y-1.5 pr-0.5">
                       {searching ? (
-                        <p className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2] py-2 text-center">
-                          Searching catalog...
-                        </p>
+                        <UnmaskProgress
+                          items={[
+                            { text: "Checking your product name", source: "Unmask catalog", icon: "search" },
+                            { text: "Looking for the official product", source: "Live Google/Serper search", icon: "web" },
+                            { text: "Getting the best matching variation", source: "Serper product search", icon: "web" },
+                          ]}
+                        />
                       ) : searchResults.length === 0 ? (
                         <p className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2] py-2 text-center">
                           No matching products found.
