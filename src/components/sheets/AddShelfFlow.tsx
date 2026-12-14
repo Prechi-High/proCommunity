@@ -54,7 +54,11 @@ export function AddShelfFlow() {
     try {
       const products = await searchProducts(q);
       setResults(products);
-      if (!products.length) setMessage("No matching products are in the Unmask database yet.");
+      if (!products.length) {
+        setMessage("We couldn't find that product in the catalog or online right now. Try the full brand + product name.");
+      } else if (products.some((product) => product.id.startsWith("online:"))) {
+        setMessage("This product isn't in the Unmask catalog yet. We found these matches online via Serper — select the correct one to confirm and add it with its image.");
+      }
     } finally {
       setBusy(false);
     }
@@ -214,6 +218,7 @@ export function AddShelfFlow() {
             <div className="space-y-2">
               <p className="text-[13px] font-semibold">Products found in your photo</p>
               {results.map((product) => (
+
                 <button
                   key={product.id}
                   type="button"
@@ -224,6 +229,9 @@ export function AddShelfFlow() {
                   <span className="flex-1 min-w-0">
                     <span className="block text-[14px] font-semibold truncate">{product.name}</span>
                     <span className="block text-[12px] text-[#6B575A] truncate">{product.brand}</span>
+                    {product.id.startsWith("online:") ? (
+                      <span className="block text-[10px] text-[#690719] font-medium mt-0.5">Found online · confirm to add</span>
+                    ) : null}
                   </span>
                   {selected?.id === product.id ? <CheckCircle2 size={18} className="text-[#690719]" /> : null}
                 </button>
