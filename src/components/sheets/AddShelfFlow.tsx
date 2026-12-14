@@ -243,14 +243,17 @@ export function AddShelfFlow() {
             <button
               type="button"
               disabled={busy}
-              onClick={() => void addSelected(true)}
+              onClick={() => void addSelected(false)}
               className="w-full min-h-[48px] rounded-[14px] bg-[#690719] text-white font-semibold flex items-center justify-center gap-2 disabled:opacity-60"
             >
-              {busy ? <Loader2 size={17} className="animate-spin" /> : <ShieldCheck size={17} />}
-              Verify and add to Shelf
+              {busy ? <Loader2 size={17} className="animate-spin" /> : <CheckCircle2 size={17} />}
+              Add selected product
             </button>
           ) : null}
 
+          <p className="text-[11px] text-[#6B575A] text-center">
+            Want ownership verification? You can verify the item later from your Shelf using a live photo.
+          </p>
           <button type="button" onClick={() => setMode("choose")} className="w-full text-[13px] text-[#690719] font-semibold">
             Back to options
           </button>
