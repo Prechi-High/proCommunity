@@ -25,6 +25,7 @@ import {
   Sparkles,
   Sun,
   TrendingUp,
+  User,
   X,
 } from "lucide-react";
 import {
