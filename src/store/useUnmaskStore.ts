@@ -250,6 +250,7 @@ interface UnmaskState {
   addToShelf: (input: {
     productId: string;
     product?: import("@/types/unmask").Product;
+    closeModal?: boolean;
     ownershipState: ShelfItem["ownershipState"];
     verifiedShelf: boolean;
     note: string;
@@ -979,7 +980,7 @@ export const useUnmaskStore = create<UnmaskState>()(
         }
 
         const shelf = await loadShelf(userId);
-        set({ shelf, addShelfModalOpen: false });
+        set({ shelf, ...(input.closeModal === false ? {} : { addShelfModalOpen: false }) });
         return { ok: true };
       },
 
