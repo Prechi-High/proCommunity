@@ -126,7 +126,6 @@ export async function verifyShelfProduct(
   const session = sessionResult.data.session;
   if (!session) return { ok: false, verified: false, reason: "Please sign in to verify ownership." };
 
-  onStage?.("reading");
   const dataUri = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () =>
@@ -171,6 +170,7 @@ export async function identifyProductsFromPhoto(
 ): Promise<{ query: string; products: Product[]; error?: string }> {
   if (!supabase) return { query: "", products: [], error: "Database connection unavailable." };
 
+  onStage?.("reading");
   const dataUri = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () =>
@@ -179,6 +179,7 @@ export async function identifyProductsFromPhoto(
     reader.readAsDataURL(file);
   });
 
+  onStage?.("identifying");
   const { data, error } = await supabase.functions.invoke("product-vision", {
     body: {
       imageDataUri: dataUri,
