@@ -66,6 +66,29 @@ function mapCatalogRow(row: Record<string, unknown>): Product {
   };
 }
 
+export type ProductSuggestion = {
+  name: string;
+  brand: string;
+  variant: string | null;
+  officialUrl: string | null;
+  image: string | null;
+};
+
+export async function suggestProducts(query: string): Promise<ProductSuggestion[]> {
+  const q = query.trim();
+  if (!supabase || q.length < 2) return [];
+  try {
+    const { data, error } = await supabase.functions.invoke("product-intelligence", {
+      body: { action: "suggest", query: q, country: "ng" },
+    });
+    if (error || !Array.isArray(data?.suggestions)) return [];
+    return data.suggestions as ProductSuggestion[];
+  } catch (error) {
+    console.warn("product suggestions failed", error);
+    return [];
+  }
+}
+
 export async function searchProducts(query: string): Promise<Product[]> {
   const q = query.trim();
   if (!supabase || q.length < 2) return [];
