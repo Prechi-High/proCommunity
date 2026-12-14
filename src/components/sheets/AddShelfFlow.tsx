@@ -128,9 +128,9 @@ export function AddShelfFlow() {
     return () => window.clearTimeout(timer);
   }, [open, mode, query, busy]);
 
-  const handleSearch = async () => {
+  const handleSearch = async (overrideQuery?: string) => {
     if (!requireAuth()) return;
-    const q = query.trim();
+    const q = (overrideQuery ?? query).trim();
     if (q.length < 2) {
       setResults([]);
       setMessage("Enter at least 2 characters.");
@@ -161,7 +161,7 @@ export function AddShelfFlow() {
     const exact = [item.brand, item.name, item.variant].filter(Boolean).join(" ");
     setQuery(exact);
     setSuggestions([]);
-    window.setTimeout(() => void handleSearch(), 0);
+    void handleSearch(exact);
   };
 
   const handlePhoto = async (e: ChangeEvent<HTMLInputElement>) => {
