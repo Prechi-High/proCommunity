@@ -81,38 +81,46 @@ export async function searchProducts(query: string): Promise<Product[]> {
     });
     if (onlineError || !Array.isArray(online?.products)) return [];
 
-    return online.products
-      .filter((row: Record<string, unknown>) => row && row.name)
-      .map((row: Record<string, unknown>) => {
-        const name = String(row.name ?? "");
-        const brand = String(row.brand ?? "");
-        const category = String(row.category ?? "Product");
-        const image = typeof row.image === "string" ? row.image : "";
-        const id = `online:${String(row.id ?? `${brand} ${name}`).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 100)}`;
-        return {
-          id,
-          name,
-          brand,
-          brandId: "",
-          category,
-          domain:
-            category.toLowerCase().includes("makeup") ? "Makeup" :
-            category.toLowerCase().includes("hair") ? "Hair" :
-            category.toLowerCase().includes("body") ? "Body care" :
-            category.toLowerCase().includes("fragrance") ? "Fragrance" : "Skincare",
-          heroImageUrl: image,
-          subtitle: typeof row.source === "string" ? `Found online via ${row.source}` : "Found online",
-          description: typeof row.link === "string" ? row.link : "Found online",
-          rating: typeof row.rating === "number" ? row.rating : 0,
-          ratingCount: typeof row.ratingCount === "number" ? row.ratingCount : 0,
-          claimsSummary: [],
-          watchFor: [],
-          keyIngredients: [],
-          whereToBuy: [],
-          activeUsersCount: 0,
-        } satisfies Product;
-      })
-      .filter((product: Product) => product.id && product.name);
+    const deduped = new Map<string, Product>();
+    for (const row of online.products.filter((r: Record<string, unknown>) => r && r.name).slice(0, 16) as Record<string, unknown>[]) {
+      const name = String(row.name ?? "").trim();
+      const brand = String(row.brand ?? "").trim();
+      const category = String(row.category ?? "Product").trim();
+      const image = typeof row.image === "string" ? row.image : "";
+      const id = `online:${String(row.id ?? `${brand} ${name}`).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 100)}`;
+      const product = {
+        id,
+        name,
+        brand,
+        brandId: "",
+        category,
+        domain:
+          category.toLowerCase().includes("makeup") ? "Makeup" :
+          category.toLowerCase().includes("hair") ? "Hair" :
+          category.toLowerCase().includes("body") ? "Body care" :
+          category.toLowerCase().includes("fragrance") ? "Fragrance" : "Skincare",
+        heroImageUrl: image,
+        subtitle: typeof row.source === "string" ? `Found online via ${row.source}` : "Found online",
+        description: typeof row.link === "string" ? row.link : "Found online",
+        rating: typeof row.rating === "number" ? row.rating : 0,
+        ratingCount: typeof row.ratingCount === "number" ? row.ratingCount : 0,
+        claimsSummary: [],
+        watchFor: [],
+        keyIngredients: [],
+        whereToBuy: [],
+        activeUsersCount: 0,
+      } satisfies Product;
+
+      // Search providers often return the same product from multiple sellers.
+      // Keep one selectable product per canonical brand + product name.
+      const key = `${brand}|${name}`.toLowerCase().replace(/\s+/g, " ").trim();
+      const existing = deduped.get(key);
+      if (!existing || (!existing.heroImageUrl && product.heroImageUrl)) {
+        deduped.set(key, product);
+      }
+      if (deduped.size >= 8) break;
+    }
+    return Array.from(deduped.values()).filter((product) => product.id && product.name);
   } catch (fallbackError) {
     console.warn("online product search failed", fallbackError);
     return [];
