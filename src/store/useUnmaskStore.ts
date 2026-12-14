@@ -336,7 +336,7 @@ export const useUnmaskStore = create<UnmaskState>()(
         set({
           authModalOpen: open,
           authModalStep: step,
-          pendingAction: pendingAction ?? get().pendingAction,
+          pendingAction,
         }),
       setAuthModalStep: (step) => set({ authModalStep: step }),
       requireAuth: (action) => {
@@ -466,13 +466,21 @@ export const useUnmaskStore = create<UnmaskState>()(
       setThemeMode: (themeMode) => set({ themeMode }),
 
       setCreateSheetOpen: (createSheetOpen) => set({ createSheetOpen }),
-      openMomentComposer: (beat, circleId) =>
+      openMomentComposer: (beat, circleId) => {
+        const state = get();
+        if (!state.isAuthenticated) {
+          state.setAuthModalOpen(true, "gateway", () => {
+            useUnmaskStore.getState().openMomentComposer(beat, circleId);
+          });
+          return;
+        }
         set({
           createSheetOpen: false,
           momentComposerOpen: true,
           momentComposerInitialBeat: beat,
           momentComposerInitialCircleId: circleId,
-        }),
+        });
+      },
       closeMomentComposer: () =>
         set({
           momentComposerOpen: false,
@@ -492,16 +500,32 @@ export const useUnmaskStore = create<UnmaskState>()(
           askModalProductId: undefined,
           askModalCircleId: undefined,
         }),
-      openAddShelfModal: (productId) =>
+      openAddShelfModal: (productId) => {
+        const state = get();
+        if (!state.isAuthenticated) {
+          state.setAuthModalOpen(true, "gateway", () => {
+            useUnmaskStore.getState().openAddShelfModal(productId);
+          });
+          return;
+        }
         set({
           createSheetOpen: false,
           addShelfModalOpen: true,
           addShelfInitialProductId: productId,
-        }),
+        });
+      },
       closeAddShelfModal: () =>
         set({ addShelfModalOpen: false, addShelfInitialProductId: undefined }),
-      setCreateRitualModalOpen: (createRitualModalOpen) =>
-        set({ createSheetOpen: false, createRitualModalOpen }),
+      setCreateRitualModalOpen: (createRitualModalOpen) => {
+        const state = get();
+        if (createRitualModalOpen && !state.isAuthenticated) {
+          state.setAuthModalOpen(true, "gateway", () => {
+            useUnmaskStore.getState().setCreateRitualModalOpen(true);
+          });
+          return;
+        }
+        set({ createSheetOpen: false, createRitualModalOpen });
+      },
       setNotificationsOpen: (notificationsOpen) => {
         const nav = useNavigationStore.getState();
         if (notificationsOpen) {
