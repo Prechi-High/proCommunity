@@ -284,6 +284,9 @@ export function AddShelfFlow() {
               <span className="flex-1 min-w-0">
                 <span className="block text-[14px] font-semibold truncate">{product.name}</span>
                 <span className="block text-[12px] text-[#6B575A] truncate">{product.brand}</span>
+                    {product.id.startsWith("online:") ? (
+                      <span className="block text-[10px] text-[#690719] font-medium mt-0.5">Found online · confirm to add</span>
+                    ) : null}
               </span>
               {selected?.id === product.id ? <CheckCircle2 size={18} className="text-[#690719]" /> : null}
             </button>
