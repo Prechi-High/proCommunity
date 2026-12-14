@@ -114,7 +114,11 @@ export async function searchProducts(query: string): Promise<Product[]> {
       const brand = String(row.brand ?? "").trim();
       const category = String(row.category ?? "Product").trim();
       const image = typeof row.image === "string" ? row.image : "";
-      const id = `online:${String(row.id ?? `${brand} ${name}`).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 100)}`;
+      const variantLabel = typeof row.variant === "string" ? row.variant : "";
+      const canonicalKey = typeof row.canonicalKey === "string" ? row.canonicalKey : `${brand}|${name}`;
+      const officialUrl = typeof row.officialUrl === "string" ? row.officialUrl : "";
+      const source = typeof row.source === "string" ? row.source : "serper";
+      const id = `online:${String(row.id ?? `${canonicalKey} ${variantLabel}`).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 100)}`;
       const product = {
         id,
         name,
@@ -127,7 +131,11 @@ export async function searchProducts(query: string): Promise<Product[]> {
           category.toLowerCase().includes("body") ? "Body care" :
           category.toLowerCase().includes("fragrance") ? "Fragrance" : "Skincare",
         heroImageUrl: image,
-        subtitle: typeof row.source === "string" ? `Found online via ${row.source}` : "Found online",
+        variantLabel: variantLabel || undefined,
+        canonicalKey,
+        officialUrl: officialUrl || undefined,
+        source,
+        subtitle: "Live online result via Serper",
         description: typeof row.link === "string" ? row.link : "Found online",
         rating: typeof row.rating === "number" ? row.rating : 0,
         ratingCount: typeof row.ratingCount === "number" ? row.ratingCount : 0,
@@ -138,9 +146,8 @@ export async function searchProducts(query: string): Promise<Product[]> {
         activeUsersCount: 0,
       } satisfies Product;
 
-      // Search providers often return the same product from multiple sellers.
-      // Keep one selectable product per canonical brand + product name.
-      const key = (canonicalKey || (brand + "|" + name)) + "|" + variantLabel;
+      // Search providers often return the same canonical product + variant from multiple sellers.
+      const key = canonicalKey + "|" + variantLabel;
       const existing = deduped.get(key);
       if (!existing || (!existing.heroImageUrl && product.heroImageUrl)) {
         deduped.set(key, product);
