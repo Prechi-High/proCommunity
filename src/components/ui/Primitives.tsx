@@ -39,7 +39,7 @@ import type {
   TrackedJourney,
 } from "@/types/unmask";
 
-// Shared “working” language for asynchronous Unmask flows.\n// Tailwind arbitrary keyframes are used by UnmaskProgress so the same motion language can be reused site-wide.\nexport function formatCompactCount(n: number): string {
+export function formatCompactCount(n: number): string {
   if (n >= 1000) return `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k`;
   return String(n);
 }
