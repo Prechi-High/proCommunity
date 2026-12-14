@@ -1,5 +1,5 @@
 import { useEffect, useState, type ChangeEvent } from "react";
-import { Camera, CheckCircle2, Loader2, Search, ShieldCheck, X } from "lucide-react";
+import { Camera, CheckCircle2, Loader2, Search, X } from "lucide-react";
 import { BottomSheet, SafeImage } from "@/components/ui/Primitives";
 import { searchProducts } from "@/services/catalogService";
 import { identifyProductsFromPhoto, verifyShelfProduct } from "@/services/shelfService";
