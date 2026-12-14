@@ -7,6 +7,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Droplet,
+  Globe2,
+  Search,
   Flag,
   Heart,
   Layers,
@@ -37,7 +39,7 @@ import type {
   TrackedJourney,
 } from "@/types/unmask";
 
-export function formatCompactCount(n: number): string {
+// Shared “working” language for asynchronous Unmask flows.\n// Tailwind arbitrary keyframes are used by UnmaskProgress so the same motion language can be reused site-wide.\nexport function formatCompactCount(n: number): string {
   if (n >= 1000) return `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k`;
   return String(n);
 }
@@ -108,6 +110,64 @@ export function SafeImage({
       onError={() => setFailed(true)}
       className={className}
     />
+  );
+}
+
+export type UnmaskProgressItem = {
+  text: string;
+  source?: string;
+  icon?: "search" | "web" | "package" | "sparkles";
+};
+
+export function UnmaskProgress({
+  items,
+  active = true,
+}: {
+  items: UnmaskProgressItem[];
+  active?: boolean;
+}) {
+  const [index, setIndex] = useState(0);
+
+  useEffect(() => {
+    if (!active || items.length <= 1) return;
+    const timer = window.setInterval(() => setIndex((current) => (current + 1) % items.length), 1800);
+    return () => window.clearInterval(timer);
+  }, [active, items.length]);
+
+  useEffect(() => {
+    if (index >= items.length) setIndex(0);
+  }, [index, items.length]);
+
+  if (!items.length) return null;
+  const item = items[index];
+  const Icon = item.icon === "web" ? Globe2 : item.icon === "package" ? Package : item.icon === "sparkles" ? Sparkles : Search;
+
+  return (
+    <div className="rounded-[18px] border border-[#E8DDE0] bg-white dark:bg-[#120C0E] dark:border-[#302327] px-4 py-3 shadow-[0_10px_28px_rgba(105,7,25,0.08)]">
+      <div className="flex items-center gap-3 min-h-[42px]">
+        <div className="relative w-10 h-10 shrink-0 rounded-[12px] bg-[#690719] text-white flex items-center justify-center overflow-hidden">
+          <img src="/assets/brand/symbol-white.png" alt="" className="w-5 h-5 object-contain" />
+          <span className="absolute inset-0 rounded-[12px] border border-white/20 animate-pulse" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div key={index} className="animate-[unmaskProgressIn_500ms_ease-out]">
+            <div className="flex items-center gap-1.5">
+              <Icon size={13} className="text-[#690719] dark:text-[#D1687A] shrink-0" />
+              <p className="text-[13px] font-semibold text-[#211417] dark:text-[#F5F3F2] truncate">{item.text}</p>
+            </div>
+            {item.source ? <p className="text-[10px] text-[#8A7478] dark:text-[#A8A1A2] mt-0.5">{item.source}</p> : null}
+          </div>
+        </div>
+        <span className="flex gap-1 shrink-0">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#690719] animate-bounce [animation-delay:-0.25s]" />
+          <span className="w-1.5 h-1.5 rounded-full bg-[#690719] animate-bounce [animation-delay:-0.12s]" />
+          <span className="w-1.5 h-1.5 rounded-full bg-[#690719] animate-bounce" />
+        </span>
+      </div>
+      <div className="mt-2 h-1 rounded-full bg-[#F1E8EA] dark:bg-[#25191C] overflow-hidden">
+        <div className="h-full w-1/2 rounded-full bg-[#690719] animate-[unmaskProgressBar_2.8s_ease-in-out_infinite]" />
+      </div>
+    </div>
   );
 }
 
