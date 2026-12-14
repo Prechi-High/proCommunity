@@ -1,7 +1,7 @@
 import { useEffect, useState, type ChangeEvent } from "react";
 import { ArrowRight, Camera, CheckCircle2, Loader2, Package, Search, Sparkles, X } from "lucide-react";
-import { BottomSheet, SafeImage } from "@/components/ui/Primitives";
-import { searchProducts } from "@/services/catalogService";
+import { BottomSheet, SafeImage, UnmaskProgress } from "@/components/ui/Primitives";
+import { searchProducts, suggestProducts, type ProductSuggestion } from "@/services/catalogService";
 import { identifyProductsFromPhoto, verifyShelfProduct } from "@/services/shelfService";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import type { Product } from "@/types/unmask";
@@ -15,56 +15,30 @@ function variantFromProduct(product: Product): string {
   return match?.[1]?.replace(/\s+/g, " ").trim() || "";
 }
 
-function ProgressCard({ stage }: { stage: ProgressStage }) {
-  if (stage === "idle") return null;
-  const steps = [
-    { id: "identifying", label: "Identifying your product" },
-    { id: "matching", label: "Matching the exact product" },
-    { id: "adding", label: "Adding it to your Shelf" },
-  ] as const;
-  const order = ["reading", "identifying", "matching", "adding"];
-  const current = order.indexOf(stage);
-
-  return (
-    <div className="rounded-[18px] border border-[#E7D7DB] bg-gradient-to-br from-[#FFF8F8] to-white p-4 shadow-sm overflow-hidden">
-      <div className="flex items-center gap-3 mb-3">
-        <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#690719] text-white">
-          {stage === "adding" ? <Package size={18} className="animate-bounce" /> : <Sparkles size={17} className="animate-pulse" />}
-          <span className="absolute inset-0 rounded-full border border-[#690719]/20 animate-ping" />
-        </span>
-        <div className="min-w-0">
-          <p className="text-[13px] font-semibold text-[#2B171B]">
-            {stage === "reading" ? "Reading your photo" :
-              stage === "identifying" ? "Finding the product" :
-              stage === "matching" ? "Checking the best match" :
-              "Building your Shelf"}
-          </p>
-          <p className="text-[11px] text-[#806A6E]">You can keep watching the progress — we’ll tell you when it’s done.</p>
-        </div>
-      </div>
-      <div className="space-y-2">
-        {steps.map((step, index) => {
-          const stepOrder = index + 1;
-          const done = stage === "adding" ? true : current > stepOrder;
-          const active = stage !== "adding" && current === stepOrder;
-          return (
-            <div key={step.id} className="flex items-center gap-2.5">
-              <span className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 border ${done ? "bg-[#E6F4EE] border-[#B9DECE] text-[#176B57]" : active ? "bg-[#690719] border-[#690719] text-white" : "bg-white border-[#E6E0E0] text-[#A99A9D]"}`}>
-                {done ? <CheckCircle2 size={12} /> : active ? <Loader2 size={11} className="animate-spin" /> : <span className="w-1.5 h-1.5 rounded-full bg-current" />}
-              </span>
-              <span className={`text-[11px] ${done || active ? "text-[#2B171B] font-medium" : "text-[#A99A9D]"}`}>{step.label}</span>
-            </div>
-          );
-        })}
-      </div>
-      <div className="mt-3 h-1.5 rounded-full bg-[#F0E7E9] overflow-hidden">
-        <div
-          className="h-full rounded-full bg-[#690719] transition-all duration-700"
-          style={{ width: stage === "reading" ? "18%" : stage === "identifying" ? "45%" : stage === "matching" ? "72%" : "92%" }}
-        />
-      </div>
-    </div>
-  );
+function progressItems(stage: ProgressStage) {
+  if (stage === "reading") return [
+    { text: "Reading your product photo", source: "Unmask image check", icon: "sparkles" as const },
+    { text: "Finding the brand and product", source: "Unmask product intelligence", icon: "search" as const },
+    { text: "Getting the official variations", source: "Live Google/Serper search", icon: "web" as const },
+    { text: "A new product is entering your Shelf 😍", source: "Unmask Shelf", icon: "package" as const },
+  ];
+  if (stage === "identifying") return [
+    { text: "Checking the exact product name", source: "Unmask catalog", icon: "search" as const },
+    { text: "Looking for the official product", source: "Live Google/Serper search", icon: "web" as const },
+    { text: "Getting different variations so you can select", source: "Serper product search", icon: "web" as const },
+    { text: "Matching the image to the exact product", source: "Unmask image matching", icon: "sparkles" as const },
+  ];
+  if (stage === "matching") return [
+    { text: "Checking the official product name", source: "Unmask product intelligence", icon: "search" as const },
+    { text: "Getting different variations so you can select", source: "Live Google/Serper search", icon: "web" as const },
+    { text: "Matching the exact image", source: "Serper Images", icon: "web" as const },
+    { text: "Cleaning up duplicate seller listings", source: "Unmask product intelligence", icon: "sparkles" as const },
+  ];
+  return [
+    { text: "Adding your product to the Shelf", source: "Unmask Shelf", icon: "package" as const },
+    { text: "A new product is entering your Shelf 😍", source: "Unmask Shelf", icon: "sparkles" as const },
+    { text: "Making your Shelf look good", source: "Unmask Shelf", icon: "package" as const },
+  ];
 }
 
 function ProductResult({ product, selected, onSelect }: { product: Product; selected: boolean; onSelect: () => void }) {
@@ -111,6 +85,7 @@ export function AddShelfFlow() {
   const [mode, setMode] = useState<Mode>("choose");
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Product[]>([]);
+  const [suggestions, setSuggestions] = useState<ProductSuggestion[]>([]);
   const [selected, setSelected] = useState<Product | null>(null);
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState("");
@@ -124,6 +99,7 @@ export function AddShelfFlow() {
     setMode("choose");
     setQuery("");
     setResults([]);
+    setSuggestions([]);
     setSelected(null);
     setPhoto(null);
     setPhotoPreview("");
@@ -140,6 +116,18 @@ export function AddShelfFlow() {
     return false;
   };
 
+  useEffect(() => {
+    if (!open || mode !== "search" || query.trim().length < 2 || busy) {
+      setSuggestions([]);
+      return;
+    }
+    const timer = window.setTimeout(async () => {
+      const items = await suggestProducts(query);
+      setSuggestions(items);
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [open, mode, query, busy]);
+
   const handleSearch = async () => {
     if (!requireAuth()) return;
     const q = query.trim();
@@ -151,6 +139,7 @@ export function AddShelfFlow() {
     setBusy(true);
     setProgress("matching");
     setMessage("");
+    setSuggestions([]);
     setSelected(null);
     try {
       const products = await searchProducts(q);
@@ -166,6 +155,13 @@ export function AddShelfFlow() {
       setBusy(false);
       setProgress("idle");
     }
+  };
+
+  const handleSuggestionSelect = async (item: ProductSuggestion) => {
+    const exact = [item.brand, item.name, item.variant].filter(Boolean).join(" ");
+    setQuery(exact);
+    setSuggestions([]);
+    window.setTimeout(() => void handleSearch(), 0);
   };
 
   const handlePhoto = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -301,7 +297,7 @@ export function AddShelfFlow() {
             </div>
           ) : null}
 
-          {busy ? <ProgressCard stage={progress} /> : null}
+          {busy ? <UnmaskProgress items={progressItems(progress)} /> : null}
 
           {results.length ? (
             <div className="space-y-2">
@@ -309,7 +305,23 @@ export function AddShelfFlow() {
                 <p className="text-[13px] font-semibold">Choose the exact product</p>
                 <span className="text-[11px] text-[#806A6E]">{results.length} match{results.length === 1 ? "" : "es"}</span>
               </div>
-              {results.map((product) => (
+              {!busy && suggestions.length ? (
+            <div className="rounded-[16px] border border-[#E8E0E0] bg-white overflow-hidden shadow-sm">
+              <p className="px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#8A7478]">Suggested product names</p>
+              {suggestions.map((item, index) => (
+                <button key={item.name + (item.variant ?? "") + index} type="button" onClick={() => void handleSuggestionSelect(item)} className="w-full flex items-center gap-3 px-3 py-2.5 text-left border-t border-[#F0E8E9] hover:bg-[#FFF7F8] transition-colors">
+                  {item.image ? <SafeImage src={item.image} alt={item.name} className="w-9 h-9 rounded-[9px] object-cover bg-[#F7F3F3] shrink-0" /> : <span className="w-9 h-9 rounded-[9px] bg-[#F7F0F2] text-[#690719] flex items-center justify-center shrink-0"><Search size={15} /></span>}
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[13px] font-semibold truncate">{item.name}</span>
+                    <span className="block text-[11px] text-[#806A6E] truncate">{item.brand}{item.variant ? ` · ${item.variant}` : ""}</span>
+                  </span>
+                  <ArrowRight size={14} className="text-[#B7A7AA] shrink-0" />
+                </button>
+              ))}
+            </div>
+          ) : null}
+
+          {results.map((product) => (
                 <ProductResult key={product.id} product={product} selected={selected?.id === product.id} onSelect={() => setSelected(product)} />
               ))}
             </div>
