@@ -126,6 +126,7 @@ export async function verifyShelfProduct(
   const session = sessionResult.data.session;
   if (!session) return { ok: false, verified: false, reason: "Please sign in to verify ownership." };
 
+  onStage?.("reading");
   const dataUri = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () =>
@@ -134,6 +135,7 @@ export async function verifyShelfProduct(
     reader.readAsDataURL(file);
   });
 
+  onStage?.("identifying");
   const { data, error } = await supabase.functions.invoke("product-vision", {
     body: {
       action: "verify_owner",
@@ -163,7 +165,10 @@ export async function verifyShelfProduct(
 }
 
 
-export async function identifyProductsFromPhoto(file: File): Promise<{ query: string; products: Product[]; error?: string }> {
+export async function identifyProductsFromPhoto(
+  file: File,
+  onStage?: (stage: "reading" | "identifying" | "matching") => void,
+): Promise<{ query: string; products: Product[]; error?: string }> {
   if (!supabase) return { query: "", products: [], error: "Database connection unavailable." };
 
   const dataUri = await new Promise<string>((resolve, reject) => {
@@ -189,6 +194,7 @@ export async function identifyProductsFromPhoto(file: File): Promise<{ query: st
   const query = String(data?.searchQuery ?? identityQuery).trim() || identityQuery;
   if (!query) return { query: "", products: [], error: "No clear product was identified. Try a closer photo." };
 
+  onStage?.("matching");
   const { searchProducts } = await import("@/services/catalogService");
   const products = await searchProducts(query);
   return { query, products };
