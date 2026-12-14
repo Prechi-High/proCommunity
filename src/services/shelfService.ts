@@ -75,12 +75,37 @@ export async function addShelfProduct(
 ): Promise<{ ok: boolean; error?: string }> {
   if (!supabase || !userId) return { ok: false, error: "Sign in required." };
 
+  let productId = product.id;
+
+  // Online fallback products are provisional until the user confirms the
+  // result by adding it to their Shelf. Persist the confirmed product into
+  // the shared catalog first so satchel_items can keep its FK to products.id.
+  if (productId.startsWith("online:")) {
+    const { data: saved, error: saveError } = await supabase.functions.invoke("save-external-product", {
+      body: {
+        name: product.name,
+        brand: product.brand,
+        category: product.category,
+        imageUrl: product.heroImageUrl,
+        sourceLink: product.description,
+      },
+    });
+
+    if (saveError || !saved?.product?.id) {
+      return {
+        ok: false,
+        error: saveError?.message || saved?.error || "Could not save the online product.",
+      };
+    }
+    productId = String(saved.product.id);
+  }
+
   const { error } = await supabase
     .from("satchel_items")
     .upsert(
       {
         user_id: userId,
-        product_id: product.id,
+        product_id: productId,
         purchased,
         purchased_at: purchased ? new Date().toISOString() : null,
       },
