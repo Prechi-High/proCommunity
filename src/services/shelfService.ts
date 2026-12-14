@@ -185,7 +185,8 @@ export async function identifyProductsFromPhoto(file: File): Promise<{ query: st
 
   if (error) return { query: "", products: [], error: error.message || "Could not identify the product." };
 
-  const query = [data?.brand, data?.name].filter(Boolean).join(" ").trim() || String(data?.label ?? "").trim();
+  const identityQuery = [data?.brand, data?.name].filter(Boolean).join(" ").trim() || String(data?.label ?? "").trim();
+  const query = String(data?.searchQuery ?? identityQuery).trim() || identityQuery;
   if (!query) return { query: "", products: [], error: "No clear product was identified. Try a closer photo." };
 
   const { searchProducts } = await import("@/services/catalogService");
