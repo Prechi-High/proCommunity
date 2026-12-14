@@ -102,6 +102,10 @@ export interface Product {
   category: string;
   domain: BeautyDomain;
   heroImageUrl: string;
+  variantLabel?: string;
+  canonicalKey?: string;
+  officialUrl?: string;
+  source?: string;
   subtitle?: string;
   gallery?: string[];
   skinTypes?: string[];
