@@ -30,7 +30,7 @@ export function CircleMembersScreen({
   const [members, setMembers] = useState<CreatorMemberItem[]>(INITIAL_CIRCLE_MEMBERS);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedMember, setSelectedMember] = useState<CreatorMemberItem | null>(null);
-  const startedRitualCount = members.filter((member) => member.startedRitual).length;
+  const startedRoutineCount = members.filter((member) => member.startedRoutine).length;
   const trackingProductCount = members.filter((member) => member.trackingProduct).length;
 
   const filteredMembers = useMemo(() => {
@@ -101,16 +101,16 @@ export function CircleMembersScreen({
           </p>
         </div>
 
-        {/* Started a Ritual */}
+        {/* Started a Routine */}
         <div className="p-3 rounded-[20px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] shadow-xs text-center space-y-1">
           <div className="w-8 h-8 mx-auto rounded-full bg-[#FAF2F2] dark:bg-[#1B1316] text-[#690719] dark:text-[#D1687A] flex items-center justify-center">
             <Layers size={15} />
           </div>
           <p className="text-[17px] font-bold text-[#22070B] dark:text-[#F5F3F2] tabular-nums">
-            {startedRitualCount}
+            {startedRoutineCount}
           </p>
           <p className="text-[10px] sm:text-[11px] font-medium text-[#6B575A] dark:text-[#A8A1A2] leading-tight">
-            Started a Ritual
+            Started a Routine
           </p>
         </div>
 
@@ -186,9 +186,9 @@ export function CircleMembersScreen({
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
-                {member.startedRitual && (
+                {member.startedRoutine && (
                   <span className="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#FAF2F2] dark:bg-[#1B1316] text-[#690719] dark:text-[#D1687A]">
-                    Ritual Active
+                    Routine Active
                   </span>
                 )}
                 <button
