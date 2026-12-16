@@ -73,29 +73,73 @@ export async function suggestProducts(query: string): Promise<ProductSuggestion[
 export async function searchProducts(query: string): Promise<Product[]> {
   const q = query.trim();
   if (!supabase || q.length < 2) return [];
-  const pattern = "%" + q.replace(/%/g, "\\%").replace(/_/g, "\\_") + "%";
-  const { data, error } = await supabase
-    .from("products")
-    .select("id,brand_name,canonical_name,description,canonical_key,metadata,default_category_id,product_categories(name,domain),product_variants(id,variant_name,form,size_value,size_unit)")
-    .or("canonical_name.ilike." + pattern + ",brand_name.ilike." + pattern + ",normalized_name.ilike." + pattern)
-    .order("canonical_name", { ascending: true }).limit(30);
-  if (error) { console.warn("catalog search failed", error); return []; }
-  const local = (data ?? []).flatMap((row:any) => {
-    const category = Array.isArray(row.product_categories) ? row.product_categories[0] : row.product_categories;
-    const variants = Array.isArray(row.product_variants) && row.product_variants.length ? row.product_variants : [null];
-    return variants.map((v:any) => mapCatalogRow({...row, category_name:category?.name ?? "", variant_name:v?.variant_name, form:v?.form}));
-  });
-  if (local.length) return local;
+
+  // Use the canonical product-search function first so the UI has one stable
+  // search contract. It searches the catalog and falls back to live discovery.
   try {
-    const { data: online, error: onlineError } = await supabase.functions.invoke("product-search", { body:{ query:q } });
-    if (onlineError || !Array.isArray(online?.products)) return [];
-    return online.products.map((p:any) => ({
-      id:String(p.id), name:String(p.name), brand:String(p.brand ?? ""), brandId:"", category:String(p.category ?? "Other"),
-      domain:/makeup/i.test(String(p.category))?"Makeup":/hair/i.test(String(p.category))?"Hair":/body/i.test(String(p.category))?"Body care":/fragrance/i.test(String(p.category))?"Fragrance":"Skincare",
-      heroImageUrl:String(p.image ?? ""), variantLabel:p.variant ?? undefined, canonicalKey:p.canonicalKey, officialUrl:p.officialUrl,
-      source:p.source, subtitle:p.form, description:p.description ?? "", rating:0,ratingCount:0,claimsSummary:[],watchFor:[],keyIngredients:[],whereToBuy:[],activeUsersCount:0
-    } satisfies Product));
-  } catch { return []; }
+    const { data, error } = await supabase.functions.invoke("product-search", {
+      body: { query: q },
+    });
+    if (!error && Array.isArray(data?.products)) {
+      const products = data.products
+        .map((p: any) => ({
+          id: String(p.id ?? ""),
+          name: String(p.name ?? ""),
+          brand: String(p.brand ?? ""),
+          brandId: "",
+          category: String(p.category ?? "Other"),
+          domain:
+            /makeup/i.test(String(p.category)) ? "Makeup" :
+            /hair/i.test(String(p.category)) ? "Hair" :
+            /body/i.test(String(p.category)) ? "Body care" :
+            /fragrance/i.test(String(p.category)) ? "Fragrance" : "Skincare",
+          heroImageUrl: String(p.image ?? ""),
+          variantLabel: p.variant ? String(p.variant) : undefined,
+          canonicalKey: p.canonicalKey ? String(p.canonicalKey) : undefined,
+          officialUrl: p.officialUrl ? String(p.officialUrl) : undefined,
+          source: p.source ? String(p.source) : undefined,
+          subtitle: p.form ? String(p.form) : undefined,
+          description: String(p.description ?? ""),
+          rating: 0, ratingCount: 0, claimsSummary: [], watchFor: [], keyIngredients: [],
+          whereToBuy: [], activeUsersCount: 0,
+        } satisfies Product))
+        .filter((p: Product) => p.id && p.name);
+
+      if (products.length) return products;
+    }
+  } catch (error) {
+    console.warn("canonical product search failed", error);
+  }
+
+  // Final local fallback for transient function/network failures.
+  const pattern = "%" + q.replace(/%/g, "\\%").replace(/_/g, "\\_") + "%";
+  try {
+    const { data, error } = await supabase
+      .from("products")
+      .select("id,brand_name,canonical_name,description,canonical_key,metadata,default_category_id,product_categories(name,domain),product_variants(id,variant_name,form,size_value,size_unit)")
+      .or("canonical_name.ilike." + pattern + ",brand_name.ilike." + pattern + ",normalized_name.ilike." + pattern)
+      .order("canonical_name", { ascending: true })
+      .limit(30);
+
+    if (error) {
+      console.warn("catalog search fallback failed", error);
+      return [];
+    }
+
+    return (data ?? []).flatMap((row: any) => {
+      const category = Array.isArray(row.product_categories) ? row.product_categories[0] : row.product_categories;
+      const variants = Array.isArray(row.product_variants) && row.product_variants.length ? row.product_variants : [null];
+      return variants.map((v: any) => mapCatalogRow({
+        ...row,
+        category_name: category?.name ?? "",
+        variant_name: v?.variant_name,
+        form: v?.form,
+      }));
+    });
+  } catch (error) {
+    console.warn("catalog search fallback failed", error);
+    return [];
+  }
 }
 
 export async function listProducts(limit = 30): Promise<Product[]> {
