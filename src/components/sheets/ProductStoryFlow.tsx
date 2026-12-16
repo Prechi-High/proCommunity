@@ -115,7 +115,7 @@ export function ProductStoryFlow({
   onClose: () => void;
 }) {
   const profile = useUnmaskStore((s) => s.profile);
-  const rituals = useUnmaskStore((s) => s.rituals);
+  const routines = useUnmaskStore((s) => s.routines);
   const journeys = useUnmaskStore((s) => s.journeys);
   const circles = useUnmaskStore((s) => s.circles);
   const publishMoment = useUnmaskStore((s) => s.publishMoment);
@@ -160,8 +160,8 @@ export function ProductStoryFlow({
     EMPTY_PRODUCT;
   const [productId, setProductId] = useState(defaultProduct.id);
   const [productPickerOpen, setProductPickerOpen] = useState(false);
-  const [attachedRitualId, setAttachedRitualId] = useState<string>(
-    rituals[0]?.id ?? "",
+  const [attachedRoutineId, setAttachedRoutineId] = useState<string>(
+    routines[0]?.id ?? "",
   );
   const [attachedJourneyId, setAttachedJourneyId] = useState<string>("");
   const [contextTipOpen, setContextTipOpen] = useState(false);
@@ -215,7 +215,7 @@ export function ProductStoryFlow({
 
   const selectedProduct =
     CATALOG_PRODUCTS.find((p) => p.id === productId) ?? defaultProduct;
-  const attachedRitual = rituals.find((r) => r.id === attachedRitualId);
+  const attachedRoutine = routines.find((r) => r.id === attachedRoutineId);
   const attachedJourney = journeys.find((j) => j.id === attachedJourneyId);
   const selectedCircle = circles.find((c) => c.id === circleId) ?? circles[0];
   const selectedSound = STORY_SOUNDS.find((s) => s.id === selectedSoundId);
@@ -460,10 +460,10 @@ export function ProductStoryFlow({
         linkedJourneyId = addJourney({
           title: `${selectedProduct.name} Story`,
           productId: selectedProduct.id,
-          frequency: attachedRitual?.title || "Daily use",
+          frequency: attachedRoutine?.title || "Daily use",
           visibility: "public",
           note: finalCaption,
-          ritualId: attachedRitual?.id,
+          routineId: attachedRoutine?.id,
         });
       }
     }
@@ -481,11 +481,11 @@ export function ProductStoryFlow({
           thumb: selectedProduct.heroImageUrl,
         },
       ],
-      ritualId: attachedRitual?.id,
+      routineId: attachedRoutine?.id,
       journeyId: linkedJourneyId,
       circleId: shareToCircle ? selectedCircle?.id : undefined,
       skinType: profile.skinType || "Combination",
-      timeline: attachedJourney?.usageDuration || (attachedRitual ? `Day ${attachedRitual.dayCount}` : "Product Story"),
+      timeline: attachedJourney?.usageDuration || (attachedRoutine ? `Day ${attachedRoutine.dayCount}` : "Product Story"),
       slides:
         formatMode === "photos" && effectiveSlides.length > 1
           ? effectiveSlides.map((s) => s.src)
@@ -1127,7 +1127,7 @@ export function ProductStoryFlow({
               ) : null}
             </div>
 
-            {/* 2. Attach a Ritual or Journey (Optional) */}
+            {/* 2. Attach a Routine or Journey (Optional) */}
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-[13px] font-bold text-[#1B090C] dark:text-[#F5F3F2]">
@@ -1136,7 +1136,7 @@ export function ProductStoryFlow({
                     className="text-[#850C22] dark:text-[#E78796]"
                   />
                   <span>
-                    Attach a Ritual or Journey{" "}
+                    Attach a Routine or Journey{" "}
                     <span className="font-normal text-[#6B5B5E] dark:text-[#A8A1A2]">
                       (Optional)
                     </span>
@@ -1144,7 +1144,7 @@ export function ProductStoryFlow({
                 </div>
                 <button
                   type="button"
-                  aria-label="About attaching a ritual or journey"
+                  aria-label="About attaching a routine or journey"
                   onClick={() => setContextTipOpen((v) => !v)}
                   className="w-6 h-6 rounded-full flex items-center justify-center text-[#6B5B5E] dark:text-[#A8A1A2] hover:bg-[#F5ECEB] dark:hover:bg-[#1B1316] cursor-pointer"
                 >
@@ -1154,20 +1154,20 @@ export function ProductStoryFlow({
 
               {contextTipOpen ? (
                 <p className="text-[11.5px] text-[#6B5B5E] dark:text-[#A8A1A2] bg-[#FAF2F2] dark:bg-[#1E1316] rounded-[12px] px-3 py-2 leading-snug">
-                  Attaching an existing Ritual or Journey connects your product story to your day-by-day timeline so readers see how you used it.
+                  Attaching an existing Routine or Journey connects your product story to your day-by-day timeline so readers see how you used it.
                 </p>
               ) : null}
 
               <div className="space-y-2">
-                {/* Ritual Option(s) */}
-                {rituals.slice(0, 2).map((ritual) => {
-                  const selected = attachedRitualId === ritual.id;
+                {/* Routine Option(s) */}
+                {routines.slice(0, 2).map((routine) => {
+                  const selected = attachedRoutineId === routine.id;
                   return (
                     <button
-                      key={ritual.id}
+                      key={routine.id}
                       type="button"
                       onClick={() =>
-                        setAttachedRitualId(selected ? "" : ritual.id)
+                        setAttachedRoutineId(selected ? "" : routine.id)
                       }
                       className={`w-full rounded-[16px] p-2.5 border flex items-center gap-3 text-left transition-colors cursor-pointer ${
                         selected
@@ -1176,17 +1176,17 @@ export function ProductStoryFlow({
                       }`}
                     >
                       <SafeImage
-                        src={ritual.coverImage || EMPTY_MEDIA}
-                        alt={ritual.title}
+                        src={routine.coverImage || EMPTY_MEDIA}
+                        alt={routine.title}
                         className="w-10 h-10 rounded-[10px] object-cover shrink-0"
                       />
                       <div className="min-w-0 flex-1">
                         <p className="text-[13px] font-bold text-[#1B090C] dark:text-[#F5F3F2] truncate">
-                          {ritual.title}
+                          {routine.title}
                         </p>
                         <p className="text-[11.5px] text-[#6B5B5E] dark:text-[#A8A1A2] truncate tabular-nums">
-                          {ritual.status === "active" ? "Active" : "Saved"} · Day{" "}
-                          {ritual.dayCount} of {ritual.totalDays || 28}
+                          {routine.status === "active" ? "Active" : "Saved"} · Day{" "}
+                          {routine.dayCount} of {routine.totalDays || 28}
                         </p>
                       </div>
                       <span
@@ -1251,21 +1251,21 @@ export function ProductStoryFlow({
                   );
                 })}
 
-                {/* Use without a Ritual/Journey */}
+                {/* Use without a Routine/Journey */}
                 <button
                   type="button"
                   onClick={() => {
-                    setAttachedRitualId("");
+                    setAttachedRoutineId("");
                     setAttachedJourneyId("");
                   }}
                   className={`w-full min-h-[42px] px-3 rounded-full border text-[12.5px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-                    !attachedRitualId && !attachedJourneyId
+                    !attachedRoutineId && !attachedJourneyId
                       ? "bg-[#FCEBEC] dark:bg-[#29141A] border-[#690719] text-[#690719] dark:text-[#F2BDC7]"
                       : "bg-[#FBF2F3] dark:bg-[#171012] border-[#EED9DC] dark:border-[#342228] text-[#4A0410] dark:text-[#D9C8CA]"
                   }`}
                 >
                   <Plus size={15} />
-                  <span>Use without a Ritual/Journey</span>
+                  <span>Use without a Routine/Journey</span>
                 </button>
               </div>
             </div>
@@ -1465,10 +1465,10 @@ export function ProductStoryFlow({
                 </div>
 
                 {/* Optional Context Note */}
-                {(attachedRitual || attachedJourney) ? (
+                {(attachedRoutine || attachedJourney) ? (
                   <p className="text-[11px] text-white/85 truncate px-0.5">
                     Linked:{" "}
-                    {[attachedRitual?.title, attachedJourney?.title]
+                    {[attachedRoutine?.title, attachedJourney?.title]
                       .filter(Boolean)
                       .join(" · ")}
                   </p>
@@ -1692,7 +1692,7 @@ export function ProductStoryFlow({
                       media: renderCoverMedia,
                       caption: storyText,
                       productId: selectedProduct.id,
-                      ritualId: attachedRitual?.id,
+                      routineId: attachedRoutine?.id,
                       circleId: shareToCircle ? selectedCircle?.id : undefined,
                     });
                   }}
