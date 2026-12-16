@@ -263,6 +263,11 @@ export interface RitualStep {
   formatLabel?: string;
   durationCue?: string;
   completedToday: boolean;
+  frequencyType?: "daily"|"interval"|"weekly"|"twice_daily"|"custom"|"anytime";
+  intervalDays?: number;
+  weekdays?: number[];
+  sectionType?: "morning"|"afternoon"|"night"|"anytime"|"custom";
+  startAt?: string;
 }
 
 export interface Ritual {
