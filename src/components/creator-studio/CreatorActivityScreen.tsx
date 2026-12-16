@@ -30,7 +30,7 @@ export function CreatorActivityScreen({
     if (activeFilter === "Circles") return activities.filter((a) => a.type === "circle");
     if (activeFilter === "Questions") return activities.filter((a) => a.type === "question");
     if (activeFilter === "Posts") return activities.filter((a) => a.type === "post");
-    if (activeFilter === "Routines") return activities.filter((a) => a.type === "ritual");
+    if (activeFilter === "Routines") return activities.filter((a) => a.type === "routine");
     return activities;
   }, [activities, activeFilter]);
 
@@ -42,7 +42,7 @@ export function CreatorActivityScreen({
         return <MessageSquare size={18} className="text-[#690719] dark:text-[#D1687A]" />;
       case "post":
         return <Play size={18} className="text-[#690719] dark:text-[#D1687A]" />;
-      case "ritual":
+      case "routine":
         return <Layers size={18} className="text-[#690719] dark:text-[#D1687A]" />;
       case "product":
         return <Package size={18} className="text-[#690719] dark:text-[#D1687A]" />;
