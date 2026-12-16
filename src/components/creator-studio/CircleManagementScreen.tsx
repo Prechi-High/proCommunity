@@ -259,14 +259,14 @@ export function CircleManagementScreen({
             </span>
           </div>
 
-          {/* Started a Ritual */}
+          {/* Started a Routine */}
           <div className="py-3 flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-full bg-[#FAF2F2] dark:bg-[#1B1316] text-[#690719] dark:text-[#D1687A] flex items-center justify-center">
                 <Layers size={17} />
               </div>
               <span className="text-[14px] font-medium text-[#22070B] dark:text-[#F5F3F2]">
-                Started a Ritual
+                Started a Routine
               </span>
             </div>
             <span className="text-[15px] font-bold text-[#22070B] dark:text-[#F5F3F2] tabular-nums">
