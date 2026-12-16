@@ -3,120 +3,48 @@ import type { Product, ShelfItem } from "@/types/unmask";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
+const supabase = SUPABASE_URL && SUPABASE_ANON_KEY ? createClient(SUPABASE_URL,SUPABASE_ANON_KEY) : null;
 
-const supabase =
-  SUPABASE_URL && SUPABASE_ANON_KEY
-    ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-    : null;
-
-function domainFromCategory(category: string): ShelfItem["domain"] {
-  const c = category.toLowerCase();
-  if (c.includes("makeup")) return "Makeup";
-  if (c.includes("hair")) return "Hair";
-  if (c.includes("body")) return "Body care";
-  if (c.includes("fragrance")) return "Fragrance";
+function domainFromCategory(category:string): ShelfItem["domain"] {
+  if(/makeup/i.test(category)) return "Makeup";
+  if(/hair/i.test(category)) return "Hair";
+  if(/body/i.test(category)) return "Body care";
+  if(/fragrance/i.test(category)) return "Fragrance";
   return "Skincare";
 }
 
-export async function loadShelf(userId: string): Promise<ShelfItem[]> {
-  if (!supabase || !userId) return [];
-
-  const { data, error } = await supabase
-    .from("satchel_items")
-    .select("id,product_id,added_at,purchased,products(id,name,brand,category,hero_image_url)")
-    .eq("user_id", userId)
-    .order("added_at", { ascending: false });
-
-  if (error || !Array.isArray(data)) return [];
-
-  const productIds = data.map((row) => String(row.product_id)).filter(Boolean);
-  const verifiedIds = new Set<string>();
-
-  if (productIds.length) {
-    const { data: verifications } = await supabase
-      .from("owner_verifications")
-      .select("product_id,status")
-      .eq("user_id", userId)
-      .eq("status", "verified")
-      .in("product_id", productIds);
-
-    for (const row of verifications ?? []) {
-      if (row?.product_id) verifiedIds.add(String(row.product_id));
-    }
-  }
-
-  return data.flatMap((row) => {
-    const product = Array.isArray(row.products) ? row.products[0] : row.products;
-    if (!product?.id || !product.name) return [];
-
-    const category = String(product.category ?? "");
-    const addedAt = row.added_at ? new Date(row.added_at).toLocaleDateString() : "Today";
-
-    return [{
-      id: String(row.id),
-      productId: String(product.id),
-      productName: String(product.name),
-      brand: String(product.brand ?? ""),
-      image: String(product.hero_image_url ?? ""),
-      domain: domainFromCategory(category),
-      ownershipState: row.purchased ? "owned" : "wishlist",
-      verifiedShelf: verifiedIds.has(String(product.id)),
-      note: "",
-      usageContext: "",
-      addedAt,
-    } satisfies ShelfItem];
+export async function loadShelf(userId:string):Promise<ShelfItem[]> {
+  if(!supabase || !userId) return [];
+  const {data,error}=await supabase.from("shelf_items").select("id,variant_id,category_id,verification_status,added_at,notes,product_variants(id,variant_name,form,products(id,brand_name,canonical_name,metadata,product_categories(name,domain)))").eq("user_id",userId).eq("status","active").order("added_at",{ascending:false});
+  if(error || !Array.isArray(data)) return [];
+  return data.flatMap((row:any)=>{
+    const v=row.product_variants; const p=v?.products; const cat=Array.isArray(p?.product_categories)?p.product_categories[0]:p?.product_categories;
+    if(!p?.id) return [];
+    return [{id:String(row.id),productId:String(p.id),productName:String(p.canonical_name),brand:String(p.brand_name??""),image:String(p.metadata?.image_url??""),
+      domain:domainFromCategory(String(cat?.name??"")),ownershipState:"owned",verifiedShelf:row.verification_status!=="unverified",
+      note:String(row.notes??""),usageContext:"",addedAt:row.added_at?new Date(row.added_at).toLocaleDateString():"Today"} satisfies ShelfItem];
   });
 }
 
-export async function addShelfProduct(
-  userId: string,
-  product: Product,
-  purchased = true,
-): Promise<{ ok: boolean; error?: string }> {
-  if (!supabase || !userId) return { ok: false, error: "Sign in required." };
-
-  let productId = product.id;
-
-  // Online fallback products are provisional until the user confirms the
-  // result by adding it to their Shelf. Persist the confirmed product into
-  // the shared catalog first so satchel_items can keep its FK to products.id.
-  if (productId.startsWith("online:")) {
-    const { data: saved, error: saveError } = await supabase.functions.invoke("save-external-product", {
-      body: {
-        name: product.name,
-        brand: product.brand,
-        category: product.category,
-        imageUrl: product.heroImageUrl,
-        sourceLink: product.description,
-        variantLabel: product.variantLabel,
-        canonicalKey: product.canonicalKey,
-        officialUrl: product.officialUrl,
-      },
-    });
-
-    if (saveError || !saved?.product?.id) {
-      return {
-        ok: false,
-        error: saveError?.message || saved?.error || "Could not save the online product.",
-      };
-    }
-    productId = String(saved.product.id);
+export async function addShelfProduct(userId:string,product:Product,purchased=true):Promise<{ok:boolean;error?:string}> {
+  if(!supabase||!userId) return {ok:false,error:"Sign in required."};
+  let variantId:string|undefined;
+  if(product.id.startsWith("online:")) {
+    const {data,error}=await supabase.functions.invoke("product-upsert-normalize",{body:{name:product.name,brand:product.brand,category:product.category,image:product.heroImageUrl,variant:product.variantLabel,canonicalKey:product.canonicalKey,officialUrl:product.officialUrl}});
+    if(error||!data?.variant?.id) return {ok:false,error:error?.message||data?.error||"Could not save the product."};
+    variantId=String(data.variant.id);
+  } else {
+    const {data,error}=await supabase.from("product_variants").select("id").eq("product_id",product.id).limit(1).maybeSingle();
+    if(error||!data?.id) return {ok:false,error:"Product variant could not be resolved."};
+    variantId=String(data.id);
   }
-
-  const { error } = await supabase
-    .from("satchel_items")
-    .upsert(
-      {
-        user_id: userId,
-        product_id: productId,
-        purchased,
-        purchased_at: purchased ? new Date().toISOString() : null,
-      },
-      { onConflict: "user_id,product_id" },
-    );
-
-  if (error) return { ok: false, error: error.message };
-  return { ok: true };
+  const {data:existing}=await supabase.from("shelf_items").select("id").eq("user_id",userId).eq("variant_id",variantId).eq("status","active").maybeSingle();
+  if(existing?.id) return {ok:false,error:"That exact product is already on your Shelf."};
+  const {data:item,error}=await supabase.from("shelf_items").insert({user_id:userId,variant_id:variantId,status:"active",verification_status:product.source==="product_photo"?"verified":"user_confirmed",added_via:"search"}).select("id").single();
+  if(error||!item?.id) return {ok:false,error:error?.message||"Could not add product to Shelf."};
+  const {data:containers}=await supabase.from("product_containers").select("id").eq("shelf_item_id",item.id).eq("status","active").limit(1);
+  if(!containers?.length) await supabase.from("product_containers").insert({shelf_item_id:item.id,user_id:userId,container_number:1,status:purchased?"active":"finished",remaining_percent:purchased?100:0,source:"initial"});
+  return {ok:true};
 }
 
 export async function verifyShelfProduct(
