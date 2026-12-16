@@ -245,7 +245,7 @@ export function GrwmMomentFlow({
   );
   const [occasion, setOccasion] = useState<string>("Girls' Night");
   const [taggedPeople, setTaggedPeople] = useState<string[]>([
-    "@tara.rituals",
+    "@tara.routines",
     "@zuri.chen",
   ]);
   const [customPerson, setCustomPerson] = useState("");
