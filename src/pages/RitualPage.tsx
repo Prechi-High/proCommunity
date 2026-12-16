@@ -30,6 +30,7 @@ import { HOME_VISUALS } from "@/data/runtimeData";
 import { useNavigationStore } from "@/store/useNavigationStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import type { Ritual } from "@/types/unmask";
+import { addRoutineProgressPhoto } from "@/services/routineService";
 
 type RitualViewMode = "hub" | "detail" | "player" | "complete" | "shelf" | "insights";
 type RitualStatusFilter = "active" | "planned" | "past";
@@ -186,6 +187,14 @@ export function RitualPage() {
 
   const handleSaveToJourney = () => {
     if (!selectedRitual) return;
+    const uploaded = logPhotos[logPhotos.length - 1];
+    if (uploaded && uploaded.startsWith("data:")) {
+      void fetch(uploaded).then(r=>r.blob()).then(blob=>{
+        const file=new File([blob],"progress.jpg",{type:blob.type||"image/jpeg"});
+        if(profile.id) return addRoutineProgressPhoto(profile.id,selectedRitual.id,file,undefined,logNote.trim()||undefined);
+        return undefined;
+      }).catch(console.error);
+    }
     const label = `Day ${Math.max(1, selectedRitual.dayCount)}`;
     const noteToSave = logNote.trim();
     const photo = logPhotos[logPhotos.length - 1] ?? HOME_VISUALS.progressThumb;
