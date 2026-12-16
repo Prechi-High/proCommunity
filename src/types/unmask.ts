@@ -248,6 +248,7 @@ export interface ShelfItem {
   note: string;
   usageContext: string;
   addedAt: string;
+  categoryId?: string;
 }
 
 export interface RitualStep {
