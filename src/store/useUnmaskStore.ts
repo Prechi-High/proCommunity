@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { useNavigationStore } from "@/store/useNavigationStore";
 import { addShelfProduct, loadShelf } from "@/services/shelfService";
-import { createRoutine as createRoutineRecord, loadRoutineModels, trackRoutineProduct } from "@/services/routineService";
+import { adjustRoutineQuantity, createRoutine as createRoutineRecord, loadRoutineModels, trackRoutineProduct } from "@/services/routineService";
 import {
   getCurrentSession,
   loadUserProfile,
@@ -241,6 +241,8 @@ interface UnmaskState {
   // Rituals, Shelf, Journeys
   toggleRitualStep: (ritualId: string, stepId: string) => void;
   completeRitualStep: (ritualId: string, stepId: string) => void;
+  skipRitualStep: (ritualId: string, stepId: string) => void;
+  adjustRitualQuantity: (ritualId: string, stepId: string, percent: number) => void;
   createRitual: (input: {
     title: string;
     subtitle: string;
@@ -880,6 +882,18 @@ export const useUnmaskStore = create<UnmaskState>()(
       completeRitualStep: (ritualId, stepId) => {
         const state=get(); if(!state.currentUser?.id) return;
         void trackRoutineProduct({userId:state.currentUser.id,routineId:ritualId,routineProductId:stepId,action:"used"})
+          .then(()=>loadRoutineModels(state.currentUser!.id).then(rituals=>set({rituals}))).catch(console.error);
+      },
+
+      skipRitualStep: (ritualId, stepId) => {
+        const state=get(); if(!state.currentUser?.id) return;
+        void trackRoutineProduct({userId:state.currentUser.id,routineId:ritualId,routineProductId:stepId,action:"skipped"})
+          .then(()=>loadRoutineModels(state.currentUser!.id).then(rituals=>set({rituals}))).catch(console.error);
+      },
+
+      adjustRitualQuantity: (ritualId, stepId, percent) => {
+        const state=get(); if(!state.currentUser?.id) return;
+        void adjustRoutineQuantity({userId:state.currentUser.id,routineId:ritualId,routineProductId:stepId,percent})
           .then(()=>loadRoutineModels(state.currentUser!.id).then(rituals=>set({rituals}))).catch(console.error);
       },
 
