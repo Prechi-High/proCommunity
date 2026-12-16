@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { useNavigationStore } from "@/store/useNavigationStore";
 import { addShelfProduct, loadShelf } from "@/services/shelfService";
+import { createRoutine as createRoutineRecord, loadRoutineModels, trackRoutineProduct } from "@/services/routineService";
 import {
   getCurrentSession,
   loadUserProfile,
@@ -244,8 +245,12 @@ interface UnmaskState {
     title: string;
     subtitle: string;
     timeOfDay: Ritual["timeOfDay"];
-    productIds: string[];
-  }) => void;
+    shelfProducts: Array<{ shelfItemId:string; categoryId:string; frequencyType:"daily"|"interval"|"weekly"|"twice_daily"|"custom"|"anytime"; intervalDays?:number; weekdays?:number[]; timesOfDay?:string[]; }>;
+    routineType:"time_based"|"ongoing";
+    startAt:string;
+    plannedEndAt?:string|null;
+    visibility:"private"|"followers"|"circle"|"public";
+  }) => Promise<void>;
   activateRitual: (ritualId: string) => void;
   addToShelf: (input: {
     productId: string;
@@ -367,11 +372,13 @@ export const useUnmaskStore = create<UnmaskState>()(
           if (session?.user) {
             const profile = await loadUserProfile(session.user);
             const shelf = await loadShelf(session.user.id);
+            const routines = await loadRoutineModels(session.user.id);
             set({
               isAuthenticated: true,
               currentUser: session.user,
               profile,
               shelf,
+              rituals: routines,
             });
           } else {
             set({
@@ -863,100 +870,40 @@ export const useUnmaskStore = create<UnmaskState>()(
           };
         }),
 
-      toggleRitualStep: (ritualId, stepId) =>
-        set((s) => ({
-          rituals: s.rituals.map((r) =>
-            r.id === ritualId
-              ? {
-                  ...r,
-                  steps: r.steps.map((st) =>
-                    st.id === stepId
-                      ? { ...st, completedToday: !st.completedToday }
-                      : st,
-                  ),
-                }
-              : r,
-          ),
-        })),
-
-      completeRitualStep: (ritualId, stepId) =>
-        set((s) => ({
-          rituals: s.rituals.map((r) =>
-            r.id === ritualId
-              ? {
-                  ...r,
-                  steps: r.steps.map((st) =>
-                    st.id === stepId ? { ...st, completedToday: true } : st,
-                  ),
-                }
-              : r,
-          ),
-        })),
-
-      createRitual: (input) => {
-        const state = get();
-        const products = input.productIds
-          .map((pid) => CATALOG_PRODUCTS.find((p) => p.id === pid))
-          .filter((p): p is Product => Boolean(p));
-        if (!products.length) return;
-
-        const newRitual: Ritual = {
-          id: `rit-${Date.now()}`,
-          title: input.title.trim() || "Daily Practice",
-          subtitle: input.subtitle.trim() || `${products.length}-step personal sequence`,
-          timeOfDay: input.timeOfDay,
-          dayCount: 1,
-          totalDays: 30,
-          coverImage: products[0]?.heroImageUrl,
-          status: "active",
-          creatorId: state.profile.id,
-          creatorName: state.profile.displayName,
-          participantsCount: 1,
-          steps: products.map((p, idx) => ({
-            id: `step-${Date.now()}-${idx}`,
-            order: idx + 1,
-            productId: p.id,
-            productName: p.name,
-            brand: p.brand,
-            image: p.heroImageUrl,
-            actionTitle: p.category.replace(/s$/, ""),
-            formatLabel: p.category,
-            durationCue: "Apply · 30–60 seconds",
-            instruction: `Step ${idx + 1} · Apply gently in sequence`,
-            completedToday: false,
-          })),
-        };
-
-        set((s) => ({
-          rituals: [
-            newRitual,
-            ...s.rituals.map((r) =>
-              r.creatorId === state.profile.id && r.timeOfDay === input.timeOfDay && r.status === "active"
-                ? { ...r, status: "past" as const }
-                : r,
-            ),
-          ],
-          createRitualModalOpen: false,
-          route: "ritual",
-          contextStack: [],
-        }));
-        useNavigationStore.getState().selectTab("ritual", { clearTabStack: true });
+      toggleRitualStep: (ritualId, stepId) => {
+        const state=get(); const routine=state.rituals.find(r=>r.id===ritualId); const step=routine?.steps.find(s=>s.id===stepId);
+        if(!step || !state.currentUser?.id) return;
+        void trackRoutineProduct({userId:state.currentUser.id,routineId:ritualId,routineProductId:stepId,action:step.completedToday?"skipped":"used"})
+          .then(()=>loadRoutineModels(state.currentUser!.id).then(rituals=>set({rituals}))).catch(console.error);
       },
 
-      activateRitual: (ritualId) =>
-        set((s) => {
-          const target = s.rituals.find((r) => r.id === ritualId);
-          if (!target) return s;
-          return {
-            rituals: s.rituals.map((r) => {
-              if (r.id === ritualId) return { ...r, status: "active" };
-              if (r.creatorId === target.creatorId && r.timeOfDay === target.timeOfDay && r.status === "active") {
-                return { ...r, status: "past" };
-              }
-              return r;
-            }),
-          };
-        }),
+      completeRitualStep: (ritualId, stepId) => {
+        const state=get(); if(!state.currentUser?.id) return;
+        void trackRoutineProduct({userId:state.currentUser.id,routineId:ritualId,routineProductId:stepId,action:"used"})
+          .then(()=>loadRoutineModels(state.currentUser!.id).then(rituals=>set({rituals}))).catch(console.error);
+      },
+
+      createRitual: async (input) => {
+        const state=get(); const userId=state.currentUser?.id;
+        if(!userId) { state.setAuthModalOpen(true,"gateway"); return; }
+        const sections = input.timeOfDay==="Morning"
+          ? [{name:"Morning",sectionType:"morning" as const,startTime:"06:00",endTime:"11:59"}]
+          : input.timeOfDay==="Evening"
+            ? [{name:"Night",sectionType:"night" as const,startTime:"18:00",endTime:"23:59"}]
+            : [{name:"Anytime",sectionType:"anytime" as const}];
+        await createRoutineRecord({
+          userId,name:input.title.trim()||"Daily Practice",domain:"Skincare",routineType:input.routineType,startAt:input.startAt,
+          plannedEndAt:input.plannedEndAt??null,visibility:input.visibility,timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,
+          sections,products:input.shelfProducts.map(p=>({shelfItemId:p.shelfItemId,categoryId:p.categoryId,sectionId:"",frequencyType:p.frequencyType,intervalDays:p.intervalDays,weekdays:p.weekdays,timesOfDay:p.timesOfDay}))
+        });
+        const rituals=await loadRoutineModels(userId);
+        set({rituals,createRitualModalOpen:false,route:"ritual",contextStack:[]});
+        useNavigationStore.getState().selectTab("ritual",{clearTabStack:true});
+      },
+
+      activateRitual: (ritualId) => {
+        set((s)=>({rituals:s.rituals.map(r=>r.id===ritualId?{...r,status:"active"}:r)}));
+      },
 
       addToShelf: async (input) => {
         const state = get();
