@@ -8,7 +8,7 @@ export interface NavigationState {
   tabContextStacks: Record<MainRoute, ContextView[]>;
   scrollToTopCounters: Record<MainRoute, number>;
 
-  // Per-tab pushed sub-screens managed inside a tab (e.g. Discover search/product, Ritual detail/player, Profile moment)
+  // Per-tab pushed sub-screens managed inside a tab (e.g. Discover search/product, Routine detail/player, Profile moment)
   tabLocalSubScreens: Record<MainRoute, boolean>;
   tabLocalSubScreenDepths: Record<MainRoute, number>;
   tabLocalBackHandlers: Partial<Record<MainRoute, () => void>>;
@@ -83,35 +83,35 @@ export interface NavigationState {
 const DEFAULT_SCROLLS: Record<MainRoute, number> = {
   home: 0,
   discover: 0,
-  ritual: 0,
+  routine: 0,
   profile: 0,
 };
 
 const DEFAULT_CONTEXT_STACKS: Record<MainRoute, ContextView[]> = {
   home: [],
   discover: [],
-  ritual: [],
+  routine: [],
   profile: [],
 };
 
 const DEFAULT_COUNTERS: Record<MainRoute, number> = {
   home: 0,
   discover: 0,
-  ritual: 0,
+  routine: 0,
   profile: 0,
 };
 
 const DEFAULT_LOCAL_SUBSCREENS: Record<MainRoute, boolean> = {
   home: false,
   discover: false,
-  ritual: false,
+  routine: false,
   profile: false,
 };
 
 const DEFAULT_LOCAL_DEPTHS: Record<MainRoute, number> = {
   home: 0,
   discover: 0,
-  ritual: 0,
+  routine: 0,
   profile: 0,
 };
 
