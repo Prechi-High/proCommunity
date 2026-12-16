@@ -85,7 +85,7 @@ export async function loadRoutineModels(userId: string): Promise<Ritual[]> {
   const db = client();
   const { data: routines, error } = await db
     .from("routines")
-    .select("*,routine_sections(*),routine_categories(*,product_categories(*)),routine_products(*,shelf_items(*,product_variants(*,products(*))))")
+    .select("*,routine_sections(*),routine_categories(*,product_categories(*)),routine_products(*,routine_product_containers(*,product_containers(*)),shelf_items(*,product_variants(*,products(*))))")
     .eq("user_id", userId)
     .order("created_at", { ascending: false });
   if (error) throw error;
@@ -114,6 +114,7 @@ export async function loadRoutineModels(userId: string): Promise<Ritual[]> {
         weekdays: Array.isArray(rp.weekdays) ? rp.weekdays.map(Number) : undefined,
         sectionType: sections.find((s:any)=>s.id===category?.section_id)?.section_type ?? firstSection?.section_type ?? "anytime",
         startAt: r.start_at ?? undefined,
+        remainingPercent: Number((rp.routine_product_containers?.[0]?.product_containers?.remaining_percent ?? 100)),
       };
     });
     const firstSection = sections[0];
@@ -250,6 +251,18 @@ export async function trackRoutineProduct(args:{userId:string;routineId:string;r
   }
   await db.from("routine_timeline_events").insert({routine_id:args.routineId,event_type:args.action,title:args.action==="used"?"Product used":args.action==="skipped"?"Product skipped":"Quantity adjusted",description:"Routine tracking event",event_at:now});
   return {sessionId};
+}
+
+export async function adjustRoutineQuantity(args:{userId:string;routineId:string;routineProductId:string;percent:number}) {
+  const db=client(); const percent=Math.max(0,Math.min(100,args.percent));
+  const {data:rp,error}=await db.from("routine_products").select("id,routines!inner(user_id)").eq("id",args.routineProductId).eq("routine_id",args.routineId).eq("routines.user_id",args.userId).maybeSingle();
+  if(error) throw error; if(!rp) throw new Error("Routine product not found.");
+  const {data:link}=await db.from("routine_product_containers").select("container_id").eq("routine_product_id",args.routineProductId).is("ended_at",null).order("created_at",{ascending:false}).limit(1).maybeSingle();
+  let before=100;
+  if(link?.container_id){const {data:container}=await db.from("product_containers").select("remaining_percent").eq("id",link.container_id).single(); before=Number(container?.remaining_percent??100);
+    await db.from("product_containers").update({remaining_percent:percent,status:percent===0?"finished":"active",finished_at:percent===0?new Date().toISOString():null,updated_at:new Date().toISOString()}).eq("id",link.container_id);
+  }
+  await db.from("routine_quantity_events").insert({routine_product_id:args.routineProductId,container_id:link?.container_id??null,percent_before:before,percent_after:percent,reason:"manual_correction",occurred_at:new Date().toISOString()});
 }
 
 export async function addRoutineProgressPhoto(userId:string,routineId:string,file:File,sessionId?:string,note?:string){
