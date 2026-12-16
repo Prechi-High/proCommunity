@@ -35,7 +35,7 @@ import { SafeImage } from "@/components/ui/Primitives";
 import { CATALOG_PRODUCTS, EMPTY_PRODUCT } from "@/data/runtimeData";
 import { useNavigationStore } from "@/store/useNavigationStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
-import type { MomentFormatId, Ritual } from "@/types/unmask";
+import type { MomentFormatId, Routine } from "@/types/unmask";
 
 const EMPTY_MEDIA = "";
 
@@ -113,7 +113,7 @@ interface RoutinePeriodConfig {
   bringInTitle: string;
   defaultSoundId: string;
   defaultNoticed: string;
-  defaultRitualTimeOfDay: Ritual["timeOfDay"];
+  defaultRoutineTimeOfDay: Routine["timeOfDay"];
   defaultRoutineLabel: string;
   routineFrequency: string;
   journeyMilestoneStatus: string;
@@ -140,8 +140,8 @@ const ROUTINE_CONFIG: Record<RoutinePeriod, RoutinePeriodConfig> = {
     bringInTitle: "Bring your morning in",
     defaultSoundId: "snd-morning-vibes",
     defaultNoticed: "Skin feels less oily and texture feels smoother.",
-    defaultRitualTimeOfDay: "Morning",
-    defaultRoutineLabel: "Morning Ritual",
+    defaultRoutineTimeOfDay: "Morning",
+    defaultRoutineLabel: "Morning Routine",
     routineFrequency: "Daily AM",
     journeyMilestoneStatus: "Morning Moment",
     headlinePresets: ["My Morning", "Morning Reset", "AM Barrier Glow"],
@@ -165,8 +165,8 @@ const ROUTINE_CONFIG: Record<RoutinePeriod, RoutinePeriodConfig> = {
     bringInTitle: "Bring your evening in",
     defaultSoundId: "snd-quiet-window",
     defaultNoticed: "Barrier feels calmer and redness settled after cleansing.",
-    defaultRitualTimeOfDay: "Evening",
-    defaultRoutineLabel: "Evening Ritual",
+    defaultRoutineTimeOfDay: "Evening",
+    defaultRoutineLabel: "Evening Routine",
     routineFrequency: "Daily PM",
     journeyMilestoneStatus: "Evening Moment",
     headlinePresets: ["My Evening", "Evening Wind-Down", "PM Barrier Reset"],
@@ -202,7 +202,7 @@ export function RoutineMomentFlow({
   const PeriodIcon = cfg.Icon;
 
   const profile = useUnmaskStore((s) => s.profile);
-  const rituals = useUnmaskStore((s) => s.rituals);
+  const routines = useUnmaskStore((s) => s.routines);
   const circles = useUnmaskStore((s) => s.circles);
   const journeys = useUnmaskStore((s) => s.journeys);
   const publishMoment = useUnmaskStore((s) => s.publishMoment);
@@ -210,9 +210,9 @@ export function RoutineMomentFlow({
   const addJourneyMilestone = useUnmaskStore((s) => s.addJourneyMilestone);
   const saveMomentDraft = useUnmaskStore((s) => s.saveMomentDraft);
 
-  const matchingRitual =
-    rituals.find((r) => r.timeOfDay === cfg.defaultRitualTimeOfDay) ??
-    rituals[0];
+  const matchingRoutine =
+    routines.find((r) => r.timeOfDay === cfg.defaultRoutineTimeOfDay) ??
+    routines[0];
 
   const [step, setStep] = useState<RoutineStep>(
     initialMedia ? "media" : "choose",
@@ -249,8 +249,8 @@ export function RoutineMomentFlow({
   const [productPickerOpen, setProductPickerOpen] = useState(false);
   const [skinType, setSkinType] = useState(profile.skinType || "");
   const [journeyDay, setJourneyDay] = useState("Day 14");
-  const [ritualId, setRitualId] = useState(matchingRitual?.id || "");
-  const [ritualPickerOpen, setRitualPickerOpen] = useState(false);
+  const [routineId, setRoutineId] = useState(matchingRoutine?.id || "");
+  const [routinePickerOpen, setRoutinePickerOpen] = useState(false);
   const [noticedText, setNoticedText] = useState(cfg.defaultNoticed);
   const [addToJourney, setAddToJourney] = useState(true);
 
@@ -295,8 +295,8 @@ export function RoutineMomentFlow({
 
   const selectedProduct =
     CATALOG_PRODUCTS.find((p) => p.id === productId) ?? defaultProduct;
-  const selectedRitual =
-    rituals.find((r) => r.id === ritualId) ?? matchingRitual;
+  const selectedRoutine =
+    routines.find((r) => r.id === routineId) ?? matchingRoutine;
   const selectedCircle = circles.find((c) => c.id === circleId) ?? circles[0];
   const selectedSound = ROUTINE_SOUNDS.find((s) => s.id === selectedSoundId);
   const activeFilter =
@@ -397,7 +397,7 @@ export function RoutineMomentFlow({
           frequency: cfg.routineFrequency,
           visibility: "public",
           note: finalNote,
-          ritualId: selectedRitual?.id,
+          routineId: selectedRoutine?.id,
         });
       }
     }
@@ -407,7 +407,7 @@ export function RoutineMomentFlow({
       momentBeat: cfg.momentBeat,
       media: finalMedia,
       productId: selectedProduct.id,
-      ritualId: selectedRitual?.id,
+      routineId: selectedRoutine?.id,
       journeyId: linkedJourneyId,
       circleId: shareToCircle ? selectedCircle?.id : undefined,
       skinType,
@@ -1097,7 +1097,7 @@ export function RoutineMomentFlow({
             <div className="space-y-1.5">
               <button
                 type="button"
-                onClick={() => setRitualPickerOpen((v) => !v)}
+                onClick={() => setRoutinePickerOpen((v) => !v)}
                 className="w-full rounded-[16px] bg-[#FFFFFF] dark:bg-[#171012] border border-[#EFE6E5] dark:border-[#2C2023] px-3.5 py-2.5 flex items-center gap-3 text-left cursor-pointer hover:border-[#690719]/40"
               >
                 <span
@@ -1110,7 +1110,7 @@ export function RoutineMomentFlow({
                     Routine
                   </p>
                   <p className="text-[12px] text-[#6B5B5E] dark:text-[#A8A1A2] truncate">
-                    {selectedRitual?.title || cfg.defaultRoutineLabel}
+                    {selectedRoutine?.title || cfg.defaultRoutineLabel}
                   </p>
                 </div>
                 <ChevronRight
@@ -1119,24 +1119,24 @@ export function RoutineMomentFlow({
                 />
               </button>
 
-              {ritualPickerOpen ? (
+              {routinePickerOpen ? (
                 <div className="rounded-[14px] bg-[#FFFFFF] dark:bg-[#171012] border border-[#EAE0DF] dark:border-[#2C2023] p-1.5 space-y-1">
-                  {rituals.map((r) => (
+                  {routines.map((r) => (
                     <button
                       key={r.id}
                       type="button"
                       onClick={() => {
-                        setRitualId(r.id);
-                        setRitualPickerOpen(false);
+                        setRoutineId(r.id);
+                        setRoutinePickerOpen(false);
                       }}
                       className={`w-full px-3 py-2 rounded-[10px] text-left text-[12.5px] font-medium flex items-center justify-between cursor-pointer ${
-                        r.id === ritualId
+                        r.id === routineId
                           ? "bg-[#F8EFF1] dark:bg-[#231418] text-[#690719] dark:text-[#F2BDC7]"
                           : "hover:bg-[#FAF6F5] dark:hover:bg-[#1E1417]"
                       }`}
                     >
                       <span className="truncate">{r.title}</span>
-                      {r.id === ritualId ? <Check size={14} /> : null}
+                      {r.id === routineId ? <Check size={14} /> : null}
                     </button>
                   ))}
                 </div>
@@ -1333,7 +1333,7 @@ export function RoutineMomentFlow({
                   <div className="rounded-[11px] bg-[#2D1A18]/78 backdrop-blur-md border border-white/15 px-2 py-1.5 flex items-center gap-1 truncate">
                     <PeriodIcon size={12} className={`${cfg.iconClass} shrink-0`} />
                     <span className="truncate">
-                      {selectedRitual?.title || cfg.defaultRoutineLabel}
+                      {selectedRoutine?.title || cfg.defaultRoutineLabel}
                     </span>
                   </div>
                 </div>
@@ -1546,7 +1546,7 @@ export function RoutineMomentFlow({
                       media: renderedMedia,
                       caption: noticedText,
                       productId: selectedProduct.id,
-                      ritualId: selectedRitual?.id,
+                      routineId: selectedRoutine?.id,
                       circleId: shareToCircle ? selectedCircle?.id : undefined,
                     });
                   }}
