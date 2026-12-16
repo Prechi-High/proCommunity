@@ -91,6 +91,33 @@ export async function loadRoutineModels(userId: string): Promise<Ritual[]> {
   if (error) throw error;
 
   const rows = Array.isArray(routines) ? routines : [];
+  const now = new Date();
+  for (const r of rows) {
+    if (r.status !== "active") continue;
+    const sections = (r.routine_sections ?? []).sort((a:any,b:any)=>a.sort_order-b.sort_order);
+    const old = await db.from("routine_sessions").select("id,status,session_date").eq("routine_id",r.id).eq("status","pending").lt("session_date",now.toISOString().slice(0,10));
+    if (old.data?.length) {
+      await db.from("routine_sessions").update({status:"missed"}).in("id",old.data.map((s:any)=>s.id));
+      await db.from("routine_session_items").update({state:"missed"}).in("session_id",old.data.map((s:any)=>s.id));
+      for (const s of old.data) {
+        const due = (r.routine_products ?? []).filter((rp:any)=>["planned","active"].includes(rp.status));
+        for (const rp of due) await db.from("routine_usage_events").insert({routine_id:r.id,routine_product_id:rp.id,session_id:s.id,event_type:"missed",occurred_at:now.toISOString(),source:"system"});
+      }
+    }
+    for (const section of sections) {
+      const scheduled = new Date(now);
+      const [hh,mm] = String(section.start_time ?? (section.section_type==="night"?"18:00":section.section_type==="afternoon"?"12:00":"08:00")).slice(0,5).split(":").map(Number);
+      scheduled.setHours(hh||0,mm||0,0,0);
+      const {data:existing}=await db.from("routine_sessions").select("id").eq("routine_id",r.id).eq("section_id",section.id).eq("session_date",now.toISOString().slice(0,10)).maybeSingle();
+      if (!existing) {
+        const {data:session}=await db.from("routine_sessions").insert({routine_id:r.id,section_id:section.id,scheduled_for:scheduled.toISOString(),session_date:now.toISOString().slice(0,10),status:"pending"}).select().single();
+        if(session?.id){
+          const products=(r.routine_products??[]).filter((rp:any)=>["planned","active"].includes(rp.status) && dueByFrequency(rp,r,section,now));
+          if(products.length) await db.from("routine_session_items").insert(products.map((rp:any)=>({session_id:session.id,routine_product_id:rp.id,state:"due"})));
+        }
+      }
+    }
+  }
   return rows.map((r: any) => {
     const sections = (r.routine_sections ?? []).sort((a: any,b: any)=>a.sort_order-b.sort_order);
     const products = (r.routine_products ?? []).filter((p:any)=>["planned","active"].includes(p.status)).sort((a:any,b:any)=>a.sort_order-b.sort_order);
