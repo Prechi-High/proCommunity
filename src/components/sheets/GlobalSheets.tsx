@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/Primitives";
 import { BEAUTY_DOMAINS, CATALOG_PRODUCTS, SAMPLE_MOMENT_MEDIA } from "@/data/runtimeData";
 import { searchProducts } from "@/services/catalogService";
+import { listRoutineCategories } from "@/services/routineService";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import type { BeautyDomain, Product, Ritual, ShelfItem } from "@/types/unmask";
 
@@ -1242,129 +1243,109 @@ function CreateRitualSheet() {
   const open = useUnmaskStore((s) => s.createRitualModalOpen);
   const setOpen = useUnmaskStore((s) => s.setCreateRitualModalOpen);
   const createRitual = useUnmaskStore((s) => s.createRitual);
+  const shelf = useUnmaskStore((s) => s.shelf);
 
-  const [title, setTitle] = useState("");
-  const [subtitle, setSubtitle] = useState("");
-  const [timeOfDay, setTimeOfDay] = useState<Routine["timeOfDay"]>("Morning");
-  const [selectedIds, setSelectedIds] = useState<string[]>([
-    CATALOG_PRODUCTS[0].id,
-    CATALOG_PRODUCTS[2].id,
-  ]);
+  const [title,setTitle]=useState("");
+  const [timeOfDay,setTimeOfDay]=useState<"Morning"|"Evening"|"Reset">("Morning");
+  const [routineType,setRoutineType]=useState<"time_based"|"ongoing">("ongoing");
+  const [duration,setDuration]=useState("30");
+  const [selectedIds,setSelectedIds]=useState<string[]>([]);
+  const [frequency,setFrequency]=useState<Record<string,"daily"|"interval"|"weekly"|"twice_daily"|"anytime">>({});
+  const [intervals,setIntervals]=useState<Record<string,string>>({});
+  const [categories,setCategories]=useState<Array<{id:string;name:string;description:string}>>([]);
+  const [categoryChoice,setCategoryChoice]=useState<Record<string,string>>({});
+  const [categoryHelp,setCategoryHelp]=useState<string|null>(null);
+  const [saving,setSaving]=useState(false);
+  const [error,setError]=useState("");
 
-  const toggleProduct = (id: string) => {
-    setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
-    );
+  useEffect(()=>{ if(open){ setSelectedIds([]); setTitle(""); setDuration("30"); setError(""); void listRoutineCategories().then(setCategories).catch(()=>setCategories([])); } },[open]);
+
+  const toggle=(id:string)=>{
+    setSelectedIds(v=>v.includes(id)?v.filter(x=>x!==id):[...v,id]);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedIds.length) return;
-    createRitual({
-      title: title.trim() || `${timeOfDay} Practice`,
-      subtitle: subtitle.trim() || `${selectedIds.length}-step personal sequence`,
-      timeOfDay,
-      productIds: selectedIds,
-    });
-    setTitle("");
-    setSubtitle("");
+  const handleSubmit=async(e:React.FormEvent)=>{
+    e.preventDefault(); setError("");
+    if(!shelf.length){ setError("Add at least one product to your Shelf before creating a routine."); return; }
+    if(!selectedIds.length){ setError("Select at least one Shelf product."); return; }
+    const chosen=shelf.filter(s=>selectedIds.includes(s.id));
+    const products=chosen.map((item)=>({
+      shelfItemId:item.id,
+      categoryId:item.categoryId || categoryChoice[item.id] || "",
+      frequencyType:frequency[item.id]||"daily",
+      intervalDays:frequency[item.id]==="interval"?Math.max(2,Number(intervals[item.id]||2)):undefined,
+    }));
+    if(products.some(p=>!p.categoryId)){ setError("Choose a category for each product that could not be identified automatically."); return; }
+    try{
+      setSaving(true);
+      const startAt=new Date().toISOString();
+      await createRitual({
+        title:title.trim()||`${timeOfDay} Practice`,
+        subtitle:`${selectedIds.length}-product routine`,
+        timeOfDay,
+        shelfProducts:products,
+        routineType,
+        startAt,
+        plannedEndAt:routineType==="time_based"?new Date(Date.now()+Number(duration)*86400000).toISOString():null,
+        visibility:"private",
+      });
+      setSaving(false);
+      setOpen(false);
+    }catch(err){ setSaving(false); setError(err instanceof Error?err.message:"Could not create routine."); }
   };
 
   return (
-    <BottomSheet
-      open={open}
-      onClose={() => setOpen(false)}
-      title="Create Routine"
-      subtitle="Build a step-by-step practice from real products"
-    >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid grid-cols-3 gap-2">
-          {(["Morning", "Evening", "Reset"] as const).map((tod) => (
-            <button
-              key={tod}
-              type="button"
-              onClick={() => setTimeOfDay(tod)}
-              className={`min-h-[40px] rounded-[10px] text-[13px] font-semibold cursor-pointer ${
-                timeOfDay === tod
-                  ? "bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2]"
-                  : "bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[#6B6B6B] dark:text-[#A8A1A2]"
-              }`}
-            >
-              {tod}
-            </button>
-          ))}
+    <div className={`fixed inset-0 z-50 ${open?"flex":"hidden"} items-end sm:items-center justify-center bg-black/55 p-0 sm:p-4`} role="dialog" aria-modal="true" aria-label="Create Routine">
+      <div className="w-full max-w-[520px] max-h-[92vh] overflow-y-auto rounded-t-[28px] sm:rounded-[26px] bg-white dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] shadow-2xl">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[#EEE6E5] dark:border-[#261C1F]">
+          <div><h2 className="text-[18px] font-bold">Create Routine</h2><p className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2]">Build it from your Shelf, not from a generic checklist.</p></div>
+          <button type="button" onClick={()=>setOpen(false)} className="w-10 h-10 rounded-full hover:bg-[#F7F1F1] dark:hover:bg-[#1B1316] flex items-center justify-center"><X size={18}/></button>
         </div>
-
-        <input
-          type="text"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="Routine title (e.g. Humid Morning Defense)"
-          className="w-full min-h-[44px] px-3.5 rounded-[12px] bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[14px] dark:text-[#F5F3F2]"
-        />
-
-        <input
-          type="text"
-          value={subtitle}
-          onChange={(e) => setSubtitle(e.target.value)}
-          placeholder="Short goal (e.g. Zero cast under commuter sun)"
-          className="w-full min-h-[42px] px-3.5 rounded-[12px] bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[13px] dark:text-[#F5F3F2]"
-        />
-
-        <div className="space-y-2">
-          <p className="text-[12px] font-semibold text-[#6B6B6B] dark:text-[#A8A1A2]">
-            Select products in order ({selectedIds.length} selected)
-          </p>
-          <div className="max-h-[220px] overflow-y-auto space-y-1.5 pr-1">
-            {CATALOG_PRODUCTS.map((p) => {
-              const orderIndex = selectedIds.indexOf(p.id);
-              const selected = orderIndex !== -1;
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => toggleProduct(p.id)}
-                  className={`w-full p-2.5 rounded-[12px] border flex items-center gap-3 text-left cursor-pointer transition-colors ${
-                    selected
-                      ? "bg-[#F9F8F7] dark:bg-[#1E1417] border-[#690719] dark:border-[#7A0B20]"
-                      : "bg-[#FFFFFF] dark:bg-[#1B1316] border-[#E8E7E5] dark:border-[#261C1F]"
-                  }`}
-                >
-                  <SafeImage
-                    src={p.heroImageUrl}
-                    alt={p.name}
-                    className="w-10 h-10 rounded-[8px] object-cover shrink-0"
-                  />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-[13px] font-semibold truncate">{p.name}</p>
-                    <p className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2] truncate">
-                      {p.brand} · {p.category}
-                    </p>
-                  </div>
-                  <span
-                    className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-semibold shrink-0 tabular-nums ${
-                      selected
-                        ? "bg-[#690719] dark:bg-[#7A0B20] text-white dark:text-[#F5F3F2]"
-                        : "border border-[#E8E7E5] dark:border-[#2C2023]"
-                    }`}
-                  >
-                    {selected ? orderIndex + 1 : ""}
-                  </span>
+        <form onSubmit={handleSubmit} className="p-5 space-y-5">
+          {!shelf.length ? (
+            <div className="rounded-[16px] bg-[#FFF5F5] dark:bg-[#211216] border border-[#E9CACE] p-4">
+              <p className="text-[14px] font-semibold">Your Shelf is empty</p>
+              <p className="text-[12px] mt-1 text-[#6B6B6B] dark:text-[#A8A1A2]">Add a product first. Routine creation is intentionally blocked until you have a real Shelf product.</p>
+            </div>
+          ) : null}
+          <input value={title} onChange={e=>setTitle(e.target.value)} placeholder="Routine name (e.g. Morning Barrier Care)" className="w-full min-h-[44px] px-3.5 rounded-[12px] bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[14px] dark:text-[#F5F3F2]"/>
+          <div className="grid grid-cols-3 gap-2">
+            {(["Morning","Evening","Reset"] as const).map(t=><button key={t} type="button" onClick={()=>setTimeOfDay(t)} className={`min-h-[42px] rounded-[11px] text-[13px] font-semibold ${timeOfDay===t?"bg-[#690719] text-white":"bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5]"}`}>{t}</button>)}
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {([["ongoing","Ongoing"],["time_based","Time-Based"]] as const).map(([id,label])=><button key={id} type="button" onClick={()=>setRoutineType(id)} className={`min-h-[42px] rounded-[11px] text-[13px] font-semibold ${routineType===id?"bg-[#690719] text-white":"bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5]"}`}>{label}</button>)}
+          </div>
+          {routineType==="time_based" ? <div><label className="text-[12px] font-semibold">Duration (days)</label><input type="number" min="1" max="3650" value={duration} onChange={e=>setDuration(e.target.value)} className="mt-1 w-full min-h-[42px] px-3 rounded-[11px] bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5]"/></div>:null}
+          <div className="space-y-2">
+            <p className="text-[12px] font-semibold text-[#6B6B6B] dark:text-[#A8A1A2]">Choose Shelf products</p>
+            {shelf.map(item=>{
+              const selected=selectedIds.includes(item.id); const freq=frequency[item.id]||"daily"; const category=item.categoryId?categories.find(c=>c.id===item.categoryId):undefined;
+              return <div key={item.id} className={`rounded-[14px] border p-3 ${selected?"border-[#690719] bg-[#FAF4F4] dark:bg-[#1E1417]":"border-[#E8E7E5] dark:border-[#2C2023]"}`}>
+                <button type="button" onClick={()=>toggle(item.id)} className="w-full flex items-center gap-3 text-left">
+                  <SafeImage src={item.image} alt={item.productName} className="w-12 h-12 rounded-[9px] object-cover bg-[#F5F0F0]"/>
+                  <div className="min-w-0 flex-1"><p className="text-[14px] font-semibold truncate">{item.productName}</p><p className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2]">{item.brand}</p></div>
+                  <span className={`w-6 h-6 rounded-full border flex items-center justify-center text-[11px] ${selected?"bg-[#690719] text-white border-[#690719]":""}`}>{selected?selectedIds.indexOf(item.id)+1:""}</span>
                 </button>
-              );
+                {selected ? <div className="mt-3 grid grid-cols-2 gap-2">
+                  <select value={category?.id||categoryChoice[item.id]||""} onChange={e=>setCategoryChoice(v=>({...v,[item.id]:e.target.value}))} className="min-h-[40px] px-2 rounded-[10px] bg-white dark:bg-[#120C0E] border border-[#E8E7E5] text-[12px]">
+                    <option value="">{item.categoryId?"Category identified":"Choose category"}</option>
+                    {categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                  <select value={freq} onChange={e=>setFrequency(v=>({...v,[item.id]:e.target.value as any}))} className="min-h-[40px] px-2 rounded-[10px] bg-white dark:bg-[#120C0E] border border-[#E8E7E5] text-[12px]">
+                    <option value="daily">Daily</option><option value="interval">Every N days</option><option value="weekly">Weekly</option><option value="twice_daily">Twice daily</option><option value="anytime">Anytime</option>
+                  </select>
+                  {freq==="interval" ? <input type="number" min="2" max="365" value={intervals[item.id]||"2"} onChange={e=>setIntervals(v=>({...v,[item.id]:e.target.value}))} className="col-span-2 min-h-[40px] px-2 rounded-[10px] bg-white dark:bg-[#120C0E] border border-[#E8E7E5] text-[12px]" placeholder="Every how many days?"/>:null}
+                  {!item.categoryId ? <button type="button" onClick={()=>setCategoryHelp(category?.id??item.id)} className="col-span-2 text-left text-[11px] text-[#690719]">Category uncertain? Choose the closest match. Each option explains its role.</button>:null}
+                </div>:null}
+              </div>
             })}
           </div>
-        </div>
-
-        <button
-          type="submit"
-          disabled={!selectedIds.length}
-          className="w-full min-h-[46px] rounded-[12px] bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2] text-[14px] font-semibold cursor-pointer disabled:opacity-50"
-        >
-          Activate Routine
-        </button>
-      </form>
-    </BottomSheet>
+          {error ? <p className="text-[12px] text-[#9A2438]">{error}</p>:null}
+          <button type="submit" disabled={saving||!shelf.length} className="w-full min-h-[48px] rounded-[13px] bg-[#690719] text-white font-semibold disabled:opacity-45">{saving?"Creating…":"Review & start routine"}</button>
+        </form>
+        {categoryHelp ? <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/40 p-4" onClick={()=>setCategoryHelp(null)}><div className="w-full max-w-[420px] rounded-[20px] bg-white dark:bg-[#120C0E] p-5" onClick={e=>e.stopPropagation()}><h3 className="font-bold">Choose a category</h3><div className="mt-3 space-y-2">{categories.map(c=><button key={c.id} type="button" onClick={()=>setCategoryHelp(null)} className="w-full text-left rounded-[12px] border border-[#E8E7E5] p-3"><p className="text-[13px] font-semibold">{c.name}</p><p className="text-[11px] text-[#6B6B6B]">{c.description}</p></button>)}</div></div></div>:null}
+      </div>
+    </div>
   );
 }
 
