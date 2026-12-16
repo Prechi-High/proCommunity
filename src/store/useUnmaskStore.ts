@@ -934,6 +934,7 @@ export const useUnmaskStore = create<UnmaskState>()(
           userId,
           product,
           input.ownershipState !== "wishlist",
+          input.verifiedShelf,
         );
         if (!result.ok) {
           console.error("Failed to add product to shelf", result.error);
