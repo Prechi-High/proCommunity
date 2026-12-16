@@ -66,13 +66,15 @@ export async function searchProducts(query: string): Promise<Product[]> {
   const q = query.trim();
   if (!supabase || q.length < 2) return [];
 
-  // Use the canonical product-search function first so the UI has one stable
-  // search contract. It searches the catalog and falls back to live discovery.
+  // Call the same-origin Vercel route directly. This avoids browser CORS
+  // and Edge-Function preflight failures for live search.
   try {
-    const { data, error } = await supabase.functions.invoke("product-search", {
-      body: { query: q },
+    const response = await fetch("/api/product-search?q=" + encodeURIComponent(q), {
+      method: "GET",
+      headers: { Accept: "application/json" },
     });
-    if (!error && Array.isArray(data?.products)) {
+    const data = await response.json().catch(() => null);
+    if (response.ok && Array.isArray(data?.products)) {
       const products = data.products
         .map((p: any) => ({
           id: String(p.id ?? ""),
@@ -98,9 +100,10 @@ export async function searchProducts(query: string): Promise<Product[]> {
         .filter((p: Product) => p.id && p.name);
 
       if (products.length) return products;
+      if (data?.error) console.warn("live product search returned no results:", data.error);
     }
   } catch (error) {
-    console.warn("canonical product search failed", error);
+    console.warn("live product search failed", error);
   }
 
   // Final local fallback for transient function/network failures.
