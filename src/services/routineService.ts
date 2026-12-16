@@ -277,6 +277,16 @@ export async function trackRoutineProduct(args:{userId:string;routineId:string;r
     if(container?.container_id) await db.from("product_containers").update({remaining_percent:args.percent,updated_at:now,status:args.percent===0?"finished":"active",finished_at:args.percent===0?now:null}).eq("id",container.container_id);
   }
   await db.from("routine_timeline_events").insert({routine_id:args.routineId,event_type:args.action,title:args.action==="used"?"Product used":args.action==="skipped"?"Product skipped":"Quantity adjusted",description:"Routine tracking event",event_at:now});
+  if(args.action==="used"){
+    const {data:routine}=await db.from("routines").select("start_at").eq("id",args.routineId).maybeSingle();
+    const start=routine?.start_at?new Date(routine.start_at):new Date(now);
+    const day=Math.max(1,Math.floor((new Date(now).getTime()-start.getTime())/86400000)+1);
+    const {data:milestones}=await db.from("routine_milestones").select("id,threshold_value").eq("routine_id",args.routineId).eq("milestone_type","day").lte("threshold_value",day).eq("status","pending");
+    if(milestones?.length){
+      await db.from("routine_milestones").update({status:"achieved",achieved_at:now}).in("id",milestones.map((m:any)=>m.id));
+      await db.from("routine_timeline_events").insert(milestones.map((m:any)=>({routine_id:args.routineId,event_type:"milestone",routine_day:m.threshold_value,title:"Milestone reached",description:"Day "+m.threshold_value+" completed",event_at:now})));
+    }
+  }
   return {sessionId};
 }
 
