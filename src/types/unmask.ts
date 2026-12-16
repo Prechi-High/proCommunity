@@ -1,4 +1,4 @@
-export type MainRoute = "home" | "discover" | "ritual" | "profile";
+export type MainRoute = "home" | "discover" | "routine" | "profile";
 
 export type HomeFeedFilter = "all" | "following" | "routines" | "questions" | "circles";
 
@@ -43,8 +43,8 @@ export interface PulseMoment {
   product?: string;
   productId?: string;
   productTags?: ProductTag[];
-  ritualId?: string;
-  ritualTitle?: string;
+  routineId?: string;
+  routineTitle?: string;
   journeyId?: string;
   circleId?: string;
   circleName?: string;
@@ -89,7 +89,7 @@ export interface MomentDraft {
   media: string;
   caption: string;
   productId?: string;
-  ritualId?: string;
+  routineId?: string;
   circleId?: string;
   updatedAt: string;
 }
@@ -158,8 +158,8 @@ export interface CommunityQuestion {
   productBrand?: string;
   productSubtitle?: string;
   productImage?: string;
-  ritualId?: string;
-  ritualTitle?: string;
+  routineId?: string;
+  routineTitle?: string;
   journeyId?: string;
   journeyTitle?: string;
   circleId?: string;
@@ -224,7 +224,7 @@ export interface TrackedJourney {
   productsLabel?: string;
   image: string;
   secondaryImage?: string;
-  ritualId?: string;
+  routineId?: string;
   status: "currently_using" | "paused" | "finished";
   usageDuration: string;
   frequency: string;
@@ -251,7 +251,7 @@ export interface ShelfItem {
   categoryId?: string;
 }
 
-export interface RitualStep {
+export interface RoutineStep {
   id: string;
   order: number;
   productId: string;
@@ -271,7 +271,7 @@ export interface RitualStep {
   remainingPercent?: number;
 }
 
-export interface Ritual {
+export interface Routine {
   id: string;
   title: string;
   subtitle: string;
@@ -283,9 +283,9 @@ export interface Ritual {
   creatorId: string;
   creatorName: string;
   brandId?: string;
-  isBrandMuseRitual?: boolean;
+  isBrandMuseRoutine?: boolean;
   participantsCount: number;
-  steps: RitualStep[];
+  steps: RoutineStep[];
   journeyId?: string;
 }
 
@@ -320,7 +320,7 @@ export interface Circle {
   isLiveNow?: boolean;
   coverImage: string;
   recentActivity: string;
-  sharedRitualId?: string;
+  sharedRoutineId?: string;
   featuredProductIds: string[];
   announcement?: {
     id: string;
@@ -337,16 +337,16 @@ export interface Circle {
   posts?: CircleRoomPost[];
 }
 
-export interface RitualSession {
+export interface RoutineSession {
   id: string;
   title: string;
   hostName: string;
   hostId: string;
   circleId?: string;
   circleName?: string;
-  ritualId?: string;
+  routineId?: string;
   timeWindow: string;
-  mode: "Ritual Session" | "Audio Room" | "Live";
+  mode: "Routine Session" | "Audio Room" | "Live";
   participantsCount: number;
   completedTotalMembers?: number;
   previewImage?: string;
@@ -379,7 +379,7 @@ export interface CreatorProfile {
   insights: {
     peopleReached: number;
     engagedPeople: number;
-    ritualParticipants: number;
+    routineParticipants: number;
     journeyInteractions: number;
     commonSkinContext: string;
   };
@@ -443,7 +443,7 @@ export interface UserProfile {
 export interface UserSettings {
   notificationsReplies: boolean;
   notificationsCircles: boolean;
-  notificationsRitualReminders: boolean;
+  notificationsRoutineReminders: boolean;
   privateShelfByDefault: boolean;
   reducedMotion: boolean;
   creatorModeEnabled: boolean;
@@ -480,7 +480,7 @@ export interface CreatorMember {
   avatar: string;
   joinedAgo: string;
   skinType?: string;
-  startedRitual?: boolean;
+  startedRoutine?: boolean;
   trackingProduct?: boolean;
 }
 
