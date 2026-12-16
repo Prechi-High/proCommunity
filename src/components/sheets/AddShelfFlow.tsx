@@ -171,6 +171,7 @@ export function AddShelfFlow() {
 
     setPhoto(file);
     setSelected(null);
+    setResults([]);
     setMessage("");
     setBusy(true);
     setProgress("reading");
@@ -178,18 +179,50 @@ export function AddShelfFlow() {
 
     try {
       const identified = await identifyProductsFromPhoto(file, setProgress);
-      if (identified.products.length) {
-        setResults(identified.products);
-        setMode("scan");
-        setMessage(
-          identified.query
-            ? `We found ${identified.products.length} candidate${identified.products.length === 1 ? "" : "s"} for “${identified.query}”. Select the exact product and size.`
-            : "Select the exact product and size below.",
-        );
-      } else {
-        setResults([]);
-        setMessage(identified.error || "We couldn't confidently match this product. Try a clearer photo.");
+      if (!identified.products.length) {
+        setMessage(identified.error || "We couldn't confidently identify this product. Try a clearer photo.");
+        return;
       }
+
+      // A camera photo is the ownership proof. Do not make the user identify
+      // the product twice or defer verification to a later Shelf action.
+      const candidate = identified.products[0];
+      setSelected(candidate);
+      setResults([candidate]);
+      setMode("scan");
+      setProgress("identifying");
+      setMessage("Product identified. Verifying that the item in your photo is the product we found…");
+
+      const verification = await verifyShelfProduct(candidate, file, setProgress);
+      if (!verification.ok || !verification.verified) {
+        setMessage(
+          verification.reason ||
+            "We couldn't verify that the photo shows this exact product. Retake the photo with the full label visible.",
+        );
+        setSelected(null);
+        return;
+      }
+
+      setProgress("adding");
+      const added = await addToShelf({
+        productId: candidate.id,
+        product: candidate,
+        closeModal: false,
+        ownershipState: "owned",
+        verifiedShelf: true,
+        note: "",
+        usageContext: "",
+      });
+
+      if (!added.ok) {
+        setMessage(added.error || "The product was verified, but we couldn't add it to your Shelf.");
+        return;
+      }
+
+      setAddedProduct(candidate);
+      setMessage("Verified and added to your Shelf.");
+      setMode("success");
+      window.setTimeout(() => close(), 1200);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not process the photo.");
     } finally {
@@ -265,7 +298,7 @@ export function AddShelfFlow() {
             <span className="w-11 h-11 rounded-full bg-[#690719] text-white flex items-center justify-center shrink-0"><Camera size={19} /></span>
             <span>
               <span className="block text-[15px] font-semibold">Take a photo of your shelf</span>
-              <span className="block text-[12px] text-[#6B575A] mt-0.5">Identify a product and choose the exact match. Verification can happen later.</span>
+              <span className="block text-[12px] text-[#6B575A] mt-0.5">Identify the product and verify it automatically from your photo.</span>
             </span>
           </button>
           <button
@@ -334,7 +367,7 @@ export function AddShelfFlow() {
             </button>
           ) : null}
 
-          <p className="text-[11px] text-[#6B575A] text-center">Ownership verification is optional. You can verify this item later from your Shelf.</p>
+          <p className="text-[11px] text-[#6B575A] text-center">A product photo is checked automatically before it is added to your Shelf.</p>
           <button type="button" onClick={() => setMode("choose")} className="w-full text-[13px] text-[#690719] font-semibold">Back to options</button>
         </div>
       ) : null}
