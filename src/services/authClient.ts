@@ -10,7 +10,14 @@ const SUPABASE_ANON_KEY =
 
 export const supabase =
   SUPABASE_URL && SUPABASE_ANON_KEY
-    ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+    ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true,
+          storageKey: "unmask-auth-v1",
+        },
+      })
     : null;
 
 function mapProfile(
@@ -47,8 +54,15 @@ function mapProfile(
 
 export async function getOnboardingCompleted(userId: string): Promise<boolean> {
   if (!supabase) return false;
-  const { data, error } = await supabase.from("profiles").select("onboarding_completed").eq("id", userId).maybeSingle();
-  if (error && error.code !== "PGRST116") throw error;
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("onboarding_completed")
+    .eq("id", userId)
+    .maybeSingle();
+  if (error) {
+    console.warn("Unable to read onboarding state; continuing from Auth metadata.", error);
+    return false;
+  }
   return Boolean(data?.onboarding_completed);
 }
 
@@ -57,10 +71,10 @@ export async function loadUserProfile(user: User): Promise<UserProfile> {
     throw new Error("Supabase client is not initialized.");
   }
 
-  const [profileResult, publicResult, creatorResult] = await Promise.all([
+  const [profileResult, publicResult] = await Promise.all([
     supabase
       .from("profiles")
-      .select("display_name,skin_type,concerns,country,region,avatar_url")
+      .select("display_name,skin_type,concerns,country,region,avatar_url,onboarding_completed")
       .eq("id", user.id)
       .maybeSingle(),
     supabase
@@ -68,61 +82,58 @@ export async function loadUserProfile(user: User): Promise<UserProfile> {
       .select("display_name,handle,bio,avatar_url")
       .eq("user_id", user.id)
       .maybeSingle(),
-    supabase
-      .from("unmask_creators")
-      .select("published,status")
-      .eq("user_id", user.id)
-      .maybeSingle(),
   ]);
+  const creatorResult = { data: null, error: null };
 
   if (profileResult.error && profileResult.error.code !== "PGRST116") {
-    throw profileResult.error;
+    console.warn("Profile row could not be loaded; Auth metadata will be used.", profileResult.error);
   }
   if (publicResult.error && publicResult.error.code !== "PGRST116") {
-    throw publicResult.error;
-  }
-  if (creatorResult.error && creatorResult.error.code !== "PGRST116") {
-    throw creatorResult.error;
+    console.warn("Public profile row could not be loaded; Auth metadata will be used.", publicResult.error);
   }
 
   const metadata = (user.user_metadata ?? {}) as Record<string, unknown>;
-  if (!profileResult.data) {
-    const { error } = await supabase.from("profiles").upsert(
+  const fallbackDisplayName = String(metadata.full_name ?? metadata.name ?? user.email?.split("@")[0] ?? "");
+  const fallbackHandle = String(metadata.handle ?? user.email?.split("@")[0] ?? "").replace(/^@/, "").trim().toLowerCase();
+  const fallbackAvatar = String(metadata.avatar_url ?? metadata.picture ?? "");
+
+  let profileRow = profileResult.data ?? null;
+  let publicRow = publicResult.data ?? null;
+
+  if (!profileRow) {
+    const { data, error } = await supabase.from("profiles").upsert(
       {
         id: user.id,
-        display_name: String(metadata.full_name ?? user.email?.split("@")[0] ?? ""),
+        display_name: fallbackDisplayName,
         country: typeof metadata.country === "string" ? metadata.country : null,
         region: typeof metadata.state === "string" ? metadata.state : null,
         skin_type: typeof metadata.skin_type === "string" ? metadata.skin_type : "unknown",
         concerns: Array.isArray(metadata.skin_concerns) ? metadata.skin_concerns : [],
-        onboarding_completed: false,
+        onboarding_completed: metadata.onboarding_completed === false ? false : true,
+        avatar_url: fallbackAvatar || null,
         updated_at: new Date().toISOString(),
       },
       { onConflict: "id" },
     );
-    if (error) throw error;
+    if (!error) profileRow = data;
   }
 
-  if (!publicResult.data) {
-    const { error } = await supabase.from("unmask_public_profiles").upsert(
+  if (!publicRow) {
+    const { data, error } = await supabase.from("unmask_public_profiles").upsert(
       {
         user_id: user.id,
-        display_name: String(metadata.full_name ?? user.email?.split("@")[0] ?? ""),
-        handle: String(metadata.handle ?? "").replace(/^@/, "").trim().toLowerCase(),
+        display_name: fallbackDisplayName,
+        handle: fallbackHandle,
         bio: "",
-        avatar_url: null,
+        avatar_url: fallbackAvatar || null,
+        updated_at: new Date().toISOString(),
       },
       { onConflict: "user_id" },
     );
-    if (error) throw error;
+    if (!error) publicRow = data;
   }
 
-  return mapProfile(
-    user,
-    profileResult.data,
-    publicResult.data,
-    creatorResult.data,
-  );
+  return mapProfile(user, profileRow, publicRow, null);
 }
 
 export async function checkUsernameAvailable(handle: string): Promise<boolean> {
@@ -159,6 +170,7 @@ export async function registerUnmaskUser(input: {
       data: {
         full_name: input.fullName.trim(),
         handle: cleanHandle,
+        onboarding_completed: false,
       },
     },
   });
@@ -225,6 +237,7 @@ export async function completeOnboarding(input: {
     supabase.from("unmask_public_profiles").upsert({ user_id: input.userId, display_name: input.fullName.trim(), handle: cleanHandle, bio: "", avatar_url: null }, { onConflict: "user_id" }),
   ]);
   if (profileResult.error) throw profileResult.error; if (publicResult.error) throw publicResult.error;
+  await supabase.auth.updateUser({ data: { onboarding_completed: true, full_name: input.fullName.trim(), handle: cleanHandle, country: input.country, state: input.state, skin_type: cleanSkinType, skin_concerns: input.skinConcerns } });
 }
 
 export async function loginUnmaskUser(email: string, password: string) {
