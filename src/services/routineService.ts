@@ -1,5 +1,5 @@
 import { supabase } from "@/services/authClient";
-import type { Product, Ritual, RitualStep, ShelfItem } from "@/types/unmask";
+import type { Product, Routine, RoutineStep, ShelfItem } from "@/types/unmask";
 
 export type RoutineFrequency =
   | "daily"
@@ -81,7 +81,7 @@ function inSection(section: any, now: Date) {
   return start <= end ? hhmm >= start && hhmm <= end : hhmm >= start || hhmm <= end;
 }
 
-export async function loadRoutineModels(userId: string): Promise<Ritual[]> {
+export async function loadRoutineModels(userId: string): Promise<Routine[]> {
   const db = client();
   const { data: routines, error } = await db
     .from("routines")
@@ -121,7 +121,7 @@ export async function loadRoutineModels(userId: string): Promise<Ritual[]> {
   return rows.map((r: any) => {
     const sections = (r.routine_sections ?? []).sort((a: any,b: any)=>a.sort_order-b.sort_order);
     const products = (r.routine_products ?? []).filter((p:any)=>["planned","active"].includes(p.status)).sort((a:any,b:any)=>a.sort_order-b.sort_order);
-    const steps: RitualStep[] = products.map((rp:any, idx:number) => {
+    const steps: RoutineStep[] = products.map((rp:any, idx:number) => {
       const product = rp.shelf_items?.product_variants?.products;
       const category = (r.routine_categories ?? []).find((c:any)=>c.id===rp.routine_category_id);
       return {
@@ -160,7 +160,7 @@ export async function loadRoutineModels(userId: string): Promise<Ritual[]> {
       creatorName: "",
       participantsCount: 1,
       steps,
-    } satisfies Ritual;
+    } satisfies Routine;
   });
 }
 
