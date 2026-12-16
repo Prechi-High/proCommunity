@@ -26,12 +26,12 @@ import {
   DEFAULT_SETTINGS,
   INITIAL_JOURNEYS,
   INITIAL_MOMENT_DRAFTS,
-  INITIAL_RITUALS,
+  INITIAL_ROUTINES,
   INITIAL_SHELF,
   INITIAL_UPDATES,
   PREVIEW_MOMENTS,
   PULL_REFRESH_UPDATES,
-  RITUAL_SESSIONS,
+  ROUTINE_SESSIONS,
 } from "@/data/runtimeData";
 import type {
   AppMode,
@@ -51,8 +51,8 @@ import type {
   Product,
   PulseComment,
   PulseMoment,
-  Ritual,
-  RitualSession,
+  Routine,
+  RoutineSession,
   ShelfItem,
   ThemeMode,
   TrackedJourney,
@@ -80,13 +80,13 @@ interface UnmaskState {
   experiences: CommunityExperience[];
   helpfulAnswers: Record<string, boolean>;
 
-  rituals: Ritual[];
+  routines: Routine[];
   shelf: ShelfItem[];
   journeys: TrackedJourney[];
 
   circles: Circle[];
   joinedCircles: Record<string, boolean>;
-  ritualSessions: RitualSession[];
+  routineSessions: RoutineSession[];
   joinedSessions: Record<string, boolean>;
   prompts: CommunityPrompt[];
   joinedPrompts: Record<string, boolean>;
@@ -159,7 +159,7 @@ interface UnmaskState {
   askModalCircleId?: string;
   addShelfModalOpen: boolean;
   addShelfInitialProductId?: string;
-  createRitualModalOpen: boolean;
+  createRoutineModalOpen: boolean;
   notificationsOpen: boolean;
   storyViewerQueue: PulseMoment[];
   storyViewerIndex: number;
@@ -179,7 +179,7 @@ interface UnmaskState {
   closeAskModal: () => void;
   openAddShelfModal: (productId?: string) => void;
   closeAddShelfModal: () => void;
-  setCreateRitualModalOpen: (open: boolean) => void;
+  setCreateRoutineModalOpen: (open: boolean) => void;
   setNotificationsOpen: (open: boolean) => void;
   openStoryViewer: (queue: PulseMoment[], index?: number) => void;
   closeStoryViewer: () => void;
@@ -195,7 +195,7 @@ interface UnmaskState {
     media: string;
     productId?: string;
     productTags?: import("@/types/unmask").ProductTag[];
-    ritualId?: string;
+    routineId?: string;
     journeyId?: string;
     circleId?: string;
     skinType: string;
@@ -218,8 +218,8 @@ interface UnmaskState {
     title: string;
     body: string;
     productId?: string;
-    ritualId?: string;
-    ritualTitle?: string;
+    routineId?: string;
+    routineTitle?: string;
     journeyId?: string;
     journeyTitle?: string;
     circleId?: string;
@@ -238,22 +238,22 @@ interface UnmaskState {
   }) => void;
   toggleHelpfulAnswer: (answerId: string, questionId: string) => void;
 
-  // Rituals, Shelf, Journeys
-  toggleRitualStep: (ritualId: string, stepId: string) => void;
-  completeRitualStep: (ritualId: string, stepId: string) => void;
-  skipRitualStep: (ritualId: string, stepId: string) => void;
-  adjustRitualQuantity: (ritualId: string, stepId: string, percent: number) => void;
-  createRitual: (input: {
+  // Routines, Shelf, Journeys
+  toggleRoutineStep: (routineId: string, stepId: string) => void;
+  completeRoutineStep: (routineId: string, stepId: string) => void;
+  skipRoutineStep: (routineId: string, stepId: string) => void;
+  adjustRoutineQuantity: (routineId: string, stepId: string, percent: number) => void;
+  createRoutine: (input: {
     title: string;
     subtitle: string;
-    timeOfDay: Ritual["timeOfDay"];
+    timeOfDay: Routine["timeOfDay"];
     shelfProducts: Array<{ shelfItemId:string; categoryId:string; frequencyType:"daily"|"interval"|"weekly"|"twice_daily"|"custom"|"anytime"; intervalDays?:number; weekdays?:number[]; timesOfDay?:string[]; }>;
     routineType:"time_based"|"ongoing";
     startAt:string;
     plannedEndAt?:string|null;
     visibility:"private"|"followers"|"circle"|"public";
   }) => Promise<void>;
-  activateRitual: (ritualId: string) => void;
+  activateRoutine: (routineId: string) => void;
   addToShelf: (input: {
     productId: string;
     product?: import("@/types/unmask").Product;
@@ -270,7 +270,7 @@ interface UnmaskState {
     frequency: string;
     visibility: "private" | "public";
     note: string;
-    ritualId?: string;
+    routineId?: string;
   }) => string;
   addJourneyMilestone: (
     journeyId: string,
@@ -286,7 +286,7 @@ interface UnmaskState {
   toggleSaveProduct: (productId: string) => void;
   toggleJoinCircle: (circleId: string) => void;
   joinCircle: (circleId: string) => void;
-  joinRitualSession: (sessionId: string) => void;
+  joinRoutineSession: (sessionId: string) => void;
   toggleFollowCreator: (creatorId: string) => void;
   joinPrompt: (promptId: string) => void;
 
@@ -380,7 +380,7 @@ export const useUnmaskStore = create<UnmaskState>()(
               currentUser: session.user,
               profile,
               shelf,
-              rituals: routines,
+              routines: routines,
             });
           } else {
             set({
@@ -419,13 +419,13 @@ export const useUnmaskStore = create<UnmaskState>()(
       experiences: [],
       helpfulAnswers: {},
 
-      rituals: [],
+      routines: [],
       shelf: [],
       journeys: [],
 
       circles: [],
       joinedCircles: {},
-      ritualSessions: [],
+      routineSessions: [],
       joinedSessions: {},
       prompts: [],
       joinedPrompts: {},
@@ -450,7 +450,7 @@ export const useUnmaskStore = create<UnmaskState>()(
       askModalCircleId: undefined,
       addShelfModalOpen: false,
       addShelfInitialProductId: undefined,
-      createRitualModalOpen: false,
+      createRoutineModalOpen: false,
       notificationsOpen: false,
       storyViewerQueue: [],
       storyViewerIndex: 0,
@@ -527,15 +527,15 @@ export const useUnmaskStore = create<UnmaskState>()(
       },
       closeAddShelfModal: () =>
         set({ addShelfModalOpen: false, addShelfInitialProductId: undefined }),
-      setCreateRitualModalOpen: (createRitualModalOpen) => {
+      setCreateRoutineModalOpen: (createRoutineModalOpen) => {
         const state = get();
-        if (createRitualModalOpen && !state.isAuthenticated) {
+        if (createRoutineModalOpen && !state.isAuthenticated) {
           state.setAuthModalOpen(true, "gateway", () => {
-            useUnmaskStore.getState().setCreateRitualModalOpen(true);
+            useUnmaskStore.getState().setCreateRoutineModalOpen(true);
           });
           return;
         }
-        set({ createSheetOpen: false, createRitualModalOpen });
+        set({ createSheetOpen: false, createRoutineModalOpen });
       },
       setNotificationsOpen: (notificationsOpen) => {
         const nav = useNavigationStore.getState();
@@ -611,7 +611,7 @@ export const useUnmaskStore = create<UnmaskState>()(
         const product = [...CATALOG_PRODUCTS, ...state.customProducts].find(
           (p) => p.id === input.productId,
         );
-        const ritual = state.rituals.find((r) => r.id === input.ritualId);
+        const routine = state.routines.find((r) => r.id === input.routineId);
         const circle = state.circles.find((c) => c.id === input.circleId);
 
         const newMoment: PulseMoment = {
@@ -627,8 +627,8 @@ export const useUnmaskStore = create<UnmaskState>()(
           product: product?.name,
           productId: product?.id,
           productTags: input.productTags,
-          ritualId: ritual?.id,
-          ritualTitle: ritual?.title,
+          routineId: routine?.id,
+          routineTitle: routine?.title,
           journeyId: input.journeyId,
           circleId: circle?.id,
           circleName: circle?.name,
@@ -661,7 +661,7 @@ export const useUnmaskStore = create<UnmaskState>()(
           momentBeat: input.momentBeat,
           media: input.media,
           productId: product?.id,
-          ritualId: ritual?.id,
+          routineId: routine?.id,
           journeyId: input.journeyId,
           circleId: circle?.id,
           skinType: input.skinType,
@@ -711,7 +711,7 @@ export const useUnmaskStore = create<UnmaskState>()(
             media: draft.media,
             caption: draft.caption,
             productId: draft.productId,
-            ritualId: draft.ritualId,
+            routineId: draft.routineId,
             circleId: draft.circleId,
             updatedAt: "Just now",
           };
@@ -745,7 +745,7 @@ export const useUnmaskStore = create<UnmaskState>()(
         const product = [...CATALOG_PRODUCTS, ...state.customProducts].find(
           (p) => p.id === input.productId,
         );
-        const ritual = state.rituals.find((r) => r.id === input.ritualId);
+        const routine = state.routines.find((r) => r.id === input.routineId);
         const journey = state.journeys.find((j) => j.id === input.journeyId);
         const id = `q-${Date.now()}`;
         const derivedTags =
@@ -755,7 +755,7 @@ export const useUnmaskStore = create<UnmaskState>()(
                 input.skinType
                   ? `${input.skinType.replace(/ skin$/i, "")} Skin`
                   : "Routine",
-                ritual ? ritual.title : "Routine",
+                routine ? routine.title : "Routine",
               ];
         const newQ: CommunityQuestion = {
           id,
@@ -769,11 +769,11 @@ export const useUnmaskStore = create<UnmaskState>()(
           productBrand: product?.brand,
           productSubtitle: product?.subtitle,
           productImage: product?.heroImageUrl,
-          ritualId: ritual?.id ?? input.ritualId,
-          ritualTitle: ritual?.title ?? input.ritualTitle,
+          routineId: routine?.id ?? input.routineId,
+          routineTitle: routine?.title ?? input.routineTitle,
           journeyId: journey?.id ?? input.journeyId,
           journeyTitle: journey?.title ?? input.journeyTitle,
-          circleId: input.circleId ?? ritual?.id,
+          circleId: input.circleId ?? routine?.id,
           skinType: input.skinType,
           tags: derivedTags,
           context: `${input.duration} · ${input.routine}`,
@@ -789,7 +789,7 @@ export const useUnmaskStore = create<UnmaskState>()(
           authorName: state.profile.displayName,
           body: input.body,
           productId: product?.id,
-          ritualId: ritual?.id,
+          routineId: routine?.id,
           skinType: input.skinType,
           context: `${input.duration} · ${input.routine}`,
         })
@@ -872,32 +872,32 @@ export const useUnmaskStore = create<UnmaskState>()(
           };
         }),
 
-      toggleRitualStep: (ritualId, stepId) => {
-        const state=get(); const routine=state.rituals.find(r=>r.id===ritualId); const step=routine?.steps.find(s=>s.id===stepId);
+      toggleRoutineStep: (routineId, stepId) => {
+        const state=get(); const routine=state.routines.find(r=>r.id===routineId); const step=routine?.steps.find(s=>s.id===stepId);
         if(!step || !state.currentUser?.id) return;
-        void trackRoutineProduct({userId:state.currentUser.id,routineId:ritualId,routineProductId:stepId,action:step.completedToday?"skipped":"used"})
-          .then(()=>loadRoutineModels(state.currentUser!.id).then(rituals=>set({rituals}))).catch(console.error);
+        void trackRoutineProduct({userId:state.currentUser.id,routineId:routineId,routineProductId:stepId,action:step.completedToday?"skipped":"used"})
+          .then(()=>loadRoutineModels(state.currentUser!.id).then(routines=>set({routines}))).catch(console.error);
       },
 
-      completeRitualStep: (ritualId, stepId) => {
+      completeRoutineStep: (routineId, stepId) => {
         const state=get(); if(!state.currentUser?.id) return;
-        void trackRoutineProduct({userId:state.currentUser.id,routineId:ritualId,routineProductId:stepId,action:"used"})
-          .then(()=>loadRoutineModels(state.currentUser!.id).then(rituals=>set({rituals}))).catch(console.error);
+        void trackRoutineProduct({userId:state.currentUser.id,routineId:routineId,routineProductId:stepId,action:"used"})
+          .then(()=>loadRoutineModels(state.currentUser!.id).then(routines=>set({routines}))).catch(console.error);
       },
 
-      skipRitualStep: (ritualId, stepId) => {
+      skipRoutineStep: (routineId, stepId) => {
         const state=get(); if(!state.currentUser?.id) return;
-        void trackRoutineProduct({userId:state.currentUser.id,routineId:ritualId,routineProductId:stepId,action:"skipped"})
-          .then(()=>loadRoutineModels(state.currentUser!.id).then(rituals=>set({rituals}))).catch(console.error);
+        void trackRoutineProduct({userId:state.currentUser.id,routineId:routineId,routineProductId:stepId,action:"skipped"})
+          .then(()=>loadRoutineModels(state.currentUser!.id).then(routines=>set({routines}))).catch(console.error);
       },
 
-      adjustRitualQuantity: (ritualId, stepId, percent) => {
+      adjustRoutineQuantity: (routineId, stepId, percent) => {
         const state=get(); if(!state.currentUser?.id) return;
-        void adjustRoutineQuantity({userId:state.currentUser.id,routineId:ritualId,routineProductId:stepId,percent})
-          .then(()=>loadRoutineModels(state.currentUser!.id).then(rituals=>set({rituals}))).catch(console.error);
+        void adjustRoutineQuantity({userId:state.currentUser.id,routineId:routineId,routineProductId:stepId,percent})
+          .then(()=>loadRoutineModels(state.currentUser!.id).then(routines=>set({routines}))).catch(console.error);
       },
 
-      createRitual: async (input) => {
+      createRoutine: async (input) => {
         const state=get(); const userId=state.currentUser?.id;
         if(!userId) { state.setAuthModalOpen(true,"gateway"); return; }
         const sections = input.timeOfDay==="Morning"
@@ -910,13 +910,13 @@ export const useUnmaskStore = create<UnmaskState>()(
           plannedEndAt:input.plannedEndAt??null,visibility:input.visibility,timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,
           sections,products:input.shelfProducts.map(p=>({shelfItemId:p.shelfItemId,categoryId:p.categoryId,sectionId:"",frequencyType:p.frequencyType,intervalDays:p.intervalDays,weekdays:p.weekdays,timesOfDay:p.timesOfDay}))
         });
-        const rituals=await loadRoutineModels(userId);
-        set({rituals,createRitualModalOpen:false,route:"ritual",contextStack:[]});
-        useNavigationStore.getState().selectTab("ritual",{clearTabStack:true});
+        const routines=await loadRoutineModels(userId);
+        set({routines,createRoutineModalOpen:false,route:"routine",contextStack:[]});
+        useNavigationStore.getState().selectTab("routine",{clearTabStack:true});
       },
 
-      activateRitual: (ritualId) => {
-        set((s)=>({rituals:s.rituals.map(r=>r.id===ritualId?{...r,status:"active"}:r)}));
+      activateRoutine: (routineId) => {
+        set((s)=>({routines:s.routines.map(r=>r.id===routineId?{...r,status:"active"}:r)}));
       },
 
       addToShelf: async (input) => {
@@ -968,7 +968,7 @@ export const useUnmaskStore = create<UnmaskState>()(
           productName: product.name,
           brand: product.brand,
           image: product.heroImageUrl,
-          ritualId: input.ritualId,
+          routineId: input.routineId,
           status: "currently_using",
           usageDuration: "Day 1",
           frequency: input.frequency,
@@ -1065,13 +1065,13 @@ export const useUnmaskStore = create<UnmaskState>()(
           };
         }),
 
-      joinRitualSession: (sessionId) =>
+      joinRoutineSession: (sessionId) =>
         set((s) => {
           const already = !!s.joinedSessions[sessionId];
           if (already) return s;
           return {
             joinedSessions: { ...s.joinedSessions, [sessionId]: true },
-            ritualSessions: s.ritualSessions.map((rs) =>
+            routineSessions: s.routineSessions.map((rs) =>
               rs.id === sessionId
                 ? { ...rs, participantsCount: rs.participantsCount + 1 }
                 : rs,
