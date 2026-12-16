@@ -10,6 +10,10 @@ export default async function handler(req:any,res:any){
     const data=await r.json();
     const rows=Array.isArray(data?.organic)?data.organic:[];
     const out:any[]=[]; const seen=new Set<string>();
+    const qNorm=query.toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+    const categoryFor=(text:string)=>{const t=text.toLowerCase(); if(/sunscreen|spf/.test(t)) return "Sunscreen"; if(/cleanser|face wash|facial wash/.test(t)) return "Cleanser"; if(/serum/.test(t)) return "Serum"; if(/toner/.test(t)) return "Toner"; if(/moisturizer|moisturiser|cream|lotion|body butter/.test(t)) return /body|lotion|butter/.test(t)?"Body Care":"Moisturizer"; if(/hair|shampoo|conditioner/.test(t)) return "Hair Care"; if(/perfume|fragrance|parfum/.test(t)) return "Fragrance"; if(/foundation|concealer|lipstick|mascara/.test(t)) return "Makeup"; return "Other";};
+    const exact = rows.find((row:any)=>String(row?.title??"").toLowerCase().includes(qNorm) && !/review|ideas|tagged|shop /.test(String(row?.title??"").toLowerCase()));
+    if(exact){ out.push({id:"online:"+qNorm.replace(/\\s+/g,"-"),name:query,brand:"",category:categoryFor(String(exact?.title??"")+" "+String(exact?.snippet??"")),variant:null,canonicalKey:qNorm,officialUrl:String(exact?.link??""),image:null,source:"serper",description:String(exact?.snippet??"")}); seen.add(qNorm); }
     for(const row of rows){
       const title=String(row?.title??"").trim(); const link=String(row?.link??"").trim(); const snippet=String(row?.snippet??"").trim();
       if(!title||!link) continue;
@@ -18,6 +22,7 @@ export default async function handler(req:any,res:any){
       const brand=parts.length>1?parts[0]:"";
       const name=parts.length>1?parts.slice(1).join(" - "):cleaned;
       const canonicalKey=(brand+"|"+name).toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+      const category=categoryFor(title+" "+snippet);
       if(seen.has(canonicalKey)) continue; seen.add(canonicalKey);
       out.push({id:"online:"+canonicalKey.replace(/\s+/g,"-").slice(0,90),name,brand,category:"Other",variant:null,canonicalKey,officialUrl:link,image:null,source:"serper",description:snippet});
       if(out.length>=8) break;
