@@ -67,7 +67,7 @@ Design it as:
 A living social world around products, people, experiences and evidence.
 
 Core product objects: - Home - Discover - Moment - Question - Product -
-Shelf - Ritual - Journey - Circle - Ritual Session - Creator - Creator
+Shelf - Routine - Journey - Circle - Routine Session - Creator - Creator
 Studio - Brand - Brand Muse - Experience - Story/Status
 
 These objects must connect contextually rather than becoming separate
@@ -84,7 +84,7 @@ Use five primary destinations:
 1.  Home — What is happening?
 2.  Discover — What can I find?
 3.  Create (+) — What can I contribute?
-4.  Ritual — What am I doing?
+4.  Routine — What am I doing?
 5.  Profile — Who am I?
 
 Do NOT create permanent bottom-navigation tabs for: - Moments -
@@ -137,7 +137,7 @@ the scenes - AMA - Brand announcement
 4.3 Main social feed
 
 The feed deliberately mixes: - creator Moments; - Questions; - product
-Experiences; - contests/challenges; - Ritual activity; - product
+Experiences; - contests/challenges; - Routine activity; - product
 conversations; - creator announcements; - official brand activity; -
 community prompts.
 
@@ -148,7 +148,7 @@ content quality; - discovery; - active community momentum.
 
 4.4 Happening Now
 
-Show live-feeling activity: - Live - Audio Room - Ritual Session
+Show live-feeling activity: - Live - Audio Room - Routine Session
 
 Full live infrastructure can be introduced later. P0 can simulate the
 sense of activity through active states and participation counts.
@@ -156,7 +156,7 @@ sense of activity through active states and participation counts.
 4.5 Hot on Unmask
 
 Examples: - “438 people are doing Sunday Reset” - “#OilySkinRoutine is
-trending” - “87 joined Sarah’s Morning Ritual” - “42 new questions about
+trending” - “87 joined Sarah’s Morning Routine” - “42 new questions about
 this product” - “A brand answered 18 questions”
 
 This section makes Unmask feel alive.
@@ -175,7 +175,7 @@ Examples: - “Has anyone used this with oily skin?” - “Did this break you
 out?” - “What did you pair this with?” - “How long before you noticed a
 difference?”
 
-Questions can attach: - Product - Ritual - Journey - Skin context -
+Questions can attach: - Product - Routine - Journey - Skin context -
 Experience
 
 Answers can attach the answerer’s Journey as evidence.
@@ -184,11 +184,11 @@ Answers can attach the answerer’s Journey as evidence.
 
 These are social objects, not buried utilities.
 
-4.9 Small personal Ritual shortcut
+4.9 Small personal Routine shortcut
 
-If the user has an active Ritual, Home can show a quiet shortcut:
+If the user has an active Routine, Home can show a quiet shortcut:
 
-Your Ritual — Morning Glow · Day 17 · Continue
+Your Routine — Morning Glow · Day 17 · Continue
 
 This is deliberately small.
 
@@ -227,7 +227,7 @@ Explore categories
 -   Creators
 -   Products
 -   Brands
--   Rituals
+-   Routines
 -   Journeys
 -   Circles
 -   Questions
@@ -247,20 +247,20 @@ Dynamic discovery
 -   People are talking about
 -   Popular right now
 -   Creators to discover
--   Rituals people are trying
+-   Routines people are trying
 -   Products getting attention
 
 Object-aware search
 
 A product search should be capable of surfacing: - the Product; -
 creators using it; - Questions about it; - Moments containing it; -
-related Rituals; - relevant Journeys; - Experiences.
+related Routines; - relevant Journeys; - Experiences.
 
 Search must understand that products are social objects.
 
 ------------------------------------------------------------------------
 
-6. RITUAL, SHELF AND JOURNEY
+6. ROUTINE, SHELF AND JOURNEY
 
 Shelf
 
@@ -281,17 +281,17 @@ Psychology: - pride; - identity; - participation.
 
 Never make it feel like suspicion or policing.
 
-Ritual
+Routine
 
-Ritual is the current personal practice.
+Routine is the current personal practice.
 
-A Ritual: - contains multiple products; - has sequence; - has
+A Routine: - contains multiple products; - has sequence; - has
 current/inactive state; - creates progress; - can create a Journey.
 
-When a new Ritual replaces an old one: - the old Ritual becomes
+When a new Routine replaces an old one: - the old Routine becomes
 inactive/past; - history remains accessible.
 
-Ritual should feel calm and tactile, never like a spreadsheet.
+Routine should feel calm and tactile, never like a spreadsheet.
 
 Journey
 
@@ -315,7 +315,7 @@ Types: - video; - photo; - text; - GRWM; - product experience; - routine
 content; - progress content; - creator announcement; - community
 content.
 
-A Moment can attach: - Product; - Ritual; - Journey; - skin context; -
+A Moment can attach: - Product; - Routine; - Journey; - skin context; -
 affiliate product; - Circle.
 
 Creators record externally and upload.
@@ -330,7 +330,7 @@ Moments provides deeper content discovery and consumption.
 
 Questions are core product objects.
 
-A Question may attach: - Product - Ritual - Journey - skin context -
+A Question may attach: - Product - Routine - Journey - skin context -
 experience
 
 Answers should prioritize useful lived evidence.
@@ -355,7 +355,7 @@ Circles are creator-audience relationships.
 
 A Circle is more than a community page.
 
-It combines: - creator; - followers; - Moments; - shared Rituals; -
+It combines: - creator; - followers; - Moments; - shared Routines; -
 Questions; - activity; - participation; - belonging.
 
 Circle should communicate:
@@ -366,9 +366,9 @@ Home should surface Circle activity.
 
 ------------------------------------------------------------------------
 
-10. RITUAL SESSIONS
+10. ROUTINE SESSIONS
 
-Ritual Sessions are group routine experiences.
+Routine Sessions are group routine experiences.
 
 Concept:
 
@@ -390,7 +390,7 @@ requiring live infrastructure immediately.
 Products are social objects.
 
 A Product page should eventually aggregate: - product information; -
-brand; - Moments; - Experiences; - Questions; - answers; - Rituals; -
+brand; - Moments; - Experiences; - Questions; - answers; - Routines; -
 Journeys; - people using it; - creator activity; - later
 commerce/sellers.
 
@@ -408,7 +408,7 @@ This is the foundation of Unmask’s “clarity before buying” promise.
 
 12. CREATORS
 
-Creator profiles should include: - identity; - Moments; - Rituals; -
+Creator profiles should include: - identity; - Moments; - Routines; -
 Journeys; - Circles; - audience relationship; - product activity; -
 creator work.
 
@@ -419,14 +419,14 @@ They are trusted experience publishers.
 Creator Studio
 
 Creator Studio contains: - content management; - Moments; - Stories; -
-Rituals; - Circles; - audience insights; - product activity; - brand
+Routines; - Circles; - audience insights; - product activity; - brand
 relationships; - affiliate activity; - creator portfolio.
 
 Advanced analytics belong here, NOT on Home.
 
 Creator insights should include: - people reached; - engaged people; -
-Ritual participants; - common skin contexts; - popular products; -
-popular Rituals; - Questions; - engagement; - Journey interactions.
+Routine participants; - common skin contexts; - popular products; -
+popular Routines; - Questions; - engagement; - Journey interactions.
 
 Follower count alone is not the central creator metric.
 
@@ -456,7 +456,7 @@ It should only appear when a relationship exists.
 
 Never show an empty “No brand partnerships” state.
 
-A Brand Muse can: - create brand Rituals; - create morning/evening
+A Brand Muse can: - create brand Routines; - create morning/evening
 routines; - create GRWM; - publish Moments; - appear on creator
 profile; - appear on brand profile; - appear on product pages.
 
@@ -485,7 +485,7 @@ Commerce should remain contextual.
 The + button is a universal creation entry point.
 
 Suggested actions: - Post / Moment - Ask a Question - Share Experience -
-Create Ritual - Upload Story - Add Product - Share Journey
+Create Routine - Upload Story - Add Product - Share Journey
 
 Use a bottom sheet rather than separate permanent navigation.
 
@@ -497,12 +497,12 @@ Creation flows should be short and progressive.
 
 Build reusable components before building dozens of screens.
 
-Core components: - Product Card - Product Stack - Shelf - Ritual Card -
+Core components: - Product Card - Product Stack - Shelf - Routine Card -
 Journey Card - Journey Timeline - Moment Card - Creator Card - Circle
-Card - Ritual Session Card - Brand Card - Question Card - Experience
+Card - Routine Session Card - Brand Card - Question Card - Experience
 Card - Progress Photo - Product Tag - Skin Context Tag - Affiliate
 Product Card - Brand Muse Badge - Verified Shelf Badge - Bottom Sheet -
-Context Drawer - Create Composer - Product Selector - Ritual Selector -
+Context Drawer - Create Composer - Product Selector - Routine Selector -
 Journey Selector - Share Sheet - Camera Capture - Story/Status item -
 Official Brand indicator
 
@@ -516,25 +516,25 @@ User → owns → Shelf
 
 Shelf → contains → Products
 
-User → creates → Ritual
+User → creates → Routine
 
-Ritual → contains → Products
+Routine → contains → Products
 
-Ritual → produces → Journey
+Routine → produces → Journey
 
 Journey → contains → Experiences / Progress
 
 User → creates → Moment
 
-Moment → references → Product / Ritual / Journey
+Moment → references → Product / Routine / Journey
 
 User → joins → Circle
 
-Circle → contains → Ritual Sessions / Moments / Questions / activity
+Circle → contains → Routine Sessions / Moments / Questions / activity
 
 Creator → hosts → Circle
 
-Creator → hosts → Ritual Session
+Creator → hosts → Routine Session
 
 Creator → creates → Moments
 
@@ -549,7 +549,7 @@ Brand → answers → Questions
 Brand → works with → Creator
 
 Product → connects to → Experiences / Questions / Journeys / Moments /
-Rituals
+Routines
 
 This relationship model is critical. AI must not implement each screen
 as an isolated feature.
@@ -769,7 +769,7 @@ Join Circle
 
 Brief belonging transition.
 
-Join Ritual Session
+Join Routine Session
 
 Participation count updates immediately.
 
@@ -777,7 +777,7 @@ Add to Shelf
 
 Product appears to settle into Shelf state.
 
-Add to Ritual
+Add to Routine
 
 Product enters sequence with spatial transition.
 
@@ -962,7 +962,7 @@ Rules:
 13. Every important interaction must respond immediately.
 14. Every important object must have a canonical destination.
 15. Home must remain a social world.
-16. Ritual must remain personal and calm.
+16. Routine must remain personal and calm.
 17. Product, Question, Moment, Journey, Circle, Creator and Brand must
     be interoperable.
 18. Treat motion as a system, not decoration.
@@ -1000,7 +1000,7 @@ Build in this order:
 6.  Home
 7.  Discover
 8.  Profile
-9.  Ritual
+9.  Routine
 10. Shelf
 11. Journey detail
 12. Product detail
@@ -1030,7 +1030,7 @@ P0 — launch foundation
 -   Discover/search
 -   Profile
 -   Shelf
--   Active Ritual
+-   Active Routine
 -   Journey
 -   Moments
 -   Questions/answers
@@ -1046,7 +1046,7 @@ P0 — launch foundation
 
 P1 — deepen the ecosystem
 
--   Ritual Sessions
+-   Routine Sessions
 -   richer progress photo tools
 -   advanced creator analytics
 -   affiliate marketplace refinement
@@ -1057,7 +1057,7 @@ P1 — deepen the ecosystem
 
 P2 — expand the network
 
--   live Ritual Sessions
+-   live Routine Sessions
 -   live video
 -   audio rooms
 -   advanced contracts
@@ -1077,7 +1077,7 @@ purchase.
 
 Creator → audience → trust
 
-Creator → Moment → Product → Journey → Circle → Ritual participation.
+Creator → Moment → Product → Journey → Circle → Routine participation.
 
 Product → experience → evidence
 
@@ -1090,7 +1090,7 @@ Brand → Product → Questions → Official answers → community trust.
 Creator → Brand Muse
 
 Creator → Brand discovery → invite/onboarding → Brand Muse → branded
-Ritual/Moment → audience experience.
+Routine/Moment → audience experience.
 
 ------------------------------------------------------------------------
 
@@ -1112,8 +1112,8 @@ Before shipping any screen:
 -   Does every interaction respond immediately?
 -   Are animations purposeful?
 -   Can animation be reduced?
--   Is Shelf clearly different from Ritual?
--   Is Ritual clearly different from Journey?
+-   Is Shelf clearly different from Routine?
+-   Is Routine clearly different from Journey?
 -   Can Products, Moments, Questions, Journeys and Circles connect?
 -   Does Home feel alive?
 -   Does the product feel like the new buying culture?
