@@ -175,7 +175,7 @@ export function MomentSelectionFlow() {
   const setNotificationsOpen = useUnmaskStore((s) => s.setNotificationsOpen);
 
   const profile = useUnmaskStore((s) => s.profile);
-  const rituals = useUnmaskStore((s) => s.rituals);
+  const routines = useUnmaskStore((s) => s.routines);
   const journeys = useUnmaskStore((s) => s.journeys);
   const circles = useUnmaskStore((s) => s.circles);
   const momentDrafts = useUnmaskStore((s) => s.momentDrafts);
@@ -206,7 +206,7 @@ export function MomentSelectionFlow() {
   // Compose details state
   const [caption, setCaption] = useState("");
   const [productId, setProductId] = useState("");
-  const [ritualId, setRitualId] = useState("");
+  const [routineId, setRoutineId] = useState("");
   const [journeyId, setJourneyId] = useState("");
   const [circleId, setCircleId] = useState("");
   const [skinType, setSkinType] = useState(profile.skinType || "Combination");
@@ -259,7 +259,7 @@ export function MomentSelectionFlow() {
     setCameraRecording(false);
     setCaption("");
     setProductId("");
-    setRitualId("");
+    setRoutineId("");
     setJourneyId("");
     setCircleId(initialCircleId || "");
     setSkinType(profile.skinType || "Combination");
@@ -404,7 +404,7 @@ export function MomentSelectionFlow() {
     setSelectedIsVideo(false);
     setCaption(draft.caption);
     setProductId(draft.productId || "");
-    setRitualId(draft.ritualId || "");
+    setRoutineId(draft.routineId || "");
     setCircleId(draft.circleId || initialCircleId || "");
     setActiveDraftId(draft.id);
     setDraftsOpen(false);
@@ -421,7 +421,7 @@ export function MomentSelectionFlow() {
       media: selectedMedia || fmt.image,
       caption: caption.trim() || `${fmt.title} update in progress.`,
       productId: productId || undefined,
-      ritualId: ritualId || undefined,
+      routineId: routineId || undefined,
       circleId: circleId || undefined,
     });
   };
@@ -435,7 +435,7 @@ export function MomentSelectionFlow() {
       momentBeat: fmt.beat,
       media: selectedMedia || fmt.image,
       productId: productId || undefined,
-      ritualId: ritualId || undefined,
+      routineId: routineId || undefined,
       journeyId: journeyId || undefined,
       circleId: circleId || undefined,
       skinType: skinType.trim() || "Combination",
@@ -1113,15 +1113,15 @@ export function MomentSelectionFlow() {
 
                 <div className="space-y-1">
                   <label className="block text-[11.5px] font-semibold text-[#6B5B5E] dark:text-[#A8A1A2]">
-                    Link Ritual
+                    Link Routine
                   </label>
                   <select
-                    value={ritualId}
-                    onChange={(e) => setRitualId(e.target.value)}
+                    value={routineId}
+                    onChange={(e) => setRoutineId(e.target.value)}
                     className="w-full min-h-[42px] px-2.5 rounded-[12px] bg-[#FFFFFF] dark:bg-[#171012] border border-[#EAE0DF] dark:border-[#2C2023] text-[12.5px] dark:text-[#F5F3F2]"
                   >
                     <option value="">None</option>
-                    {rituals.map((r) => (
+                    {routines.map((r) => (
                       <option key={r.id} value={r.id}>
                         {r.title}
                       </option>
