@@ -20,7 +20,7 @@ export function DiscoverSearchBar({
   onClear,
   onCancel,
   inputRef,
-  placeholder = "Search products, creators, circles, rituals",
+  placeholder = "Search products, creators, circles, routines",
 }: DiscoverSearchBarProps) {
   return (
     <div className="flex items-center gap-2.5 w-full">
