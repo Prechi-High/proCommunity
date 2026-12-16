@@ -11,6 +11,38 @@ export default async function handler(req:any,res:any){
     const data=await r.json();
     const rows=Array.isArray(data?.organic)?data.organic:[];
     const out:any[]=[]; const seen=new Set<string>();
+    const imageRows = await (async () => {
+      try {
+        const ir = await fetch("https://google.serper.dev/images", {
+          method:"POST",
+          headers:{"X-API-KEY":key,"Content-Type":"application/json"},
+          body:JSON.stringify({q:query,gl:"ng",hl:"en",num:10})
+        });
+        if(!ir.ok) return [];
+        const ij=await ir.json();
+        return Array.isArray(ij?.images) ? ij.images : [];
+      } catch { return []; }
+    })();
+    const shoppingRows = await (async () => {
+      try {
+        const sr = await fetch("https://google.serper.dev/shopping", {
+          method:"POST",
+          headers:{"X-API-KEY":key,"Content-Type":"application/json"},
+          body:JSON.stringify({q:query,gl:"ng",hl:"en",num:10})
+        });
+        if(!sr.ok) return [];
+        const sj=await sr.json();
+        return Array.isArray(sj?.shopping) ? sj.shopping : [];
+      } catch { return []; }
+    })();
+    const imageFor = (title:string) => {
+      const t=title.toLowerCase();
+      const tokens=t.split(/[^a-z0-9]+/).filter((x:string)=>x.length>2);
+      const best=imageRows
+        .map((im:any)=>({im,score:tokens.filter((x:string)=>String(im?.title??"").toLowerCase().includes(x)).length}))
+        .sort((a:any,b:any)=>b.score-a.score)[0];
+      return best?.score ? String(best.im?.imageUrl??"") : "";
+    };
     const qNorm=query.toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
     const categoryFor=(text:string)=>{const t=text.toLowerCase(); if(/sunscreen|spf/.test(t)) return "Sunscreen"; if(/cleanser|face wash|facial wash/.test(t)) return "Cleanser"; if(/serum/.test(t)) return "Serum"; if(/toner/.test(t)) return "Toner"; if(/moisturizer|moisturiser|cream|lotion|body butter/.test(t)) return /body|lotion|butter/.test(t)?"Body Care":"Moisturizer"; if(/hair|shampoo|conditioner/.test(t)) return "Hair Care"; if(/perfume|fragrance|parfum/.test(t)) return "Fragrance"; if(/foundation|concealer|lipstick|mascara/.test(t)) return "Makeup"; return "Other";};
     const exact = rows.find((row:any)=>String(row?.title??"").toLowerCase().includes(qNorm) && !/review|ideas|tagged|shop /.test(String(row?.title??"").toLowerCase()));
@@ -25,7 +57,8 @@ export default async function handler(req:any,res:any){
       const canonicalKey=(brand+"|"+name).toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
       const category=categoryFor(title+" "+snippet);
       if(seen.has(canonicalKey)) continue; seen.add(canonicalKey);
-      out.push({id:"online:"+canonicalKey.replace(/\s+/g,"-").slice(0,90),name,brand,category:"Other",variant:null,canonicalKey,officialUrl:link,image:null,source:"serper",description:snippet});
+      const shopping = shoppingRows.find((s:any)=>String(s?.title??"").toLowerCase().includes(name.toLowerCase()));
+      out.push({id:"online:"+canonicalKey.replace(/\s+/g,"-").slice(0,90),name,brand,category,variant:null,canonicalKey,officialUrl:link,image:String(shopping?.imageUrl??imageFor(title)??""),source:"serper",description:snippet});
       if(out.length>=8) break;
     }
     return res.status(200).json({products:out});
