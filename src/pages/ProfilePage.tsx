@@ -43,9 +43,9 @@ import {
   getTotalCommentsCount,
   useVideoCommentsStore,
 } from "@/store/useVideoCommentsStore";
-import type { CreatorProfile, PulseMoment, Ritual } from "@/types/unmask";
+import type { CreatorProfile, PulseMoment, Routine } from "@/types/unmask";
 
-type ProfileContentTab = "moments" | "reposts" | "journeys" | "rituals" | "shelf";
+type ProfileContentTab = "moments" | "reposts" | "journeys" | "routines" | "shelf";
 type MomentDetailMode = "moment" | "experience";
 
 interface CreatorProfileExperienceProps {
@@ -108,13 +108,13 @@ export function CreatorProfileExperience({
   const commentsByVideo = useVideoCommentsStore((s) => s.commentsByVideo);
 
   const journeys = useUnmaskStore((s) => s.journeys);
-  const rituals = useUnmaskStore((s) => s.rituals);
+  const routines = useUnmaskStore((s) => s.routines);
   const shelf = useUnmaskStore((s) => s.shelf);
   const followedCreators = useUnmaskStore((s) => s.followedCreators);
   const toggleFollowCreator = useUnmaskStore((s) => s.toggleFollowCreator);
   const toggleShelfVerification = useUnmaskStore((s) => s.toggleShelfVerification);
   const openAddShelfModal = useUnmaskStore((s) => s.openAddShelfModal);
-  const setCreateRitualModalOpen = useUnmaskStore((s) => s.setCreateRitualModalOpen);
+  const setCreateRoutineModalOpen = useUnmaskStore((s) => s.setCreateRoutineModalOpen);
   const openMomentComposer = useUnmaskStore((s) => s.openMomentComposer);
   const navigateContext = useUnmaskStore((s) => s.navigateContext);
   const setRoute = useUnmaskStore((s) => s.setRoute);
@@ -185,13 +185,13 @@ export function CreatorProfileExperience({
     return filtered;
   }, [journeys, targetId]);
 
-  const profileRituals = useMemo(() => {
-    const filtered = rituals.filter((r) => r.creatorId === targetId);
+  const profileRoutines = useMemo(() => {
+    const filtered = routines.filter((r) => r.creatorId === targetId);
     return filtered;
-  }, [rituals, targetId]);
+  }, [routines, targetId]);
 
-  const activeRituals = profileRituals.filter((r) => r.status === "active");
-  const pastRituals = profileRituals.filter((r) => r.status !== "active");
+  const activeRoutines = profileRoutines.filter((r) => r.status === "active");
+  const pastRoutines = profileRoutines.filter((r) => r.status !== "active");
 
   const isFollowingCreator = creator ? !!followedCreators[creator.id] : false;
   const followingCount = mode === "creator"
@@ -235,13 +235,13 @@ export function CreatorProfileExperience({
     setEditing(false);
   };
 
-  const computeRitualProgressPct = (ritual: Ritual) => {
-    if (ritual.status === "past") return 100;
-    if (ritual.status === "planned" || ritual.dayCount <= 0) return 0;
-    const totalDays = ritual.totalDays ?? 30;
-    const completedSteps = ritual.steps.filter((s) => s.completedToday).length;
-    const bonus = ritual.steps.length > 0 ? completedSteps / ritual.steps.length : 0;
-    return Math.min(100, Math.max(8, Math.round(((ritual.dayCount + bonus * 2.5) / totalDays) * 100)));
+  const computeRoutineProgressPct = (routine: Routine) => {
+    if (routine.status === "past") return 100;
+    if (routine.status === "planned" || routine.dayCount <= 0) return 0;
+    const totalDays = routine.totalDays ?? 30;
+    const completedSteps = routine.steps.filter((s) => s.completedToday).length;
+    const bonus = routine.steps.length > 0 ? completedSteps / routine.steps.length : 0;
+    return Math.min(100, Math.max(8, Math.round(((routine.dayCount + bonus * 2.5) / totalDays) * 100)));
   };
 
   const shelfCategories = useMemo(() => {
@@ -420,7 +420,7 @@ export function CreatorProfileExperience({
               <div className="rounded-[12px] bg-white/10 p-2.5">
                 <p className="text-white/65">Routine</p>
                 <p className="font-semibold text-white truncate">
-                  {selectedMoment.ritualTitle ?? "—"}
+                  {selectedMoment.routineTitle ?? "—"}
                 </p>
               </div>
             </div>
@@ -1034,7 +1034,7 @@ export function CreatorProfileExperience({
         ) : null}
       </section>
 
-      {/* 5 Content Tabs: Moments / Reposts / Journeys / Rituals / Shelf */}
+      {/* 5 Content Tabs: Moments / Reposts / Journeys / Routines / Shelf */}
       <div className="border-b border-[#EFE2E2] dark:border-[#261C1F]">
         <nav
           aria-label="Profile content sections"
@@ -1045,7 +1045,7 @@ export function CreatorProfileExperience({
               ["moments", "Moments"],
               ["reposts", "Reposts"],
               ["journeys", "Journeys"],
-              ["rituals", "Rituals"],
+              ["routines", "Routines"],
               ["shelf", "Shelf"],
             ] as const
           ).map(([tabId, label]) => {
@@ -1353,45 +1353,45 @@ export function CreatorProfileExperience({
             title="No Journeys yet"
             reason="Document how a product behaves over weeks so your answers carry lived evidence."
             actionLabel="Go to Routine"
-            onAction={() => setRoute("ritual")}
+            onAction={() => setRoute("routine")}
           />
         )
       ) : null}
 
       {/* ====================================================================== */}
-      {/* TAB 4: RITUALS (SCREEN 05)                                             */}
+      {/* TAB 4: ROUTINES (SCREEN 05)                                             */}
       {/* ====================================================================== */}
-      {activeTab === "rituals" ? (
+      {activeTab === "routines" ? (
         <div className="space-y-5">
-          {/* Active Rituals */}
+          {/* Active Routines */}
           <section className="space-y-3">
             <h2 className="font-editorial text-[21px] font-bold text-[#22070B] dark:text-[#F5F3F2] tabular-nums">
-              Active Rituals ({activeRituals.length})
+              Active Routines ({activeRoutines.length})
             </h2>
 
             <div className="space-y-3">
-              {activeRituals.map((ritual) => {
-                const totalDays = ritual.totalDays ?? 30;
-                const pct = computeRitualProgressPct(ritual);
+              {activeRoutines.map((routine) => {
+                const totalDays = routine.totalDays ?? 30;
+                const pct = computeRoutineProgressPct(routine);
                 return (
                   <button
-                    key={ritual.id}
+                    key={routine.id}
                     type="button"
-                    onClick={() => setRoute("ritual")}
+                    onClick={() => setRoute("routine")}
                     className="w-full rounded-[20px] bg-gradient-to-r from-[#FAF2F2] via-[#FCF8F8] to-[#F3E7E7] dark:from-[#120C0E] dark:via-[#120C0E] dark:to-[#181013] border border-[#EFE2E2] dark:border-[#261C1F] p-3 flex items-center gap-3.5 text-left hover:border-[#690719]/50 dark:hover:border-[#3A2B30] transition-colors cursor-pointer"
                   >
                     <SafeImage
                       src={
-                        ritual.coverImage ??
-                        ritual.steps[0]?.image ??
+                        routine.coverImage ??
+                        routine.steps[0]?.image ??
                         HOME_VISUALS.creamThumb
                       }
-                      alt={ritual.title}
+                      alt={routine.title}
                       className="w-20 h-20 rounded-[14px] object-cover shrink-0 bg-white dark:bg-[#1B1316]"
                     />
                     <div className="flex-1 min-w-0 space-y-1.5">
                       <div className="flex items-center gap-1.5">
-                        {ritual.timeOfDay === "Evening" ? (
+                        {routine.timeOfDay === "Evening" ? (
                           <Moon
                             size={14}
                             className="text-[#690719] dark:text-[#D1687A] shrink-0"
@@ -1403,11 +1403,11 @@ export function CreatorProfileExperience({
                           />
                         )}
                         <h3 className="font-editorial text-[19px] font-bold text-[#22070B] dark:text-[#F5F3F2] truncate">
-                          {ritual.title}
+                          {routine.title}
                         </h3>
                       </div>
                       <p className="text-[12px] text-[#6B575A] dark:text-[#A8A1A2] tabular-nums">
-                        Day {ritual.dayCount} of {totalDays}
+                        Day {routine.dayCount} of {totalDays}
                       </p>
                       <div className="flex items-center gap-2.5">
                         <div className="flex-1 h-1.5 rounded-full bg-[#E5D4D6] dark:bg-[#1B1316] overflow-hidden">
@@ -1427,34 +1427,34 @@ export function CreatorProfileExperience({
             </div>
           </section>
 
-          {/* Past / Planned Rituals */}
-          {pastRituals.length > 0 ? (
+          {/* Past / Planned Routines */}
+          {pastRoutines.length > 0 ? (
             <section className="space-y-2.5">
               <h2 className="font-editorial text-[21px] font-bold text-[#22070B] dark:text-[#F5F3F2] tabular-nums">
-                Past Rituals ({pastRituals.length})
+                Past Routines ({pastRoutines.length})
               </h2>
 
               <div className="space-y-2.5">
-                {pastRituals.map((ritual) => (
+                {pastRoutines.map((routine) => (
                   <button
-                    key={ritual.id}
+                    key={routine.id}
                     type="button"
-                    onClick={() => setRoute("ritual")}
+                    onClick={() => setRoute("routine")}
                     className="w-full rounded-[18px] bg-[#FAF4F4] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] px-3 py-2.5 flex items-center gap-3 text-left hover:border-[#690719]/50 dark:hover:border-[#3A2B30] transition-colors cursor-pointer"
                   >
                     <SafeImage
-                      src={ritual.coverImage ?? HOME_VISUALS.creamThumb}
-                      alt={ritual.title}
+                      src={routine.coverImage ?? HOME_VISUALS.creamThumb}
+                      alt={routine.title}
                       className="w-13 h-13 rounded-[12px] object-cover shrink-0 bg-white dark:bg-[#1B1316]"
                     />
                     <div className="flex-1 min-w-0">
                       <h3 className="text-[15px] font-bold text-[#22070B] dark:text-[#F5F3F2] truncate">
-                        {ritual.title}
+                        {routine.title}
                       </h3>
                       <p className="text-[12px] text-[#6B575A] dark:text-[#A8A1A2] tabular-nums">
-                        {ritual.status === "planned"
-                          ? `Planned · ${ritual.totalDays ?? 21} days`
-                          : `Completed · ${ritual.dayCount} days`}
+                        {routine.status === "planned"
+                          ? `Planned · ${routine.totalDays ?? 21} days`
+                          : `Completed · ${routine.dayCount} days`}
                       </p>
                     </div>
                     <ChevronRight
@@ -1469,7 +1469,7 @@ export function CreatorProfileExperience({
 
           <button
             type="button"
-            onClick={() => setCreateRitualModalOpen(true)}
+            onClick={() => setCreateRoutineModalOpen(true)}
             className="w-full min-h-[48px] rounded-full bg-[#F8EEEE] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#2C2023] text-[#690719] dark:text-[#F5F3F2] text-[14px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[#F2E2E2] dark:hover:bg-[#241A1D] transition-colors"
           >
             <Plus size={16} />
