@@ -193,7 +193,7 @@ export function AddShelfFlow() {
       setProgress("identifying");
       setMessage("Product identified. Verifying that the item in your photo is the product we found…");
 
-      const verification = await verifyShelfProduct(candidate, file, setProgress);
+      const verification = await verifyShelfProduct(candidate, file, setProgress, candidate.source === "google_lens");
       if (!verification.ok || !verification.verified) {
         setMessage(
           verification.reason ||
