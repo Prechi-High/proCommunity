@@ -254,3 +254,11 @@ export async function addRoutineProgressPhoto(userId:string,routineId:string,fil
   const {data,error}=await db.from("routine_progress_photos").insert({routine_id:routineId,user_id:userId,session_id:sessionId??null,storage_path:path,routine_day:dayNumber(new Date().toISOString()),note:note??null}).select().single();
   if(error) throw error; return data;
 }
+
+
+export async function listRoutineCategories(): Promise<Array<{id:string;name:string;description:string}>> {
+  const db=client();
+  const {data,error}=await db.from("product_categories").select("id,name,description").eq("active",true).order("sort_order");
+  if(error) throw error;
+  return (data??[]) as Array<{id:string;name:string;description:string}>;
+}
