@@ -150,6 +150,11 @@ export function AuthModal() {
         isAuthenticated: true,
         currentUser: res.user,
       });
+      try {
+        await useUnmaskStore.getState().hydrateFromDatabase();
+      } catch (hydrateError) {
+        console.error("Login succeeded but profile hydration failed.", hydrateError);
+      }
       setIsLoading(false);
       executePendingAndClose();
     } catch (err: any) {
