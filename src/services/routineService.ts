@@ -109,6 +109,11 @@ export async function loadRoutineModels(userId: string): Promise<Ritual[]> {
         durationCue: "Apply · 30–60 seconds",
         instruction: `${category?.display_name ?? "Use"} · Apply as part of your routine`,
         completedToday: false,
+        frequencyType: rp.frequency_type,
+        intervalDays: rp.interval_days ?? undefined,
+        weekdays: Array.isArray(rp.weekdays) ? rp.weekdays.map(Number) : undefined,
+        sectionType: sections.find((s:any)=>s.id===category?.section_id)?.section_type ?? firstSection?.section_type ?? "anytime",
+        startAt: r.start_at ?? undefined,
       };
     });
     const firstSection = sections[0];
