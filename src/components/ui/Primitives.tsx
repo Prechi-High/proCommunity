@@ -34,8 +34,8 @@ import type {
   Product,
   ProductTag as ProductTagType,
   PulseMoment,
-  Ritual,
-  RitualSession,
+  Routine,
+  RoutineSession,
   TrackedJourney,
 } from "@/types/unmask";
 
@@ -532,7 +532,7 @@ export function MomentCard({ moment }: { moment: PulseMoment }) {
               </div>
               <div className="flex items-start gap-2">
                 <Layers size={12} className="shrink-0 mt-0.5 text-[#690719] dark:text-[#D1687A]" />
-                <span>Routine: {moment.ritualTitle || moment.momentBeat || "Daily Routine"}</span>
+                <span>Routine: {moment.routineTitle || moment.momentBeat || "Daily Routine"}</span>
               </div>
             </div>
           </div>
@@ -613,8 +613,8 @@ export function MomentCard({ moment }: { moment: PulseMoment }) {
           ) : null}
         </p>
 
-        {/* Attached Products / Journey / Ritual */}
-        {(moment.productTags?.length || moment.product || moment.journeyId || moment.ritualId) ? (
+        {/* Attached Products / Journey / Routine */}
+        {(moment.productTags?.length || moment.product || moment.journeyId || moment.routineId) ? (
           <div className="flex flex-wrap items-center gap-2 pt-0.5">
             {moment.productTags?.length ? (
               moment.productTags.map((tag) => (
@@ -795,14 +795,14 @@ export function QuestionCard({ question }: { question: CommunityQuestion }) {
   );
 }
 
-export function RitualCard({
-  ritual,
+export function RoutineCard({
+  routine,
   onSelect,
 }: {
-  ritual: Ritual;
+  routine: Routine;
   onSelect?: () => void;
 }) {
-  const completed = ritual.steps.filter((s) => s.completedToday).length;
+  const completed = routine.steps.filter((s) => s.completedToday).length;
   return (
     <article
       onClick={onSelect}
@@ -811,20 +811,20 @@ export function RitualCard({
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-1">
           <p className="text-[12px] font-medium text-[#690719] dark:text-[#D1687A] tabular-nums">
-            {ritual.timeOfDay} Ritual · Day {ritual.dayCount} · {ritual.steps.length} steps
+            {routine.timeOfDay} Routine · Day {routine.dayCount} · {routine.steps.length} steps
           </p>
           <h3 className="text-[17px] font-semibold text-[#111111] dark:text-[#F5F3F2]">
-            {ritual.title}
+            {routine.title}
           </h3>
-          <p className="text-[13px] text-[#6B6B6B] dark:text-[#A8A1A2]">{ritual.subtitle}</p>
+          <p className="text-[13px] text-[#6B6B6B] dark:text-[#A8A1A2]">{routine.subtitle}</p>
         </div>
         <span className="text-[12px] font-medium text-[#6B6B6B] dark:text-[#A8A1A2] tabular-nums shrink-0">
-          {completed}/{ritual.steps.length} today
+          {completed}/{routine.steps.length} today
         </span>
       </div>
 
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-        {ritual.steps.map((step) => (
+        {routine.steps.map((step) => (
           <div
             key={step.id}
             className="flex items-center gap-2 pr-2.5 pl-1.5 py-1 rounded-[10px] bg-[#F9F8F7] dark:bg-[#1B1316] shrink-0"
@@ -971,13 +971,13 @@ export function CircleCard({
   );
 }
 
-export function RitualSessionCard({
+export function RoutineSessionCard({
   session,
   joined,
   onJoin,
   onOpenCircle,
 }: {
-  session: RitualSession;
+  session: RoutineSession;
   joined: boolean;
   onJoin: () => void;
   onOpenCircle?: () => void;
@@ -1047,7 +1047,7 @@ export function CreatorCard({
           {creator.headline}
         </p>
         <p className="text-[12px] text-[#690719] dark:text-[#D1687A] tabular-nums">
-          {creator.skinContext} · {formatCompactCount(creator.insights.ritualParticipants)} in rituals
+          {creator.skinContext} · {formatCompactCount(creator.insights.routineParticipants)} in routines
         </p>
       </div>
       <ChevronRight size={16} className="text-[#6B6B6B] dark:text-[#A8A1A2] shrink-0" />
