@@ -55,19 +55,11 @@ export type ProductSuggestion = {
   image: string | null;
 };
 
-export async function suggestProducts(query: string): Promise<ProductSuggestion[]> {
-  const q = query.trim();
-  if (!supabase || q.length < 2) return [];
-  try {
-    const { data, error } = await supabase.functions.invoke("product-intelligence", {
-      body: { action: "suggest", query: q, country: "ng" },
-    });
-    if (error || !Array.isArray(data?.suggestions)) return [];
-    return data.suggestions as ProductSuggestion[];
-  } catch (error) {
-    console.warn("product suggestions failed", error);
-    return [];
-  }
+export async function suggestProducts(_query: string): Promise<ProductSuggestion[]> {
+  // Product intelligence was removed during the backend reset. Do not call
+  // a missing Edge Function on every keystroke; the explicit Search action
+  // now uses the canonical product-search function.
+  return [];
 }
 
 export async function searchProducts(query: string): Promise<Product[]> {
