@@ -37,7 +37,7 @@ function mapMoment(row: Record<string, any>): PulseMoment {
     caption: String(row.caption ?? ""),
     kind: (row.kind ?? "moment") as PulseMoment["kind"],
     productId: row.product_id ?? undefined,
-    ritualId: row.ritual_id ?? undefined,
+    routineId: row.routine_id ?? undefined,
     journeyId: row.journey_id ?? undefined,
     circleId: row.circle_id ?? undefined,
     momentBeat: row.moment_beat ?? undefined,
@@ -65,7 +65,7 @@ function mapQuestion(row: Record<string, any>): CommunityQuestion {
     title: String(row.body ?? ""),
     body: String(row.body ?? ""),
     productId: row.product_id ?? undefined,
-    ritualId: row.routine_id ?? undefined,
+    routineId: row.routine_id ?? undefined,
     skinType: row.skin_type ?? undefined,
     context: row.context ?? undefined,
     category: "Skincare",
@@ -112,7 +112,7 @@ export async function createMoment(input: {
   momentBeat: string;
   media: string;
   productId?: string;
-  ritualId?: string;
+  routineId?: string;
   journeyId?: string;
   circleId?: string;
   skinType?: string;
@@ -141,7 +141,7 @@ export async function createMoment(input: {
       moment_beat: input.momentBeat,
       media_url: mediaUrl,
       product_id: input.productId || null,
-      ritual_id: input.ritualId || null,
+      routine_id: input.routineId || null,
       journey_id: input.journeyId || null,
       circle_id: input.circleId || null,
       skin_type: input.skinType || null,
@@ -164,7 +164,7 @@ export async function createQuestion(input: {
   authorName: string;
   body: string;
   productId?: string;
-  ritualId?: string;
+  routineId?: string;
   skinType?: string;
   context?: string;
 }) {
@@ -176,7 +176,7 @@ export async function createQuestion(input: {
       user_id: input.userId,
       author_name: input.authorName,
       product_id: input.productId || null,
-      routine_id: input.ritualId || null,
+      routine_id: input.routineId || null,
       body: input.body,
       context: input.context || null,
       moderation_status: "visible",
