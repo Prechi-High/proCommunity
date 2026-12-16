@@ -22,7 +22,7 @@ export async function loadShelf(userId:string):Promise<ShelfItem[]> {
     if(!p?.id) return [];
     return [{id:String(row.id),productId:String(p.id),productName:String(p.canonical_name),brand:String(p.brand_name??""),image:String(p.metadata?.image_url??""),
       domain:domainFromCategory(String(cat?.name??"")),ownershipState:"owned",verifiedShelf:row.verification_status!=="unverified",
-      note:String(row.notes??""),usageContext:"",addedAt:row.added_at?new Date(row.added_at).toLocaleDateString():"Today"} satisfies ShelfItem];
+      note:String(row.notes??""),usageContext:"",addedAt:row.added_at?new Date(row.added_at).toLocaleDateString():"Today",categoryId:row.category_id ?? cat?.id ?? undefined} satisfies ShelfItem];
   });
 }
 
@@ -40,7 +40,9 @@ export async function addShelfProduct(userId:string,product:Product,purchased=tr
   }
   const {data:existing}=await supabase.from("shelf_items").select("id").eq("user_id",userId).eq("variant_id",variantId).eq("status","active").maybeSingle();
   if(existing?.id) return {ok:false,error:"That exact product is already on your Shelf."};
-  const {data:item,error}=await supabase.from("shelf_items").insert({user_id:userId,variant_id:variantId,status:"active",verification_status:product.source==="product_photo"?"verified":"user_confirmed",added_via:"search"}).select("id").single();
+  const {data:variant}=await supabase.from("product_variants").select("id,product_id,products(default_category_id)").eq("id",variantId).maybeSingle();
+  const defaultCategoryId=(variant as any)?.products?.default_category_id ?? null;
+  const {data:item,error}=await supabase.from("shelf_items").insert({user_id:userId,variant_id:variantId,category_id:defaultCategoryId,status:"active",verification_status:product.source==="product_photo"?"verified":"user_confirmed",added_via:"search"}).select("id").single();
   if(error||!item?.id) return {ok:false,error:error?.message||"Could not add product to Shelf."};
   const {data:containers}=await supabase.from("product_containers").select("id").eq("shelf_item_id",item.id).eq("status","active").limit(1);
   if(!containers?.length) await supabase.from("product_containers").insert({shelf_item_id:item.id,user_id:userId,container_number:1,status:purchased?"active":"finished",remaining_percent:purchased?100:0,source:"initial"});
