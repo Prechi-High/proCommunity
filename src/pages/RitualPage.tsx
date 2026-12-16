@@ -484,13 +484,37 @@ export function RitualPage() {
   // STAGE 3: TODAY'S ROUTINE STEP-BY-STEP PLAYER
   // ============================================================================
   if (viewMode === "player" && selectedRitual) {
-    const totalSteps = selectedRitual.steps.length;
+    const now = new Date();
+    const dueSteps = selectedRitual.steps.filter((step) => {
+      if (step.completedToday) return true;
+      if (step.frequencyType === "anytime" || !step.frequencyType) return true;
+      if (step.frequencyType === "interval") {
+        const start = step.startAt ? new Date(step.startAt) : now;
+        const day = Math.floor((now.getTime() - start.getTime()) / 86400000);
+        return day >= 0 && day % Math.max(1, step.intervalDays ?? 1) === 0;
+      }
+      if (step.frequencyType === "weekly") {
+        return !step.weekdays?.length || step.weekdays.includes(now.getDay());
+      }
+      if (step.frequencyType === "twice_daily") {
+        return step.sectionType === "morning" ? now.getHours() < 12 : step.sectionType === "night" ? now.getHours() >= 18 : true;
+      }
+      if (step.frequencyType === "custom") return true;
+      return true;
+    });
+    const totalSteps = dueSteps.length;
     const safeIdx = Math.min(Math.max(0, playerStepIndex), Math.max(0, totalSteps - 1));
-    const currentStep = selectedRitual.steps[safeIdx];
+    const currentStep = dueSteps[safeIdx];
 
     if (!currentStep) {
-      setViewMode("detail");
-      return null;
+      return (
+        <div className="max-w-[520px] mx-auto rounded-[28px] bg-white dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] p-8 text-center space-y-3">
+          <Check size={28} className="mx-auto text-[#690719] dark:text-[#D1687A]" />
+          <h2 className="font-editorial text-[22px] font-bold text-[#22070B] dark:text-[#F5F3F2]">Nothing is due right now</h2>
+          <p className="text-[13px] text-[#6B575A] dark:text-[#A8A1A2]">Your next routine products will appear here when their schedule says they are due.</p>
+          <button type="button" onClick={() => setViewMode("detail")} className="min-h-[42px] px-4 rounded-full bg-[#690719] text-white font-semibold">Back to routine</button>
+        </div>
+      );
     }
 
     const handleMarkDone = () => {
@@ -549,7 +573,7 @@ export function RitualPage() {
         {/* Segmented Step Bar */}
         <div className="space-y-1.5">
           <div className="flex items-center gap-1.5">
-            {selectedRitual.steps.map((s, idx) => {
+            {dueSteps.map((s, idx) => {
               const filled = idx <= safeIdx || s.completedToday;
               return (
                 <button
