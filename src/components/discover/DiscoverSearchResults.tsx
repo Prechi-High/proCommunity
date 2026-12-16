@@ -2,18 +2,18 @@ import { SafeImage } from "@/components/ui/Primitives";
 import type {
   Product,
   CreatorProfile,
-  Circle, Ritual,
+  Circle, Routine,
 } from "@/types/unmask";
 
 interface DiscoverSearchResultsProps {
   products: Product[];
   creators: CreatorProfile[];
   circles: Circle[];
-  rituals: Ritual[];
+  routines: Routine[];
   onSelectProduct: (id: string) => void;
   onSelectCreator: (id: string) => void;
   onSelectCircle: (id: string) => void;
-  onSelectRitual: (id: string) => void;
+  onSelectRoutine: (id: string) => void;
   query: string;
   onResetSearch: () => void;
 }
@@ -22,11 +22,11 @@ export function DiscoverSearchResults({
   products,
   creators,
   circles,
-  rituals,
+  routines,
   onSelectProduct,
   onSelectCreator,
   onSelectCircle,
-  onSelectRitual,
+  onSelectRoutine,
   query,
   onResetSearch,
 }: DiscoverSearchResultsProps) {
@@ -34,7 +34,7 @@ export function DiscoverSearchResults({
     products.length > 0 ||
     creators.length > 0 ||
     circles.length > 0 ||
-    rituals.length > 0;
+    routines.length > 0;
 
   if (!hasAny) {
     return (
@@ -46,7 +46,7 @@ export function DiscoverSearchResults({
           No results for &ldquo;{query}&rdquo;
         </h2>
         <p className="text-[14px] text-[#6B6B6B] dark:text-[#A8A1A2] max-w-[320px] mx-auto leading-relaxed">
-          Try searching for a different skincare brand, creator name, ritual, or ingredient term.
+          Try searching for a different skincare brand, creator name, routine, or ingredient term.
         </p>
         <button
           type="button"
@@ -181,35 +181,35 @@ export function DiscoverSearchResults({
         </section>
       ) : null}
 
-      {/* Rituals Group */}
-      {rituals.length > 0 ? (
+      {/* Routines Group */}
+      {routines.length > 0 ? (
         <section className="space-y-2.5">
           <div className="flex items-center justify-between px-1">
             <h2 className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[#6B6B6B] dark:text-[#A8A1A2]">
-              Rituals
+              Routines
             </h2>
             <span className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2] tabular-nums">
-              {rituals.length}
+              {routines.length}
             </span>
           </div>
 
           <div className="bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] rounded-[18px] divide-y divide-[#E8E7E5] dark:divide-[#261C1F] overflow-hidden">
-            {rituals.map((ritual) => (
+            {routines.map((routine) => (
               <button
-                key={ritual.id}
+                key={routine.id}
                 type="button"
-                onClick={() => onSelectRitual(ritual.id)}
+                onClick={() => onSelectRoutine(routine.id)}
                 className="w-full p-3.5 flex items-center gap-3 text-left hover:bg-[#F9F8F7] dark:hover:bg-[#181013] transition-colors cursor-pointer"
               >
                 <div className="w-12 h-12 rounded-[12px] bg-[#F5EEF0] dark:bg-[#231519] text-[#690719] dark:text-[#D1687A] flex items-center justify-center font-bold text-[15px] shrink-0 border border-[#E8E7E5] dark:border-[#261C1F]">
-                  {ritual.title.charAt(0)}
+                  {routine.title.charAt(0)}
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-[14px] font-semibold text-[#111111] dark:text-[#F5F3F2] truncate">
-                    {ritual.title}
+                    {routine.title}
                   </p>
                   <p className="text-[12.5px] text-[#6B6B6B] dark:text-[#A8A1A2] truncate">
-                    {ritual.timeOfDay} · {ritual.steps.length} steps
+                    {routine.timeOfDay} · {routine.steps.length} steps
                   </p>
                 </div>
               </button>
