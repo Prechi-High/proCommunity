@@ -15,7 +15,7 @@ export const DEFAULT_PROFILE: UserProfile = {
 export const DEFAULT_SETTINGS: UserSettings = {
   notificationsReplies: false,
   notificationsCircles: false,
-  notificationsRitualReminders: false,
+  notificationsRoutineReminders: false,
   privateShelfByDefault: true,
   reducedMotion: false,
   creatorModeEnabled: false,
@@ -42,9 +42,9 @@ export const EMPTY_PRODUCT = {
   activeUsersCount: 0,
 } as any;
 export const CIRCLES: any[] = [];
-export const RITUAL_SESSIONS: any[] = [];
+export const ROUTINE_SESSIONS: any[] = [];
 export const INITIAL_JOURNEYS: any[] = [];
-export const INITIAL_RITUALS: any[] = [];
+export const INITIAL_ROUTINES: any[] = [];
 export const INITIAL_SHELF: any[] = [];
 export const PREVIEW_MOMENTS: any[] = [];
 export const COMMUNITY_QUESTIONS: any[] = [];
