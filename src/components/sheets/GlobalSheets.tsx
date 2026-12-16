@@ -1066,178 +1066,56 @@ function AskQuestionSheet() {
 
 /* 4. Add Shelf / Show Your Shelf Sheet */
 function AddShelfSheet() {
-  const open = useUnmaskStore((s) => s.addShelfModalOpen);
-  const initialProductId = useUnmaskStore((s) => s.addShelfInitialProductId);
-  const close = useUnmaskStore((s) => s.closeAddShelfModal);
-  const addToShelf = useUnmaskStore((s) => s.addToShelf);
-
-  const [productId, setProductId] = useState(
-    initialProductId || CATALOG_PRODUCTS[0].id,
-  );
-  const [ownershipState, setOwnershipState] = useState<ShelfItem["ownershipState"]>("owned");
-  const [verifiedShelf, setVerifiedShelf] = useState(false);
-  const [shelfPhoto, setShelfPhoto] = useState<string | null>(null);
-  const [usageContext, setUsageContext] = useState("Morning rotation");
-  const [note, setNote] = useState("");
-
-  useEffect(() => {
-    if (open) {
-      setProductId(initialProductId || CATALOG_PRODUCTS[0].id);
-      setShelfPhoto(null);
-    }
-  }, [open, initialProductId]);
-
-  const handleShelfPhoto = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setShelfPhoto(reader.result);
-        setVerifiedShelf(true);
-      }
-    };
-    reader.readAsDataURL(file);
+  const open = useUnmaskStore((s)=>s.addShelfModalOpen);
+  const initialProductId = useUnmaskStore((s)=>s.addShelfInitialProductId);
+  const close = useUnmaskStore((s)=>s.closeAddShelfModal);
+  const addToShelf = useUnmaskStore((s)=>s.addToShelf);
+  const [query,setQuery]=useState("");
+  const [results,setResults]=useState<Product[]>([]);
+  const [selected,setSelected]=useState<Product|null>(null);
+  const [searching,setSearching]=useState(false);
+  const [saving,setSaving]=useState(false);
+  const [message,setMessage]=useState("");
+  useEffect(()=>{
+    if(!open) return;
+    setQuery(""); setResults([]); setSelected(null); setMessage("");
+    if(initialProductId) void import("@/services/catalogService").then(({getProductById})=>getProductById(initialProductId)).then(p=>p&&setSelected(p));
+  },[open,initialProductId]);
+  useEffect(()=>{
+    if(!open || query.trim().length<2){setResults([]);setSearching(false);return;}
+    let live=true; setSearching(true);
+    const timer=window.setTimeout(()=>{void searchProducts(query).then(items=>{if(live)setResults(items)}).catch(()=>{if(live)setResults([])}).finally(()=>{if(live)setSearching(false)})},280);
+    return()=>{live=false;window.clearTimeout(timer)};
+  },[open,query]);
+  const submit=async(e:React.FormEvent)=>{
+    e.preventDefault(); if(!selected) return; setSaving(true); setMessage("");
+    const result=await addToShelf({productId:selected.id,product:selected,ownershipState:"owned",verifiedShelf:false,usageContext:"Daily rotation",note:"Added to Shelf."});
+    setSaving(false); if(!result.ok) setMessage(result.error||"Could not add product."); else {setMessage("Added to Shelf.");setSelected(null);setQuery("");}
   };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    addToShelf({
-      productId,
-      ownershipState,
-      verifiedShelf,
-      usageContext: usageContext.trim() || "Daily rotation",
-      note: note.trim() || "Added to shelf.",
-    });
-    setNote("");
-    setVerifiedShelf(false);
-    setShelfPhoto(null);
-  };
-
-  return (
-    <BottomSheet
-      open={open}
-      onClose={close}
-      title="Add to Shelf"
-      subtitle="Optionally verify ownership with Show Your Shelf"
-    >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="space-y-1">
-          <label className="block text-[12px] font-medium text-[#6B6B6B] dark:text-[#A8A1A2]">
-            Product
-          </label>
-          <select
-            value={productId}
-            onChange={(e) => setProductId(e.target.value)}
-            className="w-full min-h-[44px] px-3 rounded-[10px] bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[13px] dark:text-[#F5F3F2]"
-          >
-            {CATALOG_PRODUCTS.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.brand} · {p.name}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="space-y-1.5">
-          <label className="block text-[12px] font-medium text-[#6B6B6B] dark:text-[#A8A1A2]">
-            Shelf status
-          </label>
-          <div className="grid grid-cols-3 gap-2">
-            {(
-              [
-                { id: "owned", label: "Currently own" },
-                { id: "finished", label: "Finished" },
-                { id: "wishlist", label: "Considering" },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setOwnershipState(opt.id)}
-                className={`min-h-[40px] px-2.5 rounded-[10px] text-[12px] font-semibold cursor-pointer ${
-                  ownershipState === opt.id
-                    ? "bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2]"
-                    : "bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[#6B6B6B] dark:text-[#A8A1A2]"
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Show Your Shelf Verification */}
-        <div className="rounded-[16px] bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] p-3.5 space-y-3">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="text-[14px] font-semibold">Show Your Shelf verification</p>
-              <p className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2]">
-                Confirm physical ownership to boost trust on your notes.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setVerifiedShelf((v) => !v)}
-              aria-label="Toggle Show Your Shelf verification"
-              className={`w-11 h-6 rounded-full flex items-center px-0.5 cursor-pointer shrink-0 transition-colors ${
-                verifiedShelf
-                  ? "bg-[#690719] dark:bg-[#7A0B20] justify-end"
-                  : "bg-[#E8E7E5] dark:bg-[#120C0E] dark:border dark:border-[#2C2023] justify-start"
-              }`}
-            >
-              <span className="w-5 h-5 rounded-full bg-white dark:bg-[#F5F3F2]" />
-            </button>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <label className="min-h-[38px] px-3 rounded-[10px] border border-[#E8E7E5] dark:border-[#2C2023] bg-[#FFFFFF] dark:bg-[#241A1D] inline-flex items-center gap-1.5 text-[12px] font-semibold cursor-pointer">
-              <Camera size={14} className="text-[#690719] dark:text-[#D1687A]" />
-              <span>{shelfPhoto ? "Retake shelf snapshot" : "Add shelf photo (optional)"}</span>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={handleShelfPhoto}
-                className="sr-only"
-              />
-            </label>
-            {shelfPhoto ? (
-              <SafeImage
-                src={shelfPhoto}
-                alt="Shelf verification preview"
-                className="w-10 h-10 rounded-[8px] object-cover border border-[#E8E7E5] dark:border-[#261C1F]"
-              />
-            ) : null}
-          </div>
-        </div>
-
-        <input
-          type="text"
-          value={usageContext}
-          onChange={(e) => setUsageContext(e.target.value)}
-          placeholder="Usage context (e.g. Morning after serum)"
-          className="w-full min-h-[42px] px-3 rounded-[10px] bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[13px] dark:text-[#F5F3F2]"
-        />
-
-        <textarea
-          rows={2}
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          placeholder="Personal note on texture, finish, or repurchase verdict..."
-          className="w-full px-3 py-2 rounded-[10px] bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[13px] dark:text-[#F5F3F2]"
-        />
-
-        <button
-          type="submit"
-          className="w-full min-h-[46px] rounded-[12px] bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2] text-[14px] font-semibold cursor-pointer hover:opacity-95"
-        >
-          Save to Shelf
-        </button>
-      </form>
-    </BottomSheet>
-  );
+  return <BottomSheet open={open} onClose={close} title="Add to Shelf" subtitle="Search a real product or use product photo onboarding.">
+    <form onSubmit={submit} className="space-y-4">
+      <div className="h-[44px] px-3 rounded-full bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#2C2023] flex items-center gap-2">
+        <Search size={15} className="text-[#690719]"/>
+        <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search product or brand…" className="flex-1 bg-transparent outline-none text-[13px] dark:text-[#F5F3F2]"/>
+      </div>
+      {searching ? <UnmaskProgress items={[{text:"Checking your Shelf catalog",source:"Unmask catalog",icon:"search"},{text:"Finding the official product identity",source:"Live discovery",icon:"web"}]}/> : null}
+      {!searching && query.trim().length>=2 ? <div className="max-h-[260px] overflow-y-auto space-y-1.5">
+        {results.length ? results.map(p=><button key={p.id} type="button" onClick={()=>{setSelected(p);setQuery(p.name)}} className={"w-full rounded-[12px] p-2.5 flex items-center gap-3 text-left border "+(selected?.id===p.id?"border-[#690719] bg-[#FAF2F2]":"border-[#E8E7E5] bg-white dark:bg-[#120C0E]")}>
+          <SafeImage src={p.heroImageUrl} alt={p.name} className="w-11 h-11 rounded-[9px] object-cover bg-[#F5F0F0]"/>
+          <div className="min-w-0 flex-1"><p className="text-[13px] font-semibold truncate">{p.name}</p><p className="text-[11px] text-[#6B6B6B] dark:text-[#A8A1A2] truncate">{p.brand} · {p.category}</p></div>
+          <ChevronRight size={15}/>
+        </button>) : <p className="text-[12px] text-center py-4 text-[#6B6B6B]">No confident match yet. Try the full brand + product name.</p>}
+      </div> : null}
+      {selected ? <div className="rounded-[16px] bg-[#FAF5F5] dark:bg-[#1B1316] border border-[#E8E7E5] p-3 flex items-center gap-3">
+        <SafeImage src={selected.heroImageUrl} alt={selected.name} className="w-14 h-14 rounded-[10px] object-cover"/>
+        <div className="min-w-0 flex-1"><p className="text-[14px] font-semibold truncate">{selected.name}</p><p className="text-[12px] text-[#6B6B6B]">{selected.brand}{selected.variantLabel ? " · "+selected.variantLabel : ""}</p></div>
+        <Check size={18} className="text-[#690719]"/>
+      </div>:null}
+      {message?<p className="text-[12px] text-[#690719]">{message}</p>:null}
+      <button type="submit" disabled={!selected||saving} className="w-full min-h-[46px] rounded-[12px] bg-[#690719] text-white font-semibold disabled:opacity-45">{saving?"Adding…":"Add to Shelf"}</button>
+    </form>
+  </BottomSheet>;
 }
-
 /* 5. Create Routine Sheet */
 function CreateRitualSheet() {
   const open = useUnmaskStore((s) => s.createRitualModalOpen);
