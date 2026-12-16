@@ -43,6 +43,8 @@ export function RitualPage() {
 
   const toggleRitualStep = useUnmaskStore((s) => s.toggleRitualStep);
   const completeRitualStep = useUnmaskStore((s) => s.completeRitualStep);
+  const skipRitualStep = useUnmaskStore((s) => s.skipRitualStep);
+  const adjustRitualQuantity = useUnmaskStore((s) => s.adjustRitualQuantity);
   const activateRitual = useUnmaskStore((s) => s.activateRitual);
   const toggleShelfVerification = useUnmaskStore((s) => s.toggleShelfVerification);
   const toggleJourneyVisibility = useUnmaskStore((s) => s.toggleJourneyVisibility);
@@ -528,6 +530,7 @@ export function RitualPage() {
     };
 
     const handleSkipStep = () => {
+      skipRitualStep(selectedRitual.id, currentStep.id);
       setShowHowToTip(false);
       if (safeIdx < totalSteps - 1) {
         setPlayerStepIndex(safeIdx + 1);
@@ -596,6 +599,24 @@ export function RitualPage() {
           <p className="text-right text-[12px] font-medium text-[#6B575A] dark:text-[#A8A1A2] tabular-nums">
             Step {safeIdx + 1} of {totalSteps}
           </p>
+        </div>
+
+        <div className="rounded-[16px] bg-[#FAF4F4] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#2C2023] p-3.5">
+          <div className="flex items-center justify-between gap-3 mb-2">
+            <p className="text-[12px] font-semibold text-[#6B575A] dark:text-[#A8A1A2]">Remaining</p>
+            <span className="text-[13px] font-bold text-[#690719] dark:text-[#D1687A] tabular-nums">{currentStep.remainingPercent ?? 100}%</span>
+          </div>
+          <input
+            aria-label="Remaining product percentage"
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            value={currentStep.remainingPercent ?? 100}
+            onChange={(e)=>adjustRitualQuantity(selectedRitual.id,currentStep.id,Number(e.target.value))}
+            className="w-full accent-[#690719]"
+          />
+          <p className="text-[11px] text-[#6B575A] dark:text-[#A8A1A2] mt-1">Adjust anytime. Refill starts a new physical container without restarting the routine.</p>
         </div>
 
         {/* Product Visual Stage */}
