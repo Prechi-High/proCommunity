@@ -122,6 +122,45 @@ export async function identifyProductsFromPhoto(
     reader.readAsDataURL(file);
   });
 
+  // First use visual search, not a generic web-text search. Google Lens is
+  // specifically designed to find visually matching product pages/images.
+  onStage?.("identifying");
+  try {
+    const { data, error } = await supabase.functions.invoke("product-lens", {
+      body: { imageDataUri: dataUri, fileName: file.name, mimeType: file.type || "image/jpeg" },
+    });
+
+    if (!error && Array.isArray(data?.candidates) && data.candidates.length) {
+      onStage?.("matching");
+      const products: Product[] = data.candidates.map((p: any) => ({
+        id: String(p.id),
+        name: String(p.name),
+        brand: String(p.brand ?? ""),
+        brandId: "",
+        category: String(p.category ?? "Other"),
+        domain:
+          /makeup/i.test(String(p.category)) ? "Makeup" :
+          /hair/i.test(String(p.category)) ? "Hair" :
+          /body/i.test(String(p.category)) ? "Body care" :
+          /fragrance/i.test(String(p.category)) ? "Fragrance" : "Skincare",
+        heroImageUrl: String(p.image ?? ""),
+        variantLabel: p.variant ? String(p.variant) : undefined,
+        canonicalKey: p.canonicalKey ? String(p.canonicalKey) : undefined,
+        officialUrl: p.officialUrl ? String(p.officialUrl) : undefined,
+        source: "google_lens",
+        description: String(p.description ?? ""),
+        rating: 0, ratingCount: 0, claimsSummary: [], watchFor: [], keyIngredients: [],
+        whereToBuy: [], activeUsersCount: 0,
+      }));
+      return { query: String(data?.query ?? products[0]?.name ?? ""), products };
+    }
+  } catch (error) {
+    console.warn("visual product search failed", error);
+  }
+
+  // Fallback only when visual search cannot produce a usable match.
+  // The old vision -> text-search path remains useful for products that are
+  // not indexed visually yet.
   onStage?.("identifying");
   const { data, error } = await supabase.functions.invoke("product-vision", {
     body: {
@@ -131,7 +170,6 @@ export async function identifyProductsFromPhoto(
       format: "json",
     },
   });
-
   if (error) return { query: "", products: [], error: error.message || "Could not identify the product." };
 
   const identityQuery = [data?.brand, data?.name].filter(Boolean).join(" ").trim() || String(data?.label ?? "").trim();
