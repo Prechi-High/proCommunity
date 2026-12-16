@@ -14,7 +14,7 @@ import type { HomeFeedFilter } from "@/types/unmask";
 const QUICK_CATEGORIES = [
   { id: "questions", label: "Q&A", Icon: HelpCircle },
   { id: "products", label: "Products", Icon: Sparkles },
-  { id: "rituals", label: "Rituals", Icon: Layers },
+  { id: "routines", label: "Routines", Icon: Layers },
   { id: "circles", label: "Circles", Icon: Users },
   { id: "contests", label: "Content", Icon: Trophy },
   { id: "brands", label: "Brands", Icon: Tag },
@@ -26,7 +26,7 @@ export function HomePage() {
   const openMomentComposer = useUnmaskStore((s) => s.openMomentComposer);
   const moments = useUnmaskStore((s) => s.moments);
   const questions = useUnmaskStore((s) => s.questions);
-  const rituals = useUnmaskStore((s) => s.rituals);
+  const routines = useUnmaskStore((s) => s.routines);
   const circles = useUnmaskStore((s) => s.circles);
 
   const handleQuickCategory = (id: (typeof QUICK_CATEGORIES)[number]["id"]) => {
@@ -34,8 +34,8 @@ export function HomePage() {
       setRoute("discover");
       return;
     }
-    if (id === "rituals") {
-      setRoute("ritual");
+    if (id === "routines") {
+      setRoute("routine");
       return;
     }
     if (id === "circles") {
@@ -54,7 +54,7 @@ export function HomePage() {
   const hasBackendContent =
     moments.length > 0 ||
     questions.length > 0 ||
-    rituals.length > 0 ||
+    routines.length > 0 ||
     circles.length > 0;
 
   return (
