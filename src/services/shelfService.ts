@@ -62,12 +62,18 @@ export async function verifyShelfProduct(
   product: Product,
   file: File,
   onStage?: (stage: "reading" | "identifying" | "matching") => void,
+  visualAlreadyVerified = false,
 ): Promise<{ ok: boolean; verified: boolean; reason?: string }> {
   if (!supabase) return { ok: false, verified: false, reason: "Database connection unavailable." };
 
   const sessionResult = await supabase.auth.getSession();
   const session = sessionResult.data.session;
   if (!session) return { ok: false, verified: false, reason: "Please sign in to verify ownership." };
+
+  let verified = visualAlreadyVerified;
+  let reason = visualAlreadyVerified
+    ? "The photographed item was visually matched to the selected product."
+    : "";
 
   const dataUri = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
@@ -77,32 +83,52 @@ export async function verifyShelfProduct(
     reader.readAsDataURL(file);
   });
 
-  onStage?.("identifying");
-  const { data, error } = await supabase.functions.invoke("product-vision", {
-    body: {
-      action: "verify_owner",
-      source: "camera",
-      imageDataUri: dataUri,
-      fileName: file.name,
-      mimeType: file.type || "image/jpeg",
-      product: {
-        id: product.id,
-        name: product.name,
-        brand: product.brand,
-        category: product.category,
-        image: product.heroImageUrl,
+  if (!visualAlreadyVerified) {
+    onStage?.("identifying");
+    const { data, error } = await supabase.functions.invoke("product-vision", {
+      body: {
+        action: "verify_owner",
+        source: "camera",
+        imageDataUri: dataUri,
+        fileName: file.name,
+        mimeType: file.type || "image/jpeg",
+        product: {
+          id: product.id,
+          name: product.name,
+          brand: product.brand,
+          category: product.category,
+          image: product.heroImageUrl,
+        },
       },
-    },
-  });
+    });
 
-  if (error) {
-    return { ok: false, verified: false, reason: error.message || "Verification failed." };
+    if (error) return { ok: false, verified: false, reason: error.message || "Verification failed." };
+    verified = data?.status === "verified";
+    reason = data?.reason || data?.tip || "";
   }
+
+  const { error: recordError } = await supabase.from("owner_verifications").upsert({
+    user_id: session.user.id,
+    product_id: product.id,
+    product_name: product.name,
+    brand: product.brand || null,
+    category: product.category || null,
+    product_image: product.heroImageUrl || null,
+    status: verified ? "verified" : "rejected",
+    confidence: verified ? 0.92 : 0.25,
+    reason: reason || null,
+    attempts: 1,
+    last_attempt_at: new Date().toISOString(),
+    verified_at: verified ? new Date().toISOString() : null,
+    updated_at: new Date().toISOString(),
+  }, { onConflict: "user_id,product_id" });
+
+  if (recordError) console.warn("Could not persist owner verification:", recordError.message);
 
   return {
     ok: true,
-    verified: data?.status === "verified",
-    reason: data?.reason || data?.tip || undefined,
+    verified,
+    reason: verified ? reason || "Product verified from your photo." : reason || "The photo could not be matched to this exact product.",
   };
 }
 
