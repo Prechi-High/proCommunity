@@ -1,3 +1,4 @@
+declare const process: { env: Record<string, string | undefined> };
 export default async function handler(req:any,res:any){
   if(req.method!=="GET"&&req.method!=="POST") return res.status(405).json({error:"Method not allowed"});
   const query=String(req.method==="GET"?req.query?.q:req.body?.query??"").trim();
