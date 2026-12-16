@@ -27,43 +27,12 @@ function ConsumerApp() {
   const hydrateFromDatabase = useUnmaskStore((s) => s.hydrateFromDatabase);
 
   useEffect(() => {
-    void hydrateFromDatabase();
-    const unsubscribe = subscribeToAuthChanges((user) => {
-      if (user) {
-        const handleAuthenticatedUser = async () => {
-          const pendingRaw = sessionStorage.getItem("unmask_pending_signup");
-          let pending: { userId?: string } | null = null;
-          try { pending = pendingRaw ? JSON.parse(pendingRaw) : null; } catch { pending = null; }
+    let cancelled = false;
 
-          if (pending?.userId === user.id && user.email_confirmed_at) {
-            useUnmaskStore.setState({ isAuthenticated: true, currentUser: user });
-            useUnmaskStore.getState().setAuthModalOpen(true, "signup_location");
-            return;
-          }
+    const handleAuthUser = async (user: import("@supabase/supabase-js").User | null) => {
+      if (cancelled) return;
 
-          const onboardingComplete = await getOnboardingCompleted(user.id);
-          if (!onboardingComplete) {
-            const metadata = (user.user_metadata ?? {}) as Record<string, unknown>;
-            useUnmaskStore.setState({
-              isAuthenticated: true,
-              currentUser: user,
-              authModalOpen: true,
-              authModalStep: "signup_location",
-              profile: {
-                ...useUnmaskStore.getState().profile,
-                id: user.id,
-                displayName: String(metadata.full_name ?? metadata.name ?? user.email?.split("@")[0] ?? ""),
-                handle: String(metadata.handle ?? user.email?.split("@")[0] ?? "").replace(/[^a-zA-Z0-9_]/g, "").toLowerCase(),
-                avatarUrl: String(metadata.avatar_url ?? metadata.picture ?? ""),
-              },
-            });
-            return;
-          }
-
-          await hydrateFromDatabase();
-        };
-        void handleAuthenticatedUser();
-      } else {
+      if (!user) {
         useUnmaskStore.setState({
           isAuthenticated: false,
           currentUser: null,
@@ -77,14 +46,79 @@ function ConsumerApp() {
             avatarUrl: "",
             isCreator: false,
           },
+          shelf: [],
+          rituals: [],
           moments: [],
           questions: [],
         });
+        return;
       }
-    });
-    return unsubscribe;
-  }, [hydrateFromDatabase]);
 
+      const metadata = (user.user_metadata ?? {}) as Record<string, unknown>;
+      const fallbackName = String(metadata.full_name ?? metadata.name ?? user.email?.split("@")[0] ?? "");
+      const fallbackHandle = String(metadata.handle ?? user.email?.split("@")[0] ?? "")
+        .replace(/[^a-zA-Z0-9_]/g, "")
+        .toLowerCase();
+
+      // Establish the authenticated UI immediately. Profile/database hydration is
+      // deliberately best-effort so a profile-row problem can never log the user out.
+      useUnmaskStore.setState({
+        isAuthenticated: true,
+        currentUser: user,
+        profile: {
+          ...useUnmaskStore.getState().profile,
+          id: user.id,
+          displayName: fallbackName,
+          handle: fallbackHandle,
+          avatarUrl: String(metadata.avatar_url ?? metadata.picture ?? ""),
+        },
+      });
+
+      try {
+        await hydrateFromDatabase();
+      } catch (error) {
+        console.error("Authenticated hydration failed; keeping Auth session active.", error);
+      }
+
+      if (cancelled) return;
+
+      try {
+        const onboardingComplete =
+          metadata.onboarding_completed === true || (await getOnboardingCompleted(user.id));
+
+        if (!onboardingComplete && user.email_confirmed_at) {
+          useUnmaskStore.setState({
+            isAuthenticated: true,
+            currentUser: user,
+            authModalOpen: true,
+            authModalStep: "signup_location",
+          });
+        } else {
+          useUnmaskStore.setState({
+            isAuthenticated: true,
+            currentUser: user,
+            authModalOpen: false,
+          });
+        }
+      } catch (error) {
+        console.error("Unable to resolve onboarding state; leaving user signed in.", error);
+        useUnmaskStore.setState({
+          isAuthenticated: true,
+          currentUser: user,
+          authModalOpen: false,
+        });
+      }
+    };
+
+    const unsubscribe = subscribeToAuthChanges((user) => {
+      void handleAuthUser(user);
+    });
+
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, [hydrateFromDatabase]);
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle("dark", themeMode === "dark");
