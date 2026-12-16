@@ -27,7 +27,7 @@ import {
 } from "lucide-react";
 import {
   EmptyState,
-  RitualCard,
+  RoutineCard,
   SafeImage,
   formatCompactCount,
 } from "@/components/ui/Primitives";
@@ -53,7 +53,7 @@ import type {
 type DiscoverStage = "hub" | "search" | "product";
 type HubFilterId = "For you" | "Oily Skin" | "Dark Spots" | "Barrier Care" | "Newest";
 type SearchCategoryTab = "All" | "Products" | "Moments" | "Questions" | "Creators";
-type ProductSubView = "overview" | "experiences" | "questions" | "rituals" | "moments";
+type ProductSubView = "overview" | "experiences" | "questions" | "routines" | "moments";
 type ExperienceSkinFilter = "All" | "Oily Skin" | "Combination" | "Dry Skin";
 
 const HUB_FILTERS: { id: HubFilterId; label: string; hasSparkle?: boolean }[] = [
@@ -124,7 +124,7 @@ function DiscoverCreatorTile({
 }) {
   const shortFocus =
     creator.id === "creator-maya"
-      ? "Skincare · Rituals"
+      ? "Skincare · Routines"
       : creator.id === "creator-tobi"
         ? "Product Reviews"
         : creator.id === "creator-amara"
@@ -632,7 +632,7 @@ export function DiscoverPage() {
   const moments = useUnmaskStore((s) => s.moments);
   const questions = useUnmaskStore((s) => s.questions);
   const experiences = useUnmaskStore((s) => s.experiences);
-  const rituals = useUnmaskStore((s) => s.rituals);
+  const routines = useUnmaskStore((s) => s.routines);
   const savedProducts = useUnmaskStore((s) => s.savedProducts);
 
   const toggleSaveProduct = useUnmaskStore((s) => s.toggleSaveProduct);
@@ -640,8 +640,8 @@ export function DiscoverPage() {
   const openAskModal = useUnmaskStore((s) => s.openAskModal);
   const openMomentComposer = useUnmaskStore((s) => s.openMomentComposer);
   const openAddShelfModal = useUnmaskStore((s) => s.openAddShelfModal);
-  const setCreateRitualModalOpen = useUnmaskStore(
-    (s) => s.setCreateRitualModalOpen,
+  const setCreateRoutineModalOpen = useUnmaskStore(
+    (s) => s.setCreateRoutineModalOpen,
   );
 
   const allCatalogProducts = productResults;
@@ -896,12 +896,12 @@ export function DiscoverPage() {
     return [...direct, ...filler].slice(0, 6);
   }, [moments, activeProduct.id]);
 
-  const productRituals = useMemo(() => {
-    const direct = rituals.filter((r) =>
+  const productRoutines = useMemo(() => {
+    const direct = routines.filter((r) =>
       r.steps.some((s) => s.productId === activeProduct.id),
     );
-    return direct.length > 0 ? direct : rituals.slice(0, 2);
-  }, [rituals, activeProduct.id]);
+    return direct.length > 0 ? direct : routines.slice(0, 2);
+  }, [routines, activeProduct.id]);
 
   /* ============================================================================
      STAGE 03 / 04 / 05: PRODUCT DETAIL, EXPERIENCES & QUESTIONS FLOW
@@ -935,9 +935,9 @@ export function DiscoverPage() {
                 productSubView === "questions",
             },
             {
-              id: "rituals",
-              label: "Rituals",
-              active: productSubView === "rituals",
+              id: "routines",
+              label: "Routines",
+              active: productSubView === "routines",
             },
             {
               id: "moments",
@@ -1275,7 +1275,7 @@ export function DiscoverPage() {
       );
     }
 
-    /* Screens 04 & 05 (+ Rituals / Moments sub-views) */
+    /* Screens 04 & 05 (+ Routines / Moments sub-views) */
     return (
       <div className="space-y-4">
         {/* Sticky-feeling Top Back + 4 Tab Pills Header */}
@@ -1404,16 +1404,16 @@ export function DiscoverPage() {
           </section>
         ) : null}
 
-        {/* RITUALS SUB-VIEW */}
-        {productSubView === "rituals" ? (
+        {/* ROUTINES SUB-VIEW */}
+        {productSubView === "routines" ? (
           <section className="space-y-4">
             <div className="flex items-center justify-between gap-3">
               <h1 className="text-[22px] sm:text-[24px] font-bold tracking-tight text-[#111111] dark:text-[#F5F3F2]">
-                Rituals with {shortTitle}
+                Routines with {shortTitle}
               </h1>
               <button
                 type="button"
-                onClick={() => setCreateRitualModalOpen(true)}
+                onClick={() => setCreateRoutineModalOpen(true)}
                 className="min-h-[36px] px-3.5 rounded-full bg-[#690719] dark:bg-[#7A0B20] text-white text-[12.5px] font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
               >
                 <Plus size={14} />
@@ -1422,14 +1422,14 @@ export function DiscoverPage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {productRituals.map((ritual) => (
-                <RitualCard
-                  key={ritual.id}
-                  ritual={ritual}
+              {productRoutines.map((routine) => (
+                <RoutineCard
+                  key={routine.id}
+                  routine={routine}
                   onSelect={() =>
-                    ritual.journeyId
-                      ? navigateContext({ type: "journey", id: ritual.journeyId })
-                      : navigateContext({ type: "creator", id: ritual.creatorId })
+                    routine.journeyId
+                      ? navigateContext({ type: "journey", id: routine.journeyId })
+                      : navigateContext({ type: "creator", id: routine.creatorId })
                   }
                 />
               ))}
@@ -1859,15 +1859,15 @@ export function DiscoverPage() {
     );
   }, [circles, query]);
 
-  const searchMatchedRituals = useMemo(() => {
+  const searchMatchedRoutines = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return rituals;
-    return rituals.filter(
+    if (!q) return routines;
+    return routines.filter(
       (r) =>
         r.title.toLowerCase().includes(q) ||
         r.subtitle.toLowerCase().includes(q),
     );
-  }, [rituals, query]);
+  }, [routines, query]);
 
   return (
     <div className="space-y-5">
@@ -1910,7 +1910,7 @@ export function DiscoverPage() {
           products={filteredSearchProducts}
           creators={orderedCreators}
           circles={searchMatchedCircles}
-          rituals={searchMatchedRituals}
+          routines={searchMatchedRoutines}
           query={query}
           onSelectProduct={(id) => {
             addSearchHistory(query.trim());
@@ -1924,9 +1924,9 @@ export function DiscoverPage() {
             addSearchHistory(query.trim());
             navigateContext({ type: "circle", id });
           }}
-          onSelectRitual={() => {
+          onSelectRoutine={() => {
             addSearchHistory(query.trim());
-            useNavigationStore.getState().selectTab("ritual");
+            useNavigationStore.getState().selectTab("routine");
           }}
           onResetSearch={() => setQuery("")}
         />
