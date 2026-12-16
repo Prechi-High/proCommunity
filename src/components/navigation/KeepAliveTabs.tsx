@@ -3,14 +3,14 @@ import { ContextViewRenderer } from "@/components/views/ContextViews";
 import { DiscoverPage } from "@/pages/DiscoverPage";
 import { HomePage } from "@/pages/HomePage";
 import { ProfilePage } from "@/pages/ProfilePage";
-import { RitualPage } from "@/pages/RitualPage";
+import { RoutinePage } from "@/pages/RoutinePage";
 import {
   markProgrammaticScroll,
   useNavigationStore,
 } from "@/store/useNavigationStore";
 import type { MainRoute } from "@/types/unmask";
 
-const TABS: MainRoute[] = ["home", "discover", "ritual", "profile"];
+const TABS: MainRoute[] = ["home", "discover", "routine", "profile"];
 
 function renderTabPage(tab: MainRoute) {
   switch (tab) {
@@ -18,8 +18,8 @@ function renderTabPage(tab: MainRoute) {
       return <HomePage />;
     case "discover":
       return <DiscoverPage />;
-    case "ritual":
-      return <RitualPage />;
+    case "routine":
+      return <RoutinePage />;
     case "profile":
       return <ProfilePage />;
   }
