@@ -268,6 +268,7 @@ export interface RitualStep {
   weekdays?: number[];
   sectionType?: "morning"|"afternoon"|"night"|"anytime"|"custom";
   startAt?: string;
+  remainingPercent?: number;
 }
 
 export interface Ritual {
