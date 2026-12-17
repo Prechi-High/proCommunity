@@ -149,81 +149,60 @@ export async function identifyProductsFromPhoto(
     reader.readAsDataURL(file);
   });
 
-  // The vision model is the primary identity source because it reads the
-  // actual label/logo/model on the photographed item. Reverse-image search
-  // is only a fallback; raw Lens page titles can be social posts or articles
-  // and must never become the product name by themselves.
   onStage?.("identifying");
-  let visionData: any = null;
   try {
-    const vision = await supabase.functions.invoke("product-vision", {
+    const { data, error } = await supabase.functions.invoke("product-identify", {
       body: {
         imageDataUri: dataUri,
         fileName: file.name,
         mimeType: file.type || "image/jpeg",
-        format: "json",
       },
     });
-    if (!vision.error && vision.data) visionData = vision.data;
-  } catch (error) {
-    console.warn("product vision failed", error);
-  }
 
-  const identityQuery = [
-    visionData?.brand,
-    visionData?.name,
-    visionData?.model,
-    visionData?.variant,
-  ].filter(Boolean).join(" ").trim();
-  const query = String(visionData?.searchQuery || identityQuery || visionData?.label || "").trim();
-
-  if (query) {
-    onStage?.("matching");
-    const { searchProducts } = await import("@/services/catalogService");
-    const products = await searchProducts(query);
-    if (products.length) return { query, products };
-  }
-
-  // Only if label-based identification did not produce a catalog result do
-  // we use visual search as a fallback. Its result is explicitly marked as a
-  // visual match, never as an official/canonical product identity.
-  onStage?.("identifying");
-  try {
-    const { data, error } = await supabase.functions.invoke("product-lens", {
-      body: { imageDataUri: dataUri, fileName: file.name, mimeType: file.type || "image/jpeg" },
-    });
-    if (!error && Array.isArray(data?.candidates) && data.candidates.length) {
-      onStage?.("matching");
-      const products: Product[] = data.candidates.map((p: any) => ({
-        id: String(p.id),
-        name: String(p.name),
-        brand: String(p.brand ?? ""),
-        brandId: "",
-        category: String(p.category ?? "Other"),
-        domain:
-          /makeup/i.test(String(p.category)) ? "Makeup" :
-          /hair/i.test(String(p.category)) ? "Hair" :
-          /body/i.test(String(p.category)) ? "Body care" :
-          /fragrance/i.test(String(p.category)) ? "Fragrance" : "Skincare",
-        heroImageUrl: String(p.image ?? ""),
-        variantLabel: p.variant ? String(p.variant) : undefined,
-        canonicalKey: p.canonicalKey ? String(p.canonicalKey) : undefined,
-        officialUrl: p.officialUrl ? String(p.officialUrl) : undefined,
-        source: "google_lens",
-        description: String(p.description ?? ""),
-        rating: 0, ratingCount: 0, claimsSummary: [], watchFor: [], keyIngredients: [],
-        whereToBuy: [], activeUsersCount: 0,
-      }));
-      return { query: String(data?.query ?? products[0]?.name ?? ""), products };
+    if (error) {
+      return {
+        query: "",
+        products: [],
+        error: error.message || "We couldn't identify the product from this photo.",
+      };
     }
-  } catch (error) {
-    console.warn("visual product fallback failed", error);
-  }
 
-  if (query) return { query, products: [], error: "We identified the product but could not find a reliable live product match." };
-  return {
-    query: "",
-    products: [],
-    error: "We couldn't identify the exact product from this photo. Retake it with the full label, logo, and product front visible.",
-  };
+    onStage?.("matching");
+    const products: Product[] = Array.isArray(data?.products)
+      ? data.products.map((p: any) => ({
+          id: String(p.id ?? ""),
+          name: String(p.name ?? ""),
+          brand: String(p.brand ?? ""),
+          brandId: String(p.brandId ?? ""),
+          category: String(p.category ?? "Other"),
+          domain:
+            /makeup/i.test(String(p.category)) ? "Makeup" :
+            /hair/i.test(String(p.category)) ? "Hair" :
+            /body/i.test(String(p.category)) ? "Body care" :
+            /fragrance/i.test(String(p.category)) ? "Fragrance" : "Skincare",
+          heroImageUrl: String(p.image ?? ""),
+          variantLabel: p.variant ? String(p.variant) : undefined,
+          canonicalKey: p.canonicalKey ? String(p.canonicalKey) : undefined,
+          officialUrl: p.officialUrl ? String(p.officialUrl) : undefined,
+          source: "camera_resolution",
+          subtitle: p.form ? String(p.form) : undefined,
+          description: String(p.description ?? ""),
+          rating: 0, ratingCount: 0, claimsSummary: [], watchFor: [], keyIngredients: [],
+          whereToBuy: [], activeUsersCount: 0,
+        }))
+      : [];
+
+    if (products.length) return { query: String(data?.query ?? ""), products };
+    return {
+      query: String(data?.query ?? ""),
+      products: [],
+      error: "We couldn't confidently resolve the exact product. Retake the photo with the front label, brand and product name clearly visible.",
+    };
+  } catch (error) {
+    return {
+      query: "",
+      products: [],
+      error: error instanceof Error ? error.message : "Could not process the photo.",
+    };
+  }
 }
