@@ -184,20 +184,27 @@ export function AddShelfFlow() {
     try {
       const identified = await identifyProductsFromPhoto(file, setProgress);
       if (!identified.products.length) {
-        setMessage(identified.error || "We couldn't confidently identify this product. Try a clearer photo.");
+        setMessage(identified.error || "We couldn't confidently identify this product. Retake the photo with the full label visible.");
         return;
       }
 
-      // A camera photo is the ownership proof. Do not make the user identify
-      // the product twice or defer verification to a later Shelf action.
-      const candidate = identified.products[0];
-      setSelected(candidate);
-      setResults([candidate]);
-      setMode("scan");
-      setProgress("identifying");
-      setMessage("Product identified. Verifying that the item in your photo is the product we found…");
+      const highConfidence = identified.products[0];
+      const autoResolve =
+        highConfidence.resolutionDecision === "AUTO_RESOLVE" ||
+        Number(highConfidence.resolutionScore ?? 0) >= 90;
 
-      const verification = await verifyShelfProduct(candidate, file, setProgress, candidate.source === "google_lens");
+      setMode("scan");
+      setResults(identified.products.slice(0, 6));
+      setSelected(autoResolve ? highConfidence : null);
+
+      if (!autoResolve) {
+        setMessage("We found possible matches. Choose the exact product shown in your photo, then we'll verify the photo before adding it.");
+        return;
+      }
+
+      setProgress("identifying");
+      setMessage("High-confidence match found. Verifying the item in your photo automatically…");
+      const verification = await verifyShelfProduct(highConfidence, file, setProgress, false);
       if (!verification.ok || !verification.verified) {
         setMessage(
           verification.reason ||
@@ -209,8 +216,8 @@ export function AddShelfFlow() {
 
       setProgress("adding");
       const added = await addToShelf({
-        productId: candidate.id,
-        product: candidate,
+        productId: highConfidence.id,
+        product: highConfidence,
         closeModal: false,
         ownershipState: "owned",
         verifiedShelf: true,
@@ -223,7 +230,7 @@ export function AddShelfFlow() {
         return;
       }
 
-      setAddedProduct(candidate);
+      setAddedProduct(highConfidence);
       setMessage("Verified and added to your Shelf.");
       setMode("success");
       window.setTimeout(() => close(), 1200);
@@ -242,12 +249,26 @@ export function AddShelfFlow() {
     setProgress("adding");
     setMessage("");
     try {
+      let verified = false;
+      if (photo) {
+        setProgress("identifying");
+        const verification = await verifyShelfProduct(selected, photo, setProgress, false);
+        if (!verification.ok || !verification.verified) {
+          setMessage(
+            verification.reason ||
+              "We couldn't verify that the photo shows this exact product. Retake the photo with the full label visible.",
+          );
+          return;
+        }
+        verified = true;
+      }
+
       const result = await addToShelf({
         productId: selected.id,
         product: selected,
         closeModal: false,
         ownershipState: "owned",
-        verifiedShelf: false,
+        verifiedShelf: verified,
         note: "",
         usageContext: "",
       });
@@ -256,6 +277,7 @@ export function AddShelfFlow() {
         return;
       }
       setAddedProduct(selected);
+      setMessage(verified ? "Verified and added to your Shelf." : "Added to your Shelf.");
       setMode("success");
       window.setTimeout(() => close(), 1200);
     } catch (error) {
