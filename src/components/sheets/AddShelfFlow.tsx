@@ -1,7 +1,7 @@
 import { useEffect, useState, type ChangeEvent } from "react";
 import { ArrowRight, Camera, CheckCircle2, Loader2, Package, Search, Sparkles, X } from "lucide-react";
 import { BottomSheet, SafeImage, UnmaskProgress } from "@/components/ui/Primitives";
-import { searchProducts, suggestProducts, type ProductSuggestion } from "@/services/catalogService";
+import { ProductSearchError, searchProducts, suggestProducts, type ProductSuggestion } from "@/services/catalogService";
 import { identifyProductsFromPhoto, verifyShelfProduct } from "@/services/shelfService";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import type { Product } from "@/types/unmask";
@@ -126,8 +126,19 @@ export function AddShelfFlow() {
       return;
     }
     const timer = window.setTimeout(async () => {
-      const items = await suggestProducts(query);
-      setSuggestions(items);
+      try {
+        const items = await suggestProducts(query);
+        setSuggestions(items);
+      } catch (error) {
+        if (error instanceof ProductSearchError) {
+          setSuggestions([]);
+          setMessage(
+            error.status === "provider_error"
+              ? "Live product search is temporarily unavailable. Please try again."
+              : error.message,
+          );
+        }
+      }
     }, 350);
     return () => window.clearTimeout(timer);
   }, [open, mode, query, busy]);
@@ -150,11 +161,19 @@ export function AddShelfFlow() {
       setResults(products);
       if (!products.length) {
         setMessage("No confident match yet. Try the full brand + official product name.");
-      } else if (products.some((product) => product.source === "serper")) {
+      } else if (products.some((product) => product.source === "discovery" || product.source === "serper")) {
         setMessage("We searched the live web and grouped duplicate seller listings into unique products and sizes.");
       }
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Search failed. Please try again.");
+      if (error instanceof ProductSearchError) {
+        setMessage(
+          error.status === "provider_error"
+            ? "Live product search is temporarily unavailable. Please try again."
+            : error.message,
+        );
+      } else {
+        setMessage(error instanceof Error ? error.message : "Search failed. Please try again.");
+      }
     } finally {
       setBusy(false);
       setProgress("idle");
