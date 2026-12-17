@@ -27,6 +27,9 @@ function mapProduct(p: any): Product {
     description: String(p?.description ?? ""),
     rating: 0, ratingCount: 0, claimsSummary: [], watchFor: [], keyIngredients: [],
     whereToBuy: [], activeUsersCount: 0,
+    resolutionScore: typeof p?.score === "number" ? p.score : undefined,
+    resolutionDecision: p?.decision ? String(p.decision) as Product["resolutionDecision"] : undefined,
+    resolutionRequestId: p?.requestId ? String(p.requestId) : undefined,
   };
 }
 
