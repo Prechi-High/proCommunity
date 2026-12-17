@@ -148,14 +148,49 @@ export async function identifyProductsFromPhoto(
     reader.readAsDataURL(file);
   });
 
-  // First use visual search, not a generic web-text search. Google Lens is
-  // specifically designed to find visually matching product pages/images.
+  // The vision model is the primary identity source because it reads the
+  // actual label/logo/model on the photographed item. Reverse-image search
+  // is only a fallback; raw Lens page titles can be social posts or articles
+  // and must never become the product name by themselves.
+  onStage?.("identifying");
+  let visionData: any = null;
+  try {
+    const vision = await supabase.functions.invoke("product-vision", {
+      body: {
+        imageDataUri: dataUri,
+        fileName: file.name,
+        mimeType: file.type || "image/jpeg",
+        format: "json",
+      },
+    });
+    if (!vision.error && vision.data) visionData = vision.data;
+  } catch (error) {
+    console.warn("product vision failed", error);
+  }
+
+  const identityQuery = [
+    visionData?.brand,
+    visionData?.name,
+    visionData?.model,
+    visionData?.variant,
+  ].filter(Boolean).join(" ").trim();
+  const query = String(visionData?.searchQuery || identityQuery || visionData?.label || "").trim();
+
+  if (query) {
+    onStage?.("matching");
+    const { searchProducts } = await import("@/services/catalogService");
+    const products = await searchProducts(query);
+    if (products.length) return { query, products };
+  }
+
+  // Only if label-based identification did not produce a catalog result do
+  // we use visual search as a fallback. Its result is explicitly marked as a
+  // visual match, never as an official/canonical product identity.
   onStage?.("identifying");
   try {
     const { data, error } = await supabase.functions.invoke("product-lens", {
       body: { imageDataUri: dataUri, fileName: file.name, mimeType: file.type || "image/jpeg" },
     });
-
     if (!error && Array.isArray(data?.candidates) && data.candidates.length) {
       onStage?.("matching");
       const products: Product[] = data.candidates.map((p: any) => ({
@@ -181,29 +216,13 @@ export async function identifyProductsFromPhoto(
       return { query: String(data?.query ?? products[0]?.name ?? ""), products };
     }
   } catch (error) {
-    console.warn("visual product search failed", error);
+    console.warn("visual product fallback failed", error);
   }
 
-  // Fallback only when visual search cannot produce a usable match.
-  // The old vision -> text-search path remains useful for products that are
-  // not indexed visually yet.
-  onStage?.("identifying");
-  const { data, error } = await supabase.functions.invoke("product-vision", {
-    body: {
-      imageDataUri: dataUri,
-      fileName: file.name,
-      mimeType: file.type || "image/jpeg",
-      format: "json",
-    },
-  });
-  if (error) return { query: "", products: [], error: error.message || "Could not identify the product." };
-
-  const identityQuery = [data?.brand, data?.name].filter(Boolean).join(" ").trim() || String(data?.label ?? "").trim();
-  const query = String(data?.searchQuery ?? identityQuery).trim() || identityQuery;
-  if (!query) return { query: "", products: [], error: "No clear product was identified. Try a closer photo." };
-
-  onStage?.("matching");
-  const { searchProducts } = await import("@/services/catalogService");
-  const products = await searchProducts(query);
-  return { query, products };
+  if (query) return { query, products: [], error: "We identified the product but could not find a reliable live product match." };
+  return {
+    query: "",
+    products: [],
+    error: "We couldn't identify the exact product from this photo. Retake it with the full label, logo, and product front visible.",
+  };
 }
