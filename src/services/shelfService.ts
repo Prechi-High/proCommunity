@@ -55,6 +55,23 @@ export async function addShelfProduct(userId:string,product:Product,purchased=tr
   if(error||!item?.id) return {ok:false,error:error?.message||"Could not add product to Shelf."};
   const {data:containers}=await supabase.from("product_containers").select("id").eq("shelf_item_id",item.id).eq("status","active").limit(1);
   if(!containers?.length) await supabase.from("product_containers").insert({shelf_item_id:item.id,user_id:userId,container_number:1,status:purchased?"active":"finished",remaining_percent:purchased?100:0,source:"initial"});
+  if (verified) {
+    await supabase.from("owner_verifications").upsert({
+      user_id:userId,
+      product_id:String((variant as any)?.product_id ?? ""),
+      product_name:product.name,
+      brand:product.brand || null,
+      category:product.category || null,
+      product_image:product.heroImageUrl || null,
+      status:"verified",
+      confidence:product.source === "google_lens" ? 0.9 : 0.95,
+      reason:"Verified from the product photo.",
+      attempts:1,
+      last_attempt_at:new Date().toISOString(),
+      verified_at:new Date().toISOString(),
+      updated_at:new Date().toISOString(),
+    }, { onConflict:"user_id,product_id" });
+  }
   return {ok:true};
 }
 
@@ -107,23 +124,7 @@ export async function verifyShelfProduct(
     reason = data?.reason || data?.tip || "";
   }
 
-  const { error: recordError } = await supabase.from("owner_verifications").upsert({
-    user_id: session.user.id,
-    product_id: product.id,
-    product_name: product.name,
-    brand: product.brand || null,
-    category: product.category || null,
-    product_image: product.heroImageUrl || null,
-    status: verified ? "verified" : "rejected",
-    confidence: verified ? 0.92 : 0.25,
-    reason: reason || null,
-    attempts: 1,
-    last_attempt_at: new Date().toISOString(),
-    verified_at: verified ? new Date().toISOString() : null,
-    updated_at: new Date().toISOString(),
-  }, { onConflict: "user_id,product_id" });
 
-  if (recordError) console.warn("Could not persist owner verification:", recordError.message);
 
   return {
     ok: true,
