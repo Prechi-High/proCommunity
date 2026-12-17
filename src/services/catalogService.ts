@@ -37,48 +37,79 @@ export type ProductSuggestion = {
   name: string; brand: string; variant: string | null; officialUrl: string | null; image: string | null;
 };
 
+export type ProductSearchStatus = "success" | "provider_error" | "error";
+
+export class ProductSearchError extends Error {
+  code: string;
+  status: ProductSearchStatus;
+  httpStatus?: number;
+  constructor(message: string, code = "SEARCH_FAILED", status: ProductSearchStatus = "error", httpStatus?: number) {
+    super(message);
+    this.name = "ProductSearchError";
+    this.code = code;
+    this.status = status;
+    this.httpStatus = httpStatus;
+  }
+}
+
+async function invokeProductSearch(query: string): Promise<any> {
+  const { data, error } = await supabase.functions.invoke("product-search", { body: { query } });
+
+  if (error) {
+    throw new ProductSearchError(
+      "Product search is temporarily unavailable. Please try again.",
+      "FUNCTION_ERROR",
+      "error",
+    );
+  }
+
+  if (data?.searchStatus === "provider_error") {
+    throw new ProductSearchError(
+      String(data?.error || "Live product search is temporarily unavailable. Please try again."),
+      String(data?.errorCode || "PROVIDER_ERROR"),
+      "provider_error",
+      typeof data?.status === "number" ? data.status : undefined,
+    );
+  }
+
+  if (data?.searchStatus === "error") {
+    throw new ProductSearchError(
+      String(data?.error || "Product search failed. Please try again."),
+      String(data?.errorCode || "SEARCH_FAILED"),
+      "error",
+    );
+  }
+
+  if (!Array.isArray(data?.products)) {
+    throw new ProductSearchError(
+      "Product search returned an invalid response. Please try again.",
+      "INVALID_RESPONSE",
+      "error",
+    );
+  }
+
+  return data;
+}
+
 export async function suggestProducts(query: string): Promise<ProductSuggestion[]> {
   const q = query.trim();
   if (q.length < 2) return [];
-  try {
-    const { data, error } = await supabase.functions.invoke("product-search", { body: { query: q } });
-    if (error || !Array.isArray(data?.products)) return [];
-    return data.products.slice(0, 5).map((p: any) => ({
-      name: String(p.name ?? ""), brand: String(p.brand ?? ""),
-      variant: p.variant ? String(p.variant) : null,
-      officialUrl: p.officialUrl ? String(p.officialUrl) : null,
-      image: p.image ? String(p.image) : null,
-    })).filter((p: ProductSuggestion) => p.name);
-  } catch { return []; }
+  const data = await invokeProductSearch(q);
+  return data.products.slice(0, 5).map((p: any) => ({
+    name: String(p.name ?? ""), brand: String(p.brand ?? ""),
+    variant: p.variant ? String(p.variant) : null,
+    officialUrl: p.officialUrl ? String(p.officialUrl) : null,
+    image: p.image ? String(p.image) : null,
+  })).filter((p: ProductSuggestion) => p.name);
 }
 
 export async function searchProducts(query: string): Promise<Product[]> {
   const q = query.trim();
   if (q.length < 2) return [];
-  try {
-    const { data, error } = await supabase.functions.invoke("product-search", { body: { query: q } });
-    if (!error && Array.isArray(data?.products)) return data.products.map((p: any) => mapProduct({ ...p, requestId: data?.requestId })).filter((p: Product) => p.id && p.name);
-  } catch (error) {
-    console.warn("canonical product search failed", error);
-  }
-
-  try {
-    const pattern = "%" + q.replace(/[%_]/g, " ") + "%";
-    const { data, error } = await supabase.from("products")
-      .select("id,brand_name,canonical_name,description,canonical_key,metadata,product_categories(name),product_variants(id,variant_name,form)")
-      .or("canonical_name.ilike." + pattern + ",brand_name.ilike." + pattern + ",normalized_name.ilike." + pattern)
-      .order("canonical_name", { ascending: true }).limit(30);
-    if (error) return [];
-    return (data ?? []).flatMap((row: any) => {
-      const c = Array.isArray(row.product_categories) ? row.product_categories[0] : row.product_categories;
-      const vs = Array.isArray(row.product_variants) && row.product_variants.length ? row.product_variants : [null];
-      return vs.map((v: any) => mapProduct({
-        id: row.id, name: row.canonical_name, brand: row.brand_name, category: c?.name ?? "Other",
-        variant: v?.variant_name, canonicalKey: row.canonical_key, image: row.metadata?.image_url ?? "",
-        officialUrl: row.metadata?.official_url ?? "", description: row.description, form: v?.form, source: "catalog",
-      }));
-    }).filter((p: Product) => p.id && p.name);
-  } catch { return []; }
+  const data = await invokeProductSearch(q);
+  return data.products
+    .map((p: any) => mapProduct({ ...p, requestId: data?.requestId }))
+    .filter((p: Product) => p.id && p.name);
 }
 
 export async function listProducts(limit = 30): Promise<Product[]> {
