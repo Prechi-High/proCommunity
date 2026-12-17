@@ -1,162 +1,110 @@
 import { supabase } from "@/services/authClient";
 import type { Product } from "@/types/unmask";
 
-function normalizedTokens(value: string): string[] {
-  return value
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9 ]+/g, " ")
-    .split(/\s+/)
-    .filter((token) => token.length > 1 && !["the", "and", "for", "with", "of", "a", "an"].includes(token));
+function domainFromCategory(category: string): Product["domain"] {
+  if (/makeup/i.test(category)) return "Makeup";
+  if (/hair/i.test(category)) return "Hair";
+  if (/body/i.test(category)) return "Body care";
+  if (/fragrance/i.test(category)) return "Fragrance";
+  return "Skincare";
 }
 
-function relevance(query: string, product: Product): number {
-  const q = new Set(normalizedTokens(query));
-  const p = new Set(normalizedTokens(product.brand + " " + product.name + " " + (product.variantLabel ?? "")));
-  if (!q.size || !p.size) return 0;
-  let hits = 0;
-  for (const token of q) if (p.has(token)) hits += 1;
-  return hits / q.size;
-}
-
-function mapCatalogRow(row: Record<string, unknown>): Product {
-  const category = typeof row.category_name === "string" ? row.category_name : "";
-  const normalizedCategory = category.toLowerCase();
-  const domain: Product["domain"] =
-    normalizedCategory.includes("makeup") ? "Makeup" :
-    normalizedCategory.includes("hair") ? "Hair" :
-    normalizedCategory.includes("body") ? "Body care" :
-    normalizedCategory.includes("fragrance") ? "Fragrance" : "Skincare";
-  const metadata = (row.metadata && typeof row.metadata === "object" ? row.metadata : {}) as Record<string, unknown>;
+function mapProduct(p: any): Product {
+  const category = String(p?.category ?? "Other");
   return {
-    id: String(row.id ?? ""),
-    name: String(row.canonical_name ?? ""),
-    brand: String(row.brand_name ?? ""),
-    brandId: "",
+    id: String(p?.id ?? ""),
+    name: String(p?.name ?? ""),
+    brand: String(p?.brand ?? ""),
+    brandId: String(p?.brandId ?? ""),
     category,
-    domain,
-    heroImageUrl: String(metadata.image_url ?? ""),
-    variantLabel: typeof row.variant_name === "string" ? row.variant_name : undefined,
-    canonicalKey: typeof row.canonical_key === "string" ? row.canonical_key : undefined,
-    officialUrl: typeof row.official_url === "string" ? row.official_url : undefined,
-    source: typeof row.source === "string" ? row.source : undefined,
-    subtitle: typeof row.form === "string" ? row.form : undefined,
-    description: String(row.description ?? ""),
-    rating: 0, ratingCount: 0, claimsSummary: [], watchFor: [], keyIngredients: [], whereToBuy: [], activeUsersCount: 0,
+    domain: domainFromCategory(category),
+    heroImageUrl: String(p?.image ?? ""),
+    variantLabel: p?.variant ? String(p.variant) : undefined,
+    canonicalKey: p?.canonicalKey ? String(p.canonicalKey) : undefined,
+    officialUrl: p?.officialUrl ? String(p.officialUrl) : undefined,
+    source: p?.source ? String(p.source) : undefined,
+    subtitle: p?.form ? String(p.form) : undefined,
+    description: String(p?.description ?? ""),
+    rating: 0, ratingCount: 0, claimsSummary: [], watchFor: [], keyIngredients: [],
+    whereToBuy: [], activeUsersCount: 0,
   };
 }
 
 export type ProductSuggestion = {
-  name: string;
-  brand: string;
-  variant: string | null;
-  officialUrl: string | null;
-  image: string | null;
+  name: string; brand: string; variant: string | null; officialUrl: string | null; image: string | null;
 };
 
-export async function suggestProducts(_query: string): Promise<ProductSuggestion[]> {
-  // Product intelligence was removed during the backend reset. Do not call
-  // a missing Edge Function on every keystroke; the explicit Search action
-  // now uses the canonical product-search function.
-  return [];
+export async function suggestProducts(query: string): Promise<ProductSuggestion[]> {
+  const q = query.trim();
+  if (q.length < 2) return [];
+  try {
+    const { data, error } = await supabase.functions.invoke("product-search", { body: { query: q } });
+    if (error || !Array.isArray(data?.products)) return [];
+    return data.products.slice(0, 5).map((p: any) => ({
+      name: String(p.name ?? ""), brand: String(p.brand ?? ""),
+      variant: p.variant ? String(p.variant) : null,
+      officialUrl: p.officialUrl ? String(p.officialUrl) : null,
+      image: p.image ? String(p.image) : null,
+    })).filter((p: ProductSuggestion) => p.name);
+  } catch { return []; }
 }
 
 export async function searchProducts(query: string): Promise<Product[]> {
   const q = query.trim();
-  if (!supabase || q.length < 2) return [];
-
-  // Call the same-origin Vercel route directly. This avoids browser CORS
-  // and Edge-Function preflight failures for live search.
+  if (q.length < 2) return [];
   try {
-    const response = await fetch("/api/product-search?q=" + encodeURIComponent(q), {
-      method: "GET",
-      headers: { Accept: "application/json" },
-    });
-    const data = await response.json().catch(() => null);
-    if (response.ok && Array.isArray(data?.products)) {
-      const products = data.products
-        .map((p: any) => ({
-          id: String(p.id ?? ""),
-          name: String(p.name ?? ""),
-          brand: String(p.brand ?? ""),
-          brandId: "",
-          category: String(p.category ?? "Other"),
-          domain:
-            /makeup/i.test(String(p.category)) ? "Makeup" :
-            /hair/i.test(String(p.category)) ? "Hair" :
-            /body/i.test(String(p.category)) ? "Body care" :
-            /fragrance/i.test(String(p.category)) ? "Fragrance" : "Skincare",
-          heroImageUrl: String(p.image ?? ""),
-          variantLabel: p.variant ? String(p.variant) : undefined,
-          canonicalKey: p.canonicalKey ? String(p.canonicalKey) : undefined,
-          officialUrl: p.officialUrl ? String(p.officialUrl) : undefined,
-          source: p.source ? String(p.source) : undefined,
-          subtitle: p.form ? String(p.form) : undefined,
-          description: String(p.description ?? ""),
-          rating: 0, ratingCount: 0, claimsSummary: [], watchFor: [], keyIngredients: [],
-          whereToBuy: [], activeUsersCount: 0,
-        } satisfies Product))
-        .filter((p: Product) => p.id && p.name);
-
-      if (products.length) return products;
-      if (data?.error) console.warn("live product search returned no results:", data.error);
-    }
+    const { data, error } = await supabase.functions.invoke("product-search", { body: { query: q } });
+    if (!error && Array.isArray(data?.products)) return data.products.map(mapProduct).filter((p: Product) => p.id && p.name);
   } catch (error) {
-    console.warn("live product search failed", error);
+    console.warn("canonical product search failed", error);
   }
 
-  // Final local fallback for transient function/network failures.
-  const pattern = "%" + q.replace(/%/g, "\\%").replace(/_/g, "\\_") + "%";
   try {
-    const { data, error } = await supabase
-      .from("products")
-      .select("id,brand_name,canonical_name,description,canonical_key,metadata,default_category_id,product_categories(name,domain),product_variants(id,variant_name,form,size_value,size_unit)")
+    const pattern = "%" + q.replace(/[%_]/g, " ") + "%";
+    const { data, error } = await supabase.from("products")
+      .select("id,brand_name,canonical_name,description,canonical_key,metadata,product_categories(name),product_variants(id,variant_name,form)")
       .or("canonical_name.ilike." + pattern + ",brand_name.ilike." + pattern + ",normalized_name.ilike." + pattern)
-      .order("canonical_name", { ascending: true })
-      .limit(30);
-
-    if (error) {
-      console.warn("catalog search fallback failed", error);
-      return [];
-    }
-
+      .order("canonical_name", { ascending: true }).limit(30);
+    if (error) return [];
     return (data ?? []).flatMap((row: any) => {
-      const category = Array.isArray(row.product_categories) ? row.product_categories[0] : row.product_categories;
-      const variants = Array.isArray(row.product_variants) && row.product_variants.length ? row.product_variants : [null];
-      return variants.map((v: any) => mapCatalogRow({
-        ...row,
-        category_name: category?.name ?? "",
-        variant_name: v?.variant_name,
-        form: v?.form,
+      const c = Array.isArray(row.product_categories) ? row.product_categories[0] : row.product_categories;
+      const vs = Array.isArray(row.product_variants) && row.product_variants.length ? row.product_variants : [null];
+      return vs.map((v: any) => mapProduct({
+        id: row.id, name: row.canonical_name, brand: row.brand_name, category: c?.name ?? "Other",
+        variant: v?.variant_name, canonicalKey: row.canonical_key, image: row.metadata?.image_url ?? "",
+        officialUrl: row.metadata?.official_url ?? "", description: row.description, form: v?.form, source: "catalog",
       }));
-    });
-  } catch (error) {
-    console.warn("catalog search fallback failed", error);
-    return [];
-  }
+    }).filter((p: Product) => p.id && p.name);
+  } catch { return []; }
 }
 
 export async function listProducts(limit = 30): Promise<Product[]> {
-  if (!supabase) return [];
   const { data, error } = await supabase.from("products")
-    .select("id,brand_name,canonical_name,description,canonical_key,metadata,product_categories(name,domain),product_variants(id,variant_name,form)")
-    .order("canonical_name",{ascending:true}).limit(limit);
-  if(error || !Array.isArray(data)) return [];
-  return data.flatMap((row:any) => {
-    const category=Array.isArray(row.product_categories)?row.product_categories[0]:row.product_categories;
-    const variants=Array.isArray(row.product_variants)&&row.product_variants.length?row.product_variants:[null];
-    return variants.map((v:any)=>mapCatalogRow({...row,category_name:category?.name??"",variant_name:v?.variant_name,form:v?.form}));
-  }).filter(p=>p.id&&p.name);
+    .select("id,brand_name,canonical_name,description,canonical_key,metadata,product_categories(name),product_variants(id,variant_name,form)")
+    .order("canonical_name", { ascending: true }).limit(limit);
+  if (error || !Array.isArray(data)) return [];
+  return data.flatMap((row: any) => {
+    const c = Array.isArray(row.product_categories) ? row.product_categories[0] : row.product_categories;
+    const vs = Array.isArray(row.product_variants) && row.product_variants.length ? row.product_variants : [null];
+    return vs.map((v: any) => mapProduct({
+      id: row.id, name: row.canonical_name, brand: row.brand_name, category: c?.name ?? "Other",
+      variant: v?.variant_name, canonicalKey: row.canonical_key, image: row.metadata?.image_url ?? "",
+      officialUrl: row.metadata?.official_url ?? "", description: row.description, form: v?.form, source: "catalog",
+    }));
+  }).filter((p: Product) => p.id && p.name);
 }
 
 export async function getProductById(id: string): Promise<Product | null> {
-  if (!supabase || !id) return null;
+  if (!id) return null;
   const { data, error } = await supabase.from("products")
-    .select("id,brand_name,canonical_name,description,canonical_key,metadata,product_categories(name,domain),product_variants(id,variant_name,form)")
+    .select("id,brand_name,canonical_name,description,canonical_key,metadata,product_categories(name),product_variants(id,variant_name,form)")
     .eq("id", id).maybeSingle();
-  if(error || !data) return null;
-  const category=Array.isArray((data as any).product_categories)?(data as any).product_categories[0]:(data as any).product_categories;
-  const variant=Array.isArray((data as any).product_variants)?(data as any).product_variants[0]:null;
-  return mapCatalogRow({...data,category_name:category?.name??"",variant_name:variant?.variant_name,form:variant?.form});
+  if (error || !data) return null;
+  const c = Array.isArray((data as any).product_categories) ? (data as any).product_categories[0] : (data as any).product_categories;
+  const v = Array.isArray((data as any).product_variants) ? (data as any).product_variants[0] : null;
+  return mapProduct({
+    id: data.id, name: data.canonical_name, brand: data.brand_name, category: c?.name ?? "Other",
+    variant: v?.variant_name, canonicalKey: data.canonical_key, image: (data as any).metadata?.image_url ?? "",
+    officialUrl: (data as any).metadata?.official_url ?? "", description: data.description, form: v?.form, source: "catalog",
+  });
 }
