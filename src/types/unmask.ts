@@ -123,6 +123,9 @@ export interface Product {
   activeUsersCount: number;
   experiencesCount?: number;
   questionsCount?: number;
+  resolutionScore?: number;
+  resolutionDecision?: "AUTO_RESOLVE" | "CONFIRM" | "WEAK_CONFIRM" | "UNRESOLVED" | "CATALOG";
+  resolutionRequestId?: string;
 }
 
 export interface CommunityAnswer {
