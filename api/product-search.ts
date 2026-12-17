@@ -46,7 +46,28 @@ export default async function handler(req:any,res:any){
     const qNorm=query.toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
     const categoryFor=(text:string)=>{const t=text.toLowerCase(); if(/sunscreen|spf/.test(t)) return "Sunscreen"; if(/cleanser|face wash|facial wash/.test(t)) return "Cleanser"; if(/serum/.test(t)) return "Serum"; if(/toner/.test(t)) return "Toner"; if(/moisturizer|moisturiser|cream|lotion|body butter/.test(t)) return /body|lotion|butter/.test(t)?"Body Care":"Moisturizer"; if(/hair|shampoo|conditioner/.test(t)) return "Hair Care"; if(/perfume|fragrance|parfum/.test(t)) return "Fragrance"; if(/foundation|concealer|lipstick|mascara/.test(t)) return "Makeup"; return "Other";};
     const exact = rows.find((row:any)=>String(row?.title??"").toLowerCase().includes(qNorm) && !/review|ideas|tagged|shop /.test(String(row?.title??"").toLowerCase()));
-    if(exact){ out.push({id:"online:"+qNorm.replace(/\\s+/g,"-"),name:query,brand:"",category:categoryFor(String(exact?.title??"")+" "+String(exact?.snippet??"")),variant:null,canonicalKey:qNorm,officialUrl:String(exact?.link??""),image:null,source:"serper",description:String(exact?.snippet??"")}); seen.add(qNorm); }
+    if(exact){
+      const exactTitle=String(exact?.title??"");
+      const exactImage=shoppingRows.find((s:any)=>{
+        const st=String(s?.title??"").toLowerCase();
+        return st.includes(qNorm) || qNorm.split(" ").filter((t:string)=>t.length>2).every((t:string)=>st.includes(t));
+      })?.imageUrl || imageFor(exactTitle);
+      const exactParts=exactTitle.split(/\\s+[-|–—]\\s+/);
+      const exactBrand=exactParts.length>1?exactParts[0]:"";
+      out.push({
+        id:"online:"+qNorm.replace(/\\s+/g,"-"),
+        name:query,
+        brand:exactBrand,
+        category:categoryFor(exactTitle+" "+String(exact?.snippet??"")),
+        variant:null,
+        canonicalKey:qNorm,
+        officialUrl:String(exact?.link??""),
+        image:String(exactImage||""),
+        source:"serper",
+        description:String(exact?.snippet??"")
+      });
+      seen.add(qNorm);
+    }
     for(const row of rows){
       const title=String(row?.title??"").trim(); const link=String(row?.link??"").trim(); const snippet=String(row?.snippet??"").trim();
       if(!title||!link) continue;
