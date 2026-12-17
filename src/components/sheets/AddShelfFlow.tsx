@@ -59,7 +59,11 @@ function ProductResult({ product, selected, onSelect }: { product: Product; sele
               Size · {variant}
             </span>
           ) : null}
-          {product.officialUrl ? (
+          {product.source === "google_lens" ? (
+            <span className="inline-flex items-center rounded-full border border-[#D6D9F0] bg-[#F1F3FF] px-2 py-0.5 text-[10px] font-semibold text-[#3D4E9A]">
+              Visual product match
+            </span>
+          ) : product.source === "official" ? (
             <span className="inline-flex items-center rounded-full border border-[#D6D9F0] bg-[#F1F3FF] px-2 py-0.5 text-[10px] font-semibold text-[#3D4E9A]">
               Official source
             </span>
@@ -388,7 +392,7 @@ export function AddShelfFlow() {
             </button>
           </div>
 
-          {busy ? <ProgressCard stage={progress} /> : null}
+          {busy ? <UnmaskProgress items={progressItems(progress)} /> : null}
 
           {results.map((product) => (
             <ProductResult key={product.id} product={product} selected={selected?.id === product.id} onSelect={() => setSelected(product)} />
