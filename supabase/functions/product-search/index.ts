@@ -116,6 +116,7 @@ Deno.serve(async req=>{
     },502);
   }
   const rows=Array.isArray(o?.organic)?o.organic:[],imgs=Array.isArray(i?.images)?i.images:[],out:any[]=[],seen=new Set<string>();
+  console.log(JSON.stringify({event:"serper_discovery",query,organicCount:rows.length,imageCount:imgs.length,searchKeys:Object.keys(o||{}),imageKeys:Object.keys(i||{})}));
   for(const r of rows){
    const title=String(r?.title||"").trim(),link=String(r?.link||"").trim(),snippet=String(r?.snippet||"").trim();if(!title||!link||bad(link,title))continue;
    const name=canonical(title,query);const b=brandGuess(title,query);const k=norm(b+" "+name);if(!name||seen.has(k))continue;seen.add(k);
@@ -134,6 +135,14 @@ Deno.serve(async req=>{
     source:"discovery",
     searchStatus:"success",
     requestId,
+    ...(req.headers.get("x-unmask-debug")==="1" ? {
+      debug: {
+        organicCount: rows.length,
+        imageCount: imgs.length,
+        candidateCount: out.length,
+        organicSample: rows.slice(0,8).map((r:any)=>({title:String(r?.title||""),link:String(r?.link||"")})),
+      },
+    } : {}),
   });
  }catch(e){
     if(e instanceof SearchProviderError){
