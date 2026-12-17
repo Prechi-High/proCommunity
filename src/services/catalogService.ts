@@ -57,7 +57,7 @@ export async function searchProducts(query: string): Promise<Product[]> {
   if (q.length < 2) return [];
   try {
     const { data, error } = await supabase.functions.invoke("product-search", { body: { query: q } });
-    if (!error && Array.isArray(data?.products)) return data.products.map(mapProduct).filter((p: Product) => p.id && p.name);
+    if (!error && Array.isArray(data?.products)) return data.products.map((p: any) => mapProduct({ ...p, requestId: data?.requestId })).filter((p: Product) => p.id && p.name);
   } catch (error) {
     console.warn("canonical product search failed", error);
   }
