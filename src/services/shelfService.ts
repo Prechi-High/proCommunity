@@ -36,6 +36,8 @@ export async function addShelfProduct(userId:string,product:Product,purchased=tr
       officialUrl:product.officialUrl,
       description:product.description,
       form:product.variantLabel,
+      source:product.source || "search",
+      confidence: product.resolutionScore ? Number(product.resolutionScore) / 100 : undefined,
     },
   });
   if(!normalizeError && normalized?.variant?.id) {
@@ -51,7 +53,7 @@ export async function addShelfProduct(userId:string,product:Product,purchased=tr
   if(existing?.id) return {ok:false,error:"That exact product is already on your Shelf."};
   const {data:variant}=await supabase.from("product_variants").select("id,product_id,products(default_category_id)").eq("id",variantId).maybeSingle();
   const defaultCategoryId=(variant as any)?.products?.default_category_id ?? null;
-  const {data:item,error}=await supabase.from("shelf_items").insert({user_id:userId,variant_id:variantId,category_id:defaultCategoryId,status:"active",verification_status:verified||product.source==="product_photo"?"verified":"user_confirmed",added_via:"search"}).select("id").single();
+  const {data:item,error}=await supabase.from("shelf_items").insert({user_id:userId,variant_id:variantId,category_id:defaultCategoryId,status:"active",verification_status:verified||product.source==="product_photo"||product.source==="camera_resolution"?"verified":"user_confirmed",added_via:product.source==="camera_resolution"||product.source==="product_photo"?"camera":"search"}).select("id").single();
   if(error||!item?.id) return {ok:false,error:error?.message||"Could not add product to Shelf."};
   const {data:containers}=await supabase.from("product_containers").select("id").eq("shelf_item_id",item.id).eq("status","active").limit(1);
   if(!containers?.length) await supabase.from("product_containers").insert({shelf_item_id:item.id,user_id:userId,container_number:1,status:purchased?"active":"finished",remaining_percent:purchased?100:0,source:"initial"});
