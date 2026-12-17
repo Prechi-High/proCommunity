@@ -47,7 +47,7 @@ function ConsumerApp() {
             isCreator: false,
           },
           shelf: [],
-          rituals: [],
+          routines: [],
           moments: [],
           questions: [],
         });
