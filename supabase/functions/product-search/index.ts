@@ -104,7 +104,7 @@ Deno.serve(async req=>{
         errorCode:e.code,
         error:e.message,
         requestId:crypto.randomUUID(),
-      },e.status);
+      },200);
     }
     return json({
       products:[],
@@ -144,7 +144,7 @@ Deno.serve(async req=>{
         errorCode:e.code,
         error:e.message,
         requestId:crypto.randomUUID(),
-      },e.status);
+      },200);
     }
     return json({
       products:[],
