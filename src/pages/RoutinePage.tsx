@@ -46,6 +46,12 @@ export function RoutinePage() {
   const completeRoutineStep = useUnmaskStore((s) => s.completeRoutineStep);
   const skipRoutineStep = useUnmaskStore((s) => s.skipRoutineStep);
   const adjustRoutineQuantity = useUnmaskStore((s) => s.adjustRoutineQuantity);
+  const refillRoutineProduct = useUnmaskStore((s) => s.refillRoutineProduct);
+  const pauseRoutine = useUnmaskStore((s) => s.pauseRoutine);
+  const resumeRoutine = useUnmaskStore((s) => s.resumeRoutine);
+  const extendRoutine = useUnmaskStore((s) => s.extendRoutine);
+  const endRoutine = useUnmaskStore((s) => s.endRoutine);
+  const lastTrackResult = useUnmaskStore((s) => s.lastTrackResult);
   const activateRoutine = useUnmaskStore((s) => s.activateRoutine);
   const toggleShelfVerification = useUnmaskStore((s) => s.toggleShelfVerification);
   const toggleJourneyVisibility = useUnmaskStore((s) => s.toggleJourneyVisibility);
@@ -87,6 +93,7 @@ export function RoutinePage() {
 
   const [playerStepIndex, setPlayerStepIndex] = useState(0);
   const [showHowToTip, setShowHowToTip] = useState(false);
+  const progressCameraInputRef = useRef<HTMLInputElement | null>(null);
 
   const [logPhotos, setLogPhotos] = useState<string[]>([]);
   const [logNote, setLogNote] = useState("");
@@ -610,40 +617,27 @@ export function RoutinePage() {
           </p>
         </div>
 
-        <div className="rounded-[16px] bg-[#FAF4F4] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#2C2023] p-3.5">
-          <div className="flex items-center justify-between gap-3 mb-2">
-            <p className="text-[12px] font-semibold text-[#6B575A] dark:text-[#A8A1A2]">Remaining</p>
-            <span className="text-[13px] font-bold text-[#690719] dark:text-[#D1687A] tabular-nums">{currentStep.remainingPercent ?? 100}%</span>
-          </div>
-          <input
-            aria-label="Remaining product percentage"
-            type="range"
-            min="0"
-            max="100"
-            step="1"
-            value={currentStep.remainingPercent ?? 100}
-            onChange={(e)=>adjustRoutineQuantity(selectedRoutine.id,currentStep.id,Number(e.target.value))}
-            className="w-full accent-[#690719]"
-          />
-          <p className="text-[11px] text-[#6B575A] dark:text-[#A8A1A2] mt-1">Adjust anytime. Refill starts a new physical container without restarting the routine.</p>
-        </div>
-
-        {/* Product Visual Stage */}
-        <button
-          type="button"
-          onClick={() =>
-            navigateContext({ type: "product", id: currentStep.productId })
+        {/* Tactile 3D Vessel + Hold-to-Apply Ritual Card */}
+        <RitualStepCard
+          product={{
+            id: currentStep.id,
+            name: currentStep.productName,
+            brand: currentStep.brand,
+            category: currentStep.formatLabel,
+            imageUrl: currentStep.image,
+            modelUrl: currentStep.model3dUrl ?? null,
+            remainingPercent: currentStep.remainingPercent ?? 100,
+            sectionLabel: selectedRoutine.timeOfDay,
+          }}
+          stepIndex={safeIdx + 1}
+          totalSteps={totalSteps}
+          onComplete={() => handleMarkDone()}
+          onSkip={() => handleSkipStep()}
+          onQuantityChange={(_id, nextPct) =>
+            adjustRoutineQuantity(selectedRoutine.id, currentStep.id, nextPct)
           }
-          className="w-full rounded-[24px] bg-gradient-to-b from-[#F5ECEC] via-[#F9F3F3] to-[#FFFFFF] dark:from-[#1B1316] dark:via-[#160F11] dark:to-[#120C0E] dark:border dark:border-[#261C1F] py-7 px-6 flex items-center justify-center relative overflow-hidden cursor-pointer group"
-        >
-          <div className="w-44 h-44 rounded-[20px] bg-white/90 dark:bg-[#120C0E] shadow-md flex items-center justify-center overflow-hidden p-2 group-hover:scale-[1.02] transition-transform">
-            <SafeImage
-              src={currentStep.image}
-              alt={currentStep.productName}
-              className="w-full h-full object-cover rounded-[14px]"
-            />
-          </div>
-        </button>
+          onRefill={() => void refillRoutineProduct(selectedRoutine.id, currentStep.id)}
+        />
 
         {/* Action Headline + Product Name + Chips */}
         <div className="text-center space-y-3">
@@ -757,41 +751,65 @@ export function RoutinePage() {
 
     return (
       <div className="max-w-[520px] mx-auto rounded-[28px] overflow-hidden bg-gradient-to-b from-[#5E0515] via-[#7A182B] to-[#F7ECEC] dark:from-[#180E11] dark:via-[#120C0E] dark:to-[#0A0607] border border-[#EFE2E2] dark:border-[#261C1F] shadow-sm">
-        {/* Celebratory Header */}
-        <div className="px-6 pt-8 pb-6 text-center text-white dark:text-[#F5F3F2] relative">
-          <div className="flex items-center justify-between mb-2">
-            <button
-              type="button"
-              onClick={() => setViewMode("detail")}
-              aria-label="Back to routine detail"
-              className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer"
-            >
-              <ArrowLeft size={17} />
-            </button>
-            <Sparkles size={18} className="text-white/75 dark:text-[#D1687A]" />
-          </div>
-
-          <div className="w-16 h-16 rounded-full border-2 border-white/85 dark:border-[#7A0B20] bg-white/10 dark:bg-[#1B1316] mx-auto flex items-center justify-center mb-3.5 dark:text-[#D1687A]">
-            <Check size={28} strokeWidth={2.4} />
-          </div>
-          <h1 className="font-editorial text-[32px] font-bold leading-tight">
-            {selectedRoutine.timeOfDay} Routine Complete!
-          </h1>
-          <p className="text-[14px] text-white/85 dark:text-[#A8A1A2] mt-1 tabular-nums">
-            Day {Math.max(1, selectedRoutine.dayCount)} of {totalDays}
-          </p>
+        {/* Peak-End Blooming Completion Ring + Milestone Badges + 1-Tap Progress Camera */}
+        <div className="p-3">
+          <input
+            ref={progressCameraInputRef}
+            type="file"
+            accept="image/*"
+            capture="user"
+            onChange={handleLogPhotoUpload}
+            className="hidden"
+          />
+          <SessionFinaleCard
+            sectionLabel={selectedRoutine.timeOfDay}
+            dayCount={Math.max(1, selectedRoutine.dayCount)}
+            rollingCompletedDays={Math.min(14, Math.max(1, selectedRoutine.streakDays || selectedRoutine.dayCount || 1))}
+            rollingWindowDays={14}
+            milestones={(lastTrackResult?.achievedMilestones ?? []).map((a) => ({
+              id: a.id,
+              label: a.title,
+            }))}
+            onOpenProgressCamera={() => progressCameraInputRef.current?.click()}
+            onDismiss={() => setViewMode("hub")}
+          />
         </div>
 
         {/* Log Sheet */}
         <div className="mx-3 mb-3 rounded-[24px] bg-[#FFFFFF] dark:bg-[#120C0E] dark:border dark:border-[#261C1F] p-5 space-y-5">
-          {/* Today Log Photo Strip */}
+          {/* Newly Earned Milestones */}
+          {lastTrackResult?.achievedMilestones && lastTrackResult.achievedMilestones.length > 0 ? (
+            <div className="rounded-[16px] bg-[#FAF2F2] dark:bg-[#1B1316] border border-[#E9CACE] dark:border-[#3A2228] p-3.5 flex items-center gap-3">
+              <Sparkles size={18} className="text-[#690719] dark:text-[#D1687A] shrink-0" />
+              <div className="min-w-0">
+                <p className="text-[13px] font-bold text-[#22070B] dark:text-[#F5F3F2]">Milestone Unlocked!</p>
+                <p className="text-[12px] text-[#6B575A] dark:text-[#A8A1A2]">
+                  {lastTrackResult.achievedMilestones.map((a) => a.title).join(" · ")}
+                </p>
+              </div>
+            </div>
+          ) : null}
+
+          {/* Immediate Progress Camera Prompt */}
           <div className="space-y-2.5">
-            <div className="flex items-center gap-2 text-[#22070B] dark:text-[#F5F3F2]">
-              <CalendarCheck
-                size={16}
-                className="text-[#690719] dark:text-[#D1687A]"
-              />
-              <h2 className="text-[15px] font-bold">Today Log</h2>
+            <div className="flex items-center justify-between gap-2 text-[#22070B] dark:text-[#F5F3F2]">
+              <div className="flex items-center gap-2">
+                <CalendarCheck
+                  size={16}
+                  className="text-[#690719] dark:text-[#D1687A]"
+                />
+                <h2 className="text-[15px] font-bold">Document today&apos;s progress</h2>
+              </div>
+              <label className="px-3 py-1.5 rounded-full bg-[#690719] text-white text-[11px] font-semibold cursor-pointer hover:opacity-95">
+                Open Camera
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture="user"
+                  onChange={handleLogPhotoUpload}
+                  className="hidden"
+                />
+              </label>
             </div>
 
             <div className="grid grid-cols-3 gap-2.5">
@@ -983,6 +1001,18 @@ export function RoutinePage() {
 
     return (
       <div className="max-w-[780px] mx-auto rounded-[28px] overflow-hidden bg-[#FFFFFF] dark:bg-[#0A0607] border border-[#EFE2E2] dark:border-[#261C1F] shadow-sm">
+        {selectedRoutine.needsCompletionChoice ? (
+          <div className="px-5 py-3.5 bg-[#FFF5F5] dark:bg-[#211216] border-b border-[#E9CACE] dark:border-[#3A2228] flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-[13px] font-bold text-[#22070B] dark:text-[#F5F3F2]">Planned routine period reached</p>
+              <p className="text-[12px] text-[#6B575A] dark:text-[#A8A1A2]">Keep going from Day {currentDay} with an extension, or wrap up cleanly.</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button type="button" onClick={() => void extendRoutine(selectedRoutine.id, 14)} className="px-3.5 py-1.5 rounded-full bg-[#690719] text-white text-[12px] font-semibold cursor-pointer">Extend +14 Days</button>
+              <button type="button" onClick={() => void endRoutine(selectedRoutine.id)} className="px-3.5 py-1.5 rounded-full bg-white dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#2C2023] text-[12px] font-semibold cursor-pointer">End Routine</button>
+            </div>
+          </div>
+        ) : null}
         {/* Curved Hero */}
         <div className="relative bg-gradient-to-br from-[#580212] via-[#71091D] to-[#4A0311] dark:from-[#160E10] dark:via-[#120C0E] dark:to-[#0C0708] text-white dark:text-[#F5F3F2] min-h-[215px] sm:min-h-[245px] overflow-hidden">
           {/* Right-blended Portrait */}
@@ -1018,7 +1048,41 @@ export function RoutinePage() {
               </button>
 
               {detailMenuOpen ? (
-                <div className="absolute right-0 mt-2 w-48 rounded-[16px] bg-white dark:bg-[#120C0E] text-[#22070B] dark:text-[#F5F3F2] shadow-lg border border-[#EFE2E2] dark:border-[#261C1F] py-1.5 z-30">
+                <div className="absolute right-0 mt-2 w-52 rounded-[16px] bg-white dark:bg-[#120C0E] text-[#22070B] dark:text-[#F5F3F2] shadow-lg border border-[#EFE2E2] dark:border-[#261C1F] py-1.5 z-30">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDetailMenuOpen(false);
+                      if (selectedRoutine.lifecycleStatus === "paused") {
+                        void resumeRoutine(selectedRoutine.id);
+                      } else {
+                        void pauseRoutine(selectedRoutine.id);
+                      }
+                    }}
+                    className="w-full px-3.5 py-2 text-left text-[13px] font-medium hover:bg-[#FAF2F2] dark:hover:bg-[#1B1316] cursor-pointer"
+                  >
+                    {selectedRoutine.lifecycleStatus === "paused" ? "Resume Routine" : "Pause Routine"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDetailMenuOpen(false);
+                      void extendRoutine(selectedRoutine.id, 14);
+                    }}
+                    className="w-full px-3.5 py-2 text-left text-[13px] font-medium hover:bg-[#FAF2F2] dark:hover:bg-[#1B1316] cursor-pointer"
+                  >
+                    Extend +14 Days
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDetailMenuOpen(false);
+                      void endRoutine(selectedRoutine.id);
+                    }}
+                    className="w-full px-3.5 py-2 text-left text-[13px] font-medium text-[#9A2438] hover:bg-[#FAF2F2] dark:hover:bg-[#1B1316] cursor-pointer"
+                  >
+                    End Routine
+                  </button>
                   <button
                     type="button"
                     onClick={() => {

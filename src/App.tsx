@@ -1,15 +1,16 @@
-import { useCallback, useEffect, useState } from "react";
-import { AdminDashboard } from "@/admin/AdminDashboard";
+import { Suspense, lazy, useCallback, useEffect, useState } from "react";
+const AdminDashboard = lazy(() => import("@/admin/AdminDashboard").then((m) => ({ default: m.AdminDashboard })));
 import { CreatorProfileOverlay } from "@/components/navigation/CreatorProfileOverlay";
 import { KeepAliveTabs } from "@/components/navigation/KeepAliveTabs";
 import { GlobalSheets } from "@/components/sheets/GlobalSheets";
 import { ReportContentSheet } from "@/components/sheets/ReportContentSheet";
 import { AppShell } from "@/components/shell/AppShell";
 import { useBackNavigation } from "@/navigation/useBackNavigation";
-import { CreatorStudioPage } from "@/pages/CreatorStudioPage";
+const CreatorStudioPage = lazy(() => import("@/pages/CreatorStudioPage").then((m) => ({ default: m.CreatorStudioPage })));
 import { NotificationsPage } from "@/pages/NotificationsPage";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { getOnboardingCompleted, subscribeToAuthChanges } from "@/services/authClient";
+import { UnmaskMotionProvider } from "@/components/motion";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 
 function isAdminPath(pathname: string): boolean {
@@ -132,15 +133,15 @@ function ConsumerApp() {
   const isCreatorMode = appMode === "creator" && !!profile.isCreator;
 
   return (
-    <>
+    <UnmaskMotionProvider>
       {isCreatorMode ? (
-        <CreatorStudioPage />
+        <Suspense fallback={<div className="min-h-screen bg-[var(--bg)]" />}><CreatorStudioPage /></Suspense>
       ) : (
         <AppShell>
           <KeepAliveTabs />
         </AppShell>
       )}
-    </>
+    </UnmaskMotionProvider>
   );
 }
 
@@ -163,7 +164,7 @@ export function App() {
   }, []);
 
   return isAdminPath(pathname) ? (
-    <AdminDashboard onExitAdmin={() => navigateToPath("/")} />
+    <Suspense fallback={<div className="min-h-screen bg-[var(--bg)]" />}><AdminDashboard onExitAdmin={() => navigateToPath("/")} /></Suspense>
   ) : (
     <ConsumerApp />
   );

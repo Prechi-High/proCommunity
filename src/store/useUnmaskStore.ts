@@ -2,7 +2,19 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { useNavigationStore } from "@/store/useNavigationStore";
 import { addShelfProduct, loadShelf } from "@/services/shelfService";
-import { adjustRoutineQuantity, createRoutine as createRoutineRecord, loadRoutineModels, trackRoutineProduct } from "@/services/routineService";
+import {
+  adjustRoutineQuantity,
+  changeRoutineProduct,
+  createRoutine as createRoutineRecord,
+  endRoutine as endRoutineRecord,
+  extendRoutine as extendRoutineRecord,
+  joinCircleGoal as joinCircleGoalRecord,
+  loadRoutineModels,
+  pauseRoutine as pauseRoutineRecord,
+  resumeRoutine as resumeRoutineRecord,
+  trackRoutineProduct,
+  type TrackRoutineResult,
+} from "@/services/routineService";
 import {
   getCurrentSession,
   loadUserProfile,
@@ -239,15 +251,29 @@ interface UnmaskState {
   toggleHelpfulAnswer: (answerId: string, questionId: string) => void;
 
   // Routines, Shelf, Journeys
+  lastTrackResult: TrackRoutineResult | null;
+  clearLastTrackResult: () => void;
   toggleRoutineStep: (routineId: string, stepId: string) => void;
-  completeRoutineStep: (routineId: string, stepId: string) => void;
-  skipRoutineStep: (routineId: string, stepId: string) => void;
-  adjustRoutineQuantity: (routineId: string, stepId: string, percent: number) => void;
+  completeRoutineStep: (routineId: string, stepId: string, decrementPercent?: number) => Promise<TrackRoutineResult | null>;
+  skipRoutineStep: (routineId: string, stepId: string) => Promise<TrackRoutineResult | null>;
+  adjustRoutineQuantity: (routineId: string, stepId: string, percent: number) => Promise<TrackRoutineResult | null>;
+  refillRoutineProduct: (routineProductId: string) => Promise<void>;
+  removeRoutineProduct: (routineProductId: string, reason?: string) => Promise<void>;
+  replaceRoutineProduct: (routineProductId: string, newShelfItemId: string, reason?: string) => Promise<void>;
+  pauseRoutine: (routineId: string, reason?: string) => Promise<void>;
+  resumeRoutine: (routineId: string) => Promise<void>;
+  extendRoutine: (routineId: string, newPlannedEndAt: string) => Promise<void>;
+  endRoutine: (routineId: string, status?: "completed" | "stopped", endedIncomplete?: boolean) => Promise<void>;
+  joinRoutineCircleGoal: (circleGoalId: string, routineId: string) => Promise<void>;
   createRoutine: (input: {
     title: string;
     subtitle: string;
+    domain?: string;
+    goalType?: "personal" | "circle";
+    circleGoalId?: string | null;
     timeOfDay: Routine["timeOfDay"];
-    shelfProducts: Array<{ shelfItemId:string; categoryId:string; frequencyType:"daily"|"interval"|"weekly"|"twice_daily"|"custom"|"anytime"; intervalDays?:number; weekdays?:number[]; timesOfDay?:string[]; }>;
+    sections?: Array<{ key?: string; name: string; sectionType: "morning" | "afternoon" | "night" | "anytime" | "custom"; startTime?: string; endTime?: string }>;
+    shelfProducts: Array<{ shelfItemId:string; categoryId:string; sectionKey?:string; frequencyType:"daily"|"interval"|"weekly"|"twice_daily"|"custom"|"anytime"; intervalDays?:number; weekdays?:number[]; timesOfDay?:string[]; sortOrder?:number; }>;
     routineType:"time_based"|"ongoing";
     startAt:string;
     plannedEndAt?:string|null;
@@ -451,6 +477,8 @@ export const useUnmaskStore = create<UnmaskState>()(
       addShelfModalOpen: false,
       addShelfInitialProductId: undefined,
       createRoutineModalOpen: false,
+      lastTrackResult: null,
+      clearLastTrackResult: () => set({ lastTrackResult: null }),
       notificationsOpen: false,
       storyViewerQueue: [],
       storyViewerIndex: 0,
@@ -873,46 +901,239 @@ export const useUnmaskStore = create<UnmaskState>()(
         }),
 
       toggleRoutineStep: (routineId, stepId) => {
-        const state=get(); const routine=state.routines.find(r=>r.id===routineId); const step=routine?.steps.find(s=>s.id===stepId);
-        if(!step || !state.currentUser?.id) return;
-        void trackRoutineProduct({userId:state.currentUser.id,routineId:routineId,routineProductId:stepId,action:step.completedToday?"skipped":"used"})
-          .then(()=>loadRoutineModels(state.currentUser!.id).then(routines=>set({routines}))).catch(console.error);
+        const state = get();
+        const routine = state.routines.find((r) => r.id === routineId);
+        const step = routine?.steps.find((s) => s.id === stepId);
+        if (!step) return;
+        if (step.completedToday) {
+          void state.skipRoutineStep(routineId, stepId);
+        } else {
+          void state.completeRoutineStep(routineId, stepId);
+        }
       },
 
-      completeRoutineStep: (routineId, stepId) => {
-        const state=get(); if(!state.currentUser?.id) return;
-        void trackRoutineProduct({userId:state.currentUser.id,routineId:routineId,routineProductId:stepId,action:"used"})
-          .then(()=>loadRoutineModels(state.currentUser!.id).then(routines=>set({routines}))).catch(console.error);
+      completeRoutineStep: async (routineId, stepId, decrementPercent) => {
+        const state = get();
+        const routine = state.routines.find((r) => r.id === routineId);
+        // Optimistic update for instant 60fps tactile feedback
+        set((s) => ({
+          routines: s.routines.map((r) =>
+            r.id !== routineId
+              ? r
+              : {
+                  ...r,
+                  steps: r.steps.map((st) =>
+                    st.id !== stepId
+                      ? st
+                      : {
+                          ...st,
+                          completedToday: true,
+                          skippedToday: false,
+                          sessionState: "completed",
+                          remainingPercent:
+                            typeof decrementPercent === "number"
+                              ? Math.max(0, Math.round((st.remainingPercent ?? 100) - decrementPercent))
+                              : st.remainingPercent,
+                        },
+                  ),
+                },
+          ),
+        }));
+        if (!state.currentUser?.id) return null;
+        try {
+          const result = await trackRoutineProduct({
+            userId: state.currentUser.id,
+            routineId,
+            routineProductId: stepId,
+            sessionId: routine?.currentSessionId ?? undefined,
+            action: "used",
+            decrementPercent,
+          });
+          set({ lastTrackResult: result });
+          const routines = await loadRoutineModels(state.currentUser.id);
+          set({ routines });
+          return result;
+        } catch (err) {
+          console.error(err);
+          return null;
+        }
       },
 
-      skipRoutineStep: (routineId, stepId) => {
-        const state=get(); if(!state.currentUser?.id) return;
-        void trackRoutineProduct({userId:state.currentUser.id,routineId:routineId,routineProductId:stepId,action:"skipped"})
-          .then(()=>loadRoutineModels(state.currentUser!.id).then(routines=>set({routines}))).catch(console.error);
+      skipRoutineStep: async (routineId, stepId) => {
+        const state = get();
+        const routine = state.routines.find((r) => r.id === routineId);
+        set((s) => ({
+          routines: s.routines.map((r) =>
+            r.id !== routineId
+              ? r
+              : {
+                  ...r,
+                  steps: r.steps.map((st) =>
+                    st.id !== stepId
+                      ? st
+                      : { ...st, completedToday: false, skippedToday: true, sessionState: "skipped" },
+                  ),
+                },
+          ),
+        }));
+        if (!state.currentUser?.id) return null;
+        try {
+          const result = await trackRoutineProduct({
+            userId: state.currentUser.id,
+            routineId,
+            routineProductId: stepId,
+            sessionId: routine?.currentSessionId ?? undefined,
+            action: "skipped",
+          });
+          set({ lastTrackResult: result });
+          const routines = await loadRoutineModels(state.currentUser.id);
+          set({ routines });
+          return result;
+        } catch (err) {
+          console.error(err);
+          return null;
+        }
       },
 
-      adjustRoutineQuantity: (routineId, stepId, percent) => {
-        const state=get(); if(!state.currentUser?.id) return;
-        void adjustRoutineQuantity({userId:state.currentUser.id,routineId:routineId,routineProductId:stepId,percent})
-          .then(()=>loadRoutineModels(state.currentUser!.id).then(routines=>set({routines}))).catch(console.error);
+      adjustRoutineQuantity: async (routineId, stepId, percent) => {
+        const state = get();
+        const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+        set((s) => ({
+          routines: s.routines.map((r) =>
+            r.id !== routineId
+              ? r
+              : {
+                  ...r,
+                  steps: r.steps.map((st) =>
+                    st.id !== stepId ? st : { ...st, remainingPercent: clamped },
+                  ),
+                },
+          ),
+        }));
+        if (!state.currentUser?.id) return null;
+        try {
+          const result = await adjustRoutineQuantity({
+            userId: state.currentUser.id,
+            routineId,
+            routineProductId: stepId,
+            percent: clamped,
+          });
+          set({ lastTrackResult: result });
+          const routines = await loadRoutineModels(state.currentUser.id);
+          set({ routines });
+          return result;
+        } catch (err) {
+          console.error(err);
+          return null;
+        }
+      },
+
+      refillRoutineProduct: async (routineProductId) => {
+        const state = get();
+        if (!state.currentUser?.id) return;
+        await changeRoutineProduct({ routineProductId, operation: "refill" });
+        const routines = await loadRoutineModels(state.currentUser.id);
+        set({ routines });
+      },
+
+      removeRoutineProduct: async (routineProductId, reason) => {
+        const state = get();
+        if (!state.currentUser?.id) return;
+        await changeRoutineProduct({ routineProductId, operation: "remove", reason });
+        const routines = await loadRoutineModels(state.currentUser.id);
+        set({ routines });
+      },
+
+      replaceRoutineProduct: async (routineProductId, newShelfItemId, reason) => {
+        const state = get();
+        if (!state.currentUser?.id) return;
+        await changeRoutineProduct({ routineProductId, operation: "replace", newShelfItemId, reason });
+        const routines = await loadRoutineModels(state.currentUser.id);
+        set({ routines });
+      },
+
+      pauseRoutine: async (routineId, reason) => {
+        const state = get();
+        if (!state.currentUser?.id) return;
+        await pauseRoutineRecord(routineId, reason);
+        const routines = await loadRoutineModels(state.currentUser.id);
+        set({ routines });
+      },
+
+      resumeRoutine: async (routineId) => {
+        const state = get();
+        if (!state.currentUser?.id) return;
+        await resumeRoutineRecord(routineId);
+        const routines = await loadRoutineModels(state.currentUser.id);
+        set({ routines });
+      },
+
+      extendRoutine: async (routineId, newPlannedEndAt) => {
+        const state = get();
+        if (!state.currentUser?.id) return;
+        await extendRoutineRecord(routineId, newPlannedEndAt);
+        const routines = await loadRoutineModels(state.currentUser.id);
+        set({ routines });
+      },
+
+      endRoutine: async (routineId, status = "completed", endedIncomplete = false) => {
+        const state = get();
+        if (!state.currentUser?.id) return;
+        await endRoutineRecord(routineId, status, endedIncomplete);
+        const routines = await loadRoutineModels(state.currentUser.id);
+        set({ routines });
+      },
+
+      joinRoutineCircleGoal: async (circleGoalId, routineId) => {
+        const state = get();
+        if (!state.currentUser?.id) return;
+        await joinCircleGoalRecord(circleGoalId, routineId);
+        const routines = await loadRoutineModels(state.currentUser.id);
+        set({ routines });
       },
 
       createRoutine: async (input) => {
-        const state=get(); const userId=state.currentUser?.id;
-        if(!userId) { state.setAuthModalOpen(true,"gateway"); return; }
-        const sections = input.timeOfDay==="Morning"
-          ? [{name:"Morning",sectionType:"morning" as const,startTime:"06:00",endTime:"11:59"}]
-          : input.timeOfDay==="Evening"
-            ? [{name:"Night",sectionType:"night" as const,startTime:"18:00",endTime:"23:59"}]
-            : [{name:"Anytime",sectionType:"anytime" as const}];
+        const state = get();
+        const userId = state.currentUser?.id;
+        if (!userId) {
+          state.setAuthModalOpen(true, "gateway");
+          return;
+        }
+        const sections =
+          input.sections && input.sections.length > 0
+            ? input.sections
+            : input.timeOfDay === "Morning"
+              ? [{ key: "morning", name: "Morning", sectionType: "morning" as const, startTime: "06:00", endTime: "11:59" }]
+              : input.timeOfDay === "Evening"
+                ? [{ key: "night", name: "Night", sectionType: "night" as const, startTime: "18:00", endTime: "23:59" }]
+                : [{ key: "anytime", name: "Anytime", sectionType: "anytime" as const }];
         await createRoutineRecord({
-          userId,name:input.title.trim()||"Daily Practice",domain:"Skincare",routineType:input.routineType,startAt:input.startAt,
-          plannedEndAt:input.plannedEndAt??null,visibility:input.visibility,timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,
-          sections,products:input.shelfProducts.map(p=>({shelfItemId:p.shelfItemId,categoryId:p.categoryId,sectionId:"",frequencyType:p.frequencyType,intervalDays:p.intervalDays,weekdays:p.weekdays,timesOfDay:p.timesOfDay}))
+          userId,
+          name: input.title.trim() || "Daily Practice",
+          domain: input.domain ?? "Skincare",
+          goalType: input.goalType ?? "personal",
+          circleGoalId: input.circleGoalId ?? null,
+          routineType: input.routineType,
+          startAt: input.startAt,
+          plannedEndAt: input.plannedEndAt ?? null,
+          visibility: input.visibility,
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          sections,
+          products: input.shelfProducts.map((p, idx) => ({
+            shelfItemId: p.shelfItemId,
+            categoryId: p.categoryId,
+            sectionId: "",
+            sectionKey: p.sectionKey ?? sections[0]?.key,
+            frequencyType: p.frequencyType,
+            intervalDays: p.intervalDays,
+            weekdays: p.weekdays,
+            timesOfDay: p.timesOfDay,
+            sortOrder: p.sortOrder ?? idx,
+          })),
         });
-        const routines=await loadRoutineModels(userId);
-        set({routines,createRoutineModalOpen:false,route:"routine",contextStack:[]});
-        useNavigationStore.getState().selectTab("routine",{clearTabStack:true});
+        const routines = await loadRoutineModels(userId);
+        set({ routines, createRoutineModalOpen: false, route: "routine", contextStack: [] });
+        useNavigationStore.getState().selectTab("routine", { clearTabStack: true });
       },
 
       activateRoutine: (routineId) => {

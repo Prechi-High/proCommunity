@@ -272,6 +272,15 @@ export interface RoutineStep {
   sectionType?: "morning"|"afternoon"|"night"|"anytime"|"custom";
   startAt?: string;
   remainingPercent?: number;
+  skippedToday?: boolean;
+  dueNow?: boolean;
+  sessionState?: "due" | "completed" | "skipped" | "missed" | "not_due";
+  shelfItemId?: string;
+  variantId?: string;
+  containerId?: string | null;
+  containerNumber?: number;
+  model3dUrl?: string | null;
+  model3dThumbnailUrl?: string | null;
 }
 
 export interface Routine {
@@ -290,6 +299,14 @@ export interface Routine {
   participantsCount: number;
   steps: RoutineStep[];
   journeyId?: string;
+  lifecycleStatus?: "draft" | "active" | "paused" | "completed" | "stopped";
+  routineType?: "time_based" | "ongoing";
+  goalType?: "personal" | "circle";
+  circleGoalId?: string | null;
+  plannedEndAt?: string | null;
+  needsCompletionChoice?: boolean;
+  currentSessionId?: string | null;
+  allDueComplete?: boolean;
 }
 
 export interface CircleRoomPost {
