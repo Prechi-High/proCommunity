@@ -1,0 +1,297 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization,apikey,content-type",
+  "Access-Control-Allow-Methods": "POST,OPTIONS",
+};
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...cors, "Content-Type": "application/json" },
+  });
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+
+  try {
+    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+    if (!token) return json({ error: "Authentication required." }, 401);
+
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const pubKey =
+      JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") || "{}").default ||
+      Deno.env.get("SUPABASE_ANON_KEY")!;
+
+    const db = createClient(supabaseUrl, pubKey, {
+      global: { headers: { Authorization: `Bearer ${token}` } },
+    });
+
+    const { data: { user }, error: authErr } = await db.auth.getUser(token);
+    if (authErr || !user) return json({ error: "Authentication required." }, 401);
+
+    const b = await req.json();
+    const action = String(b.action ?? "");
+    if (!["used", "skipped", "adjust", "complete_session"].includes(action)) {
+      return json({ error: "Unsupported tracking action." }, 400);
+    }
+
+    const routineId = String(b.routineId ?? "");
+    if (!routineId) return json({ error: "routineId is required." }, 400);
+
+    const { data: routine, error: rErr } = await db
+      .from("routines")
+      .select("id,user_id,start_at,timezone")
+      .eq("id", routineId)
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (rErr) throw rErr;
+    if (!routine) return json({ error: "Routine not found." }, 404);
+
+    const now = new Date();
+    const nowIso = now.toISOString();
+    const dayNumber = routine.start_at
+      ? Math.max(1, Math.floor((now.getTime() - new Date(routine.start_at).getTime()) / 86400000) + 1)
+      : 1;
+
+    let sessionId: string | undefined = b.sessionId;
+    if (!sessionId) {
+      const { data: existingSession } = await db
+        .from("routine_sessions")
+        .select("id")
+        .eq("routine_id", routineId)
+        .eq("session_date", nowIso.slice(0, 10))
+        .order("scheduled_for", { ascending: true })
+        .limit(1)
+        .maybeSingle();
+      sessionId = existingSession?.id;
+    }
+    if (!sessionId) {
+      const { data: created, error: sErr } = await db
+        .from("routine_sessions")
+        .insert({
+          routine_id: routineId,
+          scheduled_for: nowIso,
+          session_date: nowIso.slice(0, 10),
+          status: "in_progress",
+          started_at: nowIso,
+        })
+        .select("id")
+        .single();
+      if (sErr) throw sErr;
+      sessionId = created.id;
+    }
+
+    if (action === "complete_session") {
+      await db
+        .from("routine_sessions")
+        .update({ status: "completed", completed_at: nowIso })
+        .eq("id", sessionId);
+      return json({ ok: true, sessionId, sessionComplete: true, offerProgressCamera: true });
+    }
+
+    const routineProductId = String(b.routineProductId ?? "");
+    if (!routineProductId) return json({ error: "routineProductId is required." }, 400);
+
+    // Fetch active container link
+    const { data: containerLink } = await db
+      .from("routine_product_containers")
+      .select("id,container_id,product_containers(id,remaining_percent,status)")
+      .eq("routine_product_id", routineProductId)
+      .is("ended_at", null)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    const container: any = containerLink?.product_containers;
+    const beforePercent = Number(container?.remaining_percent ?? 100);
+    let afterPercent = beforePercent;
+
+    if (action === "adjust") {
+      if (typeof b.percent !== "number" || Number.isNaN(b.percent)) {
+        return json({ error: "Numeric percent (0-100) is required for adjust." }, 400);
+      }
+      afterPercent = Math.max(0, Math.min(100, Math.round(b.percent)));
+    } else if (action === "used" && typeof b.decrementPercent === "number" && b.decrementPercent > 0) {
+      afterPercent = Math.max(0, Math.min(100, Math.round(beforePercent - b.decrementPercent)));
+    } else if (action === "used" && typeof b.percent === "number") {
+      afterPercent = Math.max(0, Math.min(100, Math.round(b.percent)));
+    }
+
+    const sideEffects: Promise<any>[] = [];
+
+    if (action === "used" || action === "skipped") {
+      const state = action === "used" ? "completed" : "skipped";
+      sideEffects.push(
+        db.from("routine_session_items").upsert(
+          {
+            session_id: sessionId,
+            routine_product_id: routineProductId,
+            state,
+            used_at: action === "used" ? nowIso : null,
+            note: b.note ?? null,
+            updated_at: nowIso,
+          },
+          { onConflict: "session_id,routine_product_id" },
+        ),
+      );
+      sideEffects.push(
+        db.from("routine_usage_events").insert({
+          routine_id: routineId,
+          routine_product_id: routineProductId,
+          session_id: sessionId,
+          event_type: action,
+          occurred_at: nowIso,
+          quantity_before_percent: beforePercent,
+          quantity_after_percent: afterPercent,
+          source: "user",
+        }),
+      );
+    }
+
+    if (afterPercent !== beforePercent && container?.id) {
+      sideEffects.push(
+        db
+          .from("product_containers")
+          .update({
+            remaining_percent: afterPercent,
+            status: afterPercent === 0 ? "finished" : "active",
+            finished_at: afterPercent === 0 ? nowIso : null,
+            updated_at: nowIso,
+          })
+          .eq("id", container.id),
+      );
+      if (afterPercent === 0 && containerLink?.id) {
+        sideEffects.push(
+          db
+            .from("routine_product_containers")
+            .update({ ended_at: nowIso, end_percent: 0 })
+            .eq("id", containerLink.id),
+        );
+        // Idempotently record First Empty achievement
+        const { data: existingEmpty } = await db
+          .from("routine_achievements")
+          .select("id")
+          .eq("routine_id", routineId)
+          .eq("achievement_key", "first_empty")
+          .maybeSingle();
+        if (!existingEmpty) {
+          sideEffects.push(
+            db.from("routine_achievements").insert({
+              routine_id: routineId,
+              achievement_key: "first_empty",
+              achieved_at: nowIso,
+              metadata: { routine_product_id: routineProductId, title: "First Empty" },
+            }),
+          );
+        }
+      }
+      sideEffects.push(
+        db.from("routine_quantity_events").insert({
+          routine_product_id: routineProductId,
+          container_id: container.id,
+          percent_before: beforePercent,
+          percent_after: afterPercent,
+          reason: action === "adjust" ? "manual_correction" : "usage",
+          occurred_at: nowIso,
+        }),
+      );
+    }
+
+    sideEffects.push(
+      db.from("routine_timeline_events").insert({
+        routine_id: routineId,
+        event_type: action,
+        event_at: nowIso,
+        routine_day: dayNumber,
+        title:
+          action === "used"
+            ? "Product used"
+            : action === "skipped"
+              ? "Product skipped"
+              : "Quantity adjusted",
+        description:
+          action === "adjust"
+            ? `Remaining quantity set to ${afterPercent}%`
+            : `Tracked in session (${afterPercent}% left)`,
+        related_entity_type: "routine_product",
+        related_entity_id: routineProductId,
+      }),
+    );
+
+    await Promise.all(sideEffects);
+
+    // Evaluate milestones idempotently when action === "used"
+    let achievedMilestones: any[] = [];
+    if (action === "used") {
+      const { data: pendingMilestones } = await db
+        .from("routine_milestones")
+        .select("id,threshold_value,title")
+        .eq("routine_id", routineId)
+        .eq("milestone_type", "day")
+        .eq("status", "pending")
+        .lte("threshold_value", dayNumber);
+
+      if (pendingMilestones && pendingMilestones.length > 0) {
+        const ids = pendingMilestones.map((m: any) => m.id);
+        await Promise.all([
+          db
+            .from("routine_milestones")
+            .update({ status: "achieved", achieved_at: nowIso })
+            .in("id", ids)
+            .eq("status", "pending"),
+          db.from("routine_timeline_events").insert(
+            pendingMilestones.map((m: any) => ({
+              routine_id: routineId,
+              event_type: "milestone",
+              event_at: nowIso,
+              routine_day: m.threshold_value,
+              title: `${m.title} milestone reached`,
+              description: `Completed Day ${m.threshold_value} of your routine`,
+              related_entity_type: "routine_milestone",
+              related_entity_id: m.id,
+            })),
+          ),
+        ]);
+        achievedMilestones = pendingMilestones;
+      }
+    }
+
+    // Check remaining due items in this session
+    const { data: sessionItems } = await db
+      .from("routine_session_items")
+      .select("routine_product_id,state")
+      .eq("session_id", sessionId);
+
+    const remainingDue = (sessionItems ?? []).filter((it: any) => it.state === "due");
+    const sessionComplete = (sessionItems ?? []).length > 0 && remainingDue.length === 0;
+
+    if (sessionComplete) {
+      await db
+        .from("routine_sessions")
+        .update({ status: "completed", completed_at: nowIso })
+        .eq("id", sessionId);
+    } else if (action === "used" || action === "skipped") {
+      await db
+        .from("routine_sessions")
+        .update({ status: "in_progress", started_at: nowIso })
+        .eq("id", sessionId)
+        .eq("status", "pending");
+    }
+
+    return json({
+      ok: true,
+      sessionId,
+      remainingPercent: afterPercent,
+      nextDueProductId: remainingDue[0]?.routine_product_id ?? null,
+      sessionComplete,
+      offerProgressCamera: sessionComplete,
+      achievedMilestones,
+    });
+  } catch (e) {
+    return json({ error: e instanceof Error ? e.message : "Tracking failed" }, 400);
+  }
+});

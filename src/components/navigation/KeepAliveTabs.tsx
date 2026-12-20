@@ -1,9 +1,10 @@
-import { useEffect, useRef } from "react";
+import { Suspense, lazy, useEffect, useRef } from "react";
 import { ContextViewRenderer } from "@/components/views/ContextViews";
-import { DiscoverPage } from "@/pages/DiscoverPage";
 import { HomePage } from "@/pages/HomePage";
-import { ProfilePage } from "@/pages/ProfilePage";
-import { RoutinePage } from "@/pages/RoutinePage";
+
+const DiscoverPage = lazy(() => import("@/pages/DiscoverPage").then((m) => ({ default: m.DiscoverPage })));
+const ProfilePage = lazy(() => import("@/pages/ProfilePage").then((m) => ({ default: m.ProfilePage })));
+const RoutinePage = lazy(() => import("@/pages/RoutinePage").then((m) => ({ default: m.RoutinePage })));
 import {
   markProgrammaticScroll,
   useNavigationStore,
@@ -98,7 +99,7 @@ export function KeepAliveTabs() {
     <>
       <div aria-hidden={false} className="block">
         <div className={topContext ? "hidden" : "block"}>
-          {renderTabPage(activeTab)}
+          <Suspense fallback={<div className="min-h-[60vh] animate-pulse rounded-3xl bg-black/[0.03] dark:bg-white/[0.04]" />}>{renderTabPage(activeTab)}</Suspense>
         </div>
 
         {topContext ? (
