@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useGLTF } from "@react-three/drei";
 import { useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import { inferVesselShape, type VesselShape } from "@/components/motion/ProductVessel3D";
@@ -59,6 +60,28 @@ function useLabelTexture(url: string | undefined) {
     };
   }, [url]);
   return texture;
+}
+
+
+function ShelfProductGLB({ url }: { url: string }) {
+  const { scene } = useGLTF(url);
+  const instance = useMemo(() => {
+    const clone = scene.clone(true);
+    clone.traverse((child) => {
+      const mesh = child as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      mesh.castShadow = false;
+      mesh.receiveShadow = false;
+      if (Array.isArray(mesh.material)) {
+        mesh.material = mesh.material.map((m) => (m as THREE.Material).clone());
+      } else if (mesh.material) {
+        mesh.material = mesh.material.clone();
+      }
+    });
+    return clone;
+  }, [scene]);
+
+  return <primitive object={instance} scale={0.72} />;
 }
 
 export function ShelfProductProxy({
@@ -152,15 +175,13 @@ export function ShelfProductProxy({
         onSelect?.(item.productId);
       }}
     >
-      <mesh geometry={geom} castShadow>
-        <meshPhysicalMaterial
-          color="#f8f4f2"
-          roughness={0.35}
-          metalness={0.05}
-          clearcoat={0.4}
-          clearcoatRoughness={0.2}
-        />
-      </mesh>
+      {item.model3dUrl ? (
+        <ShelfProductGLB url={item.model3dUrl} />
+      ) : (
+        <mesh geometry={geom}>
+          <meshStandardMaterial color="#f8f4f2" roughness={0.38} metalness={0.02} />
+        </mesh>
+      )}
       {labelTex ? (
         <mesh position={[0, 0.02, shape === "jar" ? 0.12 : 0.09]} rotation={[0, 0, 0]}>
           <planeGeometry args={[0.12, 0.14]} />
