@@ -97,6 +97,7 @@ export function RoutinePage() {
   const [detailMenuOpen, setDetailMenuOpen] = useState(false);
 
   const [playerStepIndex, setPlayerStepIndex] = useState(0);
+  const [playerTrackBusy, setPlayerTrackBusy] = useState(false);
   const [playerPeriod, setPlayerPeriod] = useState<RoutinePeriod>("Morning");
   const [showHowToTip, setShowHowToTip] = useState(false);
   const progressCameraInputRef = useRef<HTMLInputElement | null>(null);
@@ -535,8 +536,7 @@ export function RoutinePage() {
       );
     }
 
-    const handleMarkDone = () => {
-      completeRoutineStep(selectedRoutine.id, currentStep.id);
+    const advancePlayerAfterStep = () => {
       setShowHowToTip(false);
       if (safeIdx < totalSteps - 1) {
         setPlayerStepIndex(safeIdx + 1);
@@ -545,14 +545,27 @@ export function RoutinePage() {
       }
     };
 
-    const handleSkipStep = () => {
-      skipRoutineStep(selectedRoutine.id, currentStep.id);
-      setShowHowToTip(false);
-      if (safeIdx < totalSteps - 1) {
-        setPlayerStepIndex(safeIdx + 1);
-      } else {
-        setViewMode("complete");
-      }
+    const handleStepUsed = (
+      stepId: string,
+      opts?: { decrementPercent: number },
+    ) => {
+      setPlayerTrackBusy(true);
+      void completeRoutineStep(
+        selectedRoutine.id,
+        stepId,
+        opts?.decrementPercent,
+      )
+        .catch((err) => console.error(err))
+        .finally(() => setPlayerTrackBusy(false));
+      advancePlayerAfterStep();
+    };
+
+    const handleSkipStep = (stepId: string) => {
+      setPlayerTrackBusy(true);
+      void skipRoutineStep(selectedRoutine.id, stepId)
+        .catch((err) => console.error(err))
+        .finally(() => setPlayerTrackBusy(false));
+      advancePlayerAfterStep();
     };
 
     return (
@@ -631,8 +644,9 @@ export function RoutinePage() {
           }}
           stepIndex={safeIdx + 1}
           totalSteps={totalSteps}
-          onComplete={() => handleMarkDone()}
-          onSkip={() => handleSkipStep()}
+          busy={playerTrackBusy}
+          onComplete={(stepId, opts) => handleStepUsed(stepId, opts)}
+          onSkip={(stepId) => handleSkipStep(stepId)}
           onQuantityChange={(_id, nextPct) =>
             adjustRoutineQuantity(selectedRoutine.id, currentStep.id, nextPct)
           }
@@ -711,29 +725,11 @@ export function RoutinePage() {
           ) : null}
         </div>
 
-        {/* Actions */}
-        <div className="space-y-2.5 pt-1">
-          <button
-            type="button"
-            onClick={handleMarkDone}
-            className="w-full min-h-[50px] rounded-full bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2] text-[15px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer shadow-sm hover:opacity-95 transition-all"
-          >
-            <span className="w-5 h-5 rounded-full border border-current flex items-center justify-center">
-              <Check size={12} strokeWidth={2.6} />
-            </span>
-            <span>
-              {safeIdx === totalSteps - 1 ? "Mark as Done & Finish" : "Mark as Done"}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleSkipStep}
-            className="w-full min-h-[46px] rounded-full bg-[#F6ECEC] dark:bg-[#1B1316] dark:border dark:border-[#2C2023] text-[#4A383B] dark:text-[#F5F3F2] text-[14px] font-semibold cursor-pointer hover:bg-[#EFE2E2] dark:hover:bg-[#241A1D] transition-colors"
-          >
-            Skip for now
-          </button>
-        </div>
+        {safeIdx === totalSteps - 1 ? (
+          <p className="text-center text-[12px] text-[#6B575A] dark:text-[#A8A1A2] pt-1">
+            Last step — hold or tap Apply above to finish your session.
+          </p>
+        ) : null}
       </div>
     );
   }

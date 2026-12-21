@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { useNavigationStore } from "@/store/useNavigationStore";
 import { addShelfProduct, loadShelf } from "@/services/shelfService";
+import { RITUAL_USE_DECREMENT_PERCENT } from "@/components/motion/ritualMotionConfig";
 import {
   adjustRoutineQuantity,
   changeRoutineProduct,
@@ -917,6 +918,10 @@ export const useUnmaskStore = create<UnmaskState>()(
       completeRoutineStep: async (routineId, stepId, decrementPercent) => {
         const state = get();
         const routine = state.routines.find((r) => r.id === routineId);
+        const dose =
+          typeof decrementPercent === "number" && decrementPercent > 0
+            ? decrementPercent
+            : RITUAL_USE_DECREMENT_PERCENT;
         // Optimistic update for instant 60fps tactile feedback
         set((s) => ({
           routines: s.routines.map((r) =>
@@ -932,10 +937,10 @@ export const useUnmaskStore = create<UnmaskState>()(
                           completedToday: true,
                           skippedToday: false,
                           sessionState: "completed",
-                          remainingPercent:
-                            typeof decrementPercent === "number"
-                              ? Math.max(0, Math.round((st.remainingPercent ?? 100) - decrementPercent))
-                              : st.remainingPercent,
+                          remainingPercent: Math.max(
+                            0,
+                            Math.round((st.remainingPercent ?? 100) - dose),
+                          ),
                         },
                   ),
                 },
@@ -949,7 +954,7 @@ export const useUnmaskStore = create<UnmaskState>()(
             routineProductId: stepId,
             sessionId: routine?.currentSessionId ?? undefined,
             action: "used",
-            decrementPercent,
+            decrementPercent: dose,
           });
           set({ lastTrackResult: result });
           const routines = await loadRoutineModels(state.currentUser.id);

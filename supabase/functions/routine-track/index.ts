@@ -115,10 +115,17 @@ Deno.serve(async (req) => {
         return json({ error: "Numeric percent (0-100) is required for adjust." }, 400);
       }
       afterPercent = Math.max(0, Math.min(100, Math.round(b.percent)));
-    } else if (action === "used" && typeof b.decrementPercent === "number" && b.decrementPercent > 0) {
-      afterPercent = Math.max(0, Math.min(100, Math.round(beforePercent - b.decrementPercent)));
-    } else if (action === "used" && typeof b.percent === "number") {
-      afterPercent = Math.max(0, Math.min(100, Math.round(b.percent)));
+    } else if (action === "used") {
+      const defaultUseDecrement = 4;
+      const decrement =
+        typeof b.decrementPercent === "number" && b.decrementPercent > 0
+          ? b.decrementPercent
+          : defaultUseDecrement;
+      if (typeof b.percent === "number") {
+        afterPercent = Math.max(0, Math.min(100, Math.round(b.percent)));
+      } else {
+        afterPercent = Math.max(0, Math.min(100, Math.round(beforePercent - decrement)));
+      }
     }
 
     const sideEffects: Promise<any>[] = [];

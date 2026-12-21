@@ -223,6 +223,22 @@ test("Shelf and Routine screens mount the builder and due-step player", () => {
   const routinePage = fs.readFileSync(path.resolve("src/pages/RoutinePage.tsx"), "utf8");
   assert.match(routinePage, /dueStepsForPeriod/);
   assert.match(routinePage, /RitualStepCard/);
+  assert.doesNotMatch(routinePage, /Mark as Done & Finish/);
+  assert.match(routinePage, /decrementPercent/);
+
+  const ritualCard = fs.readFileSync(
+    path.resolve("src/components/motion/RitualStepCard.tsx"),
+    "utf8",
+  );
+  assert.match(ritualCard, /dispense/);
+  assert.match(ritualCard, /vesselPercent/);
+
+  const vessel = fs.readFileSync(
+    path.resolve("src/components/motion/ProductVessel3D.tsx"),
+    "utf8",
+  );
+  assert.doesNotMatch(vessel, /stiffness: 120/);
+
   assert.match(routinePage, /SessionFinaleCard/);
   assert.match(routinePage, /plannedEndPlusDays/);
   assert.match(routinePage, /refillRoutineProduct\(stepId\)/);

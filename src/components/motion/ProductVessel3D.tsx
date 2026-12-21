@@ -135,8 +135,10 @@ export function ProductVessel3D({
   const reducedMotion = useUnmaskReducedMotion();
   const clamped = clampPercent(remainingPercent);
   const prevPercentRef = useRef(clamped);
+  const animRafRef = useRef(0);
   const [displayPercent, setDisplayPercent] = useState(clamped);
   const [pulseMode, setPulseMode] = useState<"idle" | "drain" | "refill">("idle");
+  const [dropKey, setDropKey] = useState(0);
   const [isScrubbing, setIsScrubbing] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -147,50 +149,59 @@ export function ProductVessel3D({
   const rotateX = useSpring(useTransform(rawY, [-0.5, 0.5], [12, -12]), UNMASK_SPRINGS.vessel);
   const sheenX = useSpring(useTransform(rawX, [-0.5, 0.5], [-26, 26]), UNMASK_SPRINGS.vessel);
 
-  // Animate numeric display counter smoothly when percent changes
+  // Animate % counter only on intentional level changes (apply / adjust), not idle prop jitter
   useEffect(() => {
     const prev = prevPercentRef.current;
+    if (prev === clamped) {
+      return;
+    }
     prevPercentRef.current = clamped;
 
-    if (prev !== clamped) {
-      if (clamped < prev) {
-        setPulseMode("drain");
-      } else if (clamped > prev && clamped >= 90) {
-        setPulseMode("refill");
-      }
-      const clearTimer = window.setTimeout(() => setPulseMode("idle"), 750);
-
-      if (reducedMotion) {
-        setDisplayPercent(clamped);
-        return () => window.clearTimeout(clearTimer);
-      }
-
-      const start = performance.now();
-      const duration = 420;
-      let raf = 0;
-      const tick = (now: number) => {
-        const progress = Math.min(1, (now - start) / duration);
-        const eased = 1 - Math.pow(1 - progress, 3);
-        setDisplayPercent(Math.round(prev + (clamped - prev) * eased));
-        if (progress < 1) {
-          raf = requestAnimationFrame(tick);
-        }
-      };
-      raf = requestAnimationFrame(tick);
-      return () => {
-        cancelAnimationFrame(raf);
-        window.clearTimeout(clearTimer);
-      };
-    } else {
-      setDisplayPercent(clamped);
+    if (clamped < prev) {
+      setPulseMode("drain");
+    } else if (clamped > prev && clamped >= 90) {
+      setPulseMode("refill");
     }
+    const clearTimer = window.setTimeout(() => setPulseMode("idle"), 750);
+
+    cancelAnimationFrame(animRafRef.current);
+    if (reducedMotion) {
+      setDisplayPercent(clamped);
+      return () => window.clearTimeout(clearTimer);
+    }
+
+    const start = performance.now();
+    const duration = 520;
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setDisplayPercent(Math.round(prev + (clamped - prev) * eased));
+      if (progress < 1) {
+        animRafRef.current = requestAnimationFrame(tick);
+      } else {
+        setDisplayPercent(clamped);
+      }
+    };
+    animRafRef.current = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(animRafRef.current);
+      window.clearTimeout(clearTimer);
+    };
   }, [clamped, reducedMotion]);
 
-  // External dispense signal triggers a brief tilt + Shine shimmer
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(animRafRef.current);
+    },
+    [],
+  );
+
+  // External dispense: cinematic drop + tilt (level follows `remainingPercent` from parent)
   useEffect(() => {
     if (dispenseSignal <= 0) return;
     setPulseMode("drain");
-    const t = window.setTimeout(() => setPulseMode("idle"), 720);
+    setDropKey((k) => k + 1);
+    const t = window.setTimeout(() => setPulseMode("idle"), 760);
     return () => window.clearTimeout(t);
   }, [dispenseSignal]);
 
@@ -252,6 +263,7 @@ export function ProductVessel3D({
   // Liquid vertical fill inside viewBox 0..210 (body sits roughly y=48..194 -> height 146)
   const liquidHeight = 146;
   const fillY = 194 - (clamped / 100) * liquidHeight;
+  const dropTargetY = fillY - 6;
 
   const liquidPrimary = isLow
     ? "#d97706"
@@ -344,6 +356,26 @@ export function ProductVessel3D({
               </linearGradient>
             </defs>
 
+            {/* Cinematic dispense drop (falls into meniscus, then level drains via parent %) */}
+            <AnimatePresence>
+              {dropKey > 0 && pulseMode === "drain" && !reducedMotion && (
+                <m.ellipse
+                  key={dropKey}
+                  cx="80"
+                  initial={{ cy: 28, rx: 5, ry: 7, opacity: 0.95 }}
+                  animate={{ cy: dropTargetY, rx: 7, ry: 5, opacity: [0.95, 0.85, 0] }}
+                  exit={{ opacity: 0 }}
+                  transition={{
+                    duration: 0.55,
+                    ease: [0.33, 1, 0.32, 1],
+                    opacity: { delay: 0.34, duration: 0.22 },
+                  }}
+                  fill={liquidPrimary}
+                  fillOpacity="0.92"
+                />
+              )}
+            </AnimatePresence>
+
             {/* Vessel Cap */}
             <VesselCap shape={vesselShape} />
 
@@ -364,7 +396,7 @@ export function ProductVessel3D({
                     ? { duration: 0.01 }
                     : pulseMode === "refill"
                       ? { duration: 0.72, ease: UNMASK_EASE.liquid }
-                      : { type: "spring", stiffness: 120, damping: 18, mass: 0.9 }
+                      : { duration: 0.68, ease: UNMASK_EASE.liquid }
                 }
               >
                 {/* Back oscillating wave (GPU-composited via CSS transform) */}
