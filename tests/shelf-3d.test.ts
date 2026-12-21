@@ -49,6 +49,22 @@ test("store persists shelf preset and layout fields", () => {
   assert.match(store, /setShelfPreset/);
 });
 
+test("buildShelfWorldFromItems preserves shelf 3D user fields", () => {
+  const layout = fs.readFileSync(path.resolve("src/services/shelfWorldLayout.ts"), "utf8");
+  assert.match(layout, /\.\.\.existing/);
+  assert.match(layout, /existing\?\.layout/);
+  assert.doesNotMatch(layout, /return \{ zones, decor \}/);
+});
+
+test("drag suppresses accidental product navigation after pointer up", () => {
+  const proxy = fs.readFileSync(
+    path.resolve("src/components/shelf3d/ShelfProductProxy.tsx"),
+    "utf8",
+  );
+  assert.match(proxy, /suppressSelectUntil/);
+  assert.match(proxy, /300/);
+});
+
 test("package.json includes react-three-fiber stack", () => {
   const pkg = JSON.parse(fs.readFileSync(path.resolve("package.json"), "utf8"));
   assert.ok(pkg.dependencies["@react-three/fiber"]);

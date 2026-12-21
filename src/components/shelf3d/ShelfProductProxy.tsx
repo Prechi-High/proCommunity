@@ -75,6 +75,8 @@ export function ShelfProductProxy({
   const dragPlane = useMemo(() => new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.25), []);
   const offset = useRef(new THREE.Vector3());
   const raycaster = useMemo(() => new THREE.Raycaster(), []);
+  const suppressSelectUntil = useRef(0);
+  const didDragMove = useRef(false);
 
   const shape = inferVesselShape(item.domain ?? item.usageContext);
   const geom = useMemo(() => proxyGeometry(shape), [shape]);
@@ -84,6 +86,7 @@ export function ShelfProductProxy({
     if (!interactive) return;
     e.stopPropagation();
     setDragging(true);
+    didDragMove.current = false;
     (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
     const hit = new THREE.Vector3();
     raycaster.setFromCamera(e.pointer, camera);
@@ -100,6 +103,7 @@ export function ShelfProductProxy({
     const hit = new THREE.Vector3();
     raycaster.setFromCamera(e.pointer, camera);
     if (raycaster.ray.intersectPlane(dragPlane, hit)) {
+      didDragMove.current = true;
       group.current.position.set(
         hit.x + offset.current.x,
         hit.y + offset.current.y,
@@ -113,6 +117,9 @@ export function ShelfProductProxy({
     e.stopPropagation();
     setDragging(false);
     gl.domElement.style.cursor = "grab";
+    if (didDragMove.current) {
+      suppressSelectUntil.current = Date.now() + 300;
+    }
     const p: [number, number, number] = [
       group.current.position.x,
       group.current.position.y,
@@ -141,7 +148,8 @@ export function ShelfProductProxy({
       onPointerOut={finishDrag}
       onClick={(e) => {
         e.stopPropagation();
-        if (!dragging) onSelect?.(item.productId);
+        if (dragging || Date.now() < suppressSelectUntil.current) return;
+        onSelect?.(item.productId);
       }}
     >
       <mesh geometry={geom} castShadow>

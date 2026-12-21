@@ -50,5 +50,13 @@ export function buildShelfWorldFromItems(
 
   zones.sort((a, b) => a.label.localeCompare(b.label));
 
-  return { zones, decor };
+  const itemIds = new Set(items.map((i) => i.id));
+  const layout = existing?.layout?.filter((p) => itemIds.has(p.itemId));
+
+  return {
+    ...existing,
+    zones,
+    decor,
+    ...(layout !== undefined ? { layout } : {}),
+  };
 }
