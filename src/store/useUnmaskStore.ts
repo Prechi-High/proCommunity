@@ -1133,7 +1133,12 @@ export const useUnmaskStore = create<UnmaskState>()(
             sortOrder: p.sortOrder ?? idx,
           })),
         });
-        const routines = await loadRoutineModels(userId);
+        let routines = get().routines;
+        try {
+          routines = await loadRoutineModels(userId);
+        } catch (reloadErr) {
+          console.error("Routine created but refresh failed; retry on next hydrate.", reloadErr);
+        }
         set({
           routines,
           createRoutineModalOpen: false,

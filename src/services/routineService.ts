@@ -1,4 +1,6 @@
 import { supabase } from "@/services/authClient";
+import { routineCreateFailureMessage } from "@/services/productIdentity";
+import { resolveInvokeFailure } from "@/services/supabaseInvoke";
 import type { Routine, RoutineStep, ShelfItem } from "@/types/unmask";
 
 export type RoutineFrequency =
@@ -60,10 +62,20 @@ function client() {
 
 async function invokeRoutineFn<T = any>(fnName: string, body: Record<string, unknown>): Promise<T> {
   const db = client();
-  const { data, error } = await db.functions.invoke(fnName, { body });
-  if (error) throw error;
+  const { data: sessionData } = await db.auth.getSession();
+  const accessToken = sessionData.session?.access_token;
+  if (!accessToken) {
+    throw new Error("Sign in required.");
+  }
+  const { data, error } = await db.functions.invoke(fnName, {
+    body,
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (error) {
+    throw new Error(routineCreateFailureMessage(await resolveInvokeFailure(error, data)));
+  }
   if (data && typeof data === "object" && "error" in data && data.error) {
-    throw new Error(String((data as any).error));
+    throw new Error(routineCreateFailureMessage(String((data as any).error)));
   }
   return data as T;
 }

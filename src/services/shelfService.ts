@@ -5,6 +5,7 @@ import {
   planShelfVariantResolution,
   shelfAddFailureMessage,
 } from "@/services/productIdentity";
+import { resolveInvokeFailure } from "@/services/supabaseInvoke";
 import type { Product, ShelfItem } from "@/types/unmask";
 
 function domainFromCategory(category:string): ShelfItem["domain"] {
@@ -23,30 +24,10 @@ export async function loadShelf(userId:string):Promise<ShelfItem[]> {
     const v=row.product_variants; const p=v?.products; const cat=Array.isArray(p?.product_categories)?p.product_categories[0]:p?.product_categories;
     if(!p?.id) return [];
     const categoryId = firstCanonicalUuid(row.category_id, p?.default_category_id, cat?.id) ?? undefined;
-    return [{id:String(row.id),productId:String(p.id),productName:String(p.canonical_name),brand:String(p.brand_name??""),image:String(p.metadata?.image_url??""),
+    return [{id:String(row.id),productId:String(p.id),variantId:String(row.variant_id??""),productName:String(p.canonical_name),brand:String(p.brand_name??""),image:String(p.metadata?.image_url??""),
       domain:domainFromCategory(String(cat?.name??"")),ownershipState:"owned",verifiedShelf:row.verification_status!=="unverified",
       note:String(row.notes??""),usageContext:"",addedAt:row.added_at?new Date(row.added_at).toLocaleDateString():"Today",categoryId} satisfies ShelfItem];
   });
-}
-
-async function readInvokeError(error: unknown): Promise<string | undefined> {
-  if (!error || typeof error !== "object") return undefined;
-  const context = (error as { context?: { json?: () => Promise<unknown> } | { error?: unknown; message?: unknown } }).context;
-  if (context && typeof (context as { json?: unknown }).json === "function") {
-    try {
-      const body = await (context as { json: () => Promise<any> }).json();
-      if (typeof body?.error === "string" && body.error.trim()) return body.error;
-      if (typeof body?.message === "string" && body.message.trim()) return body.message;
-    } catch {
-      /* response body already consumed or not JSON */
-    }
-  } else if (context && typeof context === "object") {
-    const body = context as { error?: unknown; message?: unknown };
-    if (typeof body.error === "string" && body.error.trim()) return body.error;
-    if (typeof body.message === "string" && body.message.trim()) return body.message;
-  }
-  if (error instanceof Error && error.message.trim()) return error.message;
-  return undefined;
 }
 
 export async function addShelfProduct(userId:string,product:Product,purchased=true,verified=false):Promise<{ok:boolean;error?:string}> {
@@ -72,7 +53,7 @@ export async function addShelfProduct(userId:string,product:Product,purchased=tr
     },
   });
   const serverMessage =
-    (await readInvokeError(normalizeError)) ||
+    (normalizeError ? await resolveInvokeFailure(normalizeError, normalized) : undefined) ||
     (typeof normalized?.error === "string" ? normalized.error : undefined);
   const plan = planShelfVariantResolution({
     productId: product.id,

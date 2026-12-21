@@ -21,7 +21,8 @@ import {
   Unlock,
   X,
 } from "lucide-react";
-import { RitualStepCard, SessionFinaleCard } from "@/components/motion";
+import { RitualStepCard, SessionFinaleCard, useUnmaskReducedMotion } from "@/components/motion";
+import { m } from "motion/react";
 import {
   EmptyState,
   SafeImage,
@@ -39,6 +40,7 @@ type RoutineStatusFilter = "active" | "planned" | "past";
 type RoutineDetailTab = "overview" | "journey" | "details";
 
 export function RoutinePage() {
+  const reducedMotion = useUnmaskReducedMotion();
   const profile = useUnmaskStore((s) => s.profile);
   const routines = useUnmaskStore((s) => s.routines);
   const shelf = useUnmaskStore((s) => s.shelf);
@@ -1577,9 +1579,12 @@ export function RoutinePage() {
       </header>
 
       {/* Your Shelf Card */}
-      <button
+      <m.button
         type="button"
         onClick={() => setViewMode("shelf")}
+        whileHover={reducedMotion ? undefined : { scale: 1.01 }}
+        whileTap={reducedMotion ? undefined : { scale: 0.99 }}
+        transition={{ type: "spring", stiffness: 320, damping: 26 }}
         className="w-full rounded-[22px] bg-gradient-to-r from-[#560212] via-[#71091D] to-[#4A0311] dark:from-[#180F12] dark:via-[#120C0E] dark:to-[#0D0809] dark:border dark:border-[#261C1F] text-white dark:text-[#F5F3F2] px-4 py-3.5 flex items-center justify-between gap-3 shadow-sm hover:brightness-105 transition-all cursor-pointer text-left"
       >
         <div className="flex items-center gap-3.5 min-w-0">
@@ -1613,7 +1618,7 @@ export function RoutinePage() {
           </div>
           <ChevronRight size={18} className="text-white/85 dark:text-[#A8A1A2] ml-1" />
         </div>
-      </button>
+      </m.button>
 
       {/* Your Routines Section */}
       <section className="space-y-4">
