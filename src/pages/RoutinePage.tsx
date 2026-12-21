@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -21,6 +21,7 @@ import {
   Unlock,
   X,
 } from "lucide-react";
+import { RitualStepCard, SessionFinaleCard } from "@/components/motion";
 import {
   EmptyState,
   SafeImage,
@@ -35,6 +36,13 @@ import { addRoutineProgressPhoto } from "@/services/routineService";
 type RoutineViewMode = "hub" | "detail" | "player" | "complete" | "shelf" | "insights";
 type RoutineStatusFilter = "active" | "planned" | "past";
 type RoutineDetailTab = "overview" | "journey" | "details";
+
+/** ISO timestamp `extendRoutine` stores as `planned_end_at` (+N days from the later of now or the current plan). */
+function plannedEndPlusDays(plannedEndAt: string | null | undefined, days: number) {
+  const parsed = plannedEndAt ? new Date(plannedEndAt).getTime() : Number.NaN;
+  const anchor = Number.isFinite(parsed) ? parsed : Date.now();
+  return new Date(Math.max(anchor, Date.now()) + days * 86_400_000).toISOString();
+}
 
 export function RoutinePage() {
   const profile = useUnmaskStore((s) => s.profile);
@@ -636,7 +644,7 @@ export function RoutinePage() {
           onQuantityChange={(_id, nextPct) =>
             adjustRoutineQuantity(selectedRoutine.id, currentStep.id, nextPct)
           }
-          onRefill={() => void refillRoutineProduct(selectedRoutine.id, currentStep.id)}
+          onRefill={(stepId) => void refillRoutineProduct(stepId)}
         />
 
         {/* Action Headline + Product Name + Chips */}
@@ -764,7 +772,7 @@ export function RoutinePage() {
           <SessionFinaleCard
             sectionLabel={selectedRoutine.timeOfDay}
             dayCount={Math.max(1, selectedRoutine.dayCount)}
-            rollingCompletedDays={Math.min(14, Math.max(1, selectedRoutine.streakDays || selectedRoutine.dayCount || 1))}
+            rollingCompletedDays={Math.min(14, Math.max(1, selectedRoutine.dayCount || 1))}
             rollingWindowDays={14}
             milestones={(lastTrackResult?.achievedMilestones ?? []).map((a) => ({
               id: a.id,
@@ -1008,7 +1016,7 @@ export function RoutinePage() {
               <p className="text-[12px] text-[#6B575A] dark:text-[#A8A1A2]">Keep going from Day {currentDay} with an extension, or wrap up cleanly.</p>
             </div>
             <div className="flex items-center gap-2">
-              <button type="button" onClick={() => void extendRoutine(selectedRoutine.id, 14)} className="px-3.5 py-1.5 rounded-full bg-[#690719] text-white text-[12px] font-semibold cursor-pointer">Extend +14 Days</button>
+              <button type="button" onClick={() => void extendRoutine(selectedRoutine.id, plannedEndPlusDays(selectedRoutine.plannedEndAt, 14))} className="px-3.5 py-1.5 rounded-full bg-[#690719] text-white text-[12px] font-semibold cursor-pointer">Extend +14 Days</button>
               <button type="button" onClick={() => void endRoutine(selectedRoutine.id)} className="px-3.5 py-1.5 rounded-full bg-white dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#2C2023] text-[12px] font-semibold cursor-pointer">End Routine</button>
             </div>
           </div>
@@ -1067,7 +1075,7 @@ export function RoutinePage() {
                     type="button"
                     onClick={() => {
                       setDetailMenuOpen(false);
-                      void extendRoutine(selectedRoutine.id, 14);
+                      void extendRoutine(selectedRoutine.id, plannedEndPlusDays(selectedRoutine.plannedEndAt, 14));
                     }}
                     className="w-full px-3.5 py-2 text-left text-[13px] font-medium hover:bg-[#FAF2F2] dark:hover:bg-[#1B1316] cursor-pointer"
                   >
