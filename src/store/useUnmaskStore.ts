@@ -172,6 +172,7 @@ interface UnmaskState {
   addShelfModalOpen: boolean;
   addShelfInitialProductId?: string;
   createRoutineModalOpen: boolean;
+  routineNavTick: number;
   notificationsOpen: boolean;
   storyViewerQueue: PulseMoment[];
   storyViewerIndex: number;
@@ -477,6 +478,7 @@ export const useUnmaskStore = create<UnmaskState>()(
       addShelfModalOpen: false,
       addShelfInitialProductId: undefined,
       createRoutineModalOpen: false,
+      routineNavTick: 0,
       lastTrackResult: null,
       clearLastTrackResult: () => set({ lastTrackResult: null }),
       notificationsOpen: false,
@@ -1132,7 +1134,13 @@ export const useUnmaskStore = create<UnmaskState>()(
           })),
         });
         const routines = await loadRoutineModels(userId);
-        set({ routines, createRoutineModalOpen: false, route: "routine", contextStack: [] });
+        set({
+          routines,
+          createRoutineModalOpen: false,
+          routineNavTick: get().routineNavTick + 1,
+          route: "routine",
+          contextStack: [],
+        });
         useNavigationStore.getState().selectTab("routine", { clearTabStack: true });
       },
 
@@ -1157,10 +1165,7 @@ export const useUnmaskStore = create<UnmaskState>()(
           input.ownershipState !== "wishlist",
           input.verifiedShelf,
         );
-        if (!result.ok) {
-          console.error("Failed to add product to shelf", result.error);
-          return result;
-        }
+        if (!result.ok) return result;
 
         const shelf = await loadShelf(userId);
         set({ shelf, ...(input.closeModal === false ? {} : { addShelfModalOpen: false }) });
@@ -1179,17 +1184,24 @@ export const useUnmaskStore = create<UnmaskState>()(
       addJourney: (input) => {
         const state = get();
         const product = CATALOG_PRODUCTS.find((p) => p.id === input.productId);
-        if (!product) return "";
+        const shelfItem = state.shelf.find(
+          (item) => item.productId === input.productId || item.id === input.productId,
+        );
+        const routineStep = state.routines
+          .flatMap((routine) => routine.steps)
+          .find((step) => step.productId === input.productId);
+        const productName = product?.name ?? shelfItem?.productName ?? routineStep?.productName;
+        if (!input.productId || !productName) return "";
         const id = `j-${Date.now()}`;
         const newJourney: TrackedJourney = {
           id,
-          title: input.title?.trim() || `${product.name} Log`,
+          title: input.title?.trim() || `${productName} Log`,
           authorName: state.profile.displayName,
           authorId: state.profile.id,
-          productId: product.id,
-          productName: product.name,
-          brand: product.brand,
-          image: product.heroImageUrl,
+          productId: product?.id ?? input.productId,
+          productName,
+          brand: product?.brand ?? shelfItem?.brand ?? routineStep?.brand ?? "",
+          image: product?.heroImageUrl ?? shelfItem?.image ?? routineStep?.image ?? "",
           routineId: input.routineId,
           status: "currently_using",
           usageDuration: "Day 1",

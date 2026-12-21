@@ -144,7 +144,7 @@ export async function loadShelfV2(userId: string): Promise<ShelfItem[]> {
   const { data, error } = await db
     .from("shelf_items")
     .select(
-      "id,variant_id,category_id,status,verification_status,added_via,added_at,notes,product_containers(id,remaining_percent,status,container_number),product_variants(id,variant_name,form,size_value,size_unit,products(id,brand_name,canonical_name,description,metadata,default_category_id))",
+      "id,variant_id,category_id,status,verification_status,added_via,added_at,notes,product_containers(id,remaining_percent,status,container_number),product_variants(id,variant_name,form,size_value,size_unit,products(id,brand_name,canonical_name,description,metadata,default_category_id,product_categories(id,name)))",
     )
     .eq("user_id", userId)
     .eq("status", "active")
@@ -175,6 +175,11 @@ export async function loadShelfV2(userId: string): Promise<ShelfItem[]> {
       note: String(row.notes ?? ""),
       usageContext: "",
       addedAt: row.added_at ? new Date(row.added_at).toLocaleDateString() : "Today",
+      categoryId:
+        row.category_id ??
+        p?.default_category_id ??
+        (Array.isArray(p?.product_categories) ? p.product_categories[0]?.id : p?.product_categories?.id) ??
+        undefined,
     } satisfies ShelfItem;
   });
 }

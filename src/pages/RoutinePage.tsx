@@ -32,17 +32,11 @@ import { useNavigationStore } from "@/store/useNavigationStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import type { Routine } from "@/types/unmask";
 import { addRoutineProgressPhoto } from "@/services/routineService";
+import { dueStepsForPeriod, plannedEndPlusDays, type RoutinePeriod } from "@/services/routineSchedule";
 
 type RoutineViewMode = "hub" | "detail" | "player" | "complete" | "shelf" | "insights";
 type RoutineStatusFilter = "active" | "planned" | "past";
 type RoutineDetailTab = "overview" | "journey" | "details";
-
-/** ISO timestamp `extendRoutine` stores as `planned_end_at` (+N days from the later of now or the current plan). */
-function plannedEndPlusDays(plannedEndAt: string | null | undefined, days: number) {
-  const parsed = plannedEndAt ? new Date(plannedEndAt).getTime() : Number.NaN;
-  const anchor = Number.isFinite(parsed) ? parsed : Date.now();
-  return new Date(Math.max(anchor, Date.now()) + days * 86_400_000).toISOString();
-}
 
 export function RoutinePage() {
   const profile = useUnmaskStore((s) => s.profile);
@@ -65,6 +59,7 @@ export function RoutinePage() {
   const toggleJourneyVisibility = useUnmaskStore((s) => s.toggleJourneyVisibility);
   const openAddShelfModal = useUnmaskStore((s) => s.openAddShelfModal);
   const setCreateRoutineModalOpen = useUnmaskStore((s) => s.setCreateRoutineModalOpen);
+  const routineNavTick = useUnmaskStore((s) => s.routineNavTick);
   const navigateContext = useUnmaskStore((s) => s.navigateContext);
   const addJourney = useUnmaskStore((s) => s.addJourney);
   const addJourneyMilestone = useUnmaskStore((s) => s.addJourneyMilestone);
@@ -100,6 +95,7 @@ export function RoutinePage() {
   const [detailMenuOpen, setDetailMenuOpen] = useState(false);
 
   const [playerStepIndex, setPlayerStepIndex] = useState(0);
+  const [playerPeriod, setPlayerPeriod] = useState<RoutinePeriod>("Morning");
   const [showHowToTip, setShowHowToTip] = useState(false);
   const progressCameraInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -113,6 +109,10 @@ export function RoutinePage() {
     myRoutines[0];
 
   const setTabLocalSubScreen = useNavigationStore((s) => s.setTabLocalSubScreen);
+
+  useEffect(() => {
+    if (routineNavTick > 0) setViewMode("hub");
+  }, [routineNavTick]);
 
   useEffect(() => {
     const isPushed = viewMode !== "hub";
@@ -160,19 +160,26 @@ export function RoutinePage() {
     setViewMode("detail");
   };
 
-  const startStepPlayer = (routine: Routine, explicitIndex?: number) => {
+  const startStepPlayer = (routine: Routine, explicitStepId?: string) => {
     if (routine.status === "planned") {
       activateRoutine(routine.id);
     }
-    const firstIncomplete = routine.steps.findIndex((s) => !s.completedToday);
-    const startIdx =
-      typeof explicitIndex === "number"
-        ? explicitIndex
-        : firstIncomplete >= 0
-          ? firstIncomplete
-          : 0;
+    const clicked = explicitStepId
+      ? routine.steps.find((step) => step.id === explicitStepId)
+      : undefined;
+    let period: RoutinePeriod = detailTimeToggle;
+    if (clicked?.sectionType === "night") period = "Evening";
+    else if (clicked?.sectionType === "morning" || clicked?.sectionType === "afternoon") {
+      period = "Morning";
+    }
+    const due = dueStepsForPeriod(routine.steps, period);
+    const explicitIdx = explicitStepId ? due.findIndex((step) => step.id === explicitStepId) : -1;
+    const firstOpen = due.findIndex((step) => !step.completedToday && !step.skippedToday);
+    const startIdx = explicitIdx >= 0 ? explicitIdx : firstOpen >= 0 ? firstOpen : 0;
     setSelectedRoutineId(routine.id);
-    setPlayerStepIndex(Math.min(Math.max(0, startIdx), Math.max(0, routine.steps.length - 1)));
+    setDetailTimeToggle(period);
+    setPlayerPeriod(period);
+    setPlayerStepIndex(due.length ? Math.min(Math.max(0, startIdx), due.length - 1) : 0);
     setShowHowToTip(false);
     setSavedMilestoneId(null);
     setViewMode("player");
@@ -510,24 +517,7 @@ export function RoutinePage() {
   // STAGE 3: TODAY'S ROUTINE STEP-BY-STEP PLAYER
   // ============================================================================
   if (viewMode === "player" && selectedRoutine) {
-    const now = new Date();
-    const dueSteps = selectedRoutine.steps.filter((step) => {
-      if (step.completedToday) return true;
-      if (step.frequencyType === "anytime" || !step.frequencyType) return true;
-      if (step.frequencyType === "interval") {
-        const start = step.startAt ? new Date(step.startAt) : now;
-        const day = Math.floor((now.getTime() - start.getTime()) / 86400000);
-        return day >= 0 && day % Math.max(1, step.intervalDays ?? 1) === 0;
-      }
-      if (step.frequencyType === "weekly") {
-        return !step.weekdays?.length || step.weekdays.includes(now.getDay());
-      }
-      if (step.frequencyType === "twice_daily") {
-        return step.sectionType === "morning" ? now.getHours() < 12 : step.sectionType === "night" ? now.getHours() >= 18 : true;
-      }
-      if (step.frequencyType === "custom") return true;
-      return true;
-    });
+    const dueSteps = dueStepsForPeriod(selectedRoutine.steps, playerPeriod);
     const totalSteps = dueSteps.length;
     const safeIdx = Math.min(Math.max(0, playerStepIndex), Math.max(0, totalSteps - 1));
     const currentStep = dueSteps[safeIdx];
@@ -635,7 +625,7 @@ export function RoutinePage() {
             imageUrl: currentStep.image,
             modelUrl: currentStep.model3dUrl ?? null,
             remainingPercent: currentStep.remainingPercent ?? 100,
-            sectionLabel: selectedRoutine.timeOfDay,
+            sectionLabel: playerPeriod,
           }}
           stepIndex={safeIdx + 1}
           totalSteps={totalSteps}
@@ -770,7 +760,7 @@ export function RoutinePage() {
             className="hidden"
           />
           <SessionFinaleCard
-            sectionLabel={selectedRoutine.timeOfDay}
+            sectionLabel={playerPeriod}
             dayCount={Math.max(1, selectedRoutine.dayCount)}
             rollingCompletedDays={Math.min(14, Math.max(1, selectedRoutine.dayCount || 1))}
             rollingWindowDays={14}
@@ -973,9 +963,8 @@ export function RoutinePage() {
   if (viewMode === "detail" && selectedRoutine) {
     const totalDays = selectedRoutine.totalDays ?? 30;
     const progressPct = computeRoutineProgressPct(selectedRoutine);
-    const completedCount = selectedRoutine.steps.filter(
-      (s) => s.completedToday,
-    ).length;
+    const periodSteps = dueStepsForPeriod(selectedRoutine.steps, detailTimeToggle);
+    const completedCount = periodSteps.filter((s) => s.completedToday).length;
 
     const ringRadius = 25;
     const ringCircumference = 2 * Math.PI * ringRadius;
@@ -1259,7 +1248,7 @@ export function RoutinePage() {
                     </h2>
                   </div>
                   <span className="text-[13px] font-medium text-[#6B575A] dark:text-[#A8A1A2] tabular-nums">
-                    {completedCount} of {selectedRoutine.steps.length} steps
+                    {completedCount} of {periodSteps.length} steps
                   </span>
                 </div>
 
@@ -1290,12 +1279,17 @@ export function RoutinePage() {
                 </div>
 
                 {/* 5-Step Product Strip with Interactive Checkboxes */}
+                {periodSteps.length === 0 ? (
+                  <p className="text-[13px] text-[#6B575A] dark:text-[#A8A1A2]">
+                    Nothing is due this {detailTimeToggle === "Morning" ? "morning" : "evening"}. Switch periods if your other steps are scheduled later.
+                  </p>
+                ) : (
                 <div className="grid grid-cols-5 gap-2 sm:gap-3">
-                  {selectedRoutine.steps.map((step, idx) => (
+                  {periodSteps.map((step) => (
                     <div key={step.id} className="space-y-2 text-center">
                       <button
                         type="button"
-                        onClick={() => startStepPlayer(selectedRoutine, idx)}
+                        onClick={() => startStepPlayer(selectedRoutine, step.id)}
                         title={step.productName}
                         className="w-full aspect-[4/4.6] rounded-[14px] bg-[#FFFFFF] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#261C1F] p-1.5 flex items-center justify-center overflow-hidden hover:border-[#690719] dark:hover:border-[#7A0B20] transition-colors cursor-pointer"
                       >
@@ -1325,12 +1319,14 @@ export function RoutinePage() {
                     </div>
                   ))}
                 </div>
+                )}
 
                 {/* Continue Morning Routine CTA */}
                 <button
                   type="button"
                   onClick={() => startStepPlayer(selectedRoutine)}
-                  className="w-full min-h-[48px] rounded-full bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2] text-[14px] sm:text-[15px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer shadow-sm hover:opacity-95 transition-all"
+                  disabled={periodSteps.length === 0}
+                  className="w-full min-h-[48px] rounded-full bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2] text-[14px] sm:text-[15px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer shadow-sm hover:opacity-95 transition-all disabled:opacity-45 disabled:cursor-not-allowed"
                 >
                   <span>
                     {selectedRoutine.status === "planned"
@@ -1505,7 +1501,7 @@ export function RoutinePage() {
                 </div>
 
                 <div className="divide-y divide-[#EFE2E2] dark:divide-[#261C1F]">
-                  {selectedRoutine.steps.map((step, idx) => (
+                  {selectedRoutine.steps.map((step) => (
                     <div
                       key={step.id}
                       className="py-3 first:pt-1 last:pb-1 flex items-center gap-3"
@@ -1530,7 +1526,7 @@ export function RoutinePage() {
 
                       <button
                         type="button"
-                        onClick={() => startStepPlayer(selectedRoutine, idx)}
+                        onClick={() => startStepPlayer(selectedRoutine, step.id)}
                         className="flex-1 min-w-0 text-left cursor-pointer"
                       >
                         <p className="text-[14px] font-semibold text-[#22070B] dark:text-[#F5F3F2] truncate">

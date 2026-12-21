@@ -1,4 +1,5 @@
 import { supabase } from "@/services/authClient";
+import { isCanonicalProductUuid } from "@/services/productIdentity";
 import type { Product } from "@/types/unmask";
 
 function domainFromCategory(category: string): Product["domain"] {
@@ -129,7 +130,7 @@ export async function listProducts(limit = 30): Promise<Product[]> {
 }
 
 export async function getProductById(id: string): Promise<Product | null> {
-  if (!id) return null;
+  if (!isCanonicalProductUuid(id)) return null;
   const { data, error } = await supabase.from("products")
     .select("id,brand_name,canonical_name,description,canonical_key,metadata,product_categories(name),product_variants(id,variant_name,form)")
     .eq("id", id).maybeSingle();
