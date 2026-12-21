@@ -159,6 +159,7 @@ interface UnmaskState {
       | "signup_identity"
       | "signup_credentials"
       | "signup_verify_email"
+      | "signup_success"
       | "signup_location"
       | "signup_skin"
       | "signup_concerns"

@@ -3930,6 +3930,9 @@ function CreatorStudioView() {
   const [copiedInvite, setCopiedInvite] = useState(false);
 
   const profile = useUnmaskStore((s) => s.profile);
+  const moments = useUnmaskStore((s) => s.moments);
+  const routines = useUnmaskStore((s) => s.routines);
+  const journeys = useUnmaskStore((s) => s.journeys);
   const navigateContext = useUnmaskStore((s) => s.navigateContext);
   const openMomentComposer = useUnmaskStore((s) => s.openMomentComposer);
 
@@ -4182,11 +4185,11 @@ function SettingsView() {
   const profile = useUnmaskStore((s) => s.profile);
   const updateProfile = useUnmaskStore((s) => s.updateProfile);
 
-  const toggleDomain = (domain: (typeof BEAUTY_DOMAINS)[number]) => {
-    const exists = settings.contentDomains.includes(domain);
+  const toggleDomain = (domain: string) => {
+    const exists = settings.contentDomains.includes(domain as any);
     const next = exists
       ? settings.contentDomains.filter((d) => d !== domain)
-      : [...settings.contentDomains, domain];
+      : [...settings.contentDomains, domain as any];
     updateSettings({ contentDomains: next });
   };
 
@@ -4302,7 +4305,7 @@ function SettingsView() {
         <h2 className="text-[16px] font-semibold">Content preferences</h2>
         <div className="flex flex-wrap gap-2">
           {BEAUTY_DOMAINS.map((domain) => {
-            const active = settings.contentDomains.includes(domain);
+            const active = settings.contentDomains.includes(domain as any);
             return (
               <button
                 key={domain}

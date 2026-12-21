@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, Settings, X } from "lucide-react";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 
@@ -22,6 +22,15 @@ export function CircleSettingsModal({
   const [requireApproval, setRequireApproval] = useState(false);
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -50,7 +59,12 @@ export function CircleSettingsModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Circle Settings"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in"
+    >
       <div className="w-full max-w-md rounded-[28px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] p-6 shadow-2xl space-y-5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
@@ -63,8 +77,9 @@ export function CircleSettingsModal({
           </div>
           <button
             type="button"
+            aria-label="Close modal"
             onClick={onClose}
-            className="w-8 h-8 rounded-full flex items-center justify-center text-[#6B575A] hover:bg-black/5"
+            className="w-11 h-11 rounded-full flex items-center justify-center text-[#6B575A] hover:bg-black/5"
           >
             <X size={18} />
           </button>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, Plus, X } from "lucide-react";
 import { SafeImage } from "@/components/ui/Primitives";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
@@ -29,6 +29,15 @@ export function CreateCircleModal({
   const [tagline, setTagline] = useState("");
   const [selectedCover, setSelectedCover] = useState(COVER_OPTIONS[0]);
 
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -48,7 +57,12 @@ export function CreateCircleModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Create a Circle"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in"
+    >
       <div className="w-full max-w-md rounded-[28px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between">
           <h2 className="font-serif text-[22px] font-bold text-[#22070B] dark:text-[#F5F3F2]">
@@ -56,8 +70,9 @@ export function CreateCircleModal({
           </h2>
           <button
             type="button"
+            aria-label="Close modal"
             onClick={onClose}
-            className="w-8 h-8 rounded-full flex items-center justify-center text-[#6B575A] hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer"
+            className="w-11 h-11 rounded-full flex items-center justify-center text-[#6B575A] hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer"
           >
             <X size={18} />
           </button>

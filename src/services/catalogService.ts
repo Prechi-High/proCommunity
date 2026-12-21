@@ -54,6 +54,13 @@ export class ProductSearchError extends Error {
 }
 
 async function invokeProductSearch(query: string): Promise<any> {
+  if (!supabase) {
+    throw new ProductSearchError(
+      "Product search is temporarily unavailable. Please try again.",
+      "CLIENT_NOT_INITIALIZED",
+      "error",
+    );
+  }
   const { data, error } = await supabase.functions.invoke("product-search", { body: { query } });
 
   if (error) {
@@ -114,6 +121,7 @@ export async function searchProducts(query: string): Promise<Product[]> {
 }
 
 export async function listProducts(limit = 30): Promise<Product[]> {
+  if (!supabase) return [];
   const { data, error } = await supabase.from("products")
     .select("id,brand_name,canonical_name,description,canonical_key,metadata,product_categories(name),product_variants(id,variant_name,form)")
     .order("canonical_name", { ascending: true }).limit(limit);
@@ -130,7 +138,7 @@ export async function listProducts(limit = 30): Promise<Product[]> {
 }
 
 export async function getProductById(id: string): Promise<Product | null> {
-  if (!isCanonicalProductUuid(id)) return null;
+  if (!isCanonicalProductUuid(id) || !supabase) return null;
   const { data, error } = await supabase.from("products")
     .select("id,brand_name,canonical_name,description,canonical_key,metadata,product_categories(name),product_variants(id,variant_name,form)")
     .eq("id", id).maybeSingle();

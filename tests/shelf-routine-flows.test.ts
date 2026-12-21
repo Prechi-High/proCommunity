@@ -121,7 +121,7 @@ test("shelf service only queries product_variants by a planned catalog uuid", ()
   assert.doesNotMatch(src, /eq\("product_id",\s*product\.id\)/);
 
   const catalog = fs.readFileSync(path.resolve("src/services/catalogService.ts"), "utf8");
-  assert.match(catalog, /if \(!isCanonicalProductUuid\(id\)\) return null/);
+  assert.match(catalog, /if \(!isCanonicalProductUuid\(id\)/);
 });
 
 test("due-only routine steps honor dueNow, weekday, interval, and section period", () => {
