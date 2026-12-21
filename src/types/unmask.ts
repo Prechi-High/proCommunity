@@ -244,6 +244,9 @@ export interface ShelfItem {
   productId: string;
   /** Canonical product_variants.id — used to block duplicate identity in one routine */
   variantId?: string;
+  /** Ready canonical GLB from product_3d_assets, when available. */
+  model3dUrl?: string | null;
+  model3dThumbnailUrl?: string | null;
   productName: string;
   brand: string;
   image: string;
@@ -472,7 +475,7 @@ export interface UserSettings {
   contentDomains: BeautyDomain[];
 }
 
-export type ShelfPresetId = "stand-organic" | "wall-niche" | "boutique-vitrine";
+export type ShelfPresetId = "noir-solo" | "stand-organic" | "wall-niche" | "boutique-vitrine";
 export type ShelfFinishId = "lacquer-black-brass" | "walnut-oil-brass" | "white-lacquer-gold";
 
 export interface ShelfSlotPlacement {
@@ -499,6 +502,7 @@ export interface ShelfWorldZone {
 export interface ShelfWorldState {
   zones: ShelfWorldZone[];
   decor: ShelfWorldDecor[];
+  lightEnabled?: boolean;
   presetId?: ShelfPresetId;
   finishId?: ShelfFinishId;
   layout?: ShelfSlotPlacement[];
