@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 
@@ -25,17 +25,19 @@ export function NoirSoloGLB({ url, lightOn }: NoirSoloGLBProps) {
     return clone;
   }, [scene]);
 
-  instance.traverse((child) => {
-    const mesh = child as THREE.Mesh;
-    if (!mesh.isMesh || typeof mesh.name !== "string") return;
-    const name = mesh.name.toLowerCase();
-    if (!name.startsWith("led_")) return;
-    const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-    materials.forEach((material) => {
-      const standard = material as THREE.MeshStandardMaterial;
-      standard.emissiveIntensity = lightOn ? 1.0 : 0.04;
+  useEffect(() => {
+    instance.traverse((child) => {
+      const mesh = child as THREE.Mesh;
+      if (!mesh.isMesh || typeof mesh.name !== "string") return;
+      const name = mesh.name.toLowerCase();
+      if (!name.startsWith("led_")) return;
+      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      materials.forEach((material) => {
+        const standard = material as THREE.MeshStandardMaterial;
+        standard.emissiveIntensity = lightOn ? 1.0 : 0.04;
+      });
     });
-  });
+  }, [instance, lightOn]);
 
   return <primitive object={instance} />;
 }
