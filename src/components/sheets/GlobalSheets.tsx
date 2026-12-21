@@ -3,7 +3,6 @@ import {
   ArrowLeft,
   ArrowRight,
   Calendar,
-  Camera,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -23,7 +22,6 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { MomentSelectionFlow } from "@/components/sheets/MomentSelectionFlow";
 import { MessagesSheet } from "@/components/sheets/MessagesSheet";
 import {
   BottomSheet,
@@ -34,91 +32,9 @@ import {
 import { BEAUTY_DOMAINS, CATALOG_PRODUCTS, SAMPLE_MOMENT_MEDIA } from "@/data/runtimeData";
 import { searchProducts } from "@/services/catalogService";
 import { listRoutineCategories } from "@/services/routineService";
+import { routineDraftError } from "@/services/routineSchedule";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import type { BeautyDomain, Product, Routine, ShelfItem } from "@/types/unmask";
-
-/* 1. Universal Create (+) Sheet */
-function CreateSheet() {
-  const open = useUnmaskStore((s) => s.createSheetOpen);
-  const setOpen = useUnmaskStore((s) => s.setCreateSheetOpen);
-  const openMomentComposer = useUnmaskStore((s) => s.openMomentComposer);
-  const openAskModal = useUnmaskStore((s) => s.openAskModal);
-  const openAddShelfModal = useUnmaskStore((s) => s.openAddShelfModal);
-  const setCreateRoutineModalOpen = useUnmaskStore((s) => s.setCreateRoutineModalOpen);
-
-  const actions = [
-    {
-      id: "moment",
-      title: "Post / Moment",
-      detail: "Enter the Moment Studio to choose a format or upload media.",
-      Icon: Camera,
-      onSelect: () => openMomentComposer(),
-    },
-    {
-      id: "question",
-      title: "Ask a Question",
-      detail: "Get context-backed answers from real users and brands.",
-      Icon: HelpCircle,
-      onSelect: () => openAskModal(),
-    },
-    {
-      id: "experience",
-      title: "Share Experience",
-      detail: "Document how a product behaves over days or weeks.",
-      Icon: Sparkles,
-      onSelect: () => openMomentComposer("Skin update"),
-    },
-    {
-      id: "routine",
-      title: "Create Routine",
-      detail: "Build a repeatable morning, evening, or reset sequence.",
-      Icon: Layers,
-      onSelect: () => setCreateRoutineModalOpen(true),
-    },
-    {
-      id: "shelf",
-      title: "Show Your Shelf / Add Product",
-      detail: "Add an item to your shelf or verify ownership.",
-      Icon: PackagePlus,
-      onSelect: () => openAddShelfModal(),
-    },
-  ];
-
-  return (
-    <BottomSheet
-      open={open}
-      onClose={() => setOpen(false)}
-      title="Create on Unmask"
-      subtitle="Share real routine context with the community"
-    >
-      <div className="space-y-2.5">
-        {actions.map(({ id, title, detail, Icon, onSelect }) => (
-          <button
-            key={id}
-            type="button"
-            onClick={onSelect}
-            className="w-full min-h-[60px] p-3.5 rounded-[16px] bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] hover:border-[#690719]/45 dark:hover:border-[#3A2B30] dark:hover:bg-[#241A1D] flex items-center gap-3.5 text-left transition-colors cursor-pointer"
-          >
-            <span className="w-10 h-10 rounded-[12px] bg-[#FFFFFF] dark:bg-[#241A1D] border border-[#E8E7E5] dark:border-[#2C2023] flex items-center justify-center text-[#690719] dark:text-[#D1687A] shrink-0">
-              <Icon size={18} />
-            </span>
-            <div className="flex-1 min-w-0">
-              <p className="text-[15px] font-semibold text-[#111111] dark:text-[#F5F3F2]">
-                {title}
-              </p>
-              <p className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2] leading-snug">
-                {detail}
-              </p>
-            </div>
-            <ChevronRight size={16} className="text-[#6B6B6B] dark:text-[#A8A1A2] shrink-0" />
-          </button>
-        ))}
-      </div>
-    </BottomSheet>
-  );
-}
-
-/* 2. Moment / Experience Composer Flow (Flow 9: MomentSelectionFlow.tsx) */
 
 /* 3. Ask Question Sheet (Flow 8 Screens 01-03: Ask -> Add Context -> Preview & Publish) */
 const DEFAULT_SKIN_CONCERN_TAGS = [
@@ -215,10 +131,13 @@ function AskQuestionSheet() {
     }
     setSearching(true);
     void searchProducts(term).then((items) => {
-      if (active) {
-        setSearchResults(items);
-        setSearching(false);
-      }
+      if (!active) return;
+      setSearchResults(items);
+      setSearching(false);
+    }).catch(() => {
+      if (!active) return;
+      setSearchResults([]);
+      setSearching(false);
     });
     return () => {
       active = false;
@@ -1064,58 +983,6 @@ function AskQuestionSheet() {
   );
 }
 
-/* 4. Add Shelf / Show Your Shelf Sheet */
-function AddShelfSheet() {
-  const open = useUnmaskStore((s)=>s.addShelfModalOpen);
-  const initialProductId = useUnmaskStore((s)=>s.addShelfInitialProductId);
-  const close = useUnmaskStore((s)=>s.closeAddShelfModal);
-  const addToShelf = useUnmaskStore((s)=>s.addToShelf);
-  const [query,setQuery]=useState("");
-  const [results,setResults]=useState<Product[]>([]);
-  const [selected,setSelected]=useState<Product|null>(null);
-  const [searching,setSearching]=useState(false);
-  const [saving,setSaving]=useState(false);
-  const [message,setMessage]=useState("");
-  useEffect(()=>{
-    if(!open) return;
-    setQuery(""); setResults([]); setSelected(null); setMessage("");
-    if(initialProductId) void import("@/services/catalogService").then(({getProductById})=>getProductById(initialProductId)).then(p=>p&&setSelected(p));
-  },[open,initialProductId]);
-  useEffect(()=>{
-    if(!open || query.trim().length<2){setResults([]);setSearching(false);return;}
-    let live=true; setSearching(true);
-    const timer=window.setTimeout(()=>{void searchProducts(query).then(items=>{if(live)setResults(items)}).catch(()=>{if(live)setResults([])}).finally(()=>{if(live)setSearching(false)})},280);
-    return()=>{live=false;window.clearTimeout(timer)};
-  },[open,query]);
-  const submit=async(e:React.FormEvent)=>{
-    e.preventDefault(); if(!selected) return; setSaving(true); setMessage("");
-    const result=await addToShelf({productId:selected.id,product:selected,ownershipState:"owned",verifiedShelf:false,usageContext:"Daily rotation",note:"Added to Shelf."});
-    setSaving(false); if(!result.ok) setMessage(result.error||"Could not add product."); else {setMessage("Added to Shelf.");setSelected(null);setQuery("");}
-  };
-  return <BottomSheet open={open} onClose={close} title="Add to Shelf" subtitle="Search a real product or use product photo onboarding.">
-    <form onSubmit={submit} className="space-y-4">
-      <div className="h-[44px] px-3 rounded-full bg-[#F9F8F7] dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#2C2023] flex items-center gap-2">
-        <Search size={15} className="text-[#690719]"/>
-        <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search product or brand…" className="flex-1 bg-transparent outline-none text-[13px] dark:text-[#F5F3F2]"/>
-      </div>
-      {searching ? <UnmaskProgress items={[{text:"Checking your Shelf catalog",source:"Unmask catalog",icon:"search"},{text:"Finding the official product identity",source:"Live discovery",icon:"web"}]}/> : null}
-      {!searching && query.trim().length>=2 ? <div className="max-h-[260px] overflow-y-auto space-y-1.5">
-        {results.length ? results.map(p=><button key={p.id} type="button" onClick={()=>{setSelected(p);setQuery(p.name)}} className={"w-full rounded-[12px] p-2.5 flex items-center gap-3 text-left border "+(selected?.id===p.id?"border-[#690719] bg-[#FAF2F2]":"border-[#E8E7E5] bg-white dark:bg-[#120C0E]")}>
-          <SafeImage src={p.heroImageUrl} alt={p.name} className="w-11 h-11 rounded-[9px] object-cover bg-[#F5F0F0]"/>
-          <div className="min-w-0 flex-1"><p className="text-[13px] font-semibold truncate">{p.name}</p><p className="text-[11px] text-[#6B6B6B] dark:text-[#A8A1A2] truncate">{p.brand} · {p.category}</p></div>
-          <ChevronRight size={15}/>
-        </button>) : <p className="text-[12px] text-center py-4 text-[#6B6B6B]">No confident match yet. Try the full brand + product name.</p>}
-      </div> : null}
-      {selected ? <div className="rounded-[16px] bg-[#FAF5F5] dark:bg-[#1B1316] border border-[#E8E7E5] p-3 flex items-center gap-3">
-        <SafeImage src={selected.heroImageUrl} alt={selected.name} className="w-14 h-14 rounded-[10px] object-cover"/>
-        <div className="min-w-0 flex-1"><p className="text-[14px] font-semibold truncate">{selected.name}</p><p className="text-[12px] text-[#6B6B6B]">{selected.brand}{selected.variantLabel ? " · "+selected.variantLabel : ""}</p></div>
-        <Check size={18} className="text-[#690719]"/>
-      </div>:null}
-      {message?<p className="text-[12px] text-[#690719]">{message}</p>:null}
-      <button type="submit" disabled={!selected||saving} className="w-full min-h-[46px] rounded-[12px] bg-[#690719] text-white font-semibold disabled:opacity-45">{saving?"Adding…":"Add to Shelf"}</button>
-    </form>
-  </BottomSheet>;
-}
 /* 5. Create Routine Sheet */
 function CreateRoutineSheet() {
   const open = useUnmaskStore((s) => s.createRoutineModalOpen);
@@ -1150,6 +1017,13 @@ function CreateRoutineSheet() {
       setRoutineType("ongoing");
       setVisibility("private");
       setDuration("30");
+      setProductSection({});
+      setFrequency({});
+      setIntervals({});
+      setWeekdaysMap({});
+      setCategoryChoice({});
+      setCategoryHelpItemId(null);
+      setSaving(false);
       setError("");
       void listRoutineCategories().then(setCategories).catch(() => setCategories([]));
     }
@@ -1199,11 +1073,12 @@ function CreateRoutineSheet() {
       return;
     }
     const shelfById = new Map(shelf.map((s) => [s.id, s]));
-    const products = selectedIds.map((id, idx) => {
-      const item = shelfById.get(id)!;
+    const products = selectedIds.flatMap((id, idx) => {
+      const item = shelfById.get(id);
+      if (!item) return [];
       const freq = frequency[id] || "daily";
       const secKey = productSection[id] || selectedSections[0] || "morning";
-      return {
+      return [{
         shelfItemId: item.id,
         categoryId: item.categoryId || categoryChoice[item.id] || "",
         sectionKey: secKey,
@@ -1211,10 +1086,11 @@ function CreateRoutineSheet() {
         intervalDays: freq === "interval" ? Math.max(2, Number(intervals[id] || 2)) : undefined,
         weekdays: freq === "weekly" ? (weekdaysMap[id] ?? [0]) : undefined,
         sortOrder: idx,
-      };
+      }];
     });
-    if (products.some((p) => !p.categoryId)) {
-      setError("Choose a category for each product that could not be identified automatically.");
+    const draftError = routineDraftError({ shelfCount: shelf.length, products });
+    if (draftError) {
+      setError(draftError);
       return;
     }
 
@@ -1369,7 +1245,7 @@ function CreateRoutineSheet() {
                       ) : null}
                       {freq === "weekly" ? (
                         <div className="col-span-2 flex gap-1">
-                          {["S", "M", "T", "W", "T", "F", "S"].map((lbl, d) => {
+                          {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((lbl, d) => {
                             const on = (weekdaysMap[item.id] ?? [0]).includes(d);
                             return (
                               <button key={d} type="button" onClick={() => toggleWeekday(item.id, d)} className={`flex-1 min-h-[32px] rounded-[8px] text-[11px] font-semibold ${on ? "bg-[#690719] text-white" : "bg-white dark:bg-[#120C0E] border border-[#E8E7E5]"}`}>{lbl}</button>
@@ -1715,10 +1591,7 @@ function StoryViewer() {
 export function GlobalSheets() {
   return (
     <>
-      <CreateSheet />
-      <MomentSelectionFlow />
       <AskQuestionSheet />
-      <AddShelfSheet />
       <CreateRoutineSheet />
       <StoryViewer />
       <MessagesSheet />

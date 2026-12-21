@@ -1,7 +1,8 @@
 import { useEffect, useState, type ChangeEvent } from "react";
-import { ArrowRight, Camera, CheckCircle2, Loader2, Package, Search, Sparkles, X } from "lucide-react";
+import { ArrowRight, Camera, CheckCircle2, Loader2, Package, Search, Sparkles } from "lucide-react";
 import { BottomSheet, SafeImage, UnmaskProgress } from "@/components/ui/Primitives";
-import { ProductSearchError, searchProducts, suggestProducts, type ProductSuggestion } from "@/services/catalogService";
+import { ProductSearchError, getProductById, searchProducts, suggestProducts, type ProductSuggestion } from "@/services/catalogService";
+import { isCanonicalProductUuid } from "@/services/productIdentity";
 import { identifyProductsFromPhoto, verifyShelfProduct } from "@/services/shelfService";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import type { Product } from "@/types/unmask";
@@ -81,6 +82,7 @@ function ProductResult({ product, selected, onSelect }: { product: Product; sele
 
 export function AddShelfFlow() {
   const open = useUnmaskStore((s) => s.addShelfModalOpen);
+  const initialProductId = useUnmaskStore((s) => s.addShelfInitialProductId);
   const close = useUnmaskStore((s) => s.closeAddShelfModal);
   const isAuthenticated = useUnmaskStore((s) => s.isAuthenticated);
   const addToShelf = useUnmaskStore((s) => s.addToShelf);
@@ -112,6 +114,20 @@ export function AddShelfFlow() {
     setProgress("idle");
     setAddedProduct(null);
   }, [open]);
+
+  useEffect(() => {
+    if (!open || !initialProductId || !isCanonicalProductUuid(initialProductId)) return;
+    let live = true;
+    void getProductById(initialProductId).then((product) => {
+      if (!live || !product) return;
+      setSelected(product);
+      setResults([product]);
+      setMode("search");
+    });
+    return () => {
+      live = false;
+    };
+  }, [open, initialProductId]);
 
   const requireAuth = () => {
     if (isAuthenticated) return true;
@@ -452,10 +468,6 @@ export function AddShelfFlow() {
       ) : null}
 
       {mode !== "search" && mode !== "success" && message ? <p className="mt-3 text-[12px] text-[#6B575A]">{message}</p> : null}
-
-      {mode !== "choose" && mode !== "success" ? (
-        <button type="button" onClick={close} aria-label="Close" className="absolute top-3 right-3 p-2 text-[#6B575A]"><X size={18} /></button>
-      ) : null}
     </BottomSheet>
   );
 }

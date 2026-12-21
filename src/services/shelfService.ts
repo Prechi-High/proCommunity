@@ -1,4 +1,10 @@
 import { supabase } from "@/services/authClient";
+import {
+  firstCanonicalUuid,
+  isCanonicalProductUuid,
+  planShelfVariantResolution,
+  shelfAddFailureMessage,
+} from "@/services/productIdentity";
 import type { Product, ShelfItem } from "@/types/unmask";
 
 function domainFromCategory(category:string): ShelfItem["domain"] {
@@ -11,21 +17,46 @@ function domainFromCategory(category:string): ShelfItem["domain"] {
 
 export async function loadShelf(userId:string):Promise<ShelfItem[]> {
   if(!supabase || !userId) return [];
-  const {data,error}=await supabase.from("shelf_items").select("id,variant_id,category_id,verification_status,added_at,notes,product_variants(id,variant_name,form,products(id,brand_name,canonical_name,metadata,product_categories(name,domain)))").eq("user_id",userId).eq("status","active").order("added_at",{ascending:false});
+  const {data,error}=await supabase.from("shelf_items").select("id,variant_id,category_id,verification_status,added_at,notes,product_variants(id,variant_name,form,products(id,brand_name,canonical_name,metadata,default_category_id,product_categories(id,name,domain)))").eq("user_id",userId).eq("status","active").order("added_at",{ascending:false});
   if(error || !Array.isArray(data)) return [];
   return data.flatMap((row:any)=>{
     const v=row.product_variants; const p=v?.products; const cat=Array.isArray(p?.product_categories)?p.product_categories[0]:p?.product_categories;
     if(!p?.id) return [];
+    const categoryId = firstCanonicalUuid(row.category_id, p?.default_category_id, cat?.id) ?? undefined;
     return [{id:String(row.id),productId:String(p.id),productName:String(p.canonical_name),brand:String(p.brand_name??""),image:String(p.metadata?.image_url??""),
       domain:domainFromCategory(String(cat?.name??"")),ownershipState:"owned",verifiedShelf:row.verification_status!=="unverified",
-      note:String(row.notes??""),usageContext:"",addedAt:row.added_at?new Date(row.added_at).toLocaleDateString():"Today",categoryId:row.category_id ?? cat?.id ?? undefined} satisfies ShelfItem];
+      note:String(row.notes??""),usageContext:"",addedAt:row.added_at?new Date(row.added_at).toLocaleDateString():"Today",categoryId} satisfies ShelfItem];
   });
+}
+
+async function readInvokeError(error: unknown): Promise<string | undefined> {
+  if (!error || typeof error !== "object") return undefined;
+  const context = (error as { context?: { json?: () => Promise<unknown> } | { error?: unknown; message?: unknown } }).context;
+  if (context && typeof (context as { json?: unknown }).json === "function") {
+    try {
+      const body = await (context as { json: () => Promise<any> }).json();
+      if (typeof body?.error === "string" && body.error.trim()) return body.error;
+      if (typeof body?.message === "string" && body.message.trim()) return body.message;
+    } catch {
+      /* response body already consumed or not JSON */
+    }
+  } else if (context && typeof context === "object") {
+    const body = context as { error?: unknown; message?: unknown };
+    if (typeof body.error === "string" && body.error.trim()) return body.error;
+    if (typeof body.message === "string" && body.message.trim()) return body.message;
+  }
+  if (error instanceof Error && error.message.trim()) return error.message;
+  return undefined;
 }
 
 export async function addShelfProduct(userId:string,product:Product,purchased=true,verified=false):Promise<{ok:boolean;error?:string}> {
   if(!supabase||!userId) return {ok:false,error:"Sign in required."};
-  let variantId:string|undefined;
+  const { data: sessionData } = await supabase.auth.getSession();
+  const accessToken = sessionData.session?.access_token;
+  if (!accessToken) return { ok: false, error: "Sign in required." };
+
   const {data:normalized,error:normalizeError}=await supabase.functions.invoke("product-upsert-normalize",{
+    headers: { Authorization: `Bearer ${accessToken}` },
     body:{
       name:product.name,
       brand:product.brand,
@@ -40,27 +71,51 @@ export async function addShelfProduct(userId:string,product:Product,purchased=tr
       confidence: product.resolutionScore ? Number(product.resolutionScore) / 100 : undefined,
     },
   });
-  if(!normalizeError && normalized?.variant?.id) {
-    variantId=String(normalized.variant.id);
-  } else if(!product.id.startsWith("online:")) {
-    const {data,error}=await supabase.from("product_variants").select("id").eq("product_id",product.id).limit(1).maybeSingle();
-    if(error||!data?.id) return {ok:false,error:normalizeError?.message||"Product variant could not be resolved."};
-    variantId=String(data.id);
+  const serverMessage =
+    (await readInvokeError(normalizeError)) ||
+    (typeof normalized?.error === "string" ? normalized.error : undefined);
+  const plan = planShelfVariantResolution({
+    productId: product.id,
+    normalizedVariantId: normalized?.variant?.id,
+  });
+  let variantId: string | undefined;
+  if (plan.action === "use-variant") {
+    variantId = plan.variantId;
+  } else if (plan.action === "lookup-catalog") {
+    const {data,error}=await supabase.from("product_variants").select("id").eq("product_id", plan.productId).limit(1).maybeSingle();
+    if(error||!isCanonicalProductUuid(data?.id)) {
+      return {ok:false,error:shelfAddFailureMessage(serverMessage || "Product variant could not be resolved.")};
+    }
+    variantId=data.id;
   } else {
-    return {ok:false,error:normalizeError?.message||normalized?.error||"Could not save the product."};
+    return {ok:false,error:shelfAddFailureMessage(serverMessage || plan.error)};
+  }
+  if (!isCanonicalProductUuid(variantId)) {
+    return { ok: false, error: shelfAddFailureMessage(serverMessage) };
   }
   const {data:existing}=await supabase.from("shelf_items").select("id").eq("user_id",userId).eq("variant_id",variantId).eq("status","active").maybeSingle();
   if(existing?.id) return {ok:false,error:"That exact product is already on your Shelf."};
   const {data:variant}=await supabase.from("product_variants").select("id,product_id,products(default_category_id)").eq("id",variantId).maybeSingle();
-  const defaultCategoryId=(variant as any)?.products?.default_category_id ?? null;
+  const embeddedProduct = (variant as any)?.products;
+  const embeddedCategory = Array.isArray(embeddedProduct) ? embeddedProduct[0]?.default_category_id : embeddedProduct?.default_category_id;
+  const defaultCategoryId = firstCanonicalUuid(
+    embeddedCategory,
+    normalized?.categoryId,
+    normalized?.product?.default_category_id,
+    normalized?.product?.category_id,
+  );
   const {data:item,error}=await supabase.from("shelf_items").insert({user_id:userId,variant_id:variantId,category_id:defaultCategoryId,status:"active",verification_status:verified||product.source==="product_photo"||product.source==="camera_resolution"?"verified":"user_confirmed",added_via:product.source==="camera_resolution"||product.source==="product_photo"?"camera":"search"}).select("id").single();
-  if(error||!item?.id) return {ok:false,error:error?.message||"Could not add product to Shelf."};
+  if(error||!item?.id) {
+    if (error?.code === "23505") return {ok:false,error:"That exact product is already on your Shelf."};
+    return {ok:false,error:shelfAddFailureMessage(error?.message || "Could not add product to Shelf.")};
+  }
   const {data:containers}=await supabase.from("product_containers").select("id").eq("shelf_item_id",item.id).eq("status","active").limit(1);
   if(!containers?.length) await supabase.from("product_containers").insert({shelf_item_id:item.id,user_id:userId,container_number:1,status:purchased?"active":"finished",remaining_percent:purchased?100:0,source:"initial"});
-  if (verified) {
+  const canonicalProductId = firstCanonicalUuid((variant as any)?.product_id, normalized?.product?.id);
+  if (verified && canonicalProductId) {
     await supabase.from("owner_verifications").upsert({
       user_id:userId,
-      product_id:String((variant as any)?.product_id ?? ""),
+      product_id:canonicalProductId,
       product_name:product.name,
       brand:product.brand || null,
       category:product.category || null,
