@@ -186,7 +186,6 @@ export function Shelf3DStage({
             antialias: quality.tier !== "low",
             powerPreference: "high-performance",
             preserveDrawingBuffer: false,
-            powerPreference: "high-performance",
           }}
           className="touch-none"
         >
