@@ -150,6 +150,11 @@ test("routine Edge Functions enforce JWT auth and never use service-role keys (w
     if (!fs.existsSync(file)) continue;
     const src = fs.readFileSync(file, "utf8");
     assert.match(src, /auth\.getUser/, `${dir} must validate user JWT via auth.getUser`);
+    assert.match(
+      src,
+      /x-client-info/,
+      `${dir} CORS must allow x-client-info for browser supabase-js invokes`,
+    );
     assert.doesNotMatch(src, /SUPABASE_SERVICE_ROLE_KEY/, `${dir} must not use service-role credentials`);
     if (dir === "routine-photo") {
       assert.match(src, /startsWith\(`\$\{user\.id\}\/`\)/, "routine-photo must enforce user-scoped storage path");

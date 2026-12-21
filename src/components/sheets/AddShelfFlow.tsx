@@ -87,6 +87,7 @@ export function AddShelfFlow() {
   const isAuthenticated = useUnmaskStore((s) => s.isAuthenticated);
   const addToShelf = useUnmaskStore((s) => s.addToShelf);
   const setAuthModalOpen = useUnmaskStore((s) => s.setAuthModalOpen);
+  const setCreateRoutineModalOpen = useUnmaskStore((s) => s.setCreateRoutineModalOpen);
 
   const [mode, setMode] = useState<Mode>("choose");
   const [query, setQuery] = useState("");
@@ -345,6 +346,21 @@ export function AddShelfFlow() {
           </div>
           <div className="mx-auto max-w-[260px] h-2 rounded-full bg-[#F0E7E9] overflow-hidden">
             <div className="h-full w-full rounded-full bg-[#176B57] animate-[pulse_1.2s_ease-in-out]" />
+          </div>
+          <div className="flex flex-col gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => {
+                close();
+                setCreateRoutineModalOpen(true);
+              }}
+              className="w-full min-h-[48px] rounded-full bg-[#690719] text-white text-[14px] font-semibold cursor-pointer"
+            >
+              Build a routine with this product
+            </button>
+            <button type="button" onClick={() => close()} className="w-full min-h-[40px] text-[13px] font-semibold text-[#690719] cursor-pointer">
+              Done for now
+            </button>
           </div>
         </div>
       ) : null}

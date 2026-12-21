@@ -242,6 +242,8 @@ export interface TrackedJourney {
 export interface ShelfItem {
   id: string;
   productId: string;
+  /** Canonical product_variants.id — used to block duplicate identity in one routine */
+  variantId?: string;
   productName: string;
   brand: string;
   image: string;

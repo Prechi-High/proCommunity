@@ -42,10 +42,20 @@ export function firstCanonicalUuid(...values: unknown[]): string | null {
 /** User-facing Shelf save error. Hides Postgres/uuid and transport jargon. */
 export function shelfAddFailureMessage(serverMessage?: string | null): string {
   const friendly = "We couldn't add this product to your Shelf. Please try again.";
+  return softenServerMessage(serverMessage, friendly);
+}
+
+/** User-facing routine create/save error. Keeps actionable server copy when safe. */
+export function routineCreateFailureMessage(serverMessage?: string | null): string {
+  const friendly = "We couldn't create your routine. Please try again.";
+  return softenServerMessage(serverMessage, friendly);
+}
+
+function softenServerMessage(serverMessage: string | null | undefined, friendly: string): string {
   const raw = (serverMessage ?? "").replace(/\s+/g, " ").trim();
   if (!raw) return friendly;
   if (
-    /invalid input syntax|uuid|stack|password|jwt|bearer|non-2xx|edge function|product_variants|syntax error/i.test(
+    /invalid input syntax|uuid|stack|password|jwt|bearer|non-2xx|edge function|product_variants|syntax error|failed to fetch|network/i.test(
       raw,
     )
   ) {

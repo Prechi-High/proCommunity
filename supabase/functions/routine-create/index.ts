@@ -2,7 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization,apikey,content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST,OPTIONS",
 };
 
@@ -189,17 +189,34 @@ Deno.serve(async (req) => {
           .filter(Boolean),
       ),
     ];
-    const { data: catCatalog, error: catCatalogErr } = await db
-      .from("product_categories")
-      .select("id,name")
-      .in("id", catIds);
-    if (catCatalogErr) throw catCatalogErr;
-    const catNameMap = new Map((catCatalog ?? []).map((c: any) => [c.id, c.name]));
+    let catCatalog: Array<{ id: string; name: string }> = [];
+    if (catIds.length > 0) {
+      const { data, error: catCatalogErr } = await db
+        .from("product_categories")
+        .select("id,name")
+        .in("id", catIds);
+      if (catCatalogErr) throw catCatalogErr;
+      catCatalog = data ?? [];
+    } else {
+      const { data: otherCat } = await db
+        .from("product_categories")
+        .select("id,name")
+        .eq("name", "Other")
+        .eq("active", true)
+        .limit(1)
+        .maybeSingle();
+      if (otherCat?.id) catCatalog = [otherCat];
+    }
+    const catNameMap = new Map(catCatalog.map((c: any) => [c.id, c.name]));
+    const fallbackCategoryId = catCatalog[0]?.id ?? null;
 
     const catPairKeys: string[] = [];
     const catPairRows: any[] = [];
     for (const p of rawProducts) {
-      const catId = p.categoryId || shelfMap.get(p.shelfItemId)?.category_id;
+      const catId = p.categoryId || shelfMap.get(p.shelfItemId)?.category_id || fallbackCategoryId;
+      if (!catId) {
+        return json({ error: "Each routine product needs a category. Pick one in the builder." }, 400);
+      }
       const sec = sectionByKey.get(String(p.sectionKey ?? p.sectionId ?? "")) ?? fallbackSection;
       const pairKey = `${catId}::${sec?.id ?? "none"}`;
       if (!catPairKeys.includes(pairKey)) {
@@ -228,7 +245,7 @@ Deno.serve(async (req) => {
     // 8. Create routine_products (batched)
     const productRows = rawProducts.map((p: any, idx: number) => {
       const shelfRow = shelfMap.get(p.shelfItemId);
-      const catId = p.categoryId || shelfRow.category_id;
+      const catId = p.categoryId || shelfRow.category_id || fallbackCategoryId;
       const sec = sectionByKey.get(String(p.sectionKey ?? p.sectionId ?? "")) ?? fallbackSection;
       const rc = rcMap.get(`${catId}::${sec?.id ?? "none"}`);
       return {

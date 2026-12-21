@@ -7,6 +7,7 @@ import {
   isCanonicalProductUuid,
   planShelfVariantResolution,
   shelfAddFailureMessage,
+  routineCreateFailureMessage,
 } from "../src/services/productIdentity.ts";
 import {
   dueStepsForPeriod,
@@ -81,6 +82,18 @@ test("Shelf resolution never looks up product_variants for non-uuid product ids"
     normalizedVariantId: undefined,
   });
   assert.deepEqual(catalogFallback, { action: "lookup-catalog", productId: CATALOG_ID });
+});
+
+test("routine failure copy hides transport jargon", () => {
+  assert.match(routineCreateFailureMessage(), /couldn't create your routine/i);
+  assert.match(
+    routineCreateFailureMessage("Edge Function returned a non-2xx status code"),
+    /couldn't create your routine/i,
+  );
+  assert.equal(
+    routineCreateFailureMessage("One or more selected products are not active on your Shelf."),
+    "One or more selected products are not active on your Shelf.",
+  );
 });
 
 test("Shelf failure copy hides uuid and transport errors", () => {
@@ -204,6 +217,8 @@ test("Shelf and Routine screens mount the builder and due-step player", () => {
   assert.match(sheets, /<CreateRoutineSheet \/>/);
   assert.doesNotMatch(sheets, /function AddShelfSheet/);
   assert.match(sheets, /routineDraftError/);
+  assert.match(sheets, /MagneticShelfItem/);
+  assert.match(sheets, /AnimatePresence/);
 
   const routinePage = fs.readFileSync(path.resolve("src/pages/RoutinePage.tsx"), "utf8");
   assert.match(routinePage, /dueStepsForPeriod/);

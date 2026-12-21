@@ -31,9 +31,15 @@ import {
 } from "@/components/ui/Primitives";
 import { BEAUTY_DOMAINS, CATALOG_PRODUCTS, SAMPLE_MOMENT_MEDIA } from "@/data/runtimeData";
 import { searchProducts } from "@/services/catalogService";
+import {
+  CategoryFallbackCard,
+  MagneticShelfItem,
+  ReorderableRoutineList,
+} from "@/components/motion";
 import { listRoutineCategories } from "@/services/routineService";
 import { routineDraftError } from "@/services/routineSchedule";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
+import { AnimatePresence, m } from "motion/react";
 import type { BeautyDomain, Product, Routine, ShelfItem } from "@/types/unmask";
 
 /* 3. Ask Question Sheet (Flow 8 Screens 01-03: Ask -> Add Context -> Preview & Publish) */
@@ -1042,17 +1048,6 @@ function CreateRoutineSheet() {
     setSelectedIds((v) => (v.includes(id) ? v.filter((x) => x !== id) : [...v, id]));
   };
 
-  const moveSelected = (id: string, dir: -1 | 1) => {
-    setSelectedIds((prev) => {
-      const idx = prev.indexOf(id);
-      const next = idx + dir;
-      if (idx < 0 || next < 0 || next >= prev.length) return prev;
-      const copy = [...prev];
-      [copy[idx], copy[next]] = [copy[next], copy[idx]];
-      return copy;
-    });
-  };
-
   const toggleWeekday = (itemId: string, day: number) => {
     setWeekdaysMap((prev) => {
       const cur = prev[itemId] ?? [0];
@@ -1080,7 +1075,7 @@ function CreateRoutineSheet() {
       const secKey = productSection[id] || selectedSections[0] || "morning";
       return [{
         shelfItemId: item.id,
-        categoryId: item.categoryId || categoryChoice[item.id] || "",
+        categoryId: categoryChoice[item.id] || item.categoryId || "",
         sectionKey: secKey,
         frequencyType: freq,
         intervalDays: freq === "interval" ? Math.max(2, Number(intervals[id] || 2)) : undefined,
@@ -1131,9 +1126,41 @@ function CreateRoutineSheet() {
     }
   };
 
+  const selectedVariantIds = new Set(
+    selectedIds
+      .map((id) => shelf.find((s) => s.id === id)?.variantId)
+      .filter((v): v is string => Boolean(v)),
+  );
+
+  const categoryOptions = categories.map((c) => ({
+    id: c.id,
+    label: c.name,
+    explanation: c.description || "Use when this product plays that role in your ritual.",
+  }));
+
+  const reorderSelected = (next: Array<{ id: string; label: string; subtitle?: string }>) => {
+    setSelectedIds(next.map((row) => row.id));
+  };
+
   return (
-    <div className={`fixed inset-0 z-50 ${open ? "flex" : "hidden"} items-end sm:items-center justify-center bg-black/55 p-0 sm:p-4`} role="dialog" aria-modal="true" aria-label="Create Routine">
-      <div className="w-full max-w-[540px] max-h-[92vh] overflow-y-auto rounded-t-[28px] sm:rounded-[26px] bg-white dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] shadow-2xl">
+    <AnimatePresence>
+      {open ? (
+    <m.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 p-0 sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Create Routine"
+    >
+      <m.div
+        initial={{ opacity: 0, y: 28 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: 16 }}
+        transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+        className="w-full max-w-[540px] max-h-[92vh] overflow-y-auto rounded-t-[28px] sm:rounded-[26px] bg-white dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] shadow-2xl"
+      >
         <div className="flex items-center justify-between px-5 py-4 border-b border-[#EEE6E5] dark:border-[#261C1F]">
           <div>
             <h2 className="text-[18px] font-bold">Create Routine</h2>
@@ -1196,32 +1223,45 @@ function CreateRoutineSheet() {
             </div>
           ) : null}
 
-          <div className="space-y-2">
-            <p className="text-[12px] font-semibold text-[#6B6B6B] dark:text-[#A8A1A2]">Choose Shelf products (tap to add, arrows to reorder)</p>
+          <div className="space-y-3">
+            <p className="text-[12px] font-semibold text-[#6B6B6B] dark:text-[#A8A1A2]">Choose Shelf products</p>
+            {selectedIds.length > 1 ? (
+              <ReorderableRoutineList
+                items={selectedIds.map((id, idx) => {
+                  const item = shelf.find((s) => s.id === id);
+                  return {
+                    id,
+                    label: item?.productName ?? `Product ${idx + 1}`,
+                    subtitle: item?.brand,
+                  };
+                })}
+                onReorder={reorderSelected}
+              />
+            ) : null}
+            <div className="space-y-2">
             {shelf.map((item) => {
               const orderIdx = selectedIds.indexOf(item.id);
               const selected = orderIdx >= 0;
               const freq = frequency[item.id] || "daily";
               const category = item.categoryId ? categories.find((c) => c.id === item.categoryId) : undefined;
-              const chosenCatId = category?.id || categoryChoice[item.id] || "";
+              const chosenCatId = categoryChoice[item.id] || category?.id || "";
+              const duplicateBlocked =
+                !selected &&
+                Boolean(item.variantId) &&
+                selectedVariantIds.has(item.variantId!) &&
+                selectedIds.length > 0;
               return (
-                <div key={item.id} className={`rounded-[14px] border p-3 ${selected ? "border-[#690719] bg-[#FAF4F4] dark:bg-[#1E1417]" : "border-[#E8E7E5] dark:border-[#2C2023]"}`}>
-                  <div className="flex items-center gap-2">
-                    <button type="button" onClick={() => toggleProduct(item.id)} className="flex-1 flex items-center gap-3 text-left min-w-0">
-                      <SafeImage src={item.image} alt={item.productName} className="w-12 h-12 rounded-[9px] object-cover bg-[#F5F0F0] shrink-0" />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[14px] font-semibold truncate">{item.productName}</p>
-                        <p className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2] truncate">{item.brand}</p>
-                      </div>
-                      <span className={`w-6 h-6 rounded-full border flex items-center justify-center text-[11px] shrink-0 ${selected ? "bg-[#690719] text-white border-[#690719]" : ""}`}>{selected ? orderIdx + 1 : ""}</span>
-                    </button>
-                    {selected && selectedIds.length > 1 ? (
-                      <div className="flex flex-col gap-1 shrink-0">
-                        <button type="button" onClick={() => moveSelected(item.id, -1)} disabled={orderIdx === 0} className="px-1.5 py-0.5 text-[10px] rounded border border-[#E8E7E5] disabled:opacity-30">↑</button>
-                        <button type="button" onClick={() => moveSelected(item.id, 1)} disabled={orderIdx === selectedIds.length - 1} className="px-1.5 py-0.5 text-[10px] rounded border border-[#E8E7E5] disabled:opacity-30">↓</button>
-                      </div>
-                    ) : null}
-                  </div>
+                <div key={item.id} className="space-y-2">
+                  <MagneticShelfItem
+                    id={item.id}
+                    name={item.productName}
+                    brand={item.brand}
+                    category={category?.name}
+                    imageUrl={item.image}
+                    selected={selected}
+                    duplicateBlocked={duplicateBlocked}
+                    onToggle={toggleProduct}
+                  />
                   {selected ? (
                     <div className="mt-3 grid grid-cols-2 gap-2">
                       <select value={chosenCatId} onChange={(e) => setCategoryChoice((v) => ({ ...v, [item.id]: e.target.value }))} className="min-h-[38px] px-2 rounded-[10px] bg-white dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] text-[12px]">
@@ -1253,16 +1293,22 @@ function CreateRoutineSheet() {
                           })}
                         </div>
                       ) : null}
-                      {!item.categoryId ? (
-                        <button type="button" onClick={() => setCategoryHelpItemId(item.id)} className="col-span-2 text-left text-[11px] text-[#690719] underline cursor-pointer">
-                          Not sure which category? View plain-language explanations
-                        </button>
+                      {!chosenCatId && categoryOptions.length ? (
+                        <div className="col-span-2">
+                          <CategoryFallbackCard
+                            productName={item.productName}
+                            options={categoryOptions}
+                            selectedCategoryId={categoryChoice[item.id]}
+                            onSelect={(categoryId) => setCategoryChoice((v) => ({ ...v, [item.id]: categoryId }))}
+                          />
+                        </div>
                       ) : null}
                     </div>
                   ) : null}
                 </div>
               );
             })}
+            </div>
           </div>
 
           <div>
@@ -1303,8 +1349,10 @@ function CreateRoutineSheet() {
             </div>
           </div>
         ) : null}
-      </div>
-    </div>
+      </m.div>
+    </m.div>
+      ) : null}
+    </AnimatePresence>
   );
 }
 /* 6. Fullscreen Story Viewer */
