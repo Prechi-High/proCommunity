@@ -472,6 +472,15 @@ export interface UserSettings {
   contentDomains: BeautyDomain[];
 }
 
+export type ShelfPresetId = "stand-organic" | "wall-niche" | "boutique-vitrine";
+export type ShelfFinishId = "lacquer-black-brass" | "walnut-oil-brass" | "white-lacquer-gold";
+
+export interface ShelfSlotPlacement {
+  itemId: string;
+  tier: number;
+  slotIndex: number;
+}
+
 /** Persisted layout for the immersive Routine shelf view */
 export interface ShelfWorldDecor {
   id: string;
@@ -490,6 +499,11 @@ export interface ShelfWorldZone {
 export interface ShelfWorldState {
   zones: ShelfWorldZone[];
   decor: ShelfWorldDecor[];
+  presetId?: ShelfPresetId;
+  finishId?: ShelfFinishId;
+  layout?: ShelfSlotPlacement[];
+  /** First-run template picker completed */
+  setupComplete?: boolean;
 }
 
 export interface UpdateNotification {

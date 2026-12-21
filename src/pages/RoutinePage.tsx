@@ -22,6 +22,7 @@ import {
   X,
 } from "lucide-react";
 import { LiveRoutineShelf, RitualStepCard, SessionFinaleCard, useUnmaskReducedMotion } from "@/components/motion";
+import { useRoutineTabEntranceKey } from "@/components/shelf3d";
 import { m } from "motion/react";
 import {
   EmptyState,
@@ -62,6 +63,7 @@ export function RoutinePage() {
   const openAddShelfModal = useUnmaskStore((s) => s.openAddShelfModal);
   const setCreateRoutineModalOpen = useUnmaskStore((s) => s.setCreateRoutineModalOpen);
   const routineNavTick = useUnmaskStore((s) => s.routineNavTick);
+  const routineEntranceKey = useRoutineTabEntranceKey();
   const navigateContext = useUnmaskStore((s) => s.navigateContext);
   const addJourney = useUnmaskStore((s) => s.addJourney);
   const addJourneyMilestone = useUnmaskStore((s) => s.addJourneyMilestone);
@@ -318,6 +320,7 @@ export function RoutinePage() {
           <>
           <LiveRoutineShelf
             items={shelf}
+            playKey={routineEntranceKey}
             onProductClick={(productId) => navigateContext({ type: "product", id: productId })}
           />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 lg:hidden">
@@ -574,6 +577,8 @@ export function RoutinePage() {
       advancePlayerAfterStep();
     };
 
+    const routineProductIds = selectedRoutine.steps.map((s) => s.productId);
+
     return (
       <div className="max-w-[520px] mx-auto rounded-[28px] bg-gradient-to-b from-[#FAF5F5] via-[#FDFBFA] to-[#FFFFFF] dark:from-[#120C0E] dark:to-[#0A0607] border border-[#EFE2E2] dark:border-[#261C1F] p-5 sm:p-6 space-y-5 shadow-sm">
         {/* Top Controls */}
@@ -635,6 +640,23 @@ export function RoutinePage() {
             Step {safeIdx + 1} of {totalSteps}
           </p>
         </div>
+
+        {shelf.length > 0 ? (
+          <div className="space-y-1.5">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6B575A] dark:text-[#A8A1A2]">
+              Routine cabinet
+            </p>
+            <LiveRoutineShelf
+              items={shelf}
+              variant="cabinet"
+              playKey={routineEntranceKey}
+              filterProductIds={routineProductIds}
+              onProductClick={(productId) =>
+                navigateContext({ type: "product", id: productId })
+              }
+            />
+          </div>
+        ) : null}
 
         {/* Tactile 3D Vessel + Hold-to-Apply Ritual Card */}
         <RitualStepCard
@@ -1579,6 +1601,15 @@ export function RoutinePage() {
           Your products, routines and progress.
         </p>
       </header>
+
+      {shelf.length > 0 ? (
+        <LiveRoutineShelf
+          items={shelf}
+          playKey={routineEntranceKey}
+          variant="compact"
+          onProductClick={(productId) => navigateContext({ type: "product", id: productId })}
+        />
+      ) : null}
 
       {/* Your Shelf Card */}
       <m.button
