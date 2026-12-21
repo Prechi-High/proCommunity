@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { Canvas } from "@react-three/fiber";
-import { Flower2, Settings2, Share2, Sparkles, Sticker } from "lucide-react";
+import { Flower2, Lightbulb, Settings2, Share2, Sparkles, Sticker } from "lucide-react";
 import type { ShelfItem } from "@/types/unmask";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import { DEFAULT_SHELF_FINISH, DEFAULT_SHELF_PRESET } from "./constants";
@@ -41,6 +41,7 @@ export function Shelf3DStage({
   const syncShelfWorldLayout = useUnmaskStore((s) => s.syncShelfWorldLayout);
   const setShelfPreset = useUnmaskStore((s) => s.setShelfPreset);
   const setShelfFinish = useUnmaskStore((s) => s.setShelfFinish);
+  const setShelfLightEnabled = useUnmaskStore((s) => s.setShelfLightEnabled);
   const setShelfLayout = useUnmaskStore((s) => s.setShelfLayout);
   const completeShelfSetup = useUnmaskStore((s) => s.completeShelfSetup);
   const addShelfDecor = useUnmaskStore((s) => s.addShelfDecor);
@@ -50,6 +51,7 @@ export function Shelf3DStage({
 
   const presetId = (shelfWorld.presetId ?? DEFAULT_SHELF_PRESET) as ShelfPresetId;
   const finishId = (shelfWorld.finishId ?? DEFAULT_SHELF_FINISH) as ShelfFinishId;
+  const lightEnabled = shelfWorld.lightEnabled !== false;
   const needsFirstSetup = shelfWorld.setupComplete !== true && items.length > 0;
 
   useEffect(() => {
@@ -121,6 +123,15 @@ export function Shelf3DStage({
             </button>
             <button
               type="button"
+              aria-pressed={lightEnabled}
+              onClick={() => setShelfLightEnabled(!lightEnabled)}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-colors ${lightEnabled ? "border-[#B88932] bg-[#23170C] text-[#F9D79B]" : "border-[#690719]/25 bg-white dark:bg-[#1B1316] text-[#690719] dark:text-[#F5F3F2]"}`}
+            >
+              <Lightbulb className="h-3.5 w-3.5" />
+              {lightEnabled ? "Light on" : "Light off"}
+            </button>
+            <button
+              type="button"
               onClick={() => setPickerOpen(true)}
               className="inline-flex items-center gap-1.5 rounded-full border border-[#690719]/25 bg-white dark:bg-[#1B1316] px-3 py-1.5 text-[11px] font-semibold text-[#690719] dark:text-[#F5F3F2]"
             >
@@ -170,7 +181,12 @@ export function Shelf3DStage({
         <Canvas
           shadows={quality.dynamicShadows}
           dpr={quality.dpr}
-          gl={{ antialias: quality.tier !== "low", powerPreference: "high-performance" }}
+          frameloop="demand"
+          gl={{
+            antialias: quality.tier !== "low",
+            powerPreference: "high-performance",
+            preserveDrawingBuffer: false,
+          }}
           className="touch-none"
         >
           <Suspense fallback={null}>
@@ -183,6 +199,7 @@ export function Shelf3DStage({
               quality={quality}
               cinematicProgress={progress}
               interactive={variant !== "compact"}
+              lightOn={lightEnabled}
               onLayoutChange={setShelfLayout}
               onProductClick={onProductClick}
             />

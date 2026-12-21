@@ -18,13 +18,16 @@ function domainFromCategory(category:string): ShelfItem["domain"] {
 
 export async function loadShelf(userId:string):Promise<ShelfItem[]> {
   if(!supabase || !userId) return [];
-  const {data,error}=await supabase.from("shelf_items").select("id,variant_id,category_id,verification_status,added_at,notes,product_variants(id,variant_name,form,products(id,brand_name,canonical_name,metadata,default_category_id,product_categories(id,name,domain)))").eq("user_id",userId).eq("status","active").order("added_at",{ascending:false});
+  const {data,error}=await supabase.from("shelf_items").select("id,variant_id,category_id,verification_status,added_at,notes,product_variants(id,variant_name,form,product_3d_assets(id,model_url,thumbnail_url,status),products(id,brand_name,canonical_name,metadata,default_category_id,product_categories(id,name,domain)))").eq("user_id",userId).eq("status","active").order("added_at",{ascending:false});
   if(error || !Array.isArray(data)) return [];
   return data.flatMap((row:any)=>{
     const v=row.product_variants; const p=v?.products; const cat=Array.isArray(p?.product_categories)?p.product_categories[0]:p?.product_categories;
+    const asset3d = Array.isArray(v?.product_3d_assets)
+      ? v.product_3d_assets.find((a:any) => a?.status === "ready" && typeof a?.model_url === "string")
+      : null;
     if(!p?.id) return [];
     const categoryId = firstCanonicalUuid(row.category_id, p?.default_category_id, cat?.id) ?? undefined;
-    return [{id:String(row.id),productId:String(p.id),variantId:String(row.variant_id??""),productName:String(p.canonical_name),brand:String(p.brand_name??""),image:String(p.metadata?.image_url??""),
+    return [{id:String(row.id),productId:String(p.id),variantId:String(row.variant_id??""),model3dUrl:asset3d?.model_url ? String(asset3d.model_url) : null,model3dThumbnailUrl:asset3d?.thumbnail_url ? String(asset3d.thumbnail_url) : null,productName:String(p.canonical_name),brand:String(p.brand_name??""),image:String(p.metadata?.image_url??""),
       domain:domainFromCategory(String(cat?.name??"")),ownershipState:"owned",verifiedShelf:row.verification_status!=="unverified",
       note:String(row.notes??""),usageContext:"",addedAt:row.added_at?new Date(row.added_at).toLocaleDateString():"Today",categoryId} satisfies ShelfItem];
   });

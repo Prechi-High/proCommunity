@@ -5,6 +5,7 @@ interface ShelfFixtureMeshProps {
   presetId: ShelfPresetId;
   palette: ShelfFinishPalette;
   doorOpen: number;
+  lightOn?: boolean;
 }
 
 function Panel({
@@ -46,6 +47,46 @@ function BrassTrim({
         metalness={0.85}
       />
     </mesh>
+  );
+}
+
+
+function NoirSolo({ palette, lightOn = true }: { palette: ShelfFinishPalette; lightOn?: boolean }) {
+  const led = lightOn ? 1 : 0.04;
+  const warm = lightOn ? "#c96b24" : "#2b1b16";
+  return (
+    <group>
+      <Panel args={[2.25, 1.55, 0.08]} position={[0, 1.16, -0.33]} color={palette.backdrop} roughness={0.92} />
+      <Panel args={[0.14, 1.85, 0.22]} position={[-1.10, 0.98, 0]} color={palette.lacquer} roughness={0.24} />
+      <Panel args={[0.14, 1.85, 0.22]} position={[1.10, 0.98, 0]} color={palette.lacquer} roughness={0.24} />
+      <Panel args={[2.08, 0.16, 0.24]} position={[0, 1.82, 0]} color={palette.lacquer} roughness={0.24} />
+      <Panel args={[2.04, 0.10, 0.64]} position={[0, 0.67, 0.02]} color={palette.lacquer} roughness={0.24} />
+      <BrassTrim args={[2.0, 0.025, 0.04]} position={[0, 0.73, 0.34]} palette={palette} />
+      <Panel args={[2.10, 0.16, 0.72]} position={[0, 0.34, 0.02]} color={palette.lacquer} roughness={0.24} />
+      <Panel args={[2.04, 0.58, 0.64]} position={[0, 0.02, 0]} color={palette.backdrop} roughness={0.5} />
+      <Panel args={[0.02, 0.42, 0.02]} position={[0, 0.08, 0.34]} color="#191112" roughness={0.4} />
+      <BrassTrim args={[0.018, 0.22, 0.025]} position={[-0.07, 0.08, 0.36]} palette={palette} />
+      <BrassTrim args={[0.018, 0.22, 0.025]} position={[0.07, 0.08, 0.36]} palette={palette} />
+      <mesh position={[0, 1.70, 0.22]}>
+        <boxGeometry args={[2.0, 0.018, 0.02]} />
+        <meshStandardMaterial color={warm} emissive="#ff7b2b" emissiveIntensity={0.9 * led} />
+      </mesh>
+      <mesh position={[0, 0.77, 0.24]}>
+        <boxGeometry args={[1.94, 0.016, 0.02]} />
+        <meshStandardMaterial color={warm} emissive="#ff7b2b" emissiveIntensity={0.85 * led} />
+      </mesh>
+      {/* Small fixed decor keeps the niche from feeling sterile; products remain fully user-controlled. */}
+      <mesh position={[-0.83, 0.88, 0.24]}>
+        <cylinderGeometry args={[0.13, 0.13, 0.20, 16]} />
+        <meshStandardMaterial color="#171112" roughness={0.55} />
+      </mesh>
+      {[0,1,2,3].map((i) => (
+        <mesh key={i} position={[-0.86 + i * 0.04, 1.12 + (i % 2) * 0.05, 0.24]} rotation={[0, 0, (i - 1.5) * 0.08]}>
+          <sphereGeometry args={[0.055, 10, 8]} />
+          <meshStandardMaterial color="#496f32" roughness={0.8} />
+        </mesh>
+      ))}
+    </group>
   );
 }
 
@@ -140,14 +181,16 @@ function BoutiqueVitrine({ palette, doorOpen }: { palette: ShelfFinishPalette; d
   );
 }
 
-export function ShelfFixtureMesh({ presetId, palette, doorOpen }: ShelfFixtureMeshProps) {
+export function ShelfFixtureMesh({ presetId, palette, doorOpen, lightOn = true }: ShelfFixtureMeshProps) {
   return (
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
         <planeGeometry args={[4, 4]} />
         <meshStandardMaterial color="#2a2224" roughness={0.95} />
       </mesh>
-      {presetId === "stand-organic" ? (
+      {presetId === "noir-solo" ? (
+        <NoirSolo palette={palette} lightOn={lightOn} />
+      ) : presetId === "stand-organic" ? (
         <StandOrganic palette={palette} doorOpen={doorOpen} />
       ) : presetId === "wall-niche" ? (
         <WallNiche palette={palette} doorOpen={doorOpen} />
