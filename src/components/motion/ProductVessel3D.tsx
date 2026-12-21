@@ -3,6 +3,7 @@ import type { PointerEvent as ReactPointerEvent } from "react";
 import { AnimatePresence, m, useMotionValue, useSpring, useTransform } from "motion/react";
 import { Sparkles, RotateCcw } from "lucide-react";
 import { UNMASK_EASE, UNMASK_SPRINGS, triggerHaptic, useUnmaskReducedMotion } from "./MotionProvider";
+import type { DispenseKind } from "./productDispenseKind";
 
 export type VesselShape = "bottle" | "dropper" | "jar" | "tube" | "pump";
 
@@ -19,12 +20,14 @@ export interface ProductVessel3DProps {
   modelUrl?: string | null;
   /** Optional liquid tint hex; defaults to Unmask editorial rose-burgundy */
   accentColor?: string;
+  /** Liquid drop vs powder dust-out motion */
+  dispenseKind?: DispenseKind;
   /** Trigger a dispense tilt + warm Shine pulse (increment counter on each apply) */
   dispenseSignal?: number;
   /** Allow direct vertical drag or slider scrubbing to correct 0–100% quantity */
   interactiveQuantity?: boolean;
-  /** Callback when user manually adjusts quantity (0–100) */
-  onQuantityChange?: (nextPercent: number) => void;
+  /** Callback when user confirms a manual quantity correction (0–100) */
+  onQuantityCommit?: (nextPercent: number) => void;
   /** Callback for one-tap Refill when container hits 0% (or low) */
   onRefill?: () => void;
   /** Compact size for cards vs hero size for daily tracking player */
@@ -124,9 +127,10 @@ export function ProductVessel3D({
   imageUrl,
   modelUrl,
   accentColor,
+  dispenseKind = "liquid",
   dispenseSignal = 0,
   interactiveQuantity = false,
-  onQuantityChange,
+  onQuantityCommit,
   onRefill,
   size = "lg",
   className = "",
@@ -140,7 +144,21 @@ export function ProductVessel3D({
   const [pulseMode, setPulseMode] = useState<"idle" | "drain" | "refill">("idle");
   const [dropKey, setDropKey] = useState(0);
   const [isScrubbing, setIsScrubbing] = useState(false);
+  const [draftPercent, setDraftPercent] = useState(clamped);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [isCommitting, setIsCommitting] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!confirmOpen && !isScrubbing && !isCommitting) {
+      setDraftPercent(clamped);
+    }
+  }, [clamped, confirmOpen, isScrubbing, isCommitting]);
+
+  useEffect(() => {
+    setDraftPercent(clamped);
+    setConfirmOpen(false);
+  }, [productName]);
 
   // Pointer-driven 3D tilt (GPU transform only)
   const rawX = useMotionValue(0);
@@ -201,7 +219,7 @@ export function ProductVessel3D({
     if (dispenseSignal <= 0) return;
     setPulseMode("drain");
     setDropKey((k) => k + 1);
-    const t = window.setTimeout(() => setPulseMode("idle"), 760);
+    const t = window.setTimeout(() => setPulseMode("idle"), 1_150);
     return () => window.clearTimeout(t);
   }, [dispenseSignal]);
 
@@ -218,14 +236,14 @@ export function ProductVessel3D({
         rawY.set(Math.max(-0.5, Math.min(0.5, ny)));
       }
 
-      if (isScrubbing && interactiveQuantity && onQuantityChange) {
+      if (isScrubbing && interactiveQuantity) {
         const liquidTop = rect.top + rect.height * 0.24;
         const liquidBottom = rect.top + rect.height * 0.88;
         const ratio = 1 - (e.clientY - liquidTop) / Math.max(1, liquidBottom - liquidTop);
-        onQuantityChange(clampPercent(ratio * 100));
+        setDraftPercent(clampPercent(ratio * 100));
       }
     },
-    [interactiveQuantity, isScrubbing, onQuantityChange, rawX, rawY, reducedMotion],
+    [interactiveQuantity, isScrubbing, rawX, rawY, reducedMotion],
   );
 
   const handlePointerLeave = useCallback(() => {
@@ -236,34 +254,61 @@ export function ProductVessel3D({
 
   const handlePointerDown = useCallback(
     (e: ReactPointerEvent<HTMLDivElement>) => {
-      if (!interactiveQuantity || !onQuantityChange) return;
+      if (!interactiveQuantity) return;
       setIsScrubbing(true);
+      setConfirmOpen(false);
       e.currentTarget.setPointerCapture?.(e.pointerId);
       const rect = e.currentTarget.getBoundingClientRect();
       const liquidTop = rect.top + rect.height * 0.24;
       const liquidBottom = rect.top + rect.height * 0.88;
       const ratio = 1 - (e.clientY - liquidTop) / Math.max(1, liquidBottom - liquidTop);
-      onQuantityChange(clampPercent(ratio * 100));
+      setDraftPercent(clampPercent(ratio * 100));
     },
-    [interactiveQuantity, onQuantityChange],
+    [interactiveQuantity],
   );
+
+  const openConfirmIfNeeded = useCallback(() => {
+    if (!interactiveQuantity) return;
+    if (draftPercent !== clamped) {
+      setConfirmOpen(true);
+      triggerHaptic("detent", reducedMotion);
+    }
+  }, [clamped, draftPercent, interactiveQuantity, reducedMotion]);
 
   const handlePointerUp = useCallback(() => {
     if (isScrubbing) {
       setIsScrubbing(false);
-      triggerHaptic("detent", reducedMotion);
+      openConfirmIfNeeded();
     }
-  }, [isScrubbing, reducedMotion]);
+  }, [isScrubbing, openConfirmIfNeeded]);
 
-  const isLow = clamped > 0 && clamped < 20;
-  const isEmpty = clamped === 0;
+  const cancelQuantityConfirm = useCallback(() => {
+    setDraftPercent(clamped);
+    setConfirmOpen(false);
+  }, [clamped]);
+
+  const confirmQuantity = useCallback(() => {
+    if (!onQuantityCommit) return;
+    setIsCommitting(true);
+    setConfirmOpen(false);
+    onQuantityCommit(draftPercent);
+    triggerHaptic(draftPercent > clamped ? "refill" : "detent", reducedMotion);
+    window.setTimeout(() => setIsCommitting(false), 400);
+  }, [clamped, draftPercent, onQuantityCommit, reducedMotion]);
+
+  const visualLevel =
+    confirmOpen || isScrubbing ? draftPercent : clamped;
+  const isLow = visualLevel > 0 && visualLevel < 20;
+  const isEmpty = visualLevel === 0;
   const dims = SIZE_MAP[size];
   const vesselPath = getVesselClipPath(vesselShape);
+  const isPowder = dispenseKind === "powder";
 
   // Liquid vertical fill inside viewBox 0..210 (body sits roughly y=48..194 -> height 146)
   const liquidHeight = 146;
-  const fillY = 194 - (clamped / 100) * liquidHeight;
+  const fillY = 194 - (visualLevel / 100) * liquidHeight;
   const dropTargetY = fillY - 6;
+  const confirmDirection = draftPercent > clamped ? "up" : "down";
 
   const liquidPrimary = isLow
     ? "#d97706"
@@ -356,9 +401,9 @@ export function ProductVessel3D({
               </linearGradient>
             </defs>
 
-            {/* Cinematic dispense drop (falls into meniscus, then level drains via parent %) */}
+            {/* Cinematic dispense: liquid drop or powder dust puff */}
             <AnimatePresence>
-              {dropKey > 0 && pulseMode === "drain" && !reducedMotion && (
+              {dropKey > 0 && pulseMode === "drain" && !reducedMotion && !isPowder && (
                 <m.ellipse
                   key={dropKey}
                   cx="80"
@@ -366,15 +411,37 @@ export function ProductVessel3D({
                   animate={{ cy: dropTargetY, rx: 7, ry: 5, opacity: [0.95, 0.85, 0] }}
                   exit={{ opacity: 0 }}
                   transition={{
-                    duration: 0.55,
+                    duration: 0.62,
                     ease: [0.33, 1, 0.32, 1],
-                    opacity: { delay: 0.34, duration: 0.22 },
+                    opacity: { delay: 0.38, duration: 0.24 },
                   }}
                   fill={liquidPrimary}
                   fillOpacity="0.92"
                 />
               )}
             </AnimatePresence>
+            {dropKey > 0 && pulseMode === "drain" && !reducedMotion && isPowder && (
+              <g key={`dust-${dropKey}`}>
+                {Array.from({ length: 14 }).map((_, i) => (
+                  <m.circle
+                    key={`${dropKey}-${i}`}
+                    cx={72 + (i % 5) * 4}
+                    cy={42 + (i % 3) * 3}
+                    r={2 + (i % 3)}
+                    fill={liquidPrimary}
+                    fillOpacity={0.55}
+                    initial={{ opacity: 0.9, cy: 44 }}
+                    animate={{
+                      opacity: [0.85, 0.45, 0],
+                      cy: [44, 18 - (i % 4) * 6, 6],
+                      cx: [72 + (i % 5) * 4, 58 + i * 5, 52 + i * 6],
+                      r: [2.5, 4.5, 6],
+                    }}
+                    transition={{ duration: 0.9, delay: i * 0.03, ease: UNMASK_EASE.editorial }}
+                  />
+                ))}
+              </g>
+            )}
 
             {/* Vessel Cap */}
             <VesselCap shape={vesselShape} />
@@ -400,24 +467,36 @@ export function ProductVessel3D({
                 }
               >
                 {/* Back oscillating wave (GPU-composited via CSS transform) */}
-                <g className={reducedMotion ? "" : "unmask-wave-back"}>
-                  <path
-                    d="M-160 6 Q-120 -3 -80 6 T0 6 T80 6 T160 6 T240 6 T320 6 L320 185 L-160 185 Z"
+                {isPowder ? (
+                  <rect
+                    x="-40"
+                    y="0"
+                    width="240"
+                    height="186"
                     fill={liquidPrimary}
-                    fillOpacity="0.45"
+                    fillOpacity="0.88"
+                    rx="4"
                   />
-                </g>
-
-                {/* Front oscillating liquid body */}
-                <g className={reducedMotion ? "" : "unmask-wave-front"}>
-                  <path
-                    d="M-160 4 Q-120 13 -80 4 T0 4 T80 4 T160 4 T240 4 T320 4 L320 185 L-160 185 Z"
-                    fill={`url(#liquid-grad-${uid})`}
-                  />
-                </g>
+                ) : (
+                  <>
+                    <g className={reducedMotion ? "" : "unmask-wave-back"}>
+                      <path
+                        d="M-160 6 Q-120 -3 -80 6 T0 6 T80 6 T160 6 T240 6 T320 6 L320 185 L-160 185 Z"
+                        fill={liquidPrimary}
+                        fillOpacity="0.45"
+                      />
+                    </g>
+                    <g className={reducedMotion ? "" : "unmask-wave-front"}>
+                      <path
+                        d="M-160 4 Q-120 13 -80 4 T0 4 T80 4 T160 4 T240 4 T320 4 L320 185 L-160 185 Z"
+                        fill={`url(#liquid-grad-${uid})`}
+                      />
+                    </g>
+                  </>
+                )}
 
                 {/* Meniscus highlight line (warm amber glint when <20%) */}
-                {clamped > 0 && (
+                {visualLevel > 0 && (
                   <rect
                     x="18"
                     y="1"
@@ -488,7 +567,7 @@ export function ProductVessel3D({
                     : "bg-[var(--unmask-canvas)]/88 text-[var(--unmask-text)] ring-1 ring-[var(--unmask-divider)]"
               }`}
             >
-              {displayPercent}%
+              {(confirmOpen || isScrubbing ? draftPercent : displayPercent)}%
             </span>
           </div>
         </m.div>
@@ -540,18 +619,69 @@ export function ProductVessel3D({
       </AnimatePresence>
 
       {/* Accessible Manual Scrubber (0–100%) */}
-      {interactiveQuantity && onQuantityChange && size !== "sm" && (
-        <div className="mt-2.5 flex w-full max-w-[180px] items-center gap-2">
+      {interactiveQuantity && onQuantityCommit && size !== "sm" && (
+        <div className="mt-2.5 flex w-full max-w-[220px] flex-col gap-2">
           <input
             type="range"
             min={0}
             max={100}
             step={1}
-            value={clamped}
+            value={draftPercent}
             aria-label={`Adjust remaining quantity for ${productName}`}
-            onChange={(e) => onQuantityChange(clampPercent(Number(e.target.value)))}
+            onChange={(e) => {
+              setConfirmOpen(false);
+              setDraftPercent(clampPercent(Number(e.target.value)));
+            }}
+            onPointerUp={openConfirmIfNeeded}
+            onTouchEnd={openConfirmIfNeeded}
             className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-[var(--unmask-divider)] accent-[var(--unmask-core)]"
           />
+          <AnimatePresence>
+            {confirmOpen && draftPercent !== clamped && (
+              <m.div
+                initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 4 }}
+                transition={UNMASK_SPRINGS.gentle}
+                className={`rounded-2xl border p-3 text-center shadow-sm ${
+                  confirmDirection === "up"
+                    ? "border-emerald-200/80 bg-emerald-50/90 dark:border-emerald-900/50 dark:bg-emerald-950/40"
+                    : "border-amber-200/80 bg-amber-50/90 dark:border-amber-900/50 dark:bg-amber-950/40"
+                }`}
+              >
+                <p className="text-xs font-semibold text-[var(--unmask-text)]">
+                  {confirmDirection === "up"
+                    ? `Raise fill to ${draftPercent}%?`
+                    : `Lower fill to ${draftPercent}%?`}
+                </p>
+                <p className="mt-0.5 text-[10px] text-[var(--unmask-muted)]">
+                  {confirmDirection === "up"
+                    ? "Refill or correct upward — saved only when you confirm."
+                    : "Mistake-proof: confirm before we update your shelf level."}
+                </p>
+                <div className="mt-2.5 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={cancelQuantityConfirm}
+                    className="flex-1 rounded-xl border border-[var(--unmask-divider)] bg-[var(--unmask-canvas)] px-2 py-2 text-[11px] font-semibold text-[var(--unmask-muted)]"
+                  >
+                    Keep {clamped}%
+                  </button>
+                  <button
+                    type="button"
+                    onClick={confirmQuantity}
+                    className={`flex-1 rounded-xl px-2 py-2 text-[11px] font-semibold text-white ${
+                      confirmDirection === "up"
+                        ? "bg-emerald-600 hover:bg-emerald-700"
+                        : "bg-[var(--unmask-core)] hover:bg-[var(--unmask-rich)]"
+                    }`}
+                  >
+                    Save {draftPercent}%
+                  </button>
+                </div>
+              </m.div>
+            )}
+          </AnimatePresence>
         </div>
       )}
     </div>

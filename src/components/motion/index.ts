@@ -8,6 +8,9 @@ export {
 export type { HapticStyle } from "./MotionProvider";
 
 export { ProductVessel3D, inferVesselShape } from "./ProductVessel3D";
+export { LiveRoutineShelf } from "./LiveRoutineShelf";
+export { inferDispenseKind } from "./productDispenseKind";
+export type { DispenseKind } from "./productDispenseKind";
 export type { ProductVessel3DProps, VesselShape } from "./ProductVessel3D";
 
 export { RitualStepCard } from "./RitualStepCard";

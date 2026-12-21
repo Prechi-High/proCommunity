@@ -225,6 +225,8 @@ test("Shelf and Routine screens mount the builder and due-step player", () => {
   assert.match(routinePage, /RitualStepCard/);
   assert.doesNotMatch(routinePage, /Mark as Done & Finish/);
   assert.match(routinePage, /decrementPercent/);
+  assert.match(routinePage, /LiveRoutineShelf/);
+  assert.match(routinePage, /onQuantityConfirm/);
 
   const ritualCard = fs.readFileSync(
     path.resolve("src/components/motion/RitualStepCard.tsx"),

@@ -21,7 +21,7 @@ import {
   Unlock,
   X,
 } from "lucide-react";
-import { RitualStepCard, SessionFinaleCard, useUnmaskReducedMotion } from "@/components/motion";
+import { LiveRoutineShelf, RitualStepCard, SessionFinaleCard, useUnmaskReducedMotion } from "@/components/motion";
 import { m } from "motion/react";
 import {
   EmptyState,
@@ -315,7 +315,12 @@ export function RoutinePage() {
             onAction={() => openAddShelfModal()}
           />
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <>
+          <LiveRoutineShelf
+            items={shelf}
+            onProductClick={(productId) => navigateContext({ type: "product", id: productId })}
+          />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 lg:hidden">
             {shelf.map((item) => (
               <article
                 key={item.id}
@@ -393,6 +398,7 @@ export function RoutinePage() {
               </article>
             ))}
           </div>
+          </>
         )}
       </div>
     );
@@ -647,8 +653,8 @@ export function RoutinePage() {
           busy={playerTrackBusy}
           onComplete={(stepId, opts) => handleStepUsed(stepId, opts)}
           onSkip={(stepId) => handleSkipStep(stepId)}
-          onQuantityChange={(_id, nextPct) =>
-            adjustRoutineQuantity(selectedRoutine.id, currentStep.id, nextPct)
+          onQuantityConfirm={(_id, nextPct) =>
+            void adjustRoutineQuantity(selectedRoutine.id, currentStep.id, nextPct)
           }
           onRefill={(stepId) => void refillRoutineProduct(stepId)}
         />

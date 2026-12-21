@@ -7,14 +7,14 @@ export const RITUAL_USE_DECREMENT_PERCENT = 4;
 export const RITUAL_MOTION = {
   /** Hold-to-apply detent (ms) */
   holdMs: 380,
-  /** Liquid drop + drain animation */
-  dispenseMs: 720,
+  /** Liquid drop / powder dust + drain animation */
+  dispenseMs: 1_100,
   /** Beat between drain settling and success badge */
-  successBeatMs: 280,
+  successBeatMs: 420,
   /** Warm success micro-moment before step advance */
-  shineMs: 360,
+  shineMs: 480,
   /** Total time from apply → onComplete (full motion path) */
-  advanceAfterUseMs: 1_280,
+  advanceAfterUseMs: 2_400,
   /** Reduced-motion apply → advance */
   advanceAfterUseReducedMs: 120,
   skipAdvanceMs: 380,

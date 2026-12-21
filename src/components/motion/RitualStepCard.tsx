@@ -9,6 +9,7 @@ import {
   RITUAL_USE_DECREMENT_PERCENT,
   ritualUseAdvanceDelay,
 } from "./ritualMotionConfig";
+import { inferDispenseKind, type DispenseKind } from "./productDispenseKind";
 
 export interface RitualDueProduct {
   id: string;
@@ -20,6 +21,7 @@ export interface RitualDueProduct {
   modelUrl?: string | null;
   remainingPercent: number;
   vesselShape?: VesselShape;
+  dispenseKind?: DispenseKind;
   sectionLabel?: string;
 }
 
@@ -34,8 +36,8 @@ export interface RitualStepCardProps {
   onComplete: (productId: string, options?: { decrementPercent: number }) => void;
   /** Called when the user explicitly skips the product */
   onSkip: (productId: string) => void;
-  /** Called when the user manually scrubs/adjusts quantity (0–100) */
-  onQuantityChange?: (productId: string, nextPercent: number) => void;
+  /** Called when the user confirms a manual fill adjustment (0–100) */
+  onQuantityConfirm?: (productId: string, nextPercent: number) => void;
   /** Called when the user taps Refill at 0% */
   onRefill?: (productId: string) => void;
   /** Hold duration in ms for tactile anticipation (default 380ms) */
@@ -58,7 +60,7 @@ export function RitualStepCard({
   totalSteps,
   onComplete,
   onSkip,
-  onQuantityChange,
+  onQuantityConfirm,
   onRefill,
   holdDurationMs = 380,
   busy = false,
@@ -85,13 +87,7 @@ export function RitualStepCard({
     setVesselPercent(product.remainingPercent);
     completedHoldRef.current = false;
   }, [product.id, product.remainingPercent]);
-
-  // Sync shelf % when idle; during dispense/shine keep local level so liquid does not drift
-  useEffect(() => {
-    if (feedbackState === "idle") {
-      setVesselPercent(product.remainingPercent);
-    }
-  }, [product.remainingPercent, feedbackState]);
+  // remainingPercent in deps only when switching products (id change resets vessel)
 
   useEffect(() => {
     return () => {
@@ -118,7 +114,10 @@ export function RitualStepCard({
 
     if (!reducedMotion) {
       applyTimersRef.current.push(
-        window.setTimeout(() => setFeedbackState("shine"), RITUAL_MOTION.dispenseMs),
+        window.setTimeout(
+          () => setFeedbackState("shine"),
+          RITUAL_MOTION.dispenseMs + RITUAL_MOTION.successBeatMs,
+        ),
       );
     }
 
@@ -178,6 +177,8 @@ export function RitualStepCard({
   }, []);
 
   const shape = product.vesselShape ?? inferVesselShape(product.category ?? product.name);
+  const dispenseKind =
+    product.dispenseKind ?? inferDispenseKind(product.category ?? product.variantLabel ?? product.name);
 
   return (
     <div className={`relative w-full ${className}`}>
@@ -293,11 +294,10 @@ export function RitualStepCard({
               imageUrl={product.imageUrl}
               modelUrl={product.modelUrl}
               dispenseSignal={dispenseCount}
-              interactiveQuantity={Boolean(onQuantityChange) && feedbackState === "idle"}
-              onQuantityChange={
-                onQuantityChange
-                  ? (next) => onQuantityChange(product.id, next)
-                  : undefined
+              dispenseKind={dispenseKind}
+              interactiveQuantity={Boolean(onQuantityConfirm) && feedbackState === "idle"}
+              onQuantityCommit={
+                onQuantityConfirm ? (next) => onQuantityConfirm(product.id, next) : undefined
               }
               onRefill={onRefill ? () => onRefill(product.id) : undefined}
               size="lg"

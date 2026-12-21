@@ -3,6 +3,7 @@ import { persist } from "zustand/middleware";
 import { useNavigationStore } from "@/store/useNavigationStore";
 import { addShelfProduct, loadShelf } from "@/services/shelfService";
 import { RITUAL_USE_DECREMENT_PERCENT } from "@/components/motion/ritualMotionConfig";
+import { buildShelfWorldFromItems } from "@/services/shelfWorldLayout";
 import {
   adjustRoutineQuantity,
   changeRoutineProduct,
@@ -72,6 +73,9 @@ import type {
   UpdateNotification,
   UserProfile,
   UserSettings,
+  ShelfWorldState,
+  ShelfWorldZone,
+  ShelfWorldDecor,
 } from "@/types/unmask";
 
 
@@ -95,6 +99,7 @@ interface UnmaskState {
 
   routines: Routine[];
   shelf: ShelfItem[];
+  shelfWorld: ShelfWorldState;
   journeys: TrackedJourney[];
 
   circles: Circle[];
@@ -348,6 +353,12 @@ interface UnmaskState {
   setMessagesOpen: (open: boolean) => void;
   updateProfile: (patch: Partial<UserProfile>) => void;
   updateSettings: (patch: Partial<UserSettings>) => void;
+  syncShelfWorldLayout: () => void;
+  renameShelfZone: (zoneId: string, label: string) => void;
+  reorderShelfZoneItems: (zoneId: string, itemIds: string[]) => void;
+  moveShelfItemToZone: (itemId: string, toZoneId: string, index: number) => void;
+  addShelfDecor: (decor: ShelfWorldDecor) => void;
+  removeShelfDecor: (decorId: string) => void;
   markAllNotificationsRead: () => void;
   markNotificationRead: (id: string) => void;
   refreshNotifications: () => number;
@@ -416,6 +427,7 @@ export const useUnmaskStore = create<UnmaskState>()(
               currentUser: null,
               profile: DEFAULT_PROFILE,
               shelf: [],
+      shelfWorld: { zones: [], decor: [] },
             });
           }
 
@@ -449,6 +461,7 @@ export const useUnmaskStore = create<UnmaskState>()(
 
       routines: [],
       shelf: [],
+      shelfWorld: { zones: [], decor: [] },
       journeys: [],
 
       circles: [],
@@ -1026,8 +1039,22 @@ export const useUnmaskStore = create<UnmaskState>()(
             percent: clamped,
           });
           set({ lastTrackResult: result });
-          const routines = await loadRoutineModels(state.currentUser.id);
-          set({ routines });
+          const confirmed =
+            typeof result?.remainingPercent === "number"
+              ? Math.round(result.remainingPercent)
+              : clamped;
+          set((s) => ({
+            routines: s.routines.map((r) =>
+              r.id !== routineId
+                ? r
+                : {
+                    ...r,
+                    steps: r.steps.map((st) =>
+                      st.id !== stepId ? st : { ...st, remainingPercent: confirmed },
+                    ),
+                  },
+            ),
+          }));
           return result;
         } catch (err) {
           console.error(err);
@@ -1376,6 +1403,62 @@ export const useUnmaskStore = create<UnmaskState>()(
       updateSettings: (patch) =>
         set((s) => ({ settings: { ...s.settings, ...patch } })),
 
+      syncShelfWorldLayout: () =>
+        set((s) => ({
+          shelfWorld: buildShelfWorldFromItems(s.shelf, s.shelfWorld),
+        })),
+
+      renameShelfZone: (zoneId, label) =>
+        set((s) => ({
+          shelfWorld: {
+            ...s.shelfWorld,
+            zones: s.shelfWorld.zones.map((z) =>
+              z.id === zoneId ? { ...z, label: label.trim() || z.label } : z,
+            ),
+          },
+        })),
+
+      reorderShelfZoneItems: (zoneId, itemIds) =>
+        set((s) => ({
+          shelfWorld: {
+            ...s.shelfWorld,
+            zones: s.shelfWorld.zones.map((z) =>
+              z.id === zoneId ? { ...z, itemIds } : z,
+            ),
+          },
+        })),
+
+      moveShelfItemToZone: (itemId, toZoneId, index) =>
+        set((s) => {
+          const zones = s.shelfWorld.zones.map((z) => ({
+            ...z,
+            itemIds: z.itemIds.filter((id) => id !== itemId),
+          }));
+          const target = zones.find((z) => z.id === toZoneId);
+          if (target) {
+            const next = [...target.itemIds];
+            next.splice(Math.max(0, index), 0, itemId);
+            target.itemIds = next;
+          }
+          return { shelfWorld: { ...s.shelfWorld, zones } };
+        }),
+
+      addShelfDecor: (decor) =>
+        set((s) => ({
+          shelfWorld: {
+            ...s.shelfWorld,
+            decor: [...s.shelfWorld.decor, decor],
+          },
+        })),
+
+      removeShelfDecor: (decorId) =>
+        set((s) => ({
+          shelfWorld: {
+            ...s.shelfWorld,
+            decor: s.shelfWorld.decor.filter((d) => d.id !== decorId),
+          },
+        })),
+
       markAllNotificationsRead: () =>
         set((s) => ({
           updates: s.updates.map((u) => ({ ...u, unread: false })),
@@ -1495,6 +1578,7 @@ export const useUnmaskStore = create<UnmaskState>()(
         themeMode: state.themeMode,
         settings: state.settings,
         searchHistory: state.searchHistory,
+        shelfWorld: state.shelfWorld,
       }),
     },
   ),

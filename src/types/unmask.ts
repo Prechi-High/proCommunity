@@ -472,6 +472,26 @@ export interface UserSettings {
   contentDomains: BeautyDomain[];
 }
 
+/** Persisted layout for the immersive Routine shelf view */
+export interface ShelfWorldDecor {
+  id: string;
+  kind: "flower" | "sticker";
+  glyph: string;
+  shelfTier: number;
+  xPercent: number;
+}
+
+export interface ShelfWorldZone {
+  id: string;
+  label: string;
+  itemIds: string[];
+}
+
+export interface ShelfWorldState {
+  zones: ShelfWorldZone[];
+  decor: ShelfWorldDecor[];
+}
+
 export interface UpdateNotification {
   id: string;
   actorName?: string;
