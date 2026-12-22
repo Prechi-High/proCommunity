@@ -1,5 +1,10 @@
 import { supabase } from "@/services/authClient";
 import {
+  computeEstimatedFinishAt,
+  formatSizeChip,
+  variantHasTrackableSize,
+} from "@/services/depletion";
+import {
   firstCanonicalUuid,
   isCanonicalProductUuid,
   planShelfVariantResolution,
@@ -18,19 +23,42 @@ function domainFromCategory(category:string): ShelfItem["domain"] {
 
 export async function loadShelf(userId:string):Promise<ShelfItem[]> {
   if(!supabase || !userId) return [];
-  const {data,error}=await supabase.from("shelf_items").select("id,variant_id,category_id,verification_status,added_at,notes,product_variants(id,variant_name,form,products(id,brand_name,canonical_name,metadata,default_category_id,product_categories(id,name,domain)))").eq("user_id",userId).eq("status","active").order("added_at",{ascending:false});
+  const {data,error}=await supabase.from("shelf_items").select("id,variant_id,category_id,verification_status,added_at,notes,product_containers(id,remaining_percent,daily_usage_amount,estimated_finish_at,status),product_variants(id,variant_name,form,size_value,size_unit,products(id,brand_name,canonical_name,metadata,default_category_id,product_categories(id,name,domain)))").eq("user_id",userId).eq("status","active").order("added_at",{ascending:false});
   if(error || !Array.isArray(data)) return [];
   return data.flatMap((row:any)=>{
     const v=row.product_variants; const p=v?.products; const cat=Array.isArray(p?.product_categories)?p.product_categories[0]:p?.product_categories;
     if(!p?.id) return [];
     const categoryId = firstCanonicalUuid(row.category_id, p?.default_category_id, cat?.id) ?? undefined;
+    const containers = Array.isArray(row.product_containers) ? row.product_containers : row.product_containers ? [row.product_containers] : [];
+    const activeContainer = containers.find((c: any) => c?.status === "active") ?? containers[0];
     return [{id:String(row.id),productId:String(p.id),variantId:String(row.variant_id??""),productName:String(p.canonical_name),brand:String(p.brand_name??""),image:String(p.metadata?.image_url??""),
       domain:domainFromCategory(String(cat?.name??"")),ownershipState:"owned",verifiedShelf:row.verification_status!=="unverified",
-      note:String(row.notes??""),usageContext:"",addedAt:row.added_at?new Date(row.added_at).toLocaleDateString():"Today",categoryId} satisfies ShelfItem];
+      note:String(row.notes??""),usageContext:"",addedAt:row.added_at?new Date(row.added_at).toLocaleDateString():"Today",categoryId,
+      remainingPercent: activeContainer?.remaining_percent != null ? Number(activeContainer.remaining_percent) : undefined,
+      dailyUsageAmount: activeContainer?.daily_usage_amount != null ? Number(activeContainer.daily_usage_amount) : undefined,
+      estimatedFinishAt: activeContainer?.estimated_finish_at ? String(activeContainer.estimated_finish_at) : undefined,
+      sizeValue: v?.size_value != null ? Number(v.size_value) : null,
+      sizeUnit: v?.size_unit ? String(v.size_unit) : null,
+    } satisfies ShelfItem];
   });
 }
 
-export async function addShelfProduct(userId:string,product:Product,purchased=true,verified=false):Promise<{ok:boolean;error?:string}> {
+export type AddShelfOptions = {
+  /** User-selected canonical variant (size chip). */
+  variantId?: string;
+  /** Daily usage in variant size units (ml, g, …). */
+  dailyUsageAmount?: number;
+  /** When variant has no catalog size, submit e.g. "50 ml" for normalization. */
+  submittedSizeLabel?: string;
+};
+
+export async function addShelfProduct(
+  userId:string,
+  product:Product,
+  purchased=true,
+  verified=false,
+  options: AddShelfOptions = {},
+):Promise<{ok:boolean;error?:string;estimatedFinishAt?:string}> {
   if(!supabase||!userId) return {ok:false,error:"Sign in required."};
   const { data: sessionData } = await supabase.auth.getSession();
   const accessToken = sessionData.session?.access_token;
@@ -43,7 +71,7 @@ export async function addShelfProduct(userId:string,product:Product,purchased=tr
       brand:product.brand,
       category:product.category,
       image:product.heroImageUrl,
-      variant:product.variantLabel,
+      variant: options.submittedSizeLabel || product.variantLabel,
       canonicalKey:product.canonicalKey,
       officialUrl:product.officialUrl,
       description:product.description,
@@ -57,7 +85,7 @@ export async function addShelfProduct(userId:string,product:Product,purchased=tr
     (typeof normalized?.error === "string" ? normalized.error : undefined);
   const plan = planShelfVariantResolution({
     productId: product.id,
-    normalizedVariantId: normalized?.variant?.id,
+    normalizedVariantId: options.variantId ?? product.catalogVariantId ?? normalized?.variant?.id,
   });
   let variantId: string | undefined;
   if (plan.action === "use-variant") {
@@ -91,7 +119,55 @@ export async function addShelfProduct(userId:string,product:Product,purchased=tr
     return {ok:false,error:shelfAddFailureMessage(error?.message || "Could not add product to Shelf.")};
   }
   const {data:containers}=await supabase.from("product_containers").select("id").eq("shelf_item_id",item.id).eq("status","active").limit(1);
-  if(!containers?.length) await supabase.from("product_containers").insert({shelf_item_id:item.id,user_id:userId,container_number:1,status:purchased?"active":"finished",remaining_percent:purchased?100:0,source:"initial"});
+  let containerId: string | undefined = containers?.[0]?.id;
+  if(!containers?.length) {
+    const { data: createdContainer, error: containerErr } = await supabase.from("product_containers").insert({
+      shelf_item_id:item.id,
+      user_id:userId,
+      container_number:1,
+      status:purchased?"active":"finished",
+      remaining_percent:purchased?100:0,
+      source:"initial",
+      daily_usage_amount: options.dailyUsageAmount && options.dailyUsageAmount > 0 ? options.dailyUsageAmount : null,
+    }).select("id").single();
+    if (containerErr || !createdContainer?.id) {
+      return { ok: false, error: shelfAddFailureMessage(containerErr?.message) };
+    }
+    containerId = createdContainer.id;
+  } else if (options.dailyUsageAmount && options.dailyUsageAmount > 0) {
+    await supabase.from("product_containers").update({
+      daily_usage_amount: options.dailyUsageAmount,
+      updated_at: new Date().toISOString(),
+    }).eq("id", containerId);
+  }
+
+  let estimatedFinishAt: string | undefined;
+  if (containerId && purchased) {
+    const { data: finishIso } = await supabase.rpc("recompute_container_finish_date", {
+      p_container_id: containerId,
+    });
+    if (typeof finishIso === "string") estimatedFinishAt = finishIso;
+
+    const { data: variantRow } = await supabase
+      .from("product_variants")
+      .select("size_value,size_unit")
+      .eq("id", variantId)
+      .maybeSingle();
+    const hasSize = variantHasTrackableSize(
+      (variantRow as any)?.size_value,
+      (variantRow as any)?.size_unit,
+    );
+    if (!hasSize && !options.submittedSizeLabel) {
+      // Server may still lack size; client should prompt once — not a hard failure.
+    } else if (!estimatedFinishAt && options.dailyUsageAmount && variantRow) {
+      const finish = computeEstimatedFinishAt({
+        sizeValue: Number((variantRow as any).size_value),
+        remainingPercent: 100,
+        dailyUsageAmount: options.dailyUsageAmount,
+      });
+      if (finish) estimatedFinishAt = finish.toISOString();
+    }
+  }
   const canonicalProductId = firstCanonicalUuid((variant as any)?.product_id, normalized?.product?.id);
   if (verified && canonicalProductId) {
     await supabase.from("owner_verifications").upsert({
@@ -110,7 +186,16 @@ export async function addShelfProduct(userId:string,product:Product,purchased=tr
       updated_at:new Date().toISOString(),
     }, { onConflict:"user_id,product_id" });
   }
-  return {ok:true};
+  return {ok:true, estimatedFinishAt};
+}
+
+export function formatShelfFinishHint(item: ShelfItem): string | null {
+  if (!item.estimatedFinishAt) return null;
+  const finish = new Date(item.estimatedFinishAt);
+  if (Number.isNaN(finish.getTime())) return null;
+  const label = finish.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const size = formatSizeChip(item.sizeValue, item.sizeUnit);
+  return `About ${size} left — est. empty ${label}`;
 }
 
 export async function verifyShelfProduct(

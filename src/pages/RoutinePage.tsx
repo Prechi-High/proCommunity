@@ -32,6 +32,7 @@ import { HOME_VISUALS } from "@/data/runtimeData";
 import { useNavigationStore } from "@/store/useNavigationStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import type { Routine } from "@/types/unmask";
+import { isNearFinish } from "@/services/depletion";
 import { addRoutineProgressPhoto } from "@/services/routineService";
 import {
   defaultRoutineDetailPeriod,
@@ -654,6 +655,19 @@ export function RoutinePage() {
         ) : null}
 
         {/* Tactile 3D Vessel + Hold-to-Apply Ritual Card */}
+        {isNearFinish(currentStep.estimatedFinishAt) ? (
+          <p className="rounded-[12px] border border-[#E8C9A8] bg-[#FFF6ED] px-3 py-2 text-[12px] font-medium text-[#6B4A2E] text-center">
+            Running low — est. empty{" "}
+            {currentStep.estimatedFinishAt
+              ? new Date(currentStep.estimatedFinishAt).toLocaleDateString(undefined, {
+                  month: "short",
+                  day: "numeric",
+                })
+              : "soon"}
+            . Consider a refill before it disappears from your routine.
+          </p>
+        ) : null}
+
         <RitualStepCard
           product={{
             id: currentStep.id,

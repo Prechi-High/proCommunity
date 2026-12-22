@@ -268,4 +268,10 @@ test("Shelf and Routine screens mount the builder and due-step player", () => {
 
   const flow = fs.readFileSync(path.resolve("src/components/sheets/AddShelfFlow.tsx"), "utf8");
   assert.match(flow, /isCanonicalProductUuid\(initialProductId\)/);
+  assert.match(flow, /ShelfAddDetails/);
+  assert.match(flow, /listCatalogVariants/);
+
+  const shelf = fs.readFileSync(path.resolve("src/services/shelfService.ts"), "utf8");
+  assert.match(shelf, /recompute_container_finish_date/);
+  assert.match(shelf, /daily_usage_amount/);
 });

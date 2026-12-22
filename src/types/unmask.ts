@@ -126,6 +126,16 @@ export interface Product {
   resolutionScore?: number;
   resolutionDecision?: "AUTO_RESOLVE" | "CONFIRM" | "WEAK_CONFIRM" | "UNRESOLVED" | "CATALOG";
   resolutionRequestId?: string;
+  /** Canonical product_variants.id when search/catalog returns a specific size row */
+  catalogVariantId?: string;
+}
+
+export interface CatalogVariant {
+  id: string;
+  variantName: string;
+  sizeValue: number | null;
+  sizeUnit: string | null;
+  form: string | null;
 }
 
 export interface CommunityAnswer {
@@ -254,6 +264,11 @@ export interface ShelfItem {
   usageContext: string;
   addedAt: string;
   categoryId?: string;
+  remainingPercent?: number;
+  dailyUsageAmount?: number;
+  estimatedFinishAt?: string;
+  sizeValue?: number | null;
+  sizeUnit?: string | null;
 }
 
 export interface RoutineStep {
@@ -281,6 +296,9 @@ export interface RoutineStep {
   variantId?: string;
   containerId?: string | null;
   containerNumber?: number;
+  estimatedFinishAt?: string | null;
+  sizeValue?: number | null;
+  sizeUnit?: string | null;
   model3dUrl?: string | null;
   model3dThumbnailUrl?: string | null;
 }

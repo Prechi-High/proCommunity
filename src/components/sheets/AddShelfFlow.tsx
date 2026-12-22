@@ -1,8 +1,22 @@
 import { useEffect, useState, type ChangeEvent } from "react";
 import { ArrowRight, Camera, CheckCircle2, Loader2, Package, Search, Sparkles } from "lucide-react";
 import { BottomSheet, SafeImage, UnmaskProgress } from "@/components/ui/Primitives";
-import { ProductSearchError, getProductById, searchProducts, suggestProducts, type ProductSuggestion } from "@/services/catalogService";
+import {
+  ProductSearchError,
+  getProductById,
+  listCatalogVariants,
+  searchProducts,
+  suggestProducts,
+  type ProductSuggestion,
+} from "@/services/catalogService";
+import {
+  computeEstimatedFinishAt,
+  formatSizeChip,
+  parseSize,
+  variantHasTrackableSize,
+} from "@/services/depletion";
 import { isCanonicalProductUuid } from "@/services/productIdentity";
+import type { CatalogVariant } from "@/types/unmask";
 import { identifyProductsFromPhoto, verifyShelfProduct } from "@/services/shelfService";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import type { Product } from "@/types/unmask";
@@ -40,6 +54,93 @@ function progressItems(stage: ProgressStage) {
     { text: "A new product is entering your Shelf 😍", source: "Unmask Shelf", icon: "sparkles" as const },
     { text: "Making your Shelf look good", source: "Unmask Shelf", icon: "package" as const },
   ];
+}
+
+function ShelfAddDetails({
+  variants,
+  selectedVariantId,
+  onSelectVariant,
+  dailyUsage,
+  onDailyUsageChange,
+  submittedSize,
+  onSubmittedSizeChange,
+  previewFinishAt,
+}: {
+  variants: CatalogVariant[];
+  selectedVariantId: string;
+  onSelectVariant: (id: string) => void;
+  dailyUsage: string;
+  onDailyUsageChange: (v: string) => void;
+  submittedSize: string;
+  onSubmittedSizeChange: (v: string) => void;
+  previewFinishAt: string | null;
+}) {
+  const chosen = variants.find((v) => v.id === selectedVariantId);
+  const needsSize =
+    chosen &&
+    !variantHasTrackableSize(chosen.sizeValue, chosen.sizeUnit) &&
+    !parseSize(submittedSize);
+
+  return (
+    <div className="rounded-[16px] border border-[#E8E0E0] bg-[#FFFBFB] p-3 space-y-3">
+      <p className="text-[12px] font-semibold text-[#201316]">Size &amp; usage</p>
+      {variants.length > 1 ? (
+        <div className="flex flex-wrap gap-2">
+          {variants.map((v) => {
+            const active = v.id === selectedVariantId;
+            const label = formatSizeChip(v.sizeValue, v.sizeUnit);
+            return (
+              <button
+                key={v.id}
+                type="button"
+                onClick={() => onSelectVariant(v.id)}
+                className={`rounded-full border px-3 py-1.5 text-[12px] font-semibold transition-colors ${
+                  active
+                    ? "border-[#690719] bg-[#690719] text-white"
+                    : "border-[#E0D4D6] bg-white text-[#4A383B]"
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      ) : variants.length === 1 ? (
+        <p className="text-[12px] text-[#6B575A]">Size · {formatSizeChip(variants[0].sizeValue, variants[0].sizeUnit)}</p>
+      ) : null}
+
+      {needsSize ? (
+        <label className="block space-y-1">
+          <span className="text-[11px] font-medium text-[#6B575A]">We need the size once (e.g. 50 ml)</span>
+          <input
+            value={submittedSize}
+            onChange={(e) => onSubmittedSizeChange(e.target.value)}
+            placeholder="50 ml"
+            className="w-full min-h-[42px] px-3 rounded-[10px] border border-[#E8E0E0] bg-white text-[14px]"
+          />
+        </label>
+      ) : null}
+
+      <label className="block space-y-1">
+        <span className="text-[11px] font-medium text-[#6B575A]">
+          How much do you use per day? ({formatSizeChip(chosen?.sizeValue, chosen?.sizeUnit).replace("Standard", "product units")})
+        </span>
+        <input
+          inputMode="decimal"
+          value={dailyUsage}
+          onChange={(e) => onDailyUsageChange(e.target.value)}
+          placeholder="1"
+          className="w-full min-h-[42px] px-3 rounded-[10px] border border-[#E8E0E0] bg-white text-[14px]"
+        />
+      </label>
+
+      {previewFinishAt ? (
+        <p className="text-[11px] text-[#176B57] font-medium">
+          Est. empty {previewFinishAt}
+        </p>
+      ) : null}
+    </div>
+  );
 }
 
 function ProductResult({ product, selected, onSelect }: { product: Product; selected: boolean; onSelect: () => void }) {
@@ -100,6 +201,10 @@ export function AddShelfFlow() {
   const [progress, setProgress] = useState<ProgressStage>("idle");
   const [message, setMessage] = useState("");
   const [addedProduct, setAddedProduct] = useState<Product | null>(null);
+  const [catalogVariants, setCatalogVariants] = useState<CatalogVariant[]>([]);
+  const [selectedVariantId, setSelectedVariantId] = useState("");
+  const [dailyUsage, setDailyUsage] = useState("1");
+  const [submittedSize, setSubmittedSize] = useState("");
 
   useEffect(() => {
     if (!open) return;
@@ -114,7 +219,55 @@ export function AddShelfFlow() {
     setBusy(false);
     setProgress("idle");
     setAddedProduct(null);
+    setCatalogVariants([]);
+    setSelectedVariantId("");
+    setDailyUsage("1");
+    setSubmittedSize("");
   }, [open]);
+
+  useEffect(() => {
+    if (!selected) {
+      setCatalogVariants([]);
+      setSelectedVariantId("");
+      return;
+    }
+    if (!isCanonicalProductUuid(selected.id)) {
+      setCatalogVariants([]);
+      setSelectedVariantId(selected.catalogVariantId ?? "");
+      return;
+    }
+    let live = true;
+    void listCatalogVariants(selected.id).then((rows) => {
+      if (!live) return;
+      setCatalogVariants(rows);
+      const preferred =
+        selected.catalogVariantId && rows.some((r) => r.id === selected.catalogVariantId)
+          ? selected.catalogVariantId
+          : rows.length === 1
+            ? rows[0].id
+            : rows.find((r) => variantHasTrackableSize(r.sizeValue, r.sizeUnit))?.id ?? rows[0]?.id ?? "";
+      setSelectedVariantId(preferred ?? "");
+    });
+    return () => {
+      live = false;
+    };
+  }, [selected]);
+
+  const previewFinishAt = (() => {
+    const chosen = catalogVariants.find((v) => v.id === selectedVariantId);
+    const parsed = submittedSize ? parseSize(submittedSize) : null;
+    const sizeValue = chosen?.sizeValue ?? parsed?.value;
+    const daily = Number(dailyUsage);
+    if (sizeValue == null || !Number.isFinite(daily) || daily <= 0) return null;
+    const finish = computeEstimatedFinishAt({
+      sizeValue,
+      remainingPercent: 100,
+      dailyUsageAmount: daily,
+    });
+    return finish
+      ? finish.toLocaleDateString(undefined, { month: "short", day: "numeric" })
+      : null;
+  })();
 
   useEffect(() => {
     if (!open || !initialProductId || !isCanonicalProductUuid(initialProductId)) return;
@@ -250,26 +403,7 @@ export function AddShelfFlow() {
         return;
       }
 
-      setProgress("adding");
-      const added = await addToShelf({
-        productId: highConfidence.id,
-        product: highConfidence,
-        closeModal: false,
-        ownershipState: "owned",
-        verifiedShelf: true,
-        note: "",
-        usageContext: "",
-      });
-
-      if (!added.ok) {
-        setMessage(added.error || "The product was verified, but we couldn't add it to your Shelf.");
-        return;
-      }
-
-      setAddedProduct(highConfidence);
-      setMessage("Verified and added to your Shelf.");
-      setMode("success");
-      window.setTimeout(() => close(), 1200);
+      setMessage("Photo verified. Pick size and daily usage below, then add to your Shelf.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not process the photo.");
     } finally {
@@ -280,6 +414,21 @@ export function AddShelfFlow() {
 
   const addSelected = async () => {
     if (!selected || !requireAuth()) return;
+    const daily = Number(dailyUsage);
+    if (catalogVariants.length > 1 && !selectedVariantId) {
+      setMessage("Choose a size before adding to your Shelf.");
+      return;
+    }
+    const chosen = catalogVariants.find((v) => v.id === selectedVariantId);
+    if (
+      chosen &&
+      !variantHasTrackableSize(chosen.sizeValue, chosen.sizeUnit) &&
+      !parseSize(submittedSize) &&
+      !selected.variantLabel
+    ) {
+      setMessage("Add the product size (e.g. 50 ml) so we can estimate when it runs out.");
+      return;
+    }
 
     setBusy(true);
     setProgress("adding");
@@ -307,6 +456,9 @@ export function AddShelfFlow() {
         verifiedShelf: verified,
         note: "",
         usageContext: "",
+        variantId: selectedVariantId || selected.catalogVariantId,
+        dailyUsageAmount: Number.isFinite(daily) && daily > 0 ? daily : undefined,
+        submittedSizeLabel: submittedSize.trim() || undefined,
       });
       if (!result.ok) {
         setMessage(result.error || "Could not add this product to your Shelf.");
@@ -438,10 +590,22 @@ export function AddShelfFlow() {
           ) : null}
 
           {selected ? (
-            <button type="button" disabled={busy} onClick={() => void addSelected()} className="w-full min-h-[50px] rounded-[15px] bg-[#690719] text-white font-semibold flex items-center justify-center gap-2 disabled:opacity-60 active:scale-[0.99] transition-all">
-              {busy ? <Loader2 size={17} className="animate-spin" /> : <Package size={17} />}
-              Add selected product to Shelf
-            </button>
+            <>
+              <ShelfAddDetails
+                variants={catalogVariants}
+                selectedVariantId={selectedVariantId}
+                onSelectVariant={setSelectedVariantId}
+                dailyUsage={dailyUsage}
+                onDailyUsageChange={setDailyUsage}
+                submittedSize={submittedSize}
+                onSubmittedSizeChange={setSubmittedSize}
+                previewFinishAt={previewFinishAt}
+              />
+              <button type="button" disabled={busy} onClick={() => void addSelected()} className="w-full min-h-[50px] rounded-[15px] bg-[#690719] text-white font-semibold flex items-center justify-center gap-2 disabled:opacity-60 active:scale-[0.99] transition-all">
+                {busy ? <Loader2 size={17} className="animate-spin" /> : <Package size={17} />}
+                Add selected product to Shelf
+              </button>
+            </>
           ) : null}
 
           <p className="text-[11px] text-[#6B575A] text-center">A product photo is checked automatically before it is added to your Shelf.</p>
@@ -472,10 +636,22 @@ export function AddShelfFlow() {
           ))}
 
           {selected ? (
-            <button type="button" disabled={busy} onClick={() => void addSelected()} className="w-full min-h-[50px] rounded-[15px] bg-[#690719] text-white font-semibold flex items-center justify-center gap-2 disabled:opacity-60">
-              {busy ? <Loader2 size={17} className="animate-spin" /> : <Package size={17} />}
-              Add selected product to Shelf
-            </button>
+            <>
+              <ShelfAddDetails
+                variants={catalogVariants}
+                selectedVariantId={selectedVariantId}
+                onSelectVariant={setSelectedVariantId}
+                dailyUsage={dailyUsage}
+                onDailyUsageChange={setDailyUsage}
+                submittedSize={submittedSize}
+                onSubmittedSizeChange={setSubmittedSize}
+                previewFinishAt={previewFinishAt}
+              />
+              <button type="button" disabled={busy} onClick={() => void addSelected()} className="w-full min-h-[50px] rounded-[15px] bg-[#690719] text-white font-semibold flex items-center justify-center gap-2 disabled:opacity-60">
+                {busy ? <Loader2 size={17} className="animate-spin" /> : <Package size={17} />}
+                Add selected product to Shelf
+              </button>
+            </>
           ) : null}
 
           {message ? <p className="text-[12px] text-[#6B575A]">{message}</p> : null}

@@ -1,6 +1,6 @@
 import { supabase } from "@/services/authClient";
 import { isCanonicalProductUuid } from "@/services/productIdentity";
-import type { Product } from "@/types/unmask";
+import type { CatalogVariant, Product } from "@/types/unmask";
 
 function domainFromCategory(category: string): Product["domain"] {
   if (/makeup/i.test(category)) return "Makeup";
@@ -20,7 +20,6 @@ function mapProduct(p: any): Product {
     category,
     domain: domainFromCategory(category),
     heroImageUrl: String(p?.image ?? ""),
-    variantLabel: p?.variant ? String(p.variant) : undefined,
     canonicalKey: p?.canonicalKey ? String(p.canonicalKey) : undefined,
     officialUrl: p?.officialUrl ? String(p.officialUrl) : undefined,
     source: p?.source ? String(p.source) : undefined,
@@ -31,6 +30,13 @@ function mapProduct(p: any): Product {
     resolutionScore: typeof p?.score === "number" ? p.score : undefined,
     resolutionDecision: p?.decision ? String(p.decision) as Product["resolutionDecision"] : undefined,
     resolutionRequestId: p?.requestId ? String(p.requestId) : undefined,
+    catalogVariantId: p?.variantId ? String(p.variantId) : undefined,
+    variantLabel:
+      p?.variant != null
+        ? String(p.variant)
+        : p?.sizeValue != null && p?.sizeUnit
+          ? `${p.sizeValue} ${p.sizeUnit}`
+          : undefined,
   };
 }
 
@@ -135,6 +141,23 @@ export async function listProducts(limit = 30): Promise<Product[]> {
       officialUrl: row.metadata?.official_url ?? "", description: row.description, form: v?.form, source: "catalog",
     }));
   }).filter((p: Product) => p.id && p.name);
+}
+
+export async function listCatalogVariants(productId: string): Promise<CatalogVariant[]> {
+  if (!isCanonicalProductUuid(productId) || !supabase) return [];
+  const { data, error } = await supabase
+    .from("product_variants")
+    .select("id,variant_name,form,size_value,size_unit")
+    .eq("product_id", productId)
+    .order("size_value", { ascending: true, nullsFirst: false });
+  if (error || !Array.isArray(data)) return [];
+  return data.map((row: any) => ({
+    id: String(row.id),
+    variantName: String(row.variant_name ?? "Standard"),
+    sizeValue: row.size_value != null ? Number(row.size_value) : null,
+    sizeUnit: row.size_unit ? String(row.size_unit) : null,
+    form: row.form ? String(row.form) : null,
+  }));
 }
 
 export async function getProductById(id: string): Promise<Product | null> {

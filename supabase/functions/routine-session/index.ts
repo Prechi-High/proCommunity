@@ -220,7 +220,7 @@ Deno.serve(async (req) => {
     let query = db
       .from("routines")
       .select(
-        "*,routine_sections(*),routine_categories(*,product_categories(*)),routine_products(*,routine_product_containers(*,product_containers(*)),shelf_items(*,product_variants(*,products(*),product_3d_assets(*))))",
+        "*,routine_sections(*),routine_categories(*,product_categories(*)),routine_products(*,routine_product_containers(*,product_containers(id,remaining_percent,estimated_finish_at,daily_usage_amount,status,container_number)),shelf_items(*,product_variants(*,products(*),product_3d_assets(*))))",
       )
       .eq("user_id", user.id)
       .order("created_at", { ascending: false });
@@ -378,6 +378,9 @@ Deno.serve(async (req) => {
             sectionId: cat?.section_id ?? activeSection?.id ?? null,
             sectionType: sections.find((s: any) => s.id === cat?.section_id)?.section_type ?? activeSection?.section_type ?? "anytime",
             remainingPercent: Number(container?.remaining_percent ?? 100),
+            estimatedFinishAt: container?.estimated_finish_at ?? null,
+            sizeValue: variant?.size_value ?? null,
+            sizeUnit: variant?.size_unit ?? null,
             containerId: container?.id ?? null,
             containerNumber: container?.container_number ?? 1,
             model3dUrl: asset3d?.model_url ?? null,

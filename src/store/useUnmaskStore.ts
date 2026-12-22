@@ -296,6 +296,9 @@ interface UnmaskState {
     verifiedShelf: boolean;
     note: string;
     usageContext: string;
+    variantId?: string;
+    dailyUsageAmount?: number;
+    submittedSizeLabel?: string;
   }) => Promise<{ ok: boolean; error?: string }>;
   toggleShelfVerification: (shelfItemId: string) => void;
   addJourney: (input: {
@@ -1206,6 +1209,11 @@ export const useUnmaskStore = create<UnmaskState>()(
           product,
           input.ownershipState !== "wishlist",
           input.verifiedShelf,
+          {
+            variantId: input.variantId,
+            dailyUsageAmount: input.dailyUsageAmount,
+            submittedSizeLabel: input.submittedSizeLabel,
+          },
         );
         if (!result.ok) return result;
 
