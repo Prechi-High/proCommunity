@@ -100,3 +100,40 @@ export function validateCircleRoutinePolicy(
 export function nextJourneyRoutineSequence(existingMax: number): number {
   return Math.max(0, existingMax) + 1;
 }
+
+/** Server-backed journey ids are UUIDs; legacy client-only ids used `j-` prefixes. */
+export function isServerJourneyId(id: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    id,
+  );
+}
+
+export function findAuthorProductJourney(
+  journeys: TrackedJourney[],
+  productId: string,
+  authorId: string,
+): TrackedJourney | undefined {
+  return journeys.find((j) => {
+    if (j.authorId !== authorId) return false;
+    if (j.lifecycleStatus === "ended" || j.status === "finished") return false;
+    return j.productId === productId;
+  });
+}
+
+export function mapServerMilestoneRows(
+  rows: Record<string, unknown>[],
+): TrackedJourney["milestones"] {
+  return rows.map((row) => {
+    const created = row.created_at != null ? String(row.created_at) : "";
+    const dateLabel = created
+      ? new Date(created).toLocaleDateString(undefined, { month: "short", day: "numeric" })
+      : "Recorded";
+    return {
+      id: String(row.id ?? `ms-${created}`),
+      label: String(row.title ?? "Milestone"),
+      note: row.note != null ? String(row.note) : "",
+      date: dateLabel,
+      status: row.achieved_at != null ? "Achieved" : "Logged",
+    };
+  });
+}

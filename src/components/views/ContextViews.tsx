@@ -1178,7 +1178,6 @@ function JourneyDetailView({ id }: { id: string }) {
   const routines = useUnmaskStore((s) => s.routines);
   const profile = useUnmaskStore((s) => s.profile);
   const addJourneyMilestone = useUnmaskStore((s) => s.addJourneyMilestone);
-  const recordJourneyMilestoneOnServer = useUnmaskStore((s) => s.recordJourneyMilestoneOnServer);
   const endJourneyOnServer = useUnmaskStore((s) => s.endJourneyOnServer);
   const setPendingJourneyAttachId = useUnmaskStore((s) => s.setPendingJourneyAttachId);
   const setCreateRoutineModalOpen = useUnmaskStore((s) => s.setCreateRoutineModalOpen);
@@ -1245,7 +1244,7 @@ function JourneyDetailView({ id }: { id: string }) {
         {isOwner ? (
           <button
             type="button"
-            onClick={() => toggleJourneyVisibility(journey.id)}
+            onClick={() => void toggleJourneyVisibility(journey.id)}
             className="px-2.5 py-1 rounded-full bg-[#F5ECEE] dark:bg-[#1B1316] text-[11px] font-semibold text-[#690719] dark:text-[#D1687A] cursor-pointer"
           >
             {journey.visibility === "public" ? "Public" : "Private"}
@@ -1566,12 +1565,7 @@ function JourneyDetailView({ id }: { id: string }) {
                 type="button"
                 disabled={!note.trim()}
                 onClick={() => {
-                  const isServerJourney = /^[0-9a-f-]{36}$/i.test(journey.id);
-                  if (isServerJourney) {
-                    void recordJourneyMilestoneOnServer(journey.id, label || status, note.trim());
-                  } else {
-                    addJourneyMilestone(journey.id, label, note.trim(), status);
-                  }
+                  void addJourneyMilestone(journey.id, label, note.trim(), status);
                   setNote("");
                 }}
                 className="min-h-[44px] px-5 py-2 rounded-full bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2] text-[13px] font-semibold cursor-pointer disabled:opacity-45"
@@ -3581,7 +3575,7 @@ function RoutineSessionView({ id }: { id: string }) {
                   <button
                     type="button"
                     onClick={() => {
-                      addJourneyMilestone(
+                      void addJourneyMilestone(
                         linkedJourney.id,
                         `Day ${journeyDay}`,
                         journeyNote.trim() || "Completed Sunday Reset session.",

@@ -4,6 +4,9 @@ import {
   journeyRecordToTracked,
   mapLegacyToLifecycleStatus,
   mapLifecycleToLegacyStatus,
+  findAuthorProductJourney,
+  isServerJourneyId,
+  mapServerMilestoneRows,
   nextJourneyRoutineSequence,
   rowToJourneyRecord,
   validateCircleRoutinePolicy,
@@ -115,6 +118,48 @@ test("projectPublicJourneyLabel hides private journeys", () => {
 test("journeyEventToUpdateTitle maps lifecycle events", () => {
   assert.equal(journeyEventToUpdateTitle("journey.created"), "Journey started");
   assert.equal(journeyEventToUpdateTitle("journey.ended"), "Journey ended");
+});
+
+test("isServerJourneyId distinguishes UUID from legacy client ids", () => {
+  assert.equal(isServerJourneyId("550e8400-e29b-41d4-a716-446655440000"), true);
+  assert.equal(isServerJourneyId("j-1734567890"), false);
+});
+
+test("findAuthorProductJourney matches active product journey for author", () => {
+  const journeys = [
+    {
+      id: "550e8400-e29b-41d4-a716-446655440000",
+      authorId: "u1",
+      productId: "prod-a",
+      status: "currently_using" as const,
+      lifecycleStatus: "active" as const,
+    },
+    {
+      id: "j-old",
+      authorId: "u1",
+      productId: "prod-b",
+      status: "finished" as const,
+      lifecycleStatus: "ended" as const,
+    },
+  ] as import("../src/types/unmask.ts").TrackedJourney[];
+  const match = findAuthorProductJourney(journeys, "prod-a", "u1");
+  assert.equal(match?.id, "550e8400-e29b-41d4-a716-446655440000");
+  assert.equal(findAuthorProductJourney(journeys, "prod-b", "u1"), undefined);
+});
+
+test("mapServerMilestoneRows maps journey_milestones rows", () => {
+  const rows = mapServerMilestoneRows([
+    {
+      id: "m1",
+      title: "Week 2",
+      note: "Less redness",
+      created_at: "2025-01-15T12:00:00Z",
+      achieved_at: "2025-01-15T12:00:00Z",
+    },
+  ]);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].label, "Week 2");
+  assert.equal(rows[0].status, "Achieved");
 });
 
 test("ended journey maps to finished legacy status for UI", () => {

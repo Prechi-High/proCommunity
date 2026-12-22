@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 import { SafeImage } from "@/components/ui/Primitives";
 import { CATALOG_PRODUCTS, EMPTY_PRODUCT } from "@/data/runtimeData";
+import { findAuthorProductJourney } from "@/lib/journeyCompat";
 import { useNavigationStore } from "@/store/useNavigationStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import type { MomentFormatId, Routine } from "@/types/unmask";
@@ -372,17 +373,19 @@ export function RoutineMomentFlow({
   };
 
   const handleFinalPublish = () => {
+    void (async () => {
     const finalNote = noticedText.trim() || cfg.defaultNoticed;
     const finalMedia = coverFrame || media;
 
     let linkedJourneyId: string | undefined;
     if (saveToJourney) {
-      const existingJourney = journeys.find(
-        (j) =>
-          j.productId === selectedProduct.id && j.authorId === profile.id,
+      const existingJourney = findAuthorProductJourney(
+        journeys,
+        selectedProduct.id,
+        profile.id,
       );
       if (existingJourney) {
-        addJourneyMilestone(
+        await addJourneyMilestone(
           existingJourney.id,
           journeyDay,
           finalNote,
@@ -391,7 +394,7 @@ export function RoutineMomentFlow({
         );
         linkedJourneyId = existingJourney.id;
       } else {
-        linkedJourneyId = addJourney({
+        linkedJourneyId = await addJourney({
           title: `${selectedProduct.name} Log`,
           productId: selectedProduct.id,
           frequency: cfg.routineFrequency,
@@ -418,6 +421,7 @@ export function RoutineMomentFlow({
     });
 
     setStep("live");
+    })();
   };
 
   const handleExternalShare = (platform: string) => {

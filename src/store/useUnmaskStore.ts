@@ -40,8 +40,9 @@ import {
   loadUserJourneys,
   addJourneyMilestoneRecord,
   linkRoutineToJourney,
+  updateJourney,
 } from "@/services/journeyService";
-import { journeyRecordToTracked } from "@/lib/journeyCompat";
+import { isServerJourneyId, journeyRecordToTracked } from "@/lib/journeyCompat";
 import { emitJourneyEvent, journeyEventToUpdateTitle } from "@/services/journeyEvents";
 import { validateJourneyReference } from "@/services/communityReferenceValidation";
 import type { JourneyTargetType } from "@/types/unmask";
@@ -236,6 +237,10 @@ interface UnmaskState {
     routineId?: string | null;
     circleId?: string | null;
     visibility?: "private" | "public";
+    legacyProductId?: string | null;
+    legacyProductName?: string | null;
+    legacyBrand?: string | null;
+    legacyImage?: string | null;
   }) => Promise<string>;
   endJourneyOnServer: (journeyId: string, endReason?: string) => Promise<void>;
   recordJourneyMilestoneOnServer: (
@@ -350,6 +355,7 @@ interface UnmaskState {
     submittedSizeLabel?: string;
   }) => Promise<{ ok: boolean; error?: string }>;
   toggleShelfVerification: (shelfItemId: string) => void;
+  /** @deprecated Prefer createJourneyOnServer for new journeys; routes product moments through journey-create. */
   addJourney: (input: {
     title?: string;
     productId: string;
@@ -357,15 +363,15 @@ interface UnmaskState {
     visibility: "private" | "public";
     note: string;
     routineId?: string;
-  }) => string;
+  }) => Promise<string>;
   addJourneyMilestone: (
     journeyId: string,
     label: string,
     note: string,
     status: string,
     photo?: string,
-  ) => void;
-  toggleJourneyVisibility: (journeyId: string) => void;
+  ) => Promise<void>;
+  toggleJourneyVisibility: (journeyId: string) => Promise<void>;
 
   // Ecosystem Social Actions
   toggleFollowProduct: (productId: string) => void;
@@ -421,6 +427,27 @@ interface UnmaskState {
   refreshNotifications: () => number;
   resetUnreadCount: () => void;
   hydrateFromDatabase: () => Promise<void>;
+}
+
+function resolveLegacyProductMeta(
+  state: Pick<UnmaskState, "shelf" | "routines">,
+  productId: string,
+): { productId: string; productName: string; brand: string; image: string } | null {
+  const product = CATALOG_PRODUCTS.find((p) => p.id === productId);
+  const shelfItem = state.shelf.find(
+    (item) => item.productId === productId || item.id === productId,
+  );
+  const routineStep = state.routines
+    .flatMap((routine) => routine.steps)
+    .find((step) => step.productId === productId);
+  const productName = product?.name ?? shelfItem?.productName ?? routineStep?.productName;
+  if (!productId || !productName) return null;
+  return {
+    productId: product?.id ?? productId,
+    productName,
+    brand: product?.brand ?? shelfItem?.brand ?? routineStep?.brand ?? "",
+    image: product?.heroImageUrl ?? shelfItem?.image ?? routineStep?.image ?? "",
+  };
 }
 
 export const useUnmaskStore = create<UnmaskState>()(
@@ -702,6 +729,10 @@ export const useUnmaskStore = create<UnmaskState>()(
           routineId: input.routineId ?? null,
           circleId: input.circleId ?? null,
           visibility: input.visibility ?? "private",
+          legacyProductId: input.legacyProductId ?? null,
+          legacyProductName: input.legacyProductName ?? null,
+          legacyBrand: input.legacyBrand ?? null,
+          legacyImage: input.legacyImage ?? null,
         });
         emitJourneyEvent("journey.created", { journeyId: id, title: input.title });
         state.pushJourneyActivityUpdate("journey.created", { journeyId: id, title: input.title });
@@ -736,6 +767,7 @@ export const useUnmaskStore = create<UnmaskState>()(
           authorId: userId,
           skinType: state.profile.skinType,
           currentRoutineId: detail.currentRoutineId,
+          milestones: detail.milestones,
         });
         set((s) => {
           const exists = s.journeys.some((j) => j.id === journeyId);
@@ -1442,59 +1474,69 @@ export const useUnmaskStore = create<UnmaskState>()(
           ),
         })),
 
-      addJourney: (input) => {
+      addJourney: async (input) => {
         const state = get();
-        const product = CATALOG_PRODUCTS.find((p) => p.id === input.productId);
-        const shelfItem = state.shelf.find(
-          (item) => item.productId === input.productId || item.id === input.productId,
-        );
-        const routineStep = state.routines
-          .flatMap((routine) => routine.steps)
-          .find((step) => step.productId === input.productId);
-        const productName = product?.name ?? shelfItem?.productName ?? routineStep?.productName;
-        if (!input.productId || !productName) return "";
-        const id = `j-${Date.now()}`;
-        const newJourney: TrackedJourney = {
-          id,
-          title: input.title?.trim() || `${productName} Log`,
-          authorName: state.profile.displayName,
-          authorId: state.profile.id,
-          productId: product?.id ?? input.productId,
-          productName,
-          brand: product?.brand ?? shelfItem?.brand ?? routineStep?.brand ?? "",
-          image: product?.heroImageUrl ?? shelfItem?.image ?? routineStep?.image ?? "",
-          routineId: input.routineId,
-          status: "currently_using",
-          usageDuration: "Day 1",
-          frequency: input.frequency,
-          skinType: state.profile.skinType,
-          visibility: input.visibility,
-          ownershipVerified: true,
-          note: input.note || "Documenting baseline before changes.",
-          milestones: [
-            {
-              id: `ms-${Date.now()}`,
-              label: "Day 1",
-              note: input.note || "Started tracking this product.",
-              date: "Today",
-              status: "Baseline",
-            },
-          ],
-        };
-        set((s) => ({
-          journeys: [newJourney, ...s.journeys],
-        }));
-        return id;
+        const meta = resolveLegacyProductMeta(state, input.productId);
+        if (!meta) return "";
+        if (!state.currentUser?.id) {
+          state.setAuthModalOpen(true, "gateway");
+          return "";
+        }
+        try {
+          const id = await state.createJourneyOnServer({
+            title: input.title?.trim() || `${meta.productName} Log`,
+            description: input.note || undefined,
+            routineId: input.routineId ?? null,
+            visibility: input.visibility,
+            legacyProductId: meta.productId,
+            legacyProductName: meta.productName,
+            legacyBrand: meta.brand,
+            legacyImage: meta.image,
+          });
+          await addJourneyMilestoneRecord({
+            journeyId: id,
+            title: "Day 1",
+            note: input.note || "Started tracking this product.",
+            markAchieved: true,
+          });
+          await state.refreshJourneysFromServer();
+          return id;
+        } catch (e) {
+          console.warn("addJourney failed", e);
+          return "";
+        }
       },
 
-      addJourneyMilestone: (journeyId, label, note, status, photo) =>
+      addJourneyMilestone: async (journeyId, label, note, status, photo) => {
+        const state = get();
+        if (isServerJourneyId(journeyId)) {
+          try {
+            await state.recordJourneyMilestoneOnServer(journeyId, label || status, note);
+          } catch (e) {
+            console.warn("addJourneyMilestone server failed", e);
+          }
+          if (photo) {
+            set((s) => ({
+              journeys: s.journeys.map((j) => {
+                if (j.id !== journeyId || j.milestones.length === 0) return j;
+                const last = j.milestones[j.milestones.length - 1];
+                return {
+                  ...j,
+                  milestones: [
+                    ...j.milestones.slice(0, -1),
+                    { ...last, photo },
+                  ],
+                };
+              }),
+            }));
+          }
+          return;
+        }
         set((s) => ({
           journeys: s.journeys.map((j) =>
             j.id === journeyId
               ? {
                   ...j,
-                  usageDuration: label,
-                  note,
                   milestones: [
                     ...j.milestones,
                     {
@@ -1509,16 +1551,27 @@ export const useUnmaskStore = create<UnmaskState>()(
                 }
               : j,
           ),
-        })),
+        }));
+      },
 
-      toggleJourneyVisibility: (journeyId) =>
+      toggleJourneyVisibility: async (journeyId) => {
+        const state = get();
+        const journey = state.journeys.find((j) => j.id === journeyId);
+        if (!journey) return;
+        const nextVisibility = journey.visibility === "private" ? "public" : "private";
         set((s) => ({
           journeys: s.journeys.map((j) =>
-            j.id === journeyId
-              ? { ...j, visibility: j.visibility === "private" ? "public" : "private" }
-              : j,
+            j.id === journeyId ? { ...j, visibility: nextVisibility } : j,
           ),
-        })),
+        }));
+        if (!isServerJourneyId(journeyId) || !state.currentUser?.id) return;
+        try {
+          await updateJourney({ journeyId, visibility: nextVisibility });
+          await state.refreshJourneysFromServer();
+        } catch (e) {
+          console.warn("toggleJourneyVisibility failed", e);
+        }
+      },
 
       toggleFollowProduct: (productId) =>
         set((s) => ({

@@ -212,6 +212,7 @@ export function RoutinePage() {
   }, [selectedRoutine, journeys, myJourneys]);
 
   const handleSaveToJourney = () => {
+    void (async () => {
     if (!selectedRoutine) return;
     const uploaded = logPhotos[logPhotos.length - 1];
     if (uploaded && uploaded.startsWith("data:")) {
@@ -226,7 +227,7 @@ export function RoutinePage() {
     const photo = logPhotos[logPhotos.length - 1] ?? HOME_VISUALS.progressThumb;
 
     if (linkedJourney) {
-      addJourneyMilestone(
+      await addJourneyMilestone(
         linkedJourney.id,
         label,
         noteToSave,
@@ -239,7 +240,7 @@ export function RoutinePage() {
 
     const firstStep = selectedRoutine.steps[0];
     if (firstStep) {
-      const newId = addJourney({
+      const newId = await addJourney({
         title: `${selectedRoutine.title} Log`,
         productId: firstStep.productId,
         frequency: `${selectedRoutine.timeOfDay} routine`,
@@ -248,10 +249,11 @@ export function RoutinePage() {
         routineId: selectedRoutine.id,
       });
       if (newId) {
-        addJourneyMilestone(newId, label, noteToSave, "Logged", photo);
+        await addJourneyMilestone(newId, label, noteToSave, "Logged", photo);
         setSavedMilestoneId(newId);
       }
     }
+    })();
   };
 
   // ============================================================================
@@ -383,13 +385,14 @@ export function RoutinePage() {
                   <button
                     type="button"
                     onClick={() => {
-                      const jid = addJourney({
+                      void addJourney({
                         productId: item.productId,
                         frequency: "Daily",
                         visibility: "private",
                         note: item.note,
+                      }).then((jid) => {
+                        if (jid) navigateContext({ type: "journey", id: jid });
                       });
-                      if (jid) navigateContext({ type: "journey", id: jid });
                     }}
                     className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-[#F9F2F2] dark:bg-[#1B1316] dark:border dark:border-[#2C2023] text-[12px] font-semibold text-[#690719] dark:text-[#F5F3F2] cursor-pointer dark:hover:bg-[#241A1D]"
                   >
@@ -1441,7 +1444,7 @@ export function RoutinePage() {
 
                     <button
                       type="button"
-                      onClick={() => toggleJourneyVisibility(linkedJourney.id)}
+                      onClick={() => void toggleJourneyVisibility(linkedJourney.id)}
                       className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#2C2023] text-[12px] font-semibold text-[#22070B] dark:text-[#F5F3F2] inline-flex items-center gap-1.5 self-start cursor-pointer"
                     >
                       {linkedJourney.visibility === "public" ? (

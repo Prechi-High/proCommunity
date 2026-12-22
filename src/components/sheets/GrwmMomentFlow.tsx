@@ -45,6 +45,7 @@ import {
 } from "lucide-react";
 import { SafeImage } from "@/components/ui/Primitives";
 import { CATALOG_PRODUCTS, EMPTY_PRODUCT } from "@/data/runtimeData";
+import { findAuthorProductJourney } from "@/lib/journeyCompat";
 import { useNavigationStore } from "@/store/useNavigationStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import type { ProductTag } from "@/types/unmask";
@@ -498,6 +499,7 @@ export function GrwmMomentFlow({
   };
 
   const handleFinalPublish = () => {
+    void (async () => {
     const primaryProduct = selectedProducts[0] ?? EMPTY_PRODUCT;
     const productTags: ProductTag[] = selectedProducts.map((p) => ({
       id: p.id,
@@ -511,12 +513,13 @@ export function GrwmMomentFlow({
 
     let linkedJourneyId: string | undefined;
     if (saveToJourney && primaryProduct) {
-      const existingJourney = journeys.find(
-        (j) =>
-          j.productId === primaryProduct.id && j.authorId === profile.id,
+      const existingJourney = findAuthorProductJourney(
+        journeys,
+        primaryProduct.id,
+        profile.id,
       );
       if (existingJourney) {
-        addJourneyMilestone(
+        await addJourneyMilestone(
           existingJourney.id,
           occasion,
           finalCaption,
@@ -525,7 +528,7 @@ export function GrwmMomentFlow({
         );
         linkedJourneyId = existingJourney.id;
       } else {
-        linkedJourneyId = addJourney({
+        linkedJourneyId = await addJourney({
           title: `${primaryProduct.brand} GRWM Log`,
           productId: primaryProduct.id,
           frequency: occasion,
@@ -555,6 +558,7 @@ export function GrwmMomentFlow({
     });
 
     setStep("live");
+    })();
   };
 
   const handleExternalShare = (platform: string) => {

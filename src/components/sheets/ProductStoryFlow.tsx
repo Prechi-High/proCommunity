@@ -40,6 +40,7 @@ import {
 } from "lucide-react";
 import { SafeImage } from "@/components/ui/Primitives";
 import { CATALOG_PRODUCTS, EMPTY_PRODUCT } from "@/data/runtimeData";
+import { findAuthorProductJourney } from "@/lib/journeyCompat";
 import { useNavigationStore } from "@/store/useNavigationStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 
@@ -434,6 +435,7 @@ export function ProductStoryFlow({
   };
 
   const handleFinalPublish = () => {
+    void (async () => {
     const finalCaption =
       storyText.trim() ||
       `Honest thoughts after testing ${selectedProduct.name} in my daily routine.`;
@@ -443,12 +445,9 @@ export function ProductStoryFlow({
     if (saveToJourney) {
       const existingJourney =
         attachedJourney ||
-        journeys.find(
-          (j) =>
-            j.productId === selectedProduct.id && j.authorId === profile.id,
-        );
+        findAuthorProductJourney(journeys, selectedProduct.id, profile.id);
       if (existingJourney) {
-        addJourneyMilestone(
+        await addJourneyMilestone(
           existingJourney.id,
           "Product Story",
           finalCaption,
@@ -457,7 +456,7 @@ export function ProductStoryFlow({
         );
         linkedJourneyId = existingJourney.id;
       } else {
-        linkedJourneyId = addJourney({
+        linkedJourneyId = await addJourney({
           title: `${selectedProduct.name} Story`,
           productId: selectedProduct.id,
           frequency: attachedRoutine?.title || "Daily use",
@@ -496,6 +495,7 @@ export function ProductStoryFlow({
     });
 
     setStep("live");
+    })();
   };
 
   const handleExternalShare = (platform: string) => {
