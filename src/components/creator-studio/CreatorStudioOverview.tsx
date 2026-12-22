@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Bell,
   ChevronRight,
@@ -30,12 +30,16 @@ export function CreatorStudioOverview({
   const profile = useUnmaskStore((s) => s.profile);
   const circles = useUnmaskStore((s) => s.circles);
   const setAppMode = useUnmaskStore((s) => s.setAppMode);
+  const refreshMyCirclesFromServer = useUnmaskStore((s) => s.refreshMyCirclesFromServer);
   const questions = useUnmaskStore((s) => s.questions);
   const updates = useUnmaskStore((s) => s.updates);
 
-  const creatorCircles = circles.filter(
-    (c) => c.creatorId === profile.id || c.creatorName === profile.displayName,
-  );
+  useEffect(() => {
+    if (!profile.id) return;
+    void refreshMyCirclesFromServer();
+  }, [profile.id, refreshMyCirclesFromServer]);
+
+  const creatorCircles = circles.filter((c) => c.creatorId === profile.id);
   const circleMembers = creatorCircles.reduce((sum, circle) => sum + circle.memberCount, 0);
 
   const hasCircles = creatorCircles.length > 0;
