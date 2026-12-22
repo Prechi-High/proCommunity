@@ -402,7 +402,6 @@ async function handleEnrichUserSubmission(db: any, job: any) {
     barcode: primary?.barcode ? String(primary.barcode) : undefined,
   });
 
-  let merged = false;
   if (catalog?.variant && catalog.product?.id !== product.id) {
     for (const v of variants) {
       await db.rpc("migrate_variant_references", {
@@ -418,7 +417,6 @@ async function handleEnrichUserSubmission(db: any, job: any) {
         updated_at: new Date().toISOString(),
       })
       .eq("id", product.id);
-    merged = true;
     await setJob(db, job.id, {
       status: "succeeded",
       result_ref: {
