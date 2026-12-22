@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { listOwnedCircles } from "@/services/circleService";
 import {
   Bell,
   ChevronRight,
@@ -28,18 +29,33 @@ export function CreatorStudioOverview({
   onOpenAudience,
 }: CreatorStudioOverviewProps) {
   const profile = useUnmaskStore((s) => s.profile);
+  const currentUserId = useUnmaskStore((s) => s.currentUser?.id ?? "");
   const circles = useUnmaskStore((s) => s.circles);
   const setAppMode = useUnmaskStore((s) => s.setAppMode);
   const refreshMyCirclesFromServer = useUnmaskStore((s) => s.refreshMyCirclesFromServer);
   const questions = useUnmaskStore((s) => s.questions);
   const updates = useUnmaskStore((s) => s.updates);
+  const [ownedFromServer, setOwnedFromServer] = useState<Circle[]>([]);
 
   useEffect(() => {
-    if (!profile.id) return;
+    if (!currentUserId && !profile.id) return;
     void refreshMyCirclesFromServer();
-  }, [profile.id, refreshMyCirclesFromServer]);
+    void listOwnedCircles()
+      .then((owned) => setOwnedFromServer(owned))
+      .catch(() => setOwnedFromServer([]));
+  }, [currentUserId, profile.id, refreshMyCirclesFromServer]);
 
-  const creatorCircles = circles.filter((c) => c.creatorId === profile.id);
+  const ownerId = currentUserId || profile.id;
+  const creatorCircles = useMemo(() => {
+    const byId = new Map<string, Circle>();
+    for (const c of circles) {
+      if (c.creatorId === ownerId) byId.set(c.id, c);
+    }
+    for (const c of ownedFromServer) {
+      byId.set(c.id, c);
+    }
+    return [...byId.values()];
+  }, [circles, ownedFromServer, ownerId]);
   const circleMembers = creatorCircles.reduce((sum, circle) => sum + circle.memberCount, 0);
 
   const hasCircles = creatorCircles.length > 0;
