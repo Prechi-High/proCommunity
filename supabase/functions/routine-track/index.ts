@@ -232,7 +232,7 @@ Deno.serve(async (req) => {
     await Promise.all(sideEffects);
 
     if (container?.id && (action === "used" || action === "adjust")) {
-      await db.rpc("recompute_container_finish_date", { p_container_id: container.id });
+      await db.rpc("enqueue_recompute_finish_date", { p_container_id: container.id });
     }
 
     // Evaluate milestones idempotently when action === "used"

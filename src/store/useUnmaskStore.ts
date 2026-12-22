@@ -2,6 +2,11 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { useNavigationStore } from "@/store/useNavigationStore";
 import { addShelfProduct, loadShelf } from "@/services/shelfService";
+import {
+  fetchInAppNotifications,
+  markAllInAppNotificationsRead,
+  markInAppNotificationsRead,
+} from "@/services/inAppNotifications";
 import { RITUAL_USE_DECREMENT_PERCENT } from "@/components/motion/ritualMotionConfig";
 import { buildShelfWorldFromItems } from "@/services/shelfWorldLayout";
 import {
@@ -44,7 +49,6 @@ import {
   INITIAL_SHELF,
   INITIAL_UPDATES,
   PREVIEW_MOMENTS,
-  PULL_REFRESH_UPDATES,
   ROUTINE_SESSIONS,
 } from "@/data/runtimeData";
 import type {
@@ -422,12 +426,15 @@ export const useUnmaskStore = create<UnmaskState>()(
             const profile = await loadUserProfile(session.user);
             const shelf = await loadShelf(session.user.id);
             const routines = await loadRoutineModels(session.user.id);
+            const inApp = await fetchInAppNotifications();
             set({
               isAuthenticated: true,
               currentUser: session.user,
               profile,
               shelf,
               routines: routines,
+              updates: inApp.updates,
+              unreadCount: inApp.unread,
             });
           } else {
             set({
@@ -1492,13 +1499,16 @@ export const useUnmaskStore = create<UnmaskState>()(
           shelfWorld: { ...s.shelfWorld, setupComplete: true },
         })),
 
-      markAllNotificationsRead: () =>
+      markAllNotificationsRead: () => {
+        void markAllInAppNotificationsRead();
         set((s) => ({
           updates: s.updates.map((u) => ({ ...u, unread: false })),
           unreadCount: 0,
-        })),
+        }));
+      },
 
-      markNotificationRead: (id) =>
+      markNotificationRead: (id) => {
+        void markInAppNotificationsRead([id]);
         set((s) => {
           const nextUpdates = s.updates.map((u) =>
             u.id === id ? { ...u, unread: false } : u,
@@ -1507,21 +1517,18 @@ export const useUnmaskStore = create<UnmaskState>()(
             updates: nextUpdates,
             unreadCount: nextUpdates.filter((u) => u.unread).length,
           };
-        }),
+        });
+      },
 
       refreshNotifications: () => {
-        const s = get();
-        const existingIds = new Set(s.updates.map((u) => u.id));
-        const nextNew = PULL_REFRESH_UPDATES.find((u) => !existingIds.has(u.id));
-        if (!nextNew) {
-          return 0;
-        }
-        const nextUpdates = [{ ...nextNew, unread: true }, ...s.updates];
-        set({
-          updates: nextUpdates,
-          unreadCount: nextUpdates.filter((u) => u.unread).length,
-        });
-        return 1;
+        void (async () => {
+          const inApp = await fetchInAppNotifications();
+          set({
+            updates: inApp.updates,
+            unreadCount: inApp.unread,
+          });
+        })();
+        return 0;
       },
 
       setAppMode: (mode) => set({ appMode: mode }),

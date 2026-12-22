@@ -1,4 +1,11 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import {
+  countDistinctSubmitters,
+  evaluateAutoPromotion,
+  findCatalogMatch,
+  isBarcodeVerifiedOnCatalog,
+  variantKeyFromName,
+} from "../_shared/productCatalogMatch.ts";
 
 const json = (body: unknown, status = 200) =>
   Response.json(body, {
@@ -313,7 +320,268 @@ async function fallback(
   }
 }
 
-async function handleJob(db: any, job: any) {
+const JOB_DEQUEUE_LIMITS: Record<string, number> = {
+  recompute_finish_date: 6,
+  enrich_user_submission: 4,
+  generate_3d: 2,
+};
+
+const NEAR_FINISH_MS = 7 * 86_400_000;
+const LOW_PRODUCT_DEDUPE_PREFIX = "low_product:container:";
+
+async function handleRecomputeFinishDate(db: any, job: any) {
+  const payload = job.input_payload || {};
+  const containerId = String(payload.container_id || "");
+  if (!containerId) {
+    await setJob(db, job.id, {
+      status: "permanent_failure",
+      error_message: "Missing container_id in job payload",
+    });
+    return false;
+  }
+  const { error } = await db.rpc("recompute_container_finish_date", {
+    p_container_id: containerId,
+  });
+  if (error) {
+    await setJob(db, job.id, {
+      status: "retryable_failure",
+      error_message: error.message,
+      next_run_at: new Date(Date.now() + 120000).toISOString(),
+    });
+    return false;
+  }
+  await setJob(db, job.id, {
+    status: "succeeded",
+    result_ref: { container_id: containerId },
+    error_message: null,
+  });
+  return true;
+}
+
+async function handleEnrichUserSubmission(db: any, job: any) {
+  const payload = job.input_payload || {};
+  const productId = String(payload.product_id || "");
+  if (!productId) {
+    await setJob(db, job.id, {
+      status: "permanent_failure",
+      error_message: "Missing product_id in job payload",
+    });
+    return false;
+  }
+
+  const { data: product, error: pErr } = await db
+    .from("products")
+    .select("*,product_variants(*)")
+    .eq("id", productId)
+    .maybeSingle();
+  if (pErr) throw pErr;
+  if (!product) {
+    await setJob(db, job.id, {
+      status: "permanent_failure",
+      error_message: "Product not found",
+    });
+    return false;
+  }
+  if (product.origin !== "user" || product.lifecycle_status !== "pending") {
+    await setJob(db, job.id, {
+      status: "succeeded",
+      result_ref: { skipped: true, reason: "not_pending_user_submission" },
+    });
+    return true;
+  }
+
+  const variants = Array.isArray(product.product_variants) ? product.product_variants : [];
+  const primary = variants[0];
+  const variantKey = String(primary?.normalized_variant_key || variantKeyFromName(String(primary?.variant_name || "standard")));
+
+  const catalog = await findCatalogMatch(db, {
+    excludeProductId: product.id,
+    brand: String(product.brand_name ?? ""),
+    normalizedName: String(product.normalized_name ?? ""),
+    variantKey,
+    barcode: primary?.barcode ? String(primary.barcode) : undefined,
+  });
+
+  let merged = false;
+  if (catalog?.variant && catalog.product?.id !== product.id) {
+    for (const v of variants) {
+      await db.rpc("migrate_variant_references", {
+        p_from_variant_id: v.id,
+        p_to_variant_id: catalog.variant.id,
+      });
+    }
+    await db
+      .from("products")
+      .update({
+        lifecycle_status: "merged",
+        merged_into_id: catalog.product.id,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", product.id);
+    merged = true;
+    await setJob(db, job.id, {
+      status: "succeeded",
+      result_ref: {
+        action: "merged",
+        merged_into_id: catalog.product.id,
+        match_type: catalog.matchType,
+      },
+    });
+    return true;
+  }
+
+  const submitters = await countDistinctSubmitters(
+    db,
+    String(product.normalized_name ?? ""),
+    String(product.brand_name ?? ""),
+  );
+  const barcodeVerified = primary
+    ? isBarcodeVerifiedOnCatalog(primary, catalog?.variant ?? null, catalog?.matchType ?? "")
+    : false;
+  const promoted = evaluateAutoPromotion({
+    barcodeVerified,
+    distinctSubmitterCount: submitters,
+  });
+
+  if (promoted) {
+    await db
+      .from("products")
+      .update({
+        lifecycle_status: "verified",
+        verification_status: "partially_verified",
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", product.id);
+    await setJob(db, job.id, {
+      status: "succeeded",
+      result_ref: {
+        action: "promoted",
+        barcodeVerified,
+        distinctSubmitters: submitters,
+      },
+    });
+    return true;
+  }
+
+  await setJob(db, job.id, {
+    status: "succeeded",
+    result_ref: {
+      action: "noop",
+      barcodeVerified,
+      distinctSubmitters: submitters,
+      catalog_hint: catalog?.product?.id ?? null,
+    },
+  });
+  return true;
+}
+
+function lowProductEnabled(
+  prefs: Array<{ enabled: boolean; routine_id: string | null }>,
+  routineIds: string[],
+): boolean {
+  if (!prefs.length) return true;
+  const global = prefs.find((p) => !p.routine_id);
+  if (global && !global.enabled) return false;
+  const scoped = prefs.filter((p) => p.routine_id && routineIds.includes(p.routine_id));
+  if (!scoped.length) return global?.enabled !== false;
+  return scoped.some((p) => p.enabled);
+}
+
+async function scanNearFinishNotifications(db: any, limit = 15) {
+  const now = new Date();
+  const horizon = new Date(now.getTime() + NEAR_FINISH_MS).toISOString();
+  const { data: containers, error } = await db
+    .from("product_containers")
+    .select(
+      "id,estimated_finish_at,remaining_percent,shelf_items(id,user_id,routine_products(routine_id,status))",
+    )
+    .not("estimated_finish_at", "is", null)
+    .lte("estimated_finish_at", horizon)
+    .gte("estimated_finish_at", now.toISOString())
+    .order("estimated_finish_at", { ascending: true })
+    .limit(limit);
+  if (error) throw error;
+
+  let inserted = 0;
+  for (const row of containers ?? []) {
+    const shelf = row.shelf_items;
+    if (!shelf?.user_id) continue;
+    const userId = String(shelf.user_id);
+    const routineIds = (Array.isArray(shelf.routine_products) ? shelf.routine_products : [])
+      .filter((rp: any) => ["planned", "active"].includes(String(rp.status)))
+      .map((rp: any) => String(rp.routine_id));
+
+    const { data: prefs } = await db
+      .from("routine_notifications")
+      .select("enabled,routine_id")
+      .eq("user_id", userId)
+      .eq("notification_type", "low_product");
+    if (!lowProductEnabled(prefs ?? [], routineIds)) continue;
+
+    const dedupeKey = LOW_PRODUCT_DEDUPE_PREFIX + row.id;
+    const { data: existing } = await db
+      .from("user_in_app_notifications")
+      .select("id")
+      .eq("user_id", userId)
+      .eq("dedupe_key", dedupeKey)
+      .maybeSingle();
+    if (existing?.id) continue;
+
+    const finishLabel = new Date(row.estimated_finish_at).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+    });
+    const { error: insErr } = await db.from("user_in_app_notifications").insert({
+      user_id: userId,
+      notification_type: "low_product",
+      dedupe_key: dedupeKey,
+      title: "Product running low",
+      body: `One of your shelf products may run out around ${finishLabel}.`,
+      payload: {
+        container_id: row.id,
+        estimated_finish_at: row.estimated_finish_at,
+      },
+    });
+    if (!insErr) inserted++;
+  }
+  return inserted;
+}
+
+async function dispatchJob(db: any, job: any) {
+  if (job.job_type === "recompute_finish_date") return handleRecomputeFinishDate(db, job);
+  if (job.job_type === "enrich_user_submission") return handleEnrichUserSubmission(db, job);
+  if (job.job_type === "generate_3d") return handleGenerate3dJob(db, job);
+  await setJob(db, job.id, {
+    status: "permanent_failure",
+    error_message: `Unsupported job_type: ${job.job_type}`,
+  });
+  return false;
+}
+
+async function dequeueJobs(db: any) {
+  const all: any[] = [];
+  for (const [jobType, limit] of Object.entries(JOB_DEQUEUE_LIMITS)) {
+    const { data, error } = await db
+      .from("product_jobs")
+      .select("*")
+      .eq("job_type", jobType)
+      .in("status", ["queued", "processing", "retryable_failure"])
+      .lte("next_run_at", new Date().toISOString())
+      .order("priority", { ascending: false })
+      .order("created_at", { ascending: true })
+      .limit(limit);
+    if (error) throw error;
+    all.push(...(data ?? []));
+  }
+  all.sort((a, b) => {
+    const pr = Number(b.priority || 0) - Number(a.priority || 0);
+    if (pr !== 0) return pr;
+    return String(a.created_at).localeCompare(String(b.created_at));
+  });
+  return all;
+}
+
+async function handleGenerate3dJob(db: any, job: any) {
   const payload = job.input_payload || {};
   const assetId = String(payload.asset_id || "");
   const productId = String(payload.product_id || "");
@@ -570,27 +838,27 @@ Deno.serve(async (req) => {
     const cfg = await db.from("product_worker_config").select("worker_token").eq("id", true).maybeSingle();
     if (!supplied || supplied !== cfg.data?.worker_token) return json({ error: "Unauthorized" }, 401);
 
-    const { data: jobs, error } = await db.from("product_jobs")
-      .select("*")
-      .eq("job_type", "generate_3d")
-      .in("status", ["queued", "processing", "retryable_failure"])
-      .lte("next_run_at", new Date().toISOString())
-      .order("priority", { ascending: false })
-      .order("created_at", { ascending: true })
-      .limit(3);
-
-    if (error) throw error;
+    const jobs = await dequeueJobs(db);
 
     let processed = 0;
-    for (const job of jobs || []) {
-      await handleJob(db, job);
+    for (const job of jobs) {
+      await dispatchJob(db, job);
       processed++;
+    }
+
+    let nearFinishInserted = 0;
+    try {
+      nearFinishInserted = await scanNearFinishNotifications(db, 12);
+    } catch (scanErr) {
+      console.error("near-finish scan failed", scanErr);
     }
 
     return json({
       ok: true,
       processed,
-      checked: (jobs || []).length,
+      checked: jobs.length,
+      near_finish_inserted: nearFinishInserted,
+      job_types: Object.keys(JOB_DEQUEUE_LIMITS),
       providers: PROVIDERS,
       primary: "stable-fast-3d",
       fallback: "triposr",

@@ -176,6 +176,21 @@ Deno.serve(async (req) => {
         .single();
       if (created.error) throw created.error;
       product = created.data;
+
+      if (isUserSubmitted) {
+        await admin.from("product_jobs").upsert(
+          {
+            job_key: "enrich_user_submission:" + product.id,
+            job_type: "enrich_user_submission",
+            status: "queued",
+            priority: 18,
+            input_hash: product.id,
+            input_payload: { product_id: product.id },
+            next_run_at: new Date().toISOString(),
+          },
+          { onConflict: "job_key" },
+        );
+      }
     } else if (brandRow?.id && !product.brand_id) {
       await admin
         .from("products")
