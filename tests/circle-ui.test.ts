@@ -1,0 +1,22 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+
+test("circle live UI components are wired into app shells", () => {
+  const root = process.cwd();
+  const ctx = fs.readFileSync(path.join(root, "src/components/views/ContextViews.tsx"), "utf8");
+  assert.match(ctx, /CircleLiveHub/);
+  const studio = fs.readFileSync(path.join(root, "src/pages/CreatorStudioPage.tsx"), "utf8");
+  assert.match(studio, /circle-create-activity/);
+  assert.match(studio, /CreateCircleActivityWizard/);
+  const sheets = fs.readFileSync(path.join(root, "src/components/sheets/GlobalSheets.tsx"), "utf8");
+  assert.match(sheets, /CircleContentComposerSheet/);
+});
+
+test("circleService includes leave and community content helpers", () => {
+  const src = fs.readFileSync(path.join(process.cwd(), "src/services/circleService.ts"), "utf8");
+  assert.match(src, /leaveCircle/);
+  assert.match(src, /listCircleQuestionsAndExperiences/);
+  assert.match(src, /getCircleActivity/);
+});

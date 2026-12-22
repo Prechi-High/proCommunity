@@ -216,6 +216,19 @@ export async function listCircleMoments(circleId: string): Promise<CircleContent
   return (data as CircleContentRow[]) ?? [];
 }
 
+export async function getCircleActivity(activityId: string): Promise<CircleActivityRow | null> {
+  const db = client();
+  const { data, error } = await db
+    .from("circle_activities")
+    .select(
+      "id, circle_id, creator_id, type, title, description, start_at, end_at, status, journey_id, routine_id, product_id, circle_journey_id, participation_mode",
+    )
+    .eq("id", activityId)
+    .maybeSingle();
+  if (error) throw error;
+  return (data as CircleActivityRow) ?? null;
+}
+
 export async function getCircleActivities(circleId: string): Promise<CircleActivityRow[]> {
   const db = client();
   const { data, error } = await db
@@ -268,6 +281,76 @@ export async function saveStoryAsMoment(storyId: string): Promise<string> {
   const { data, error } = await db.rpc("save_story_as_moment", { p_story_id: storyId });
   if (error) throw error;
   return String(data);
+}
+
+export async function listCircleQuestionsAndExperiences(
+  circleId: string,
+): Promise<CircleContentRow[]> {
+  const db = client();
+  const { data, error } = await db
+    .from("circle_content")
+    .select(
+      "id, circle_id, activity_id, author_id, type, visibility, body, status, expires_at, created_at, journey_id, routine_id, product_id",
+    )
+    .eq("circle_id", circleId)
+    .in("type", ["question", "experience"])
+    .eq("status", "published")
+    .order("created_at", { ascending: false })
+    .limit(80);
+  if (error) throw error;
+  return (data as CircleContentRow[]) ?? [];
+}
+
+export async function leaveCircle(circleId: string): Promise<void> {
+  const db = client();
+  const { data: session } = await db.auth.getSession();
+  const uid = session.session?.user?.id;
+  if (!uid) throw new Error("Sign in required.");
+  const now = new Date().toISOString();
+  const { error } = await db
+    .from("circle_members")
+    .update({ status: "left", left_at: now, updated_at: now })
+    .eq("circle_id", circleId)
+    .eq("user_id", uid);
+  if (error) throw error;
+}
+
+export async function listPendingCircleMembers(circleId: string) {
+  const db = client();
+  const { data, error } = await db
+    .from("circle_members")
+    .select("circle_id, user_id, role, status, joined_at")
+    .eq("circle_id", circleId)
+    .eq("status", "pending");
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function approveCircleJoinRequest(
+  circleId: string,
+  userId: string,
+  approve = true,
+): Promise<string> {
+  const db = client();
+  const { data, error } = await db.rpc("approve_circle_join_request", {
+    p_circle_id: circleId,
+    p_user_id: userId,
+    p_approve: approve,
+  });
+  if (error) throw error;
+  return String(data);
+}
+
+export async function setCircleActivityStatus(
+  activityId: string,
+  status: string,
+): Promise<void> {
+  const db = client();
+  const { error } = await db
+    .from("circle_activities")
+    .update({ status, updated_at: new Date().toISOString() })
+    .eq("id", activityId);
+  if (error) throw error;
 }
 
 export async function featureCircleActivity(

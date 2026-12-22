@@ -13,6 +13,8 @@ import {
   TrendingUp,
   Users,
 } from "lucide-react";
+import { CircleLiveHub } from "@/components/circles/CircleLiveHub";
+import { isUuidId } from "@/lib/circleCompat";
 import { SafeImage } from "@/components/ui/Primitives";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 
@@ -23,6 +25,8 @@ interface CircleManagementScreenProps {
   onOpenQuestions: () => void;
   onOpenMembers: () => void;
   onOpenSettings: () => void;
+  onCreateActivity?: () => void;
+  onOpenActivity?: (activityId: string) => void;
 }
 
 export function CircleManagementScreen({
@@ -32,6 +36,8 @@ export function CircleManagementScreen({
   onOpenQuestions,
   onOpenMembers,
   onOpenSettings,
+  onCreateActivity,
+  onOpenActivity,
 }: CircleManagementScreenProps) {
   const circles = useUnmaskStore((s) => s.circles);
   const circle = circles.find((c) => c.id === circleId) || circles[0];
@@ -206,6 +212,15 @@ export function CircleManagementScreen({
           </span>
         </button>
       </div>
+
+      {isUuidId(circleId) ? (
+        <CircleLiveHub
+          circleId={circleId}
+          mode="creator"
+          onCreateActivity={onCreateActivity}
+          onOpenActivity={onOpenActivity}
+        />
+      ) : null}
 
       {/* Circle Activity (This Week) */}
       <div className="rounded-[24px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] p-4 sm:p-5 shadow-xs space-y-4">

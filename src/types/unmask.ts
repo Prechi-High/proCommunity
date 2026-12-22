@@ -591,11 +591,24 @@ export type CreatorStudioScreen =
   | "overview"
   | "circle-manage"
   | "post-to-circle"
+  | "circle-create-activity"
+  | "circle-activity"
   | "audience"
   | "circle-members"
   | "questions"
   | "activity"
   | "content";
+
+export type CircleComposerContentType = "story" | "moment" | "question" | "experience";
+
+export interface CircleComposerContext {
+  circleId: string;
+  activityId?: string;
+  journeyId?: string;
+  routineId?: string;
+  productId?: string;
+  contentType?: CircleComposerContentType;
+}
 
 export interface CreatorMember {
   id: string;

@@ -68,6 +68,8 @@ import {
   SafeImage,
   formatCompactCount,
 } from "@/components/ui/Primitives";
+import { CircleLiveHub } from "@/components/circles/CircleLiveHub";
+import { isUuidId } from "@/lib/circleCompat";
 import { VideoCommentSheet } from "@/components/sheets/VideoCommentSheet";
 import { AFFILIATE_PRODUCTS, BEAUTY_DOMAINS, CATALOG_PRODUCTS, SAMPLE_MOMENT_MEDIA } from "@/data/runtimeData";
 import { CreatorProfileExperience } from "@/pages/ProfilePage";
@@ -2810,6 +2812,11 @@ function CircleDetailView({ id }: { id: string }) {
         <div className="flex-1 p-4 pb-20 space-y-4 overflow-y-auto">
           {activeTab === "room" ? (
             <>
+              {isUuidId(id) ? (
+                <div className="-mx-1">
+                  <CircleLiveHub circleId={id} mode="member" />
+                </div>
+              ) : null}
               {/* Pinned Creator Announcement Card */}
               <div className="rounded-[20px] bg-gradient-to-br from-[#3E0B16] via-[#2A070F] to-[#1A060A] border border-[#8C1129]/45 p-3.5 space-y-2.5 shadow-lg">
                 <div className="flex items-start justify-between gap-2">

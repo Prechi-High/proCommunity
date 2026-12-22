@@ -11,7 +11,10 @@ import {
 } from "lucide-react";
 import { SafeImage } from "@/components/ui/Primitives";
 import { INITIAL_CIRCLE_MEMBERS, type CreatorMemberItem } from "@/data/runtimeCreatorStudio";
+import { isUuidId } from "@/lib/circleCompat";
+import { approveCircleJoinRequest, listPendingCircleMembers } from "@/services/circleService";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
+import { useEffect } from "react";
 
 interface CircleMembersScreenProps {
   circleId: string;
@@ -28,6 +31,12 @@ export function CircleMembersScreen({
   const circle = circles.find((c) => c.id === circleId) || circles[0];
 
   const [members, setMembers] = useState<CreatorMemberItem[]>(INITIAL_CIRCLE_MEMBERS);
+  const [pending, setPending] = useState<{ user_id: string }[]>([]);
+
+  useEffect(() => {
+    if (!isUuidId(circleId)) return;
+    void listPendingCircleMembers(circleId).then(setPending);
+  }, [circleId]);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedMember, setSelectedMember] = useState<CreatorMemberItem | null>(null);
   const startedRoutineCount = members.filter((member) => member.startedRoutine).length;
@@ -65,6 +74,41 @@ export function CircleMembersScreen({
           </p>
         </div>
       </div>
+
+      {pending.length > 0 ? (
+        <div className="rounded-[20px] border border-[#F0D78C] bg-[#FFF8E6] dark:bg-[#2A2410] p-4 space-y-2">
+          <p className="text-[14px] font-bold">Pending join requests ({pending.length})</p>
+          {pending.map((p) => (
+            <div key={p.user_id} className="flex items-center justify-between gap-2 text-[13px]">
+              <span className="truncate font-mono text-[11px]">{p.user_id}</span>
+              <div className="flex gap-2 shrink-0">
+                <button
+                  type="button"
+                  className="px-3 py-1 rounded-full bg-[#137333] text-white text-[12px] font-semibold"
+                  onClick={() =>
+                    void approveCircleJoinRequest(circleId, p.user_id, true).then(() =>
+                      setPending((prev) => prev.filter((x) => x.user_id !== p.user_id)),
+                    )
+                  }
+                >
+                  Approve
+                </button>
+                <button
+                  type="button"
+                  className="px-3 py-1 rounded-full border text-[12px] font-semibold"
+                  onClick={() =>
+                    void approveCircleJoinRequest(circleId, p.user_id, false).then(() =>
+                      setPending((prev) => prev.filter((x) => x.user_id !== p.user_id)),
+                    )
+                  }
+                >
+                  Decline
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : null}
 
       {/* Selected Circle Card */}
       <div className="p-3.5 rounded-[22px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] shadow-xs flex items-center justify-between">

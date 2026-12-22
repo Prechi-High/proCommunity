@@ -42,7 +42,9 @@ import {
   linkRoutineToJourney,
   updateJourney,
 } from "@/services/journeyService";
+import { isUuidId } from "@/lib/circleCompat";
 import { isServerJourneyId, journeyRecordToTracked } from "@/lib/journeyCompat";
+import { mirrorToCircleContent } from "@/services/circleContentSync";
 import { emitJourneyEvent, journeyEventToUpdateTitle } from "@/services/journeyEvents";
 import { validateJourneyReference } from "@/services/communityReferenceValidation";
 import type { JourneyTargetType } from "@/types/unmask";
@@ -193,6 +195,8 @@ interface UnmaskState {
   askModalOpen: boolean;
   askModalProductId?: string;
   askModalCircleId?: string;
+  circleComposerOpen: boolean;
+  circleComposerContext?: import("@/types/unmask").CircleComposerContext;
   addShelfModalOpen: boolean;
   addShelfInitialProductId?: string;
   createRoutineModalOpen: boolean;
@@ -218,6 +222,8 @@ interface UnmaskState {
   closeMomentComposer: () => void;
   openAskModal: (productId?: string, circleId?: string) => void;
   closeAskModal: () => void;
+  openCircleComposer: (context: import("@/types/unmask").CircleComposerContext) => void;
+  closeCircleComposer: () => void;
   openAddShelfModal: (productId?: string) => void;
   closeAddShelfModal: () => void;
   setCreateRoutineModalOpen: (open: boolean) => void;
@@ -589,6 +595,8 @@ export const useUnmaskStore = create<UnmaskState>()(
       askModalOpen: false,
       askModalProductId: undefined,
       askModalCircleId: undefined,
+      circleComposerOpen: false,
+      circleComposerContext: undefined,
       addShelfModalOpen: false,
       addShelfInitialProductId: undefined,
       createRoutineModalOpen: false,
@@ -659,6 +667,10 @@ export const useUnmaskStore = create<UnmaskState>()(
           askModalProductId: undefined,
           askModalCircleId: undefined,
         }),
+      openCircleComposer: (circleComposerContext) =>
+        set({ circleComposerOpen: true, circleComposerContext }),
+      closeCircleComposer: () =>
+        set({ circleComposerOpen: false, circleComposerContext: undefined }),
       openAddShelfModal: (productId) => {
         const state = get();
         if (!state.isAuthenticated) {
@@ -919,6 +931,8 @@ export const useUnmaskStore = create<UnmaskState>()(
           (v) => v.type === "circle" || v.type === "session",
         );
 
+        const circleIdForMirror =
+          input.circleId ?? state.momentComposerInitialCircleId ?? circle?.id;
         void createMoment({
           userId: state.currentUser.id,
           authorName: state.profile.displayName,
@@ -940,6 +954,17 @@ export const useUnmaskStore = create<UnmaskState>()(
           kind: input.kind,
         })
           .then((persistedMoment) => {
+            if (circleIdForMirror && isUuidId(circleIdForMirror)) {
+              void mirrorToCircleContent({
+                circleId: circleIdForMirror,
+                type: input.kind === "experience" ? "experience" : "moment",
+                body: input.caption,
+                activityId: state.circleComposerContext?.activityId,
+                journeyId: input.journeyId,
+                routineId: routine?.id,
+                productId: product?.id,
+              });
+            }
             set((s) => ({
               moments: input.skipFeed
                 ? s.moments
@@ -1063,6 +1088,7 @@ export const useUnmaskStore = create<UnmaskState>()(
           }
         }
 
+        const askCircleId = input.circleId ?? state.askModalCircleId;
         void createQuestion({
           userId: state.currentUser.id,
           authorName: state.profile.displayName,
@@ -1074,6 +1100,16 @@ export const useUnmaskStore = create<UnmaskState>()(
           context: `${input.duration} · ${input.routine}`,
         })
           .then((persistedQuestion) => {
+            if (askCircleId && isUuidId(askCircleId)) {
+              void mirrorToCircleContent({
+                circleId: askCircleId,
+                type: "question",
+                body: input.body,
+                journeyId: journey?.id ?? input.journeyId,
+                routineId: routine?.id,
+                productId: product?.id,
+              });
+            }
             set((s) => ({
               questions: [persistedQuestion, ...s.questions.filter((q) => q.id !== persistedQuestion.id)],
               askModalOpen: false,

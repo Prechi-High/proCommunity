@@ -9,6 +9,8 @@ import { CreatorContentScreen } from "@/components/creator-studio/CreatorContent
 import { CreatorQuestionsScreen } from "@/components/creator-studio/CreatorQuestionsScreen";
 import { CreatorStudioBottomNav } from "@/components/creator-studio/CreatorStudioBottomNav";
 import { CreatorStudioOverview } from "@/components/creator-studio/CreatorStudioOverview";
+import { CircleActivityScreen } from "@/components/circles/CircleActivityScreen";
+import { CreateCircleActivityWizard } from "@/components/circles/CreateCircleActivityWizard";
 import { PostToCircleScreen } from "@/components/creator-studio/PostToCircleScreen";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import type { CreatorStudioScreen } from "@/types/unmask";
@@ -18,7 +20,8 @@ export function CreatorStudioPage() {
   const setScreen = useUnmaskStore((s) => s.setCreatorStudioScreen);
   const pushScreen = useUnmaskStore((s) => s.pushCreatorScreen);
   const popScreen = useUnmaskStore((s) => s.popCreatorScreen);
-  const activeManageCircleId = useUnmaskStore((s) => s.activeManageCircleId) || "circle-glow";
+  const activeManageCircleId = useUnmaskStore((s) => s.activeManageCircleId) || "";
+  const [activeCircleActivityId, setActiveCircleActivityId] = useState<string | null>(null);
   const setActiveManageCircleId = useUnmaskStore((s) => s.setActiveManageCircleId);
   const openMomentComposer = useUnmaskStore((s) => s.openMomentComposer);
 
@@ -56,6 +59,46 @@ export function CreatorStudioPage() {
             onOpenQuestions={() => pushScreen("questions")}
             onOpenMembers={() => pushScreen("circle-members")}
             onOpenSettings={() => setCircleSettingsModalOpen(true)}
+            onCreateActivity={() => pushScreen("circle-create-activity")}
+            onOpenActivity={(activityId) => {
+              setActiveCircleActivityId(activityId);
+              pushScreen("circle-activity");
+            }}
+          />
+        );
+      case "circle-create-activity":
+        return activeManageCircleId ? (
+          <CreateCircleActivityWizard
+            circleId={activeManageCircleId}
+            onBack={popScreen}
+            onCreated={(activityId) => {
+              setActiveCircleActivityId(activityId);
+              pushScreen("circle-activity");
+            }}
+          />
+        ) : (
+          <CreatorStudioOverview
+            onCreateCircle={() => setCreateCircleModalOpen(true)}
+            onSelectCircle={handleSelectCircle}
+            onOpenQuestions={() => pushScreen("questions")}
+            onOpenActivity={() => pushScreen("activity")}
+            onOpenAudience={() => pushScreen("audience")}
+          />
+        );
+      case "circle-activity":
+        return activeCircleActivityId ? (
+          <CircleActivityScreen
+            activityId={activeCircleActivityId}
+            isCreator
+            onBack={popScreen}
+          />
+        ) : (
+          <CreatorStudioOverview
+            onCreateCircle={() => setCreateCircleModalOpen(true)}
+            onSelectCircle={handleSelectCircle}
+            onOpenQuestions={() => pushScreen("questions")}
+            onOpenActivity={() => pushScreen("activity")}
+            onOpenAudience={() => pushScreen("audience")}
           />
         );
       case "post-to-circle":

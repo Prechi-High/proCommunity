@@ -22,6 +22,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { CircleContentComposerSheet } from "@/components/circles/CircleContentComposerSheet";
 import { MessagesSheet } from "@/components/sheets/MessagesSheet";
 import { JourneyFlowSheets } from "@/components/journey/JourneyFlowSheets";
 import {
@@ -1637,6 +1638,12 @@ function StoryViewer() {
   );
 }
 
+function CircleComposerSheetHost() {
+  const open = useUnmaskStore((s) => s.circleComposerOpen);
+  const close = useUnmaskStore((s) => s.closeCircleComposer);
+  return <CircleContentComposerSheet open={open} onClose={close} />;
+}
+
 export function GlobalSheets() {
   return (
     <>
@@ -1645,6 +1652,7 @@ export function GlobalSheets() {
       <JourneyFlowSheets />
       <StoryViewer />
       <MessagesSheet />
+      <CircleComposerSheetHost />
     </>
   );
 }
