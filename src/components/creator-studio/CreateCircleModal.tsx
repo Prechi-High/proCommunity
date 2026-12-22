@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Check, Plus, X } from "lucide-react";
 import { SafeImage } from "@/components/ui/Primitives";
+import { supabase } from "@/services/authClient";
+import { createCircle as createCircleRemote } from "@/services/circleService";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 
 interface CreateCircleModalProps {
@@ -28,6 +30,7 @@ export function CreateCircleModal({
   const [description, setDescription] = useState("");
   const [tagline, setTagline] = useState("");
   const [selectedCover, setSelectedCover] = useState(COVER_OPTIONS[0]);
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -40,20 +43,37 @@ export function CreateCircleModal({
 
   if (!open) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
-
-    const created = createCircle({
-      name: name.trim(),
-      topic: topic.trim() || "Community routines & experiences",
-      description: description.trim() || "A community dedicated to steady skin progress.",
-      tagline: tagline.trim() || "Consistency Room",
-      coverImage: selectedCover,
-    });
-
-    onCreated?.(created.id);
-    onClose();
+    if (!name.trim() || submitting) return;
+    setSubmitting(true);
+    try {
+      if (supabase) {
+        const circleId = await createCircleRemote({
+          name: name.trim(),
+          topic: topic.trim() || "Community routines & experiences",
+          description:
+            description.trim() || "A community dedicated to steady skin progress.",
+          tagline: tagline.trim() || "Consistency Room",
+          visibility: "public",
+        });
+        useUnmaskStore.getState().joinCircle(circleId);
+        onCreated?.(circleId);
+      } else {
+        const created = createCircle({
+          name: name.trim(),
+          topic: topic.trim() || "Community routines & experiences",
+          description:
+            description.trim() || "A community dedicated to steady skin progress.",
+          tagline: tagline.trim() || "Consistency Room",
+          coverImage: selectedCover,
+        });
+        onCreated?.(created.id);
+      }
+      onClose();
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -161,7 +181,7 @@ export function CreateCircleModal({
           <div className="pt-2">
             <button
               type="submit"
-              disabled={!name.trim()}
+              disabled={!name.trim() || submitting}
               className="w-full min-h-[48px] rounded-[22px] bg-gradient-to-r from-[#800A20] via-[#690719] to-[#500412] text-white font-semibold text-[14px] flex items-center justify-center gap-2 shadow-md cursor-pointer hover:opacity-95 disabled:opacity-50 transition-all"
             >
               <Plus size={17} strokeWidth={2.5} />

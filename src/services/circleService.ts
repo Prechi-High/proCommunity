@@ -1,0 +1,287 @@
+import { supabase } from "@/services/authClient";
+import {
+  rowToCircleListItem,
+  storyIsActive,
+  type CircleActivityRow,
+  type CircleContentRow,
+  type CircleMemberRow,
+  type CircleRow,
+} from "@/lib/circleCompat";
+import type { Circle } from "@/types/unmask";
+import { joinCircleJourney } from "@/services/journeyService";
+
+function client() {
+  if (!supabase) throw new Error("Supabase client is not initialized.");
+  return supabase;
+}
+
+export async function listDiscoverCircles(limit = 20): Promise<Circle[]> {
+  const db = client();
+  const { data, error } = await db
+    .from("circles")
+    .select(
+      "id, owner_id, name, description, tagline, topic, avatar_path, cover_path, visibility, status, member_count",
+    )
+    .eq("visibility", "public")
+    .eq("status", "active")
+    .order("member_count", { ascending: false })
+    .limit(limit);
+  if (error) throw error;
+  return (data as CircleRow[]).map((row) => rowToCircleListItem(row));
+}
+
+export async function getCircle(circleId: string): Promise<Circle | null> {
+  const db = client();
+  const { data, error } = await db
+    .from("circles")
+    .select(
+      "id, owner_id, name, description, tagline, topic, avatar_path, cover_path, visibility, status, member_count",
+    )
+    .eq("id", circleId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  return rowToCircleListItem(data as CircleRow);
+}
+
+export async function getMyCircleMembership(circleId: string): Promise<CircleMemberRow | null> {
+  const db = client();
+  const { data: session } = await db.auth.getSession();
+  const uid = session.session?.user?.id;
+  if (!uid) return null;
+  const { data, error } = await db
+    .from("circle_members")
+    .select("circle_id, user_id, role, status")
+    .eq("circle_id", circleId)
+    .eq("user_id", uid)
+    .maybeSingle();
+  if (error) throw error;
+  return (data as CircleMemberRow) ?? null;
+}
+
+export async function createCircle(input: {
+  name: string;
+  description?: string;
+  tagline?: string;
+  topic?: string;
+  visibility?: "public" | "private";
+  coverPath?: string;
+  avatarPath?: string;
+}): Promise<string> {
+  const db = client();
+  const { data, error } = await db.rpc("create_circle", {
+    p_name: input.name,
+    p_description: input.description ?? null,
+    p_tagline: input.tagline ?? null,
+    p_topic: input.topic ?? null,
+    p_visibility: input.visibility ?? "private",
+    p_cover_path: input.coverPath ?? null,
+    p_avatar_path: input.avatarPath ?? null,
+  });
+  if (error) throw error;
+  return String(data);
+}
+
+export async function joinCircle(circleId: string): Promise<"joined" | "pending"> {
+  const db = client();
+  const circle = await getCircle(circleId);
+  if (!circle) throw new Error("Circle not found");
+  const rpc = circle.visibility === "public" ? "join_public_circle" : "request_to_join_circle";
+  const { data, error } = await db.rpc(rpc, { p_circle_id: circleId });
+  if (error) throw error;
+  return data === "pending" ? "pending" : "joined";
+}
+
+export async function createCircleActivity(input: {
+  circleId: string;
+  type: CircleActivityRow["type"];
+  title: string;
+  description?: string;
+  startAt?: string;
+  endAt?: string;
+  status?: string;
+  journeyId?: string;
+  routineId?: string;
+  productId?: string;
+  circleJourneyId?: string;
+  participationMode?: string;
+}): Promise<string> {
+  const db = client();
+  const { data, error } = await db.rpc("create_circle_activity", {
+    p_circle_id: input.circleId,
+    p_type: input.type,
+    p_title: input.title,
+    p_description: input.description ?? null,
+    p_start_at: input.startAt ?? null,
+    p_end_at: input.endAt ?? null,
+    p_status: input.status ?? "draft",
+    p_journey_id: input.journeyId ?? null,
+    p_routine_id: input.routineId ?? null,
+    p_product_id: input.productId ?? null,
+    p_circle_journey_id: input.circleJourneyId ?? null,
+    p_participation_mode: input.participationMode ?? "open",
+  });
+  if (error) throw error;
+  return String(data);
+}
+
+export async function joinCircleActivity(activityId: string): Promise<string> {
+  const db = client();
+  const { data, error } = await db.rpc("join_circle_activity", { p_activity_id: activityId });
+  if (error) throw error;
+  return String(data);
+}
+
+export async function joinCircleActivityWithJourney(
+  activityId: string,
+  opts?: { circleJourneyId?: string; routineId?: string },
+): Promise<void> {
+  await joinCircleActivity(activityId);
+  if (opts?.circleJourneyId) {
+    await joinCircleJourney(opts.circleJourneyId, opts.routineId);
+  }
+}
+
+export async function checkInActivity(
+  activityId: string,
+  checkinDate?: string,
+  note?: string,
+): Promise<string> {
+  const db = client();
+  const { data, error } = await db.rpc("check_in_activity", {
+    p_activity_id: activityId,
+    p_checkin_date: checkinDate ?? null,
+    p_note: note ?? null,
+  });
+  if (error) throw error;
+  return String(data);
+}
+
+export type PublishContentInput = {
+  circleId: string;
+  type: CircleContentRow["type"];
+  body?: string;
+  activityId?: string;
+  visibility?: "circle_only" | "circle_plus_unmask";
+  journeyId?: string;
+  routineId?: string;
+  productId?: string;
+};
+
+export async function publishCircleContent(input: PublishContentInput): Promise<string> {
+  const db = client();
+  const { data, error } = await db.rpc("publish_circle_content", {
+    p_circle_id: input.circleId,
+    p_type: input.type,
+    p_body: input.body ?? null,
+    p_activity_id: input.activityId ?? null,
+    p_visibility: input.visibility ?? "circle_only",
+    p_journey_id: input.journeyId ?? null,
+    p_routine_id: input.routineId ?? null,
+    p_product_id: input.productId ?? null,
+  });
+  if (error) throw error;
+  return String(data);
+}
+
+export async function listCircleStories(circleId: string): Promise<CircleContentRow[]> {
+  const db = client();
+  const { data, error } = await db
+    .from("circle_content")
+    .select(
+      "id, circle_id, activity_id, author_id, type, visibility, body, status, expires_at, created_at, journey_id, routine_id, product_id",
+    )
+    .eq("circle_id", circleId)
+    .eq("type", "story")
+    .eq("status", "published")
+    .order("created_at", { ascending: false })
+    .limit(40);
+  if (error) throw error;
+  return ((data as CircleContentRow[]) ?? []).filter(storyIsActive);
+}
+
+export async function listCircleMoments(circleId: string): Promise<CircleContentRow[]> {
+  const db = client();
+  const { data, error } = await db
+    .from("circle_content")
+    .select(
+      "id, circle_id, activity_id, author_id, type, visibility, body, status, expires_at, created_at, journey_id, routine_id, product_id",
+    )
+    .eq("circle_id", circleId)
+    .eq("type", "moment")
+    .eq("status", "published")
+    .order("created_at", { ascending: false })
+    .limit(60);
+  if (error) throw error;
+  return (data as CircleContentRow[]) ?? [];
+}
+
+export async function getCircleActivities(circleId: string): Promise<CircleActivityRow[]> {
+  const db = client();
+  const { data, error } = await db
+    .from("circle_activities")
+    .select(
+      "id, circle_id, creator_id, type, title, description, start_at, end_at, status, journey_id, routine_id, product_id, circle_journey_id, participation_mode",
+    )
+    .eq("circle_id", circleId)
+  if (error) throw error;
+  return (data as CircleActivityRow[]) ?? [];
+}
+
+export async function getCircleHistory(circleId: string): Promise<CircleActivityRow[]> {
+  const db = client();
+  const { data, error } = await db
+    .from("circle_activities")
+    .select(
+      "id, circle_id, creator_id, type, title, description, start_at, end_at, status, journey_id, routine_id, product_id, circle_journey_id, participation_mode",
+    )
+    .eq("circle_id", circleId)
+    .in("status", ["completed", "closed", "archived"])
+    .order("end_at", { ascending: false });
+  if (error) throw error;
+  return (data as CircleActivityRow[]) ?? [];
+}
+
+export async function getCircleShowcase(circleId: string): Promise<CircleActivityRow[]> {
+  const db = client();
+  const { data: featured, error: fErr } = await db
+    .from("circle_featured_activities")
+    .select("activity_id, sort_order")
+    .eq("circle_id", circleId)
+    .order("sort_order", { ascending: true });
+  if (fErr) throw fErr;
+  const ids = (featured ?? []).map((f) => f.activity_id as string);
+  if (ids.length === 0) return [];
+  const { data, error } = await db
+    .from("circle_activities")
+    .select(
+      "id, circle_id, creator_id, type, title, description, start_at, end_at, status, journey_id, routine_id, product_id, circle_journey_id, participation_mode",
+    )
+    .in("id", ids);
+  if (error) throw error;
+  const byId = new Map((data as CircleActivityRow[]).map((a) => [a.id, a]));
+  return ids.map((id) => byId.get(id)).filter(Boolean) as CircleActivityRow[];
+}
+
+export async function saveStoryAsMoment(storyId: string): Promise<string> {
+  const db = client();
+  const { data, error } = await db.rpc("save_story_as_moment", { p_story_id: storyId });
+  if (error) throw error;
+  return String(data);
+}
+
+export async function featureCircleActivity(
+  circleId: string,
+  activityId: string,
+  sortOrder = 0,
+  feature = true,
+): Promise<void> {
+  const db = client();
+  const { error } = await db.rpc("feature_circle_activity", {
+    p_circle_id: circleId,
+    p_activity_id: activityId,
+    p_sort_order: sortOrder,
+    p_feature: feature,
+  });
+  if (error) throw error;
+}

@@ -35,6 +35,7 @@ import {
   DISCOVER_TOPIC_CARDS,
 } from "@/data/runtimeData";
 
+import { CircleDiscoverRail } from "@/components/discover/CircleDiscoverRail";
 import { listProducts, searchProducts } from "@/services/catalogService";
 import { useNavigationStore } from "@/store/useNavigationStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
@@ -1955,6 +1956,11 @@ export function DiscoverPage() {
               );
             })}
           </div>
+
+          <CircleDiscoverRail
+            onSelectCircle={(id) => navigateContext({ type: "circle", id })}
+            onJoinCircle={(id) => useUnmaskStore.getState().joinCircle(id)}
+          />
 
       {hubTrendingProducts.length > 0 ? (
       <>
