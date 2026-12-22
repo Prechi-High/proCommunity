@@ -69,6 +69,7 @@ export function RoutinePage() {
   const toggleJourneyVisibility = useUnmaskStore((s) => s.toggleJourneyVisibility);
   const openAddShelfModal = useUnmaskStore((s) => s.openAddShelfModal);
   const setCreateRoutineModalOpen = useUnmaskStore((s) => s.setCreateRoutineModalOpen);
+  const setJourneyEntryOpen = useUnmaskStore((s) => s.setJourneyEntryOpen);
   const routineNavTick = useUnmaskStore((s) => s.routineNavTick);
   const navigateContext = useUnmaskStore((s) => s.navigateContext);
   const addJourney = useUnmaskStore((s) => s.addJourney);
@@ -1605,6 +1606,24 @@ export function RoutinePage() {
           Your products, routines and progress.
         </p>
       </header>
+
+      <section className="rounded-[20px] border border-[#EFE2E2] dark:border-[#261C1F] bg-[#FDF8F9] dark:bg-[#120C0E] p-4 space-y-3">
+        <div>
+          <p className="text-[15px] font-semibold text-[#22070B] dark:text-[#F5F3F2]">
+            Journey or Routine?
+          </p>
+          <p className="text-[12px] text-[#6B575A] dark:text-[#A8A1A2] mt-0.5">
+            Start a goal-led Journey, or track a Routine on its own — you can link them anytime.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setJourneyEntryOpen(true)}
+          className="w-full min-h-[44px] rounded-full bg-[#690719] dark:bg-[#7A0B20] text-white text-[13px] font-semibold cursor-pointer"
+        >
+          Start Journey or Track Routine
+        </button>
+      </section>
 
       {shelf.length > 0 ? (
         <LiveRoutineShelf

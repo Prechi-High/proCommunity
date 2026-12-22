@@ -69,6 +69,9 @@ export function AskAndExperienceFlow({
     acc[r.id] = r.status === "planned";
     return acc;
   }, {} as Record<string, boolean>);
+  for (const j of myJourneys) {
+    routineVisibilityMap[`journey:${j.id}`] = j.visibility === "private";
+  }
 
   useEffect(() => {
     if (!open) return;

@@ -42,6 +42,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const askModalOpen = useUnmaskStore((s) => s.askModalOpen);
   const addShelfModalOpen = useUnmaskStore((s) => s.addShelfModalOpen);
   const createRoutineModalOpen = useUnmaskStore((s) => s.createRoutineModalOpen);
+  const journeyEntryOpen = useUnmaskStore((s) => s.journeyEntryOpen);
+  const startJourneyOpen = useUnmaskStore((s) => s.startJourneyOpen);
+  const trackRoutineOpen = useUnmaskStore((s) => s.trackRoutineOpen);
   const setCreateSheetOpen = useUnmaskStore((s) => s.setCreateSheetOpen);
   const setMessagesOpen = useUnmaskStore((s) => s.setMessagesOpen);
   const profile = useUnmaskStore((s) => s.profile);
@@ -54,7 +57,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     momentComposerOpen ||
     askModalOpen ||
     addShelfModalOpen ||
-    createRoutineModalOpen;
+    createRoutineModalOpen ||
+    journeyEntryOpen ||
+    startJourneyOpen ||
+    trackRoutineOpen;
 
   const stopTimerRef = useRef<number | null>(null);
   const lastWindowYRef = useRef(

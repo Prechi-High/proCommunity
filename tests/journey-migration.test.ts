@@ -8,6 +8,8 @@ import {
   rowToJourneyRecord,
   validateCircleRoutinePolicy,
 } from "../src/lib/journeyCompat.ts";
+import { validateJourneyReference, projectPublicJourneyLabel } from "../src/services/communityReferenceValidation.ts";
+import { journeyEventToUpdateTitle } from "../src/services/journeyEvents.ts";
 
 test("lifecycle ↔ legacy journey status mapping", () => {
   assert.equal(mapLifecycleToLegacyStatus("active"), "currently_using");
@@ -81,6 +83,38 @@ test("validateCircleRoutinePolicy enforces required circle routine", () => {
 test("nextJourneyRoutineSequence increments history", () => {
   assert.equal(nextJourneyRoutineSequence(0), 1);
   assert.equal(nextJourneyRoutineSequence(2), 3);
+});
+
+test("validateJourneyReference rejects private journey on public posts", () => {
+  const journeys = [
+    {
+      id: "j-private",
+      authorId: "u1",
+      visibility: "private" as const,
+      title: "Hidden",
+      lifecycleStatus: "active" as const,
+    },
+  ] as import("../src/types/unmask.ts").TrackedJourney[];
+  const fail = validateJourneyReference("j-private", journeys, "u1");
+  assert.equal(fail.ok, false);
+  const pub = validateJourneyReference(
+    "j-public",
+    [{ ...journeys[0], id: "j-public", visibility: "public" }],
+    "u1",
+  );
+  assert.equal(pub.ok, true);
+});
+
+test("projectPublicJourneyLabel hides private journeys", () => {
+  assert.equal(
+    projectPublicJourneyLabel({ visibility: "private" } as import("../src/types/unmask.ts").TrackedJourney),
+    "Unavailable",
+  );
+});
+
+test("journeyEventToUpdateTitle maps lifecycle events", () => {
+  assert.equal(journeyEventToUpdateTitle("journey.created"), "Journey started");
+  assert.equal(journeyEventToUpdateTitle("journey.ended"), "Journey ended");
 });
 
 test("ended journey maps to finished legacy status for UI", () => {

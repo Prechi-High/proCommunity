@@ -23,6 +23,7 @@ import {
   X,
 } from "lucide-react";
 import { MessagesSheet } from "@/components/sheets/MessagesSheet";
+import { JourneyFlowSheets } from "@/components/journey/JourneyFlowSheets";
 import {
   BottomSheet,
   SafeImage,
@@ -1641,6 +1642,7 @@ export function GlobalSheets() {
     <>
       <AskQuestionSheet />
       <CreateRoutineSheet />
+      <JourneyFlowSheets />
       <StoryViewer />
       <MessagesSheet />
     </>

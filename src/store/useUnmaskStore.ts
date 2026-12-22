@@ -33,7 +33,18 @@ import {
   createQuestion,
   loadPublicCommunityContent,
 } from "@/services/communityDataService";
-import { loadUserJourneys } from "@/services/journeyService";
+import {
+  createJourney as createJourneyApi,
+  endJourney as endJourneyApi,
+  loadJourneyDetail,
+  loadUserJourneys,
+  addJourneyMilestoneRecord,
+  linkRoutineToJourney,
+} from "@/services/journeyService";
+import { journeyRecordToTracked } from "@/lib/journeyCompat";
+import { emitJourneyEvent, journeyEventToUpdateTitle } from "@/services/journeyEvents";
+import { validateJourneyReference } from "@/services/communityReferenceValidation";
+import type { JourneyTargetType } from "@/types/unmask";
 import {
   BRANDS,
   CATALOG_PRODUCTS,
@@ -184,6 +195,10 @@ interface UnmaskState {
   addShelfModalOpen: boolean;
   addShelfInitialProductId?: string;
   createRoutineModalOpen: boolean;
+  journeyEntryOpen: boolean;
+  startJourneyOpen: boolean;
+  trackRoutineOpen: boolean;
+  pendingJourneyAttachId: string | null;
   routineNavTick: number;
   notificationsOpen: boolean;
   storyViewerQueue: PulseMoment[];
@@ -205,6 +220,34 @@ interface UnmaskState {
   openAddShelfModal: (productId?: string) => void;
   closeAddShelfModal: () => void;
   setCreateRoutineModalOpen: (open: boolean) => void;
+  setJourneyEntryOpen: (open: boolean) => void;
+  openStartJourneySheet: () => void;
+  openTrackRoutineSheet: () => void;
+  setStartJourneyOpen: (open: boolean) => void;
+  setTrackRoutineOpen: (open: boolean) => void;
+  setPendingJourneyAttachId: (id: string | null) => void;
+  refreshJourneysFromServer: () => Promise<void>;
+  createJourneyOnServer: (input: {
+    title: string;
+    description?: string;
+    focus?: string[];
+    targetType?: JourneyTargetType;
+    targetValue?: number | null;
+    routineId?: string | null;
+    circleId?: string | null;
+    visibility?: "private" | "public";
+  }) => Promise<string>;
+  endJourneyOnServer: (journeyId: string, endReason?: string) => Promise<void>;
+  recordJourneyMilestoneOnServer: (
+    journeyId: string,
+    title: string,
+    note?: string,
+  ) => Promise<void>;
+  mergeJourneyFromServer: (
+    journeyId: string,
+    detail: Awaited<ReturnType<typeof loadJourneyDetail>>,
+  ) => Promise<void>;
+  pushJourneyActivityUpdate: (event: string, payload: Record<string, unknown>) => void;
   setNotificationsOpen: (open: boolean) => void;
   openStoryViewer: (queue: PulseMoment[], index?: number) => void;
   closeStoryViewer: () => void;
@@ -284,6 +327,7 @@ interface UnmaskState {
     domain?: string;
     goalType?: "personal" | "circle";
     circleGoalId?: string | null;
+    journeyId?: string | null;
     timeOfDay: Routine["timeOfDay"];
     sections?: Array<{ key?: string; name: string; sectionType: "morning" | "afternoon" | "night" | "anytime" | "custom"; startTime?: string; endTime?: string }>;
     shelfProducts: Array<{ shelfItemId:string; categoryId:string; sectionKey?:string; frequencyType:"daily"|"interval"|"weekly"|"twice_daily"|"custom"|"anytime"; intervalDays?:number; weekdays?:number[]; timesOfDay?:string[]; sortOrder?:number; }>;
@@ -521,6 +565,10 @@ export const useUnmaskStore = create<UnmaskState>()(
       addShelfModalOpen: false,
       addShelfInitialProductId: undefined,
       createRoutineModalOpen: false,
+      journeyEntryOpen: false,
+      startJourneyOpen: false,
+      trackRoutineOpen: false,
+      pendingJourneyAttachId: null,
       routineNavTick: 0,
       lastTrackResult: null,
       clearLastTrackResult: () => set({ lastTrackResult: null }),
@@ -610,6 +658,120 @@ export const useUnmaskStore = create<UnmaskState>()(
         }
         set({ createSheetOpen: false, createRoutineModalOpen });
       },
+      setJourneyEntryOpen: (journeyEntryOpen) => set({ journeyEntryOpen }),
+      openStartJourneySheet: () => {
+        const state = get();
+        if (!state.requireAuth(() => state.setStartJourneyOpen(true))) return;
+        set({ journeyEntryOpen: false, startJourneyOpen: true });
+      },
+      openTrackRoutineSheet: () => {
+        const state = get();
+        if (!state.requireAuth(() => state.setTrackRoutineOpen(true))) return;
+        set({ journeyEntryOpen: false, trackRoutineOpen: true });
+      },
+      setStartJourneyOpen: (startJourneyOpen) => set({ startJourneyOpen }),
+      setTrackRoutineOpen: (trackRoutineOpen) => set({ trackRoutineOpen }),
+      setPendingJourneyAttachId: (pendingJourneyAttachId) => set({ pendingJourneyAttachId }),
+
+      refreshJourneysFromServer: async () => {
+        const state = get();
+        const userId = state.currentUser?.id;
+        if (!userId) return;
+        try {
+          const serverJourneys = await loadUserJourneys(userId, {
+            displayName: state.profile.displayName,
+            skinType: state.profile.skinType,
+          });
+          if (serverJourneys.length > 0) {
+            set({ journeys: serverJourneys });
+          }
+        } catch (e) {
+          console.warn("refreshJourneysFromServer failed", e);
+        }
+      },
+
+      createJourneyOnServer: async (input) => {
+        const state = get();
+        if (!state.currentUser?.id) throw new Error("Sign in required.");
+        const id = await createJourneyApi({
+          title: input.title,
+          description: input.description,
+          focus: input.focus,
+          targetType: input.targetType ?? "none",
+          targetValue: input.targetValue ?? null,
+          routineId: input.routineId ?? null,
+          circleId: input.circleId ?? null,
+          visibility: input.visibility ?? "private",
+        });
+        emitJourneyEvent("journey.created", { journeyId: id, title: input.title });
+        state.pushJourneyActivityUpdate("journey.created", { journeyId: id, title: input.title });
+        await state.refreshJourneysFromServer();
+        return id;
+      },
+
+      endJourneyOnServer: async (journeyId, endReason) => {
+        const state = get();
+        await endJourneyApi(journeyId, endReason);
+        emitJourneyEvent("journey.ended", { journeyId });
+        state.pushJourneyActivityUpdate("journey.ended", { journeyId });
+        await state.refreshJourneysFromServer();
+      },
+
+      recordJourneyMilestoneOnServer: async (journeyId, title, note) => {
+        const state = get();
+        const res = await addJourneyMilestoneRecord({ journeyId, title, note, markAchieved: true });
+        if (res.event) {
+          emitJourneyEvent(res.event, { journeyId });
+          state.pushJourneyActivityUpdate(res.event, { journeyId, title });
+        }
+        const detail = await loadJourneyDetail(journeyId);
+        await state.mergeJourneyFromServer(journeyId, detail);
+      },
+
+      mergeJourneyFromServer: async (journeyId, detail) => {
+        const state = get();
+        const userId = state.currentUser?.id ?? state.profile.id;
+        const tracked = journeyRecordToTracked(detail.record, {
+          authorName: state.profile.displayName,
+          authorId: userId,
+          skinType: state.profile.skinType,
+          currentRoutineId: detail.currentRoutineId,
+        });
+        set((s) => {
+          const exists = s.journeys.some((j) => j.id === journeyId);
+          const journeys = exists
+            ? s.journeys.map((j) =>
+                j.id === journeyId
+                  ? { ...j, ...tracked, routineId: detail.currentRoutineId ?? j.routineId }
+                  : j,
+              )
+            : [tracked, ...s.journeys];
+          return { journeys };
+        });
+      },
+
+      pushJourneyActivityUpdate: (event, payload) => {
+        const id = `journey-ev-${Date.now()}`;
+        set((s) => ({
+          updates: [
+            {
+              id,
+              title: journeyEventToUpdateTitle(event),
+              detail:
+                typeof payload.title === "string" ? String(payload.title) : "Your journey was updated.",
+              timeAgo: "Just now",
+              unread: true,
+              targetContext:
+                typeof payload.journeyId === "string"
+                  ? { type: "journey", id: String(payload.journeyId) }
+                  : undefined,
+            },
+            ...s.updates,
+          ],
+          unreadCount: s.unreadCount + 1,
+        }));
+      },
+
       setNotificationsOpen: (notificationsOpen) => {
         const nav = useNavigationStore.getState();
         if (notificationsOpen) {
@@ -857,12 +1019,25 @@ export const useUnmaskStore = create<UnmaskState>()(
           createdAt: "Just now",
           answers: [],
         };
+        if (input.journeyId) {
+          const journeyCheck = validateJourneyReference(
+            input.journeyId,
+            state.journeys,
+            state.profile.id,
+          );
+          if (!journeyCheck.ok) {
+            console.warn(journeyCheck.error);
+            return id;
+          }
+        }
+
         void createQuestion({
           userId: state.currentUser.id,
           authorName: state.profile.displayName,
           body: input.body,
           productId: product?.id,
           routineId: routine?.id,
+          journeyId: journey?.id ?? input.journeyId,
           skinType: input.skinType,
           context: `${input.duration} · ${input.routine}`,
         })
@@ -1170,12 +1345,17 @@ export const useUnmaskStore = create<UnmaskState>()(
               : input.timeOfDay === "Evening"
                 ? [{ key: "night", name: "Night", sectionType: "night" as const, startTime: "18:00", endTime: "23:59" }]
                 : [{ key: "anytime", name: "Anytime", sectionType: "anytime" as const }];
-        await createRoutineRecord({
+        const journeyId =
+          input.journeyId ??
+          get().pendingJourneyAttachId ??
+          null;
+        const newRoutineId = await createRoutineRecord({
           userId,
           name: input.title.trim() || "Daily Practice",
           domain: input.domain ?? "Skincare",
           goalType: input.goalType ?? "personal",
           circleGoalId: input.circleGoalId ?? null,
+          journeyId,
           routineType: input.routineType,
           startAt: input.startAt,
           plannedEndAt: input.plannedEndAt ?? null,
@@ -1200,9 +1380,19 @@ export const useUnmaskStore = create<UnmaskState>()(
         } catch (reloadErr) {
           console.error("Routine created but refresh failed; retry on next hydrate.", reloadErr);
         }
+        if (journeyId && newRoutineId) {
+          try {
+            await linkRoutineToJourney(journeyId, newRoutineId, "routine_create_attach");
+            emitJourneyEvent("journey.routine_attached", { journeyId, routineId: newRoutineId });
+            get().pushJourneyActivityUpdate("journey.routine_attached", { journeyId, routineId: newRoutineId });
+          } catch (linkErr) {
+            console.warn("Routine created but journey link failed", linkErr);
+          }
+        }
         set({
           routines,
           createRoutineModalOpen: false,
+          pendingJourneyAttachId: null,
           routineNavTick: get().routineNavTick + 1,
           route: "routine",
           contextStack: [],

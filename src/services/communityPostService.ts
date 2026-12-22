@@ -147,6 +147,11 @@ export function createCommunityPost(params: {
         return { error: "Routine privacy validation failed: Cannot attach a private routine." };
       }
     }
+    if (tag.type === "journey") {
+      if (routineVisibilityMap[`journey:${tag.targetId}`]) {
+        return { error: "Journey privacy validation failed: Cannot attach a private journey." };
+      }
+    }
   }
 
   // 3. Medical claims check

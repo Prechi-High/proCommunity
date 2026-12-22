@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  JourneyCurrentRoutineCard,
+  JourneyOwnerActions,
+  JourneyProgressCard,
+  JourneyRoutineHistory,
+  useJourneyDetailData,
+} from "@/components/journey/JourneyDetailExtras";
+import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
@@ -1171,10 +1178,16 @@ function JourneyDetailView({ id }: { id: string }) {
   const routines = useUnmaskStore((s) => s.routines);
   const profile = useUnmaskStore((s) => s.profile);
   const addJourneyMilestone = useUnmaskStore((s) => s.addJourneyMilestone);
+  const recordJourneyMilestoneOnServer = useUnmaskStore((s) => s.recordJourneyMilestoneOnServer);
+  const endJourneyOnServer = useUnmaskStore((s) => s.endJourneyOnServer);
+  const setPendingJourneyAttachId = useUnmaskStore((s) => s.setPendingJourneyAttachId);
+  const setCreateRoutineModalOpen = useUnmaskStore((s) => s.setCreateRoutineModalOpen);
   const toggleJourneyVisibility = useUnmaskStore((s) => s.toggleJourneyVisibility);
   const navigateContext = useUnmaskStore((s) => s.navigateContext);
   const setRoute = useUnmaskStore((s) => s.setRoute);
   const popContext = useUnmaskStore((s) => s.popContext);
+
+  const { history: routineHistory, currentRoutineId } = useJourneyDetailData(id);
 
   const journey = journeys.find((j) => j.id === id);
   if (!journey) {
@@ -1188,7 +1201,9 @@ function JourneyDetailView({ id }: { id: string }) {
       ?.avatar ||
     journey.image;
   const heroPortrait = journey.heroImage || authorAvatar;
-  const linkedRoutine = routines.find((r) => r.id === journey.routineId);
+  const linkedRoutine = routines.find(
+    (r) => r.id === (currentRoutineId ?? journey.routineId),
+  );
 
   const journeyProducts = [
     CATALOG_PRODUCTS.find((p) => p.id === journey.productId),
@@ -1266,6 +1281,38 @@ function JourneyDetailView({ id }: { id: string }) {
           <div className="absolute inset-0 bg-gradient-to-r from-[#4A0D19] via-[#4A0D19]/30 to-transparent" />
         </div>
       </div>
+
+      <JourneyProgressCard journey={journey} />
+
+      {isOwner ? (
+        <JourneyOwnerActions
+          journey={journey}
+          onAddRoutine={() => {
+            setPendingJourneyAttachId(journey.id);
+            setCreateRoutineModalOpen(true);
+          }}
+          onEnd={() => {
+            void endJourneyOnServer(journey.id, "user_ended");
+          }}
+        />
+      ) : null}
+
+      <JourneyCurrentRoutineCard
+        routineTitle={linkedRoutine?.title ?? null}
+        onTrack={() => setRoute("routine")}
+      />
+
+      <section className="space-y-2">
+        <h3 className="text-[14px] font-bold text-[#111111] dark:text-[#F5F3F2]">Routine history</h3>
+        <JourneyRoutineHistory
+          history={routineHistory}
+          currentRoutineId={currentRoutineId}
+          onOpenRoutine={(routineId) => {
+            setRoute("routine");
+            void routineId;
+          }}
+        />
+      </section>
 
       {/* Author & Duration Metadata Row */}
       <div className="flex items-center justify-between gap-3 pt-1">
@@ -1519,7 +1566,12 @@ function JourneyDetailView({ id }: { id: string }) {
                 type="button"
                 disabled={!note.trim()}
                 onClick={() => {
-                  addJourneyMilestone(journey.id, label, note.trim(), status);
+                  const isServerJourney = /^[0-9a-f-]{36}$/i.test(journey.id);
+                  if (isServerJourney) {
+                    void recordJourneyMilestoneOnServer(journey.id, label || status, note.trim());
+                  } else {
+                    addJourneyMilestone(journey.id, label, note.trim(), status);
+                  }
                   setNote("");
                 }}
                 className="min-h-[44px] px-5 py-2 rounded-full bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2] text-[13px] font-semibold cursor-pointer disabled:opacity-45"

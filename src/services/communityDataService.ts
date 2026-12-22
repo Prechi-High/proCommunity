@@ -66,6 +66,8 @@ function mapQuestion(row: Record<string, any>): CommunityQuestion {
     body: String(row.body ?? ""),
     productId: row.product_id ?? undefined,
     routineId: row.routine_id ?? undefined,
+    journeyId: row.journey_id ?? undefined,
+    journeyTitle: row.journey_title ?? undefined,
     skinType: row.skin_type ?? undefined,
     context: row.context ?? undefined,
     category: "Skincare",
@@ -88,7 +90,7 @@ export async function loadPublicCommunityContent() {
       .limit(100),
     supabase
       .from("unmask_questions")
-      .select("id,user_id,author_name,product_id,routine_id,body,context,created_at,moderation_status,skin_type")
+      .select("id,user_id,author_name,product_id,routine_id,journey_id,body,context,created_at,moderation_status,skin_type")
       .eq("moderation_status", "visible")
       .order("created_at", { ascending: false })
       .limit(100),
@@ -165,6 +167,7 @@ export async function createQuestion(input: {
   body: string;
   productId?: string;
   routineId?: string;
+  journeyId?: string;
   skinType?: string;
   context?: string;
 }) {
@@ -177,13 +180,14 @@ export async function createQuestion(input: {
       author_name: input.authorName,
       product_id: input.productId || null,
       routine_id: input.routineId || null,
+      journey_id: input.journeyId || null,
       body: input.body,
       context: input.context || null,
       moderation_status: "visible",
       skin_type: input.skinType || null,
       audience: "community",
     })
-    .select("id,user_id,author_name,product_id,routine_id,body,context,created_at,skin_type")
+    .select("id,user_id,author_name,product_id,routine_id,journey_id,body,context,created_at,skin_type")
     .single();
 
   if (error) throw error;

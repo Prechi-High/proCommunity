@@ -69,6 +69,7 @@ export async function createJourney(input: {
   targetValue?: number | null;
   targetEndAt?: string | null;
   circleJourneyId?: string | null;
+  circleId?: string | null;
   routineId?: string | null;
   visibility?: "private" | "public" | "followers" | "circle";
 }): Promise<string> {
@@ -80,6 +81,7 @@ export async function createJourney(input: {
     targetValue: input.targetValue,
     targetEndAt: input.targetEndAt,
     circleJourneyId: input.circleJourneyId,
+    circleId: input.circleId ?? null,
     routineId: input.routineId,
     visibility: input.visibility ?? "private",
   });
@@ -96,4 +98,36 @@ export async function linkRoutineToJourney(journeyId: string, routineId: string,
 
 export async function joinCircleJourney(circleJourneyId: string, routineId?: string) {
   return invokeJourneyFn("circle-journey-join", { circleJourneyId, routineId });
+}
+
+export async function addJourneyMilestoneRecord(input: {
+  journeyId: string;
+  title: string;
+  note?: string;
+  markAchieved?: boolean;
+}) {
+  return invokeJourneyFn<{ ok: boolean; milestone: Record<string, unknown>; event?: string }>(
+    "journey-milestone",
+    {
+      journeyId: input.journeyId,
+      title: input.title,
+      note: input.note,
+      markAchieved: input.markAchieved ?? true,
+    },
+  );
+}
+
+export async function refreshJourneyInStore(
+  journeyId: string,
+  profile: { displayName: string; skinType?: string },
+  userId: string,
+): Promise<TrackedJourney | null> {
+  const detail = await loadJourneyDetail(journeyId);
+  const tracked = journeyRecordToTracked(detail.record, {
+    authorName: profile.displayName,
+    authorId: userId,
+    skinType: profile.skinType,
+    currentRoutineId: detail.currentRoutineId,
+  });
+  return tracked;
 }
