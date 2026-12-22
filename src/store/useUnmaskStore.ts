@@ -33,6 +33,7 @@ import {
   createQuestion,
   loadPublicCommunityContent,
 } from "@/services/communityDataService";
+import { loadUserJourneys } from "@/services/journeyService";
 import {
   BRANDS,
   CATALOG_PRODUCTS,
@@ -426,6 +427,18 @@ export const useUnmaskStore = create<UnmaskState>()(
             const profile = await loadUserProfile(session.user);
             const shelf = await loadShelf(session.user.id);
             const routines = await loadRoutineModels(session.user.id);
+            let journeys = get().journeys;
+            try {
+              const serverJourneys = await loadUserJourneys(session.user.id, {
+                displayName: profile.displayName,
+                skinType: profile.skinType,
+              });
+              if (serverJourneys.length > 0) {
+                journeys = serverJourneys;
+              }
+            } catch (journeyLoadErr) {
+              console.warn("Server journey load unavailable; using local journeys.", journeyLoadErr);
+            }
             const inApp = await fetchInAppNotifications();
             set({
               isAuthenticated: true,
@@ -433,6 +446,7 @@ export const useUnmaskStore = create<UnmaskState>()(
               profile,
               shelf,
               routines: routines,
+              journeys,
               updates: inApp.updates,
               unreadCount: inApp.unread,
             });

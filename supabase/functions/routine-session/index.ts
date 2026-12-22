@@ -405,6 +405,7 @@ Deno.serve(async (req) => {
         domain: r.domain,
         goalType: r.goal_type,
         circleGoalId: r.circle_goal_id,
+        journeyId: r.journey_id ?? null,
         routineType: r.routine_type,
         status: r.status,
         visibility: r.visibility,

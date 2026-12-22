@@ -1,0 +1,102 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  journeyRecordToTracked,
+  mapLegacyToLifecycleStatus,
+  mapLifecycleToLegacyStatus,
+  nextJourneyRoutineSequence,
+  rowToJourneyRecord,
+  validateCircleRoutinePolicy,
+} from "../src/lib/journeyCompat.ts";
+
+test("lifecycle ↔ legacy journey status mapping", () => {
+  assert.equal(mapLifecycleToLegacyStatus("active"), "currently_using");
+  assert.equal(mapLifecycleToLegacyStatus("ended"), "finished");
+  assert.equal(mapLegacyToLifecycleStatus("finished"), "ended");
+  assert.equal(mapLegacyToLifecycleStatus("currently_using"), "active");
+});
+
+test("rowToJourneyRecord parses no-timeframe journey", () => {
+  const rec = rowToJourneyRecord({
+    id: "j1",
+    user_id: "u1",
+    title: "Barrier recovery",
+    target_type: "none",
+    target_value: null,
+    target_end_at: null,
+    status: "active",
+    started_at: "2025-01-01T00:00:00Z",
+    visibility: "private",
+    focus: ["calm redness"],
+  });
+  assert.equal(rec.targetType, "none");
+  assert.equal(rec.targetValue, null);
+  assert.deepEqual(rec.focus, ["calm redness"]);
+});
+
+test("12-week journey target maps to record", () => {
+  const rec = rowToJourneyRecord({
+    id: "j2",
+    user_id: "u1",
+    title: "12-week glow",
+    target_type: "weeks",
+    target_value: 12,
+    target_end_at: "2025-04-01T00:00:00Z",
+    status: "active",
+    started_at: "2025-01-01T00:00:00Z",
+    visibility: "private",
+  });
+  assert.equal(rec.targetValue, 12);
+  assert.equal(rec.targetType, "weeks");
+});
+
+test("journeyRecordToTracked preserves compatibility product fields", () => {
+  const tracked = journeyRecordToTracked(
+    rowToJourneyRecord({
+      id: "j3",
+      user_id: "u1",
+      title: "Goal only",
+      target_type: "none",
+      status: "active",
+      started_at: "2025-01-01T00:00:00Z",
+      visibility: "public",
+      legacy_product_name: "Old Serum",
+      legacy_brand: "Test",
+    }),
+    { authorName: "Sam", authorId: "u1", skinType: "Combination" },
+  );
+  assert.equal(tracked.productName, "Old Serum");
+  assert.equal(tracked.lifecycleStatus, "active");
+  assert.equal(tracked.status, "currently_using");
+});
+
+test("validateCircleRoutinePolicy enforces required circle routine", () => {
+  const fail = validateCircleRoutinePolicy("required", { usingCircleRoutine: false });
+  assert.equal(fail.ok, false);
+  const pass = validateCircleRoutinePolicy("required", { usingCircleRoutine: true });
+  assert.equal(pass.ok, true);
+  assert.equal(validateCircleRoutinePolicy("open", { usingCircleRoutine: false }).ok, true);
+});
+
+test("nextJourneyRoutineSequence increments history", () => {
+  assert.equal(nextJourneyRoutineSequence(0), 1);
+  assert.equal(nextJourneyRoutineSequence(2), 3);
+});
+
+test("ended journey maps to finished legacy status for UI", () => {
+  const tracked = journeyRecordToTracked(
+    rowToJourneyRecord({
+      id: "j4",
+      user_id: "u1",
+      title: "Done",
+      target_type: "none",
+      status: "ended",
+      ended_at: "2025-02-01T00:00:00Z",
+      started_at: "2025-01-01T00:00:00Z",
+      visibility: "private",
+    }),
+    { authorName: "Sam", authorId: "u1" },
+  );
+  assert.equal(tracked.status, "finished");
+  assert.equal(tracked.lifecycleStatus, "ended");
+});

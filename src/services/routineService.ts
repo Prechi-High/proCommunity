@@ -142,6 +142,7 @@ export async function loadRoutineModels(userId: string): Promise<Routine[]> {
       routineType: r.routineType,
       goalType: r.goalType,
       circleGoalId: r.circleGoalId ?? null,
+      journeyId: r.journeyId ?? undefined,
       plannedEndAt: r.plannedEndAt ?? null,
       needsCompletionChoice: Boolean(r.needsCompletionChoice),
       currentSessionId: r.currentSessionId ?? null,
@@ -205,6 +206,7 @@ export async function createRoutine(input: {
   domain: string;
   goalType?: "personal" | "circle";
   circleGoalId?: string | null;
+  journeyId?: string | null;
   routineType: "time_based" | "ongoing";
   startAt: string;
   plannedEndAt?: string | null;
@@ -225,6 +227,7 @@ export async function createRoutine(input: {
     domain: input.domain,
     goalType: input.goalType ?? "personal",
     circleGoalId: input.circleGoalId ?? null,
+    journeyId: input.journeyId ?? null,
     routineType: input.routineType,
     startAt: input.startAt,
     plannedEndAt: input.plannedEndAt ?? null,

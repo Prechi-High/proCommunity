@@ -59,6 +59,24 @@ Deno.serve(async (req) => {
     if (!goal) return json({ error: "Circle goal is not active or unavailable." }, 404);
     if (!routine) return json({ error: "Routine not found." }, 404);
 
+    const { data: routineRow } = await db
+      .from("routines")
+      .select("circle_goal_id,goal_type")
+      .eq("id", routineId)
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (
+      routineRow?.circle_goal_id &&
+      routineRow.circle_goal_id !== goal.id &&
+      routineRow.goal_type === "circle"
+    ) {
+      return json(
+        { error: "This routine is already linked to another active Circle program." },
+        409,
+      );
+    }
+
     const now = new Date();
     const nowIso = now.toISOString();
     const progressOffsetDays = goal.start_at

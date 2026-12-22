@@ -213,6 +213,12 @@ export interface CommunityExperience {
   category: BeautyDomain;
 }
 
+export type JourneyTargetType = "weeks" | "date" | "none";
+export type JourneyLifecycleStatus = "active" | "ended" | "archived";
+export type JourneyLegacyStatus = "currently_using" | "paused" | "finished";
+export type CircleRoutinePolicy = "required" | "recommended" | "open";
+export type CircleProductPolicy = "fixed" | "approved_alternatives" | "open";
+
 export interface JourneyMilestone {
   id: string;
   label: string;
@@ -223,6 +229,40 @@ export interface JourneyMilestone {
   isCurrent?: boolean;
 }
 
+export interface JourneyRoutineLink {
+  id: string;
+  routineId: string;
+  attachedAt: string;
+  detachedAt?: string | null;
+  sequenceNo: number;
+  attachReason?: string | null;
+  routineName?: string | null;
+}
+
+/** Server-backed journey row (maps to `public.journeys`). */
+export interface JourneyRecord {
+  id: string;
+  userId: string;
+  title: string;
+  description?: string | null;
+  focus?: string[];
+  targetType: JourneyTargetType;
+  targetValue?: number | null;
+  targetEndAt?: string | null;
+  status: JourneyLifecycleStatus;
+  startedAt: string;
+  endedAt?: string | null;
+  endReason?: string | null;
+  circleId?: string | null;
+  circleJourneyId?: string | null;
+  visibility: "private" | "public" | "followers" | "circle";
+  legacyProductId?: string | null;
+  legacyProductName?: string | null;
+  legacyBrand?: string | null;
+  legacyImage?: string | null;
+  currentRoutineId?: string | null;
+}
+
 export interface TrackedJourney {
   id: string;
   title: string;
@@ -231,6 +271,7 @@ export interface TrackedJourney {
   authorId: string;
   authorAvatar?: string;
   heroImage?: string;
+  /** Compatibility — not journey identity in the new model. */
   productId: string;
   productName: string;
   brand: string;
@@ -238,7 +279,15 @@ export interface TrackedJourney {
   image: string;
   secondaryImage?: string;
   routineId?: string;
-  status: "currently_using" | "paused" | "finished";
+  /** Legacy UI statuses; prefer `lifecycleStatus` when loaded from server. */
+  status: JourneyLegacyStatus;
+  lifecycleStatus?: JourneyLifecycleStatus;
+  targetType?: JourneyTargetType;
+  targetValue?: number | null;
+  targetEndAt?: string | null;
+  focus?: string[];
+  circleId?: string | null;
+  circleJourneyId?: string | null;
   usageDuration: string;
   frequency: string;
   skinType: string;

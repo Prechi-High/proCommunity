@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { attachRoutineToJourney } from "./_shared/journeyHttp.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -57,6 +58,7 @@ Deno.serve(async (req) => {
     const domain = String(body.domain ?? "Skincare").trim() || "Skincare";
     const goalType = body.goalType === "circle" ? "circle" : "personal";
     const circleGoalId = goalType === "circle" ? body.circleGoalId ?? null : null;
+    const journeyId = body.journeyId ? String(body.journeyId) : null;
     const routineType = body.routineType === "time_based" ? "time_based" : "ongoing";
     const visibility = ["private", "followers", "circle", "public"].includes(body.visibility)
       ? body.visibility
@@ -369,9 +371,14 @@ Deno.serve(async (req) => {
 
     await Promise.all(ops);
 
+    if (journeyId) {
+      await attachRoutineToJourney(db, journeyId, routine.id, user.id, "created_with_routine");
+    }
+
     return json({
       ok: true,
       routineId: routine.id,
+      journeyId: journeyId ?? null,
       sectionsCount: sections?.length ?? 0,
       productsCount: routineProducts?.length ?? 0,
     });
