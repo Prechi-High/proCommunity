@@ -1,5 +1,9 @@
 import { createClient, type User } from "@supabase/supabase-js";
 import type { UserProfile } from "@/types/unmask";
+import {
+  assertSignupNotDuplicate,
+  mapResendVerificationError,
+} from "@/services/authDuplicateSignup";
 
 const APP_URL = import.meta.env.VITE_APP_URL || "https://unmaskers.live";
 const SUPABASE_URL =
@@ -175,14 +179,7 @@ export async function registerUnmaskUser(input: {
     },
   });
 
-  if (error) throw error;
-
-  // A 200 response can mean an existing account was submitted again.
-  // Do not treat a repeated signup as proof that a new verification email was sent.
-  if (data.user && data.user.email_confirmed_at) {
-    throw new Error("An account already exists with this email. Please log in instead.");
-  }
-
+  assertSignupNotDuplicate(data, error);
   return data;
 }
 
@@ -193,7 +190,7 @@ export async function resendVerificationEmail(email: string) {
     email: email.trim(),
     options: { emailRedirectTo: `${APP_URL}/` },
   });
-  if (error) throw error;
+  mapResendVerificationError(error);
 }
 
 /**

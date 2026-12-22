@@ -192,7 +192,11 @@ export function AuthModal() {
       setAuthModalStep("signup_verify_email");
     } catch (err: any) {
       setIsLoading(false);
-      setErrorMessage(err?.message || "Something went wrong while creating your account.");
+      const msg = err?.message || "Something went wrong while creating your account.";
+      setErrorMessage(msg);
+      if (msg.toLowerCase().includes("account already exists")) {
+        setAuthModalStep("login");
+      }
     }
   };
 
