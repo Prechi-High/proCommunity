@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Check, Plus, X } from "lucide-react";
 import { SafeImage } from "@/components/ui/Primitives";
 import { supabase } from "@/services/authClient";
-import { createCircle as createCircleRemote } from "@/services/circleService";
+import { createCircle as createCircleRemote, getCircle } from "@/services/circleService";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 
 interface CreateCircleModalProps {
@@ -51,13 +51,23 @@ export function CreateCircleModal({
       if (supabase) {
         const circleId = await createCircleRemote({
           name: name.trim(),
-          topic: topic.trim() || "Community routines & experiences",
+          topic: topic.trim() || "Skincare routines & barrier care",
           description:
             description.trim() || "A community dedicated to steady skin progress.",
           tagline: tagline.trim() || "Consistency Room",
           visibility: "public",
+          coverPath: selectedCover.startsWith("/") ? undefined : selectedCover,
         });
-        useUnmaskStore.getState().joinCircle(circleId);
+        const created = await getCircle(circleId);
+        if (created) {
+          useUnmaskStore.setState((s) => ({
+            circles: [created, ...s.circles.filter((c) => c.id !== circleId)],
+            joinedCircles: { ...s.joinedCircles, [circleId]: true },
+          }));
+        } else {
+          useUnmaskStore.getState().joinCircle(circleId);
+        }
+        useUnmaskStore.getState().updateProfile({ isCreator: true });
         onCreated?.(circleId);
       } else {
         const created = createCircle({

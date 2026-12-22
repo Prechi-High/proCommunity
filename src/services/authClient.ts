@@ -56,6 +56,17 @@ function mapProfile(
   };
 }
 
+function buildCreatorRow(
+  user: User,
+  ownsActiveCircle: boolean,
+): Record<string, unknown> | null {
+  const metadata = (user.user_metadata ?? {}) as Record<string, unknown>;
+  if (metadata.is_creator === true || ownsActiveCircle) {
+    return { published: true, status: "active" };
+  }
+  return null;
+}
+
 export async function getOnboardingCompleted(userId: string): Promise<boolean> {
   if (!supabase) return false;
   const { data, error } = await supabase
@@ -75,7 +86,7 @@ export async function loadUserProfile(user: User): Promise<UserProfile> {
     throw new Error("Supabase client is not initialized.");
   }
 
-  const [profileResult, publicResult] = await Promise.all([
+  const [profileResult, publicResult, ownedCircleCountResult] = await Promise.all([
     supabase
       .from("profiles")
       .select("display_name,skin_type,concerns,country,region,avatar_url,onboarding_completed")
@@ -86,8 +97,12 @@ export async function loadUserProfile(user: User): Promise<UserProfile> {
       .select("display_name,handle,bio,avatar_url")
       .eq("user_id", user.id)
       .maybeSingle(),
+    supabase
+      .from("circles")
+      .select("id", { count: "exact", head: true })
+      .eq("owner_id", user.id)
+      .eq("status", "active"),
   ]);
-  const creatorResult = { data: null, error: null };
 
   if (profileResult.error && profileResult.error.code !== "PGRST116") {
     console.warn("Profile row could not be loaded; Auth metadata will be used.", profileResult.error);
@@ -137,7 +152,9 @@ export async function loadUserProfile(user: User): Promise<UserProfile> {
     if (!error) publicRow = data;
   }
 
-  return mapProfile(user, profileRow, publicRow, null);
+  const ownsActiveCircle = (ownedCircleCountResult.count ?? 0) > 0;
+  const creatorRow = buildCreatorRow(user, ownsActiveCircle);
+  return mapProfile(user, profileRow, publicRow, creatorRow);
 }
 
 export async function checkUsernameAvailable(handle: string): Promise<boolean> {
@@ -292,6 +309,12 @@ export async function saveUserProfile(userId: string, patch: Partial<UserProfile
   }
   if (patch.bio !== undefined) publicPatch.bio = patch.bio;
   if (patch.handle !== undefined) publicPatch.handle = patch.handle.replace(/^@/, "").trim().toLowerCase();
+
+  if (patch.isCreator !== undefined) {
+    await supabase.auth.updateUser({
+      data: { is_creator: patch.isCreator },
+    });
+  }
 
   const { error: profileError } = await supabase
     .from("profiles")

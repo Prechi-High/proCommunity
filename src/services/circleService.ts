@@ -15,6 +15,39 @@ function client() {
   return supabase;
 }
 
+export async function listOwnedCircles(): Promise<Circle[]> {
+  const db = client();
+  const { data: session } = await db.auth.getSession();
+  const uid = session.session?.user?.id;
+  if (!uid) return [];
+
+  const { data, error } = await db
+    .from("circles")
+    .select(
+      "id, owner_id, name, description, tagline, topic, avatar_path, cover_path, visibility, status, member_count",
+    )
+    .eq("owner_id", uid)
+    .eq("status", "active")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data as CircleRow[]).map((row) => rowToCircleListItem(row));
+}
+
+export async function listMyActiveMembershipCircleIds(): Promise<string[]> {
+  const db = client();
+  const { data: session } = await db.auth.getSession();
+  const uid = session.session?.user?.id;
+  if (!uid) return [];
+
+  const { data, error } = await db
+    .from("circle_members")
+    .select("circle_id")
+    .eq("user_id", uid)
+    .eq("status", "active");
+  if (error) throw error;
+  return (data ?? []).map((row) => String(row.circle_id));
+}
+
 export async function listDiscoverCircles(limit = 20): Promise<Circle[]> {
   const db = client();
   const { data, error } = await db

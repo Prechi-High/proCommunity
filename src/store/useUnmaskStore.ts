@@ -42,6 +42,12 @@ import {
   linkRoutineToJourney,
   updateJourney,
 } from "@/services/journeyService";
+import {
+  getCircle,
+  listDiscoverCircles,
+  listMyActiveMembershipCircleIds,
+  listOwnedCircles,
+} from "@/services/circleService";
 import { isUuidId } from "@/lib/circleCompat";
 import { isServerJourneyId, journeyRecordToTracked } from "@/lib/journeyCompat";
 import { mirrorToCircleContent } from "@/services/circleContentSync";
@@ -517,6 +523,28 @@ export const useUnmaskStore = create<UnmaskState>()(
               console.warn("Server journey load unavailable; using local journeys.", journeyLoadErr);
             }
             const inApp = await fetchInAppNotifications();
+            let circles = get().circles;
+            const joinedCircles = { ...get().joinedCircles };
+            try {
+              const [owned, discovered, membershipIds] = await Promise.all([
+                listOwnedCircles(),
+                listDiscoverCircles(40),
+                listMyActiveMembershipCircleIds(),
+              ]);
+              const byId = new Map<string, (typeof owned)[number]>();
+              for (const c of [...discovered, ...owned]) byId.set(c.id, c);
+              for (const circleId of membershipIds) {
+                joinedCircles[circleId] = true;
+                if (!byId.has(circleId) && isUuidId(circleId)) {
+                  const remote = await getCircle(circleId);
+                  if (remote) byId.set(circleId, remote);
+                }
+              }
+              for (const c of owned) joinedCircles[c.id] = true;
+              circles = Array.from(byId.values());
+            } catch (circleLoadErr) {
+              console.warn("Circle hydration unavailable; using local circles.", circleLoadErr);
+            }
             set({
               isAuthenticated: true,
               currentUser: session.user,
@@ -524,6 +552,8 @@ export const useUnmaskStore = create<UnmaskState>()(
               shelf,
               routines: routines,
               journeys,
+              circles,
+              joinedCircles,
               updates: inApp.updates,
               unreadCount: inApp.unread,
             });
