@@ -139,6 +139,7 @@ function ConsumerApp() {
           <KeepAliveTabs />
         </AppShell>
       )}
+      <NotificationsPage />
     </UnmaskMotionProvider>
   );
 }
