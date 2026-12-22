@@ -97,10 +97,10 @@ export function routineTimelinePastDays(currentDay: number, maxVisible = 4): num
 
 /**
  * Initial Morning/Evening toggle when opening routine Overview (device local clock).
- * Morning through 16:59; evening from 17:00 — common skincare AM/PM split.
+ * Morning before 16:00; evening from 16:00 (4pm) local — common skincare AM/PM split.
  */
 export function defaultRoutineDetailPeriod(now = new Date()): RoutinePeriod {
-  return now.getHours() < 17 ? "Morning" : "Evening";
+  return now.getHours() < 16 ? "Morning" : "Evening";
 }
 
 export function routineDraftError(input: {

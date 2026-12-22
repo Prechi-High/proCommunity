@@ -49,10 +49,10 @@ test("routine overview progress stays consistent with day pills", () => {
   assert.equal(routineDayProgressPercent(31, 30, "active"), 100);
 });
 
-test("default routine detail period follows local 17:00 boundary", () => {
+test("default routine detail period follows local 16:00 boundary", () => {
   assert.equal(defaultRoutineDetailPeriod(new Date(2026, 0, 1, 8, 0)), "Morning");
-  assert.equal(defaultRoutineDetailPeriod(new Date(2026, 0, 1, 16, 59)), "Morning");
-  assert.equal(defaultRoutineDetailPeriod(new Date(2026, 0, 1, 17, 0)), "Evening");
+  assert.equal(defaultRoutineDetailPeriod(new Date(2026, 0, 1, 15, 59)), "Morning");
+  assert.equal(defaultRoutineDetailPeriod(new Date(2026, 0, 1, 16, 0)), "Evening");
   assert.equal(defaultRoutineDetailPeriod(new Date(2026, 0, 1, 22, 30)), "Evening");
 });
 
