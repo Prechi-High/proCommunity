@@ -22,7 +22,6 @@ import {
   X,
 } from "lucide-react";
 import { LiveRoutineShelf, RitualStepCard, SessionFinaleCard, useUnmaskReducedMotion } from "@/components/motion";
-import { useRoutineTabEntranceKey } from "@/components/shelf3d";
 import { m } from "motion/react";
 import {
   EmptyState,
@@ -63,7 +62,6 @@ export function RoutinePage() {
   const openAddShelfModal = useUnmaskStore((s) => s.openAddShelfModal);
   const setCreateRoutineModalOpen = useUnmaskStore((s) => s.setCreateRoutineModalOpen);
   const routineNavTick = useUnmaskStore((s) => s.routineNavTick);
-  const routineEntranceKey = useRoutineTabEntranceKey();
   const navigateContext = useUnmaskStore((s) => s.navigateContext);
   const addJourney = useUnmaskStore((s) => s.addJourney);
   const addJourneyMilestone = useUnmaskStore((s) => s.addJourneyMilestone);
@@ -320,7 +318,6 @@ export function RoutinePage() {
           <>
           <LiveRoutineShelf
             items={shelf}
-            playKey={routineEntranceKey}
             onProductClick={(productId) => navigateContext({ type: "product", id: productId })}
           />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 lg:hidden">
@@ -649,7 +646,6 @@ export function RoutinePage() {
             <LiveRoutineShelf
               items={shelf}
               variant="cabinet"
-              playKey={routineEntranceKey}
               filterProductIds={routineProductIds}
               onProductClick={(productId) =>
                 navigateContext({ type: "product", id: productId })
@@ -1605,7 +1601,6 @@ export function RoutinePage() {
       {shelf.length > 0 ? (
         <LiveRoutineShelf
           items={shelf}
-          playKey={routineEntranceKey}
           variant="compact"
           onProductClick={(productId) => navigateContext({ type: "product", id: productId })}
         />
