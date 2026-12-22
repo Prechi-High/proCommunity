@@ -88,6 +88,8 @@ export function rowToCircleListItem(
     creatorName: opts?.creatorName || "Creator",
     creatorAvatar: opts?.creatorAvatar || COVER_FALLBACK,
     memberCount: row.member_count ?? 0,
+    activeNowCount: 0,
+    recentActivity: "",
     visibility: row.visibility,
     isLiveNow: row.status === "active",
     sharedRoutineId: "",

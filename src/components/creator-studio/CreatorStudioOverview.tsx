@@ -222,10 +222,10 @@ export function CreatorStudioOverview({
                       {circle.name}
                     </p>
                     <p className="text-[12px] text-[#6B575A] dark:text-[#A8A1A2]">
-                      {circle.memberCount.toLocaleString()} members
+                      {(circle.memberCount ?? 0).toLocaleString()} members
                     </p>
                     <p className="text-[11px] font-semibold text-[#1F824C] dark:text-[#38A169] mt-0.5">
-                      {circle.activeNowCount.toLocaleString()} active now
+                      {(circle.activeNowCount ?? 0).toLocaleString()} active now
                     </p>
                   </div>
                 </div>
