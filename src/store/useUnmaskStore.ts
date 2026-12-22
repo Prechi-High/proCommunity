@@ -44,8 +44,10 @@ import {
 } from "@/services/journeyService";
 import {
   getCircle,
+  joinCircle as joinCircleRemote,
   listDiscoverCircles,
   listMyActiveMembershipCircleIds,
+  listMyCircles,
   listOwnedCircles,
 } from "@/services/circleService";
 import { isUuidId } from "@/lib/circleCompat";
@@ -390,6 +392,11 @@ interface UnmaskState {
   toggleSaveProduct: (productId: string) => void;
   toggleJoinCircle: (circleId: string) => void;
   joinCircle: (circleId: string) => void;
+  /** Persisted circle row from API (for discover / creator studio). */
+  upsertServerCircle: (circle: Circle) => void;
+  ensureCircleLoaded: (circleId: string) => Promise<Circle | null>;
+  refreshMyCirclesFromServer: () => Promise<void>;
+  joinCircleOnServer: (circleId: string) => Promise<"joined" | "pending">;
   joinRoutineSession: (sessionId: string) => void;
   toggleFollowCreator: (creatorId: string) => void;
   joinPrompt: (promptId: string) => void;
@@ -1678,6 +1685,60 @@ export const useUnmaskStore = create<UnmaskState>()(
             ),
           };
         }),
+
+      upsertServerCircle: (circle) =>
+        set((s) => {
+          const exists = s.circles.some((c) => c.id === circle.id);
+          const circles = exists
+            ? s.circles.map((c) => (c.id === circle.id ? { ...circle, posts: c.posts } : c))
+            : [circle, ...s.circles];
+          return { circles };
+        }),
+
+      ensureCircleLoaded: async (circleId) => {
+        const state = get();
+        const existing = state.circles.find((c) => c.id === circleId);
+        if (existing) return existing;
+        if (!isUuidId(circleId)) return null;
+        try {
+          const remote = await getCircle(circleId);
+          if (!remote) return null;
+          state.upsertServerCircle(remote);
+          return remote;
+        } catch (e) {
+          console.warn("ensureCircleLoaded failed", e);
+          return null;
+        }
+      },
+
+      refreshMyCirclesFromServer: async () => {
+        const state = get();
+        const userId = state.currentUser?.id;
+        if (!userId) return;
+        const { circles, joinedCircles } = await listMyCircles({
+          displayName: state.profile.displayName,
+          avatarUrl: state.profile.avatarUrl,
+        });
+        set((s) => {
+          const byId = new Map(s.circles.map((c) => [c.id, c]));
+          for (const c of circles) {
+            const prev = byId.get(c.id);
+            byId.set(c.id, prev ? { ...c, posts: prev.posts } : c);
+          }
+          return {
+            circles: [...byId.values()],
+            joinedCircles: { ...s.joinedCircles, ...joinedCircles },
+          };
+        });
+      },
+
+      joinCircleOnServer: async (circleId) => {
+        const state = get();
+        const result = await joinCircleRemote(circleId);
+        if (result === "joined") state.joinCircle(circleId);
+        await state.ensureCircleLoaded(circleId);
+        return result;
+      },
 
       joinRoutineSession: (sessionId) =>
         set((s) => {

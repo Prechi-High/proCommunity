@@ -19,4 +19,12 @@ test("circleService includes leave and community content helpers", () => {
   assert.match(src, /leaveCircle/);
   assert.match(src, /listCircleQuestionsAndExperiences/);
   assert.match(src, /getCircleActivity/);
+  assert.match(src, /listMyCircles/);
+});
+
+test("hydrate loads server-backed circles for signed-in users", () => {
+  const store = fs.readFileSync(path.join(process.cwd(), "src/store/useUnmaskStore.ts"), "utf8");
+  assert.match(store, /refreshMyCirclesFromServer/);
+  assert.match(store, /ensureCircleLoaded/);
+  assert.match(store, /joinCircleOnServer/);
 });

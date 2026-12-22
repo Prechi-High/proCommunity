@@ -48,6 +48,58 @@ export async function listMyActiveMembershipCircleIds(): Promise<string[]> {
   return (data ?? []).map((row) => String(row.circle_id));
 }
 
+/** Circles the signed-in user owns or is an active/pending member of. */
+export async function listMyCircles(profile: {
+  displayName: string;
+  avatarUrl?: string;
+}): Promise<{ circles: Circle[]; joinedCircles: Record<string, boolean> }> {
+  const db = client();
+  const { data: session } = await db.auth.getSession();
+  const uid = session.session?.user?.id;
+  if (!uid) return { circles: [], joinedCircles: {} };
+
+  const { data: memberships, error: mErr } = await db
+    .from("circle_members")
+    .select("circle_id, status")
+    .eq("user_id", uid)
+    .in("status", ["active", "pending"]);
+  if (mErr) throw mErr;
+
+  const joinedCircles: Record<string, boolean> = {};
+  const memberIds: string[] = [];
+  for (const row of memberships ?? []) {
+    const cid = String(row.circle_id);
+    memberIds.push(cid);
+    if (row.status === "active") joinedCircles[cid] = true;
+  }
+
+  const select =
+    "id, owner_id, name, description, tagline, topic, avatar_path, cover_path, visibility, status, member_count";
+
+  const [ownedRes, memberRes] = await Promise.all([
+    db.from("circles").select(select).eq("owner_id", uid).eq("status", "active"),
+    memberIds.length > 0
+      ? db.from("circles").select(select).in("id", memberIds).eq("status", "active")
+      : Promise.resolve({ data: [] as CircleRow[], error: null }),
+  ]);
+  if (ownedRes.error) throw ownedRes.error;
+  if (memberRes.error) throw memberRes.error;
+
+  const byId = new Map<string, CircleRow>();
+  for (const row of [...(ownedRes.data ?? []), ...(memberRes.data ?? [])] as CircleRow[]) {
+    byId.set(row.id, row);
+  }
+
+  const circles = [...byId.values()].map((row) =>
+    rowToCircleListItem(row, {
+      creatorName: row.owner_id === uid ? profile.displayName : "Creator",
+      creatorAvatar: row.owner_id === uid ? profile.avatarUrl : undefined,
+    }),
+  );
+
+  return { circles, joinedCircles };
+}
+
 export async function listDiscoverCircles(limit = 20): Promise<Circle[]> {
   const db = client();
   const { data, error } = await db

@@ -58,16 +58,15 @@ export function CreateCircleModal({
           visibility: "public",
           coverPath: selectedCover.startsWith("/") ? undefined : selectedCover,
         });
+        const store = useUnmaskStore.getState();
         const created = await getCircle(circleId);
         if (created) {
-          useUnmaskStore.setState((s) => ({
-            circles: [created, ...s.circles.filter((c) => c.id !== circleId)],
-            joinedCircles: { ...s.joinedCircles, [circleId]: true },
-          }));
+          store.upsertServerCircle(created);
         } else {
-          useUnmaskStore.getState().joinCircle(circleId);
+          await store.ensureCircleLoaded(circleId);
         }
-        useUnmaskStore.getState().updateProfile({ isCreator: true });
+        store.joinCircle(circleId);
+        store.updateProfile({ isCreator: true });
         onCreated?.(circleId);
       } else {
         const created = createCircle({

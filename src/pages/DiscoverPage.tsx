@@ -1958,8 +1958,15 @@ export function DiscoverPage() {
           </div>
 
           <CircleDiscoverRail
-            onSelectCircle={(id) => navigateContext({ type: "circle", id })}
-            onJoinCircle={(id) => useUnmaskStore.getState().joinCircle(id)}
+            onSelectCircle={(id) => {
+              void useUnmaskStore
+                .getState()
+                .ensureCircleLoaded(id)
+                .then(() => navigateContext({ type: "circle", id }));
+            }}
+            onJoinCircle={(id) => {
+              void useUnmaskStore.getState().joinCircleOnServer(id);
+            }}
           />
 
       {hubTrendingProducts.length > 0 ? (

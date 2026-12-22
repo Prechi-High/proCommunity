@@ -2243,8 +2243,15 @@ function MomentDetailView({ id }: { id: string }) {
             <button
               type="button"
               onClick={() => {
-                joinCircle(linkedCircleId);
-                navigateContext({ type: "circle", id: linkedCircleId });
+                void useUnmaskStore
+                  .getState()
+                  .ensureCircleLoaded(linkedCircleId)
+                  .then(() => useUnmaskStore.getState().joinCircleOnServer(linkedCircleId))
+                  .then(() => navigateContext({ type: "circle", id: linkedCircleId }))
+                  .catch(() => {
+                    joinCircle(linkedCircleId);
+                    navigateContext({ type: "circle", id: linkedCircleId });
+                  });
               }}
               className="min-h-[46px] px-3 rounded-full bg-gradient-to-r from-[#8C1129] via-[#690719] to-[#4E0412] hover:from-[#9F1630] hover:to-[#690719] text-white border border-white/20 text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 shadow-lg cursor-pointer transition-all whitespace-nowrap"
             >
@@ -2371,6 +2378,24 @@ function CircleDetailView({ id }: { id: string }) {
   const joinedCircles = useUnmaskStore((s) => s.joinedCircles);
   const toggleJoinCircle = useUnmaskStore((s) => s.toggleJoinCircle);
   const joinCircle = useUnmaskStore((s) => s.joinCircle);
+  const joinCircleOnServer = useUnmaskStore((s) => s.joinCircleOnServer);
+  const ensureCircleLoaded = useUnmaskStore((s) => s.ensureCircleLoaded);
+  const [circleResolve, setCircleResolve] = useState<"idle" | "loading" | "missing">("idle");
+
+  useEffect(() => {
+    if (circles.some((c) => c.id === id)) {
+      setCircleResolve("idle");
+      return;
+    }
+    if (!isUuidId(id)) {
+      setCircleResolve("missing");
+      return;
+    }
+    setCircleResolve("loading");
+    void ensureCircleLoaded(id).then((row) => {
+      setCircleResolve(row ? "idle" : "missing");
+    });
+  }, [id, circles, ensureCircleLoaded]);
   const moments = useUnmaskStore((s) => s.moments);
   const questions = useUnmaskStore((s) => s.questions);
   const routines = useUnmaskStore((s) => s.routines);
@@ -2386,7 +2411,8 @@ function CircleDetailView({ id }: { id: string }) {
   const removedContentIds = useModerationStore((s) => s.removedContentIds);
 
   const circle = circles.find((c) => c.id === id);
-  if (!circle) return <ContextHeader title="Circle not found" />;
+  if (circleResolve === "loading") return <ContextHeader title="Loading circle…" />;
+  if (!circle || circleResolve === "missing") return <ContextHeader title="Circle not found" />;
 
   const joined = !!joinedCircles[circle.id];
   const circleMoments = moments.filter(
@@ -2469,9 +2495,21 @@ function CircleDetailView({ id }: { id: string }) {
   };
 
   const enterRoom = (initialTab: "room" | "routines" | "journeys" | "qa" = "room") => {
+    const open = () => {
+      setActiveTab(initialTab);
+      setStage("room");
+    };
+    if (isUuidId(circle.id)) {
+      void joinCircleOnServer(circle.id)
+        .then(() => open())
+        .catch(() => {
+          joinCircle(circle.id);
+          open();
+        });
+      return;
+    }
     joinCircle(circle.id);
-    setActiveTab(initialTab);
-    setStage("room");
+    open();
   };
 
   // ============================================================================
