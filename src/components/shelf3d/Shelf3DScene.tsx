@@ -11,7 +11,6 @@ import {
 } from "./constants";
 import { SHELF_FINISH_PALETTES } from "./finishes";
 import { ShelfFixtureMesh } from "./ShelfFixtureMesh";
-import { NoirSoloGLB } from "./NoirSoloGLB";
 import { ShelfProductProxy } from "./ShelfProductProxy";
 import { ShelfDecorInstances } from "./ShelfDecorInstances";
 import { buildSlotsForPreset } from "./slots";
@@ -27,7 +26,6 @@ interface Shelf3DSceneProps {
   quality: ShelfQualityProfile;
   cinematicProgress: number;
   interactive: boolean;
-  lightOn: boolean;
   onLayoutChange: (next: ShelfSlotPlacement[]) => void;
   onProductClick?: (productId: string) => void;
 }
@@ -41,7 +39,6 @@ export function Shelf3DScene({
   quality,
   cinematicProgress,
   interactive,
-  lightOn,
   onLayoutChange,
   onProductClick,
 }: Shelf3DSceneProps) {
@@ -53,20 +50,17 @@ export function Shelf3DScene({
     [capped, layout, slots],
   );
 
+  const doorOpen = cinematicProgress;
   const keyLight = useRef<PointLight>(null);
-  const noirSoloGlbUrl =
-    typeof import.meta.env.VITE_UNMASK_NOIR_SOLO_GLB_URL === "string"
-      ? import.meta.env.VITE_UNMASK_NOIR_SOLO_GLB_URL.trim()
-      : "";
-  const camZ = presetId === "noir-solo" ? 3.25 - cinematicProgress * 0.45 : 3.2 - cinematicProgress * 0.55;
-  const camY = presetId === "noir-solo" ? 1.15 + cinematicProgress * 0.10 : 1.35 + cinematicProgress * 0.15;
-  const { camera } = useThree();
+  const camZ = 3.2 - cinematicProgress * 0.55;
+  const camY = 1.35 + cinematicProgress * 0.15;
 
+  const { camera } = useThree();
   useFrame(() => {
     camera.position.set(0, camY, camZ);
-    camera.lookAt(0, presetId === "noir-solo" ? 0.95 : 1.1, 0);
+    camera.lookAt(0, 1.1, 0);
     if (keyLight.current) {
-      keyLight.current.intensity = (lightOn ? 0.65 : 0.18) + cinematicProgress * 0.3;
+      keyLight.current.intensity = 0.15 + cinematicProgress * 0.85;
     }
   });
 
@@ -84,29 +78,18 @@ export function Shelf3DScene({
 
   return (
     <>
-      <PerspectiveCamera makeDefault position={[0, camY, camZ]} fov={presetId === "noir-solo" ? 40 : 42} />
+      <PerspectiveCamera makeDefault position={[0, camY, camZ]} fov={42} />
       <color attach="background" args={[palette.backdrop]} />
-      <ambientLight intensity={presetId === "noir-solo" ? (lightOn ? 0.28 : 0.12) : 0.35 + cinematicProgress * 0.25} />
-      <pointLight ref={keyLight} position={[0.4, 1.9, 1.15]} color="#fff4ea" />
-      {presetId !== "noir-solo" ? (
-        <spotLight
-          position={[-1.2, 3, 1.5]}
-          angle={0.35}
-          penumbra={0.8}
-          intensity={0.18 + cinematicProgress * 0.32}
-          castShadow={quality.dynamicShadows}
-        />
-      ) : null}
-      {presetId === "noir-solo" && noirSoloGlbUrl ? (
-        <NoirSoloGLB url={noirSoloGlbUrl} lightOn={lightOn} />
-      ) : (
-        <ShelfFixtureMesh
-          presetId={presetId}
-          palette={palette}
-          doorOpen={cinematicProgress}
-          lightOn={lightOn}
-        />
-      )}
+      <ambientLight intensity={0.35 + cinematicProgress * 0.25} />
+      <pointLight ref={keyLight} position={[0.6, 2.4, 1.2]} color="#fff8f0" />
+      <spotLight
+        position={[-1.2, 3, 1.5]}
+        angle={0.35}
+        penumbra={0.8}
+        intensity={0.25 + cinematicProgress * 0.5}
+        castShadow={quality.dynamicShadows}
+      />
+      <ShelfFixtureMesh presetId={presetId} palette={palette} doorOpen={doorOpen} />
       {capped.map((item) => {
         const pos = placementPosition(placements, item.id, slots);
         if (!pos) return null;
@@ -123,10 +106,10 @@ export function Shelf3DScene({
         );
       })}
       <ShelfDecorInstances decor={decor} maxCount={quality.decorInstances} />
-      {quality.dynamicShadows && presetId !== "noir-solo" ? (
+      {quality.dynamicShadows ? (
         <ContactShadows position={[0, 0.01, 0]} opacity={0.45} scale={4} blur={2.5} far={3} />
       ) : null}
-      {presetId !== "noir-solo" ? <Environment preset="apartment" /> : null}
+      <Environment preset="apartment" />
     </>
   );
 }

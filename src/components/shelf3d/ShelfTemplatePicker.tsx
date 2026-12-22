@@ -40,7 +40,7 @@ export function ShelfTemplatePicker({
       </div>
       <div className="space-y-2">
         <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6B575A]">Template</p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           {SHELF_PRESET_IDS.map((id) => (
             <button
               key={id}

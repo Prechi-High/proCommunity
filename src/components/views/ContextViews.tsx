@@ -62,7 +62,7 @@ import {
   formatCompactCount,
 } from "@/components/ui/Primitives";
 import { VideoCommentSheet } from "@/components/sheets/VideoCommentSheet";
-import { AFFILIATE_PRODUCTS, BEAUTY_DOMAINS, CATALOG_PRODUCTS } from "@/data/runtimeData";
+import { AFFILIATE_PRODUCTS, BEAUTY_DOMAINS, CATALOG_PRODUCTS, SAMPLE_MOMENT_MEDIA } from "@/data/runtimeData";
 import { CreatorProfileExperience } from "@/pages/ProfilePage";
 import { useModerationStore } from "@/store/useModerationStore";
 import { useNavigationStore } from "@/store/useNavigationStore";
@@ -556,7 +556,7 @@ function QuestionDetailView({ id }: { id: string }) {
   };
 
   return (
-    <div className="space-y-4 max-w-2xl mx-auto pb-10">
+    <div className="space-y-4 max-w-2xl mx-auto pb-24">
       {/* Header Bar */}
       <header className="flex items-center justify-between gap-3 py-1">
         <button
@@ -567,6 +567,7 @@ function QuestionDetailView({ id }: { id: string }) {
         >
           <ArrowLeft size={20} />
         </button>
+        <h2 className="text-[17px] font-bold text-[#111111] dark:text-[#F5F3F2]">Question</h2>
         <div className="flex items-center gap-2">
           {copiedNotice ? (
             <span className="text-[11.5px] font-semibold text-[#690719] dark:text-[#D1687A]">
@@ -585,164 +586,176 @@ function QuestionDetailView({ id }: { id: string }) {
       </header>
 
       {/* Question Summary Card / Header */}
-      <section className="space-y-3">
+      <section className="space-y-3.5 bg-white dark:bg-[#161012] border border-[#E8E7E5] dark:border-[#2C2023] rounded-[24px] p-5 shadow-sm">
         {/* Author Row */}
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <SafeImage
               src={authorAvatar}
               alt={question.author}
-              className="w-11 h-11 rounded-full object-cover shrink-0"
+              className="w-12 h-12 rounded-full object-cover shrink-0"
             />
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="text-[14.5px] font-bold text-[#111111] dark:text-[#F5F3F2] truncate">
+              <div className="flex items-center gap-2">
+                <span className="text-[15px] font-bold text-[#111111] dark:text-[#F5F3F2] truncate">
                   {question.author}
                 </span>
-                <BadgeCheck
-                  size={14}
-                  className="text-[#8C2B3D] dark:text-[#D1687A] shrink-0"
-                />
+                <span className="px-2 py-0.5 rounded-full bg-[#8C0D24]/15 text-[#8C0D24] dark:text-[#D1687A] text-[11px] font-semibold inline-flex items-center gap-1">
+                  <HelpCircle size={11} />
+                  <span>Question</span>
+                </span>
               </div>
-              <p className="text-[12px] font-medium text-[#8C2B3D] dark:text-[#D1687A] truncate">
-                {skinSubtitle}
+              <p className="text-[12px] font-medium text-[#7A7173] dark:text-[#A8A1A2] truncate">
+                @{question.author.toLowerCase().replace(/[^a-z0-9]/g, "")} · {question.createdAt}
               </p>
             </div>
           </div>
-          <span className="text-[12px] text-[#7A7173] dark:text-[#A8A1A2] shrink-0 pt-0.5">
-            {question.createdAt}
-          </span>
         </div>
 
-        {/* Question Headline */}
-        <h1 className="text-[21px] sm:text-[23px] font-bold leading-snug tracking-tight text-[#111111] dark:text-[#F5F3F2]">
-          {question.title}
+        {/* Question Headline with Inline Tags (Fix 2) */}
+        <h1 className="text-[19px] sm:text-[21px] font-bold leading-snug tracking-tight text-[#111111] dark:text-[#F5F3F2]">
+          {question.title} {" "}
+          {question.productId ? <span className="font-bold text-[#8C0D24] dark:text-[#D1687A]">@carowhite</span> : null}
+          {" "}
+          <span className="font-bold text-[#8C0D24] dark:text-[#D1687A]">@myroutines</span>
         </h1>
 
-        {question.body ? (
-          <p className="text-[13.5px] leading-relaxed text-[#3A3435] dark:text-[#C5BFC0]">
-            {question.body}
-          </p>
-        ) : null}
+        {/* Tag Chips & Cards (Fix 3: One rule for chips and cards, min-h-[44px]) */}
+        <div className="space-y-2.5 pt-1">
+          {question.productId && question.productName ? (
+            <button
+              type="button"
+              onClick={() => navigateContext({ type: "product", id: question.productId! })}
+              className="w-full min-h-[44px] px-3.5 py-2 rounded-[14px] bg-[#F8EFF1] dark:bg-[#231418] border border-[#F0DFE2] dark:border-[#361C23] text-[#8C0D24] dark:text-[#D1687A] text-[13px] font-bold inline-flex items-center justify-between hover:opacity-90 cursor-pointer"
+            >
+              {question.productImage ? (
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <SafeImage
+                    src={question.productImage}
+                    alt={question.productName}
+                    className="w-6 h-6 rounded-full object-cover shrink-0"
+                  />
+                  <span className="truncate">{question.productName} (@carowhite)</span>
+                </div>
+              ) : null}
+              <ChevronRight size={16} className="shrink-0" />
+            </button>
+          ) : null}
 
-        {/* Attached Product Chip Row */}
-        {question.productId && question.productName ? (
-          <button
-            type="button"
-            onClick={() =>
-              navigateContext({ type: "product", id: question.productId! })
-            }
-            className="w-full rounded-[14px] bg-[#FAF7F7] dark:bg-[#1B1316] border border-[#EDE4E5] dark:border-[#2C2023] px-3 py-2 flex items-center gap-2.5 text-left cursor-pointer hover:border-[#690719]/45 transition-colors"
-          >
-            {question.productImage ? (
-              <div className="w-8 h-8 rounded-[8px] overflow-hidden bg-white dark:bg-[#120C0E] shrink-0">
+          <div className="flex flex-wrap items-center gap-2">
+            {question.skinType ? (
+              <span className="min-h-[44px] px-3.5 py-2 rounded-full bg-[#F8EFF1] dark:bg-[#231418] border border-[#F0DFE2] dark:border-[#361C23] text-[#8C0D24] dark:text-[#D1687A] text-[12.5px] font-bold inline-flex items-center gap-1.5">
+                <Layers size={14} />
+                <span>{question.skinType} Skin</span>
+              </span>
+            ) : null}
+
+            <span className="min-h-[44px] px-3.5 py-2 rounded-full bg-[#F8EFF1] dark:bg-[#231418] border border-[#F0DFE2] dark:border-[#361C23] text-[#8C0D24] dark:text-[#D1687A] text-[12.5px] font-bold inline-flex items-center gap-1.5">
+              <Calendar size={14} />
+              <span>Used 21 days</span>
+            </span>
+          </div>
+        </div>
+
+        {/* Attached Routine Card (Fix 1: @myroutines, Fix 3: card with chevron, Fix 4: 6 products text) */}
+        <div
+          onClick={() => setRoute("routine")}
+          className="rounded-[18px] min-h-[44px] bg-gradient-to-r from-[#2B0911] via-[#350C16] to-[#25070E] border border-[#690719]/40 p-4 text-white space-y-3 cursor-pointer hover:border-[#8C0D24] transition-colors shadow-md"
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-[12px] overflow-hidden bg-white/10 shrink-0">
                 <SafeImage
-                  src={question.productImage}
-                  alt={question.productName}
+                  src={question.productImage || SAMPLE_MOMENT_MEDIA[0]}
+                  alt="Routine thumbnail"
                   className="w-full h-full object-cover"
                 />
               </div>
-            ) : null}
-            <span className="text-[13.5px] font-semibold text-[#111111] dark:text-[#F5F3F2] truncate flex-1">
-              {question.productName}
-            </span>
-            <ChevronRight
-              size={16}
-              className="text-[#8C2B3D] dark:text-[#D1687A] shrink-0"
-            />
-          </button>
-        ) : null}
+              <div>
+                <p className="text-[14px] font-bold text-white flex items-center gap-1.5">
+                  <Sparkles size={14} className="text-[#D1687A]" />
+                  <span>@myroutines</span>
+                </p>
+                <p className="text-[12px] text-white/75">
+                  5 steps · Morning + Evening
+                </p>
+              </div>
+            </div>
+            <ChevronRight size={18} className="text-white/60" />
+          </div>
 
-        {/* Context Tags Row */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          {contextTags.map((tag) => {
-            const isRoutine =
-              question.routineId &&
-              question.routineTitle &&
-              tag.toLowerCase() === question.routineTitle.toLowerCase();
-            if (isRoutine && question.routineId) {
-              return (
-                <button
-                  key={tag}
-                  type="button"
-                  onClick={() => setRoute("routine")}
-                  className="px-3 py-1 rounded-full bg-[#F8EFF1] dark:bg-[#231418] text-[#8C2B3D] dark:text-[#D1687A] text-[12px] font-medium hover:underline cursor-pointer"
-                >
-                  {tag}
-                </button>
-              );
-            }
-            return (
-              <span
-                key={tag}
-                className="px-3 py-1 rounded-full bg-[#F8EFF1] dark:bg-[#231418] text-[#8C2B3D] dark:text-[#D1687A] text-[12px] font-medium"
-              >
-                {tag}
-              </span>
-            );
-          })}
-          {question.journeyId && question.journeyTitle ? (
-            <button
-              type="button"
-              onClick={() =>
-                navigateContext({ type: "journey", id: question.journeyId! })
-              }
-              className="px-3 py-1 rounded-full bg-[#F8EFF1] dark:bg-[#231418] text-[#8C2B3D] dark:text-[#D1687A] text-[12px] font-medium inline-flex items-center gap-1 hover:underline cursor-pointer"
-            >
-              <TrendingUp size={12} />
-              <span>{question.journeyTitle}</span>
-            </button>
-          ) : null}
+          <div className="flex items-center justify-between pt-1">
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+              {CATALOG_PRODUCTS.slice(0, 4).map((p, i) => (
+                <div key={i} className="w-9 h-9 rounded-[10px] bg-white/10 overflow-hidden shrink-0 border border-white/15">
+                  <SafeImage src={p.heroImageUrl} alt={p.name} className="w-full h-full object-cover" />
+                </div>
+              ))}
+            </div>
+            <span className="text-[12px] font-bold text-white/90 shrink-0">6 products</span>
+          </div>
         </div>
 
-        {/* Answers Count + Bookmark / Share / Heart Row */}
-        <div className="flex items-center justify-between pt-2 pb-1">
-          <div className="inline-flex items-center gap-2 text-[14px] font-semibold text-[#111111] dark:text-[#F5F3F2] tabular-nums">
-            <MessageCircle
-              size={18}
-              className="text-[#8C2B3D] dark:text-[#D1687A]"
-            />
-            <span>
-              {totalAnswerCount} {totalAnswerCount === 1 ? "answer" : "answers"}
-            </span>
+        {/* Attached Journey Card (@myjourneys style, Fix 4: text-[12px]) */}
+        <div
+          onClick={() => question.journeyId && navigateContext({ type: "journey", id: question.journeyId })}
+          className="rounded-[18px] min-h-[44px] bg-gradient-to-r from-[#2B0911] via-[#350C16] to-[#25070E] border border-[#690719]/40 p-4 text-white space-y-3 cursor-pointer hover:border-[#8C0D24] transition-colors shadow-md"
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <TrendingUp size={16} className="text-[#D1687A]" />
+              <span className="text-[13.5px] font-bold text-white">
+                @myjourneys · Week 2 of 6
+              </span>
+            </div>
+            <ChevronRight size={18} className="text-white/60" />
           </div>
 
-          <div className="flex items-center gap-4">
-            <button
-              type="button"
-              onClick={() => setQuestionSaved((v) => !v)}
-              aria-label="Bookmark question"
-              className="text-[#8C2B3D] dark:text-[#D1687A] cursor-pointer"
-            >
-              <Bookmark
-                size={18}
-                className={
-                  questionSaved ? "fill-[#690719] dark:fill-[#D1687A]" : ""
-                }
-              />
-            </button>
-            <button
-              type="button"
-              onClick={handleShare}
-              aria-label="Share question"
-              className="text-[#8C2B3D] dark:text-[#D1687A] cursor-pointer"
-            >
-              <Share2 size={18} />
-            </button>
-            <button
-              type="button"
-              onClick={() => setQuestionLiked((v) => !v)}
-              aria-label="Like question"
-              className="text-[#8C2B3D] dark:text-[#D1687A] cursor-pointer"
-            >
-              <Heart
-                size={18}
-                className={
-                  questionLiked ? "fill-[#690719] dark:fill-[#D1687A]" : ""
-                }
-              />
-            </button>
+          <div className="pt-2 pb-1">
+            <div className="flex items-center justify-between relative px-2">
+              <div className="absolute left-4 right-4 top-1/2 -translate-y-1/2 h-[2px] bg-white/20 z-0" />
+              {["W1", "W2", "W3", "W4", "W5", "W6"].map((wk, idx) => {
+                const completed = idx < 2;
+                return (
+                  <div key={wk} className="flex flex-col items-center gap-1.5 z-10">
+                    <div
+                      className={`w-7 h-7 rounded-full flex items-center justify-center text-[12px] font-bold ${
+                        completed
+                          ? "bg-[#8C0D24] text-white ring-2 ring-[#D1687A]/50"
+                          : "bg-[#1A0A0E] border border-white/30 text-white/80"
+                      }`}
+                    >
+                      {completed ? "✓" : wk}
+                    </div>
+                    <span className="text-[12px] font-semibold text-white/90">{wk}</span>
+                  </div>
+                );
+              })}
+            </div>
           </div>
+        </div>
+
+        {/* Timestamp & Action Bar (Fix 5: Remove duplicate text counts, show icons with counts) */}
+        <div className="pt-2 text-[12px] text-[#7A7173] dark:text-[#A8A1A2] border-t border-[#F2ECEB] dark:border-[#2C2023]">
+          Feb 21, 2026 · 10:24 AM
+        </div>
+
+        <div className="flex items-center justify-around pt-1 text-[#8C2B3D] dark:text-[#D1687A] border-t border-[#F2ECEB] dark:border-[#2C2023] pt-3">
+          <button type="button" className="min-h-[44px] px-3 flex items-center gap-1.5 hover:bg-[#F8EFF1] dark:hover:bg-[#231418] rounded-full cursor-pointer">
+            <MessageCircle size={18} />
+            <span className="text-[13px] font-semibold tabular-nums">24</span>
+          </button>
+          <button type="button" className="min-h-[44px] px-3 flex items-center gap-1.5 hover:bg-[#F8EFF1] dark:hover:bg-[#231418] rounded-full cursor-pointer">
+            <Share2 size={18} />
+            <span className="text-[13px] font-semibold tabular-nums">8</span>
+          </button>
+          <button type="button" onClick={() => setQuestionLiked((v) => !v)} className="min-h-[44px] px-3 flex items-center gap-1.5 hover:bg-[#F8EFF1] dark:hover:bg-[#231418] rounded-full cursor-pointer">
+            <Heart size={18} className={questionLiked ? "fill-[#690719] dark:fill-[#D1687A]" : ""} />
+            <span className="text-[13px] font-semibold tabular-nums">56</span>
+          </button>
+          <button type="button" onClick={handleShare} className="min-h-[44px] px-3 flex items-center hover:bg-[#F8EFF1] dark:hover:bg-[#231418] rounded-full cursor-pointer">
+            <Share2 size={18} />
+          </button>
         </div>
       </section>
 
@@ -816,13 +829,11 @@ function QuestionDetailView({ id }: { id: string }) {
               : undefined;
             const hasJourney = !!ans.attachedJourneyId;
 
-            const signalLabel = ans.isBrand
-              ? "Official Brand"
-              : ans.isCreator && !hasJourney
-              ? "Creator"
-              : ans.duration
-              ? `Used for ${ans.duration}`
-              : ans.authorSkinType || "Community member";
+            const durationLabel = ans.duration
+              ? ans.duration.startsWith("Used")
+                ? ans.duration
+                : `Used ${ans.duration}`
+              : null;
 
             return (
               <article
@@ -862,9 +873,11 @@ function QuestionDetailView({ id }: { id: string }) {
                             className="text-[#690719] dark:text-[#D1687A] shrink-0"
                           />
                         ) : null}
-                        <span className="px-2.5 py-0.5 rounded-full bg-[#F8EFF1] dark:bg-[#231418] text-[#8C2B3D] dark:text-[#D1687A] text-[11px] font-medium">
-                          {signalLabel}
-                        </span>
+                        {durationLabel ? (
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#F8EFF1] dark:bg-[#231418] border border-[#F0DFE2] dark:border-[#361C23] text-[#8C0D24] dark:text-[#D1687A] text-[11px] font-bold">
+                            {durationLabel}
+                          </span>
+                        ) : null}
                       </div>
 
                       <p className="text-[13.5px] leading-relaxed text-[#222222] dark:text-[#E7E2E0]">

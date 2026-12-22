@@ -362,7 +362,6 @@ interface UnmaskState {
   removeShelfDecor: (decorId: string) => void;
   setShelfPreset: (presetId: import("@/types/unmask").ShelfPresetId) => void;
   setShelfFinish: (finishId: import("@/types/unmask").ShelfFinishId) => void;
-  setShelfLightEnabled: (enabled: boolean) => void;
   setShelfLayout: (layout: import("@/types/unmask").ShelfSlotPlacement[]) => void;
   completeShelfSetup: () => void;
   markAllNotificationsRead: () => void;
@@ -1473,11 +1472,6 @@ export const useUnmaskStore = create<UnmaskState>()(
       setShelfFinish: (finishId) =>
         set((s) => ({
           shelfWorld: { ...s.shelfWorld, finishId },
-        })),
-
-      setShelfLightEnabled: (enabled) =>
-        set((s) => ({
-          shelfWorld: { ...s.shelfWorld, lightEnabled: enabled },
         })),
 
       setShelfLayout: (layout) =>

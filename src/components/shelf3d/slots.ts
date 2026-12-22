@@ -12,24 +12,22 @@ export function buildSlotsForPreset(presetId: ShelfPresetId): ShelfSlot[] {
   const tierCount = SHELF_PRESET_TIER_COUNTS[presetId];
   const slots: ShelfSlot[] = [];
   const tierYs =
-    presetId === "noir-solo"
-      ? [0.86]
-      : presetId === "wall-niche"
-        ? [0.55, 1.35]
-        : presetId === "stand-organic"
-          ? [0.35, 1.05, 1.75]
-          : [0.4, 1.1, 1.8];
+    presetId === "wall-niche"
+      ? [0.55, 1.35]
+      : presetId === "stand-organic"
+        ? [0.35, 1.05, 1.75]
+        : [0.4, 1.1, 1.8];
 
   for (let tier = 0; tier < tierCount; tier++) {
     const y = tierYs[tier] ?? 0.4 + tier * 0.7;
-    const spread = presetId === "noir-solo" ? 0.46 : presetId === "boutique-vitrine" ? 0.42 : 0.38;
+    const spread = presetId === "boutique-vitrine" ? 0.42 : 0.38;
     const startX = -((SLOTS_PER_TIER - 1) * spread) / 2;
     for (let slotIndex = 0; slotIndex < SLOTS_PER_TIER; slotIndex++) {
       slots.push({
         id: `t${tier}-s${slotIndex}`,
         tier,
         slotIndex,
-        position: [startX + slotIndex * spread, y, presetId === "noir-solo" ? 0.29 : 0.22],
+        position: [startX + slotIndex * spread, y, 0.22],
       });
     }
   }

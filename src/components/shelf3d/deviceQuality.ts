@@ -24,11 +24,11 @@ export function resolveShelfDeviceQuality(): ShelfQualityProfile {
   if (typeof window === "undefined") {
     return {
       tier: "mid",
-      maxProducts: 8,
+      maxProducts: 12,
       dynamicShadows: false,
       bloom: false,
-      decorInstances: 1,
-      dpr: [1, 1.25],
+      decorInstances: 4,
+      dpr: [1, 1.5],
     };
   }
 
@@ -40,10 +40,10 @@ export function resolveShelfDeviceQuality(): ShelfQualityProfile {
   if (reduced || (coarse && midAndroid)) {
     return {
       tier: "low",
-      maxProducts: 6,
+      maxProducts: 8,
       dynamicShadows: false,
       bloom: false,
-      decorInstances: 1,
+      decorInstances: 2,
       dpr: [1, 1.25],
     };
   }
@@ -51,20 +51,20 @@ export function resolveShelfDeviceQuality(): ShelfQualityProfile {
   if (midAndroid) {
     return {
       tier: "mid",
-      maxProducts: 8,
+      maxProducts: 12,
       dynamicShadows: false,
       bloom: false,
-      decorInstances: 1,
-      dpr: [1, 1.25],
+      decorInstances: 4,
+      dpr: [1, 1.5],
     };
   }
 
   return {
     tier: "high",
-    maxProducts: 10,
-    dynamicShadows: false,
-    bloom: false,
-    decorInstances: 2,
-    dpr: [1, 1.5],
+    maxProducts: 24,
+    dynamicShadows: true,
+    bloom: true,
+    decorInstances: 8,
+    dpr: [1, 2],
   };
 }
