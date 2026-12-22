@@ -10,11 +10,14 @@ import {
   routineCreateFailureMessage,
 } from "../src/services/productIdentity.ts";
 import {
+  defaultRoutineDetailPeriod,
   dueStepsForPeriod,
   filterStepsForPeriod,
   isRoutineStepDue,
   plannedEndPlusDays,
+  routineDayProgressPercent,
   routineDraftError,
+  routineTimelinePastDays,
   selectDueRoutineSteps,
 } from "../src/services/routineSchedule.ts";
 import type { RoutineStep } from "../src/types/unmask.ts";
@@ -35,6 +38,23 @@ function step(partial: Partial<RoutineStep> & Pick<RoutineStep, "id">): RoutineS
     ...partial,
   };
 }
+
+test("routine overview progress stays consistent with day pills", () => {
+  assert.deepEqual(routineTimelinePastDays(2), [1]);
+  assert.deepEqual(routineTimelinePastDays(1), []);
+  assert.deepEqual(routineTimelinePastDays(5), [1, 2, 3, 4]);
+  assert.deepEqual(routineTimelinePastDays(10), [6, 7, 8, 9]);
+  assert.equal(routineDayProgressPercent(2, 30, "active"), 3);
+  assert.equal(routineDayProgressPercent(1, 30, "active"), 0);
+  assert.equal(routineDayProgressPercent(31, 30, "active"), 100);
+});
+
+test("default routine detail period follows local 17:00 boundary", () => {
+  assert.equal(defaultRoutineDetailPeriod(new Date(2026, 0, 1, 8, 0)), "Morning");
+  assert.equal(defaultRoutineDetailPeriod(new Date(2026, 0, 1, 16, 59)), "Morning");
+  assert.equal(defaultRoutineDetailPeriod(new Date(2026, 0, 1, 17, 0)), "Evening");
+  assert.equal(defaultRoutineDetailPeriod(new Date(2026, 0, 1, 22, 30)), "Evening");
+});
 
 test("provisional product ids are never treated as catalog uuids", () => {
   for (const id of [

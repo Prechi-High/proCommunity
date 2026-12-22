@@ -33,7 +33,14 @@ import { useNavigationStore } from "@/store/useNavigationStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import type { Routine } from "@/types/unmask";
 import { addRoutineProgressPhoto } from "@/services/routineService";
-import { dueStepsForPeriod, plannedEndPlusDays, type RoutinePeriod } from "@/services/routineSchedule";
+import {
+  defaultRoutineDetailPeriod,
+  dueStepsForPeriod,
+  plannedEndPlusDays,
+  routineDayProgressPercent,
+  routineTimelinePastDays,
+  type RoutinePeriod,
+} from "@/services/routineSchedule";
 
 type RoutineViewMode = "hub" | "detail" | "player" | "complete" | "shelf" | "insights";
 type RoutineStatusFilter = "active" | "planned" | "past";
@@ -144,21 +151,13 @@ export function RoutinePage() {
     return pastRoutines;
   }, [statusFilter, activeRoutines, plannedRoutines, pastRoutines]);
 
-  const computeRoutineProgressPct = (routine: Routine) => {
-    if (routine.status === "past") return 100;
-    if (routine.status === "planned" || routine.dayCount <= 0) return 0;
-    const totalDays = routine.totalDays ?? 30;
-    const completedSteps = routine.steps.filter((s) => s.completedToday).length;
-    const stepBonus =
-      routine.steps.length > 0 ? completedSteps / routine.steps.length : 0;
-    const raw = Math.round(((routine.dayCount + stepBonus * 2.5) / totalDays) * 100);
-    return Math.min(100, Math.max(4, raw));
-  };
+  const computeRoutineProgressPct = (routine: Routine) =>
+    routineDayProgressPercent(routine.dayCount, routine.totalDays ?? 30, routine.status);
 
   const openRoutineDetail = (routine: Routine) => {
     setSelectedRoutineId(routine.id);
     setDetailTab("overview");
-    setDetailTimeToggle(routine.timeOfDay === "Evening" ? "Evening" : "Morning");
+    setDetailTimeToggle(defaultRoutineDetailPeriod());
     setDetailMenuOpen(false);
     setViewMode("detail");
   };
@@ -993,12 +992,7 @@ export function RoutinePage() {
     const ringOffset = ringCircumference * (1 - progressPct / 100);
 
     const currentDay = Math.max(1, selectedRoutine.dayCount || 1);
-    const pastNodes = [
-      Math.max(1, currentDay - 4),
-      Math.max(1, currentDay - 3),
-      Math.max(1, currentDay - 2),
-      Math.max(1, currentDay - 1),
-    ];
+    const pastNodes = routineTimelinePastDays(currentDay);
     const upcomingNodes = [currentDay + 1, currentDay + 2, currentDay + 3];
 
     const journeyThumbs = [
@@ -1232,9 +1226,9 @@ export function RoutinePage() {
                 {/* Streak Day Timeline */}
                 <div className="relative flex items-center justify-between gap-1 pt-1">
                   <div className="absolute left-3 right-3 top-1/2 -translate-y-1/2 h-[2px] bg-[#E8D5D8] dark:bg-[#261C1F]" />
-                  {pastNodes.map((day, idx) => (
+                  {pastNodes.map((day) => (
                     <span
-                      key={`past-${idx}-${day}`}
+                      key={`past-${day}`}
                       className="relative z-10 w-6 h-6 rounded-full bg-[#690719] dark:bg-[#7A0B20] text-white dark:text-[#F5F3F2] flex items-center justify-center"
                     >
                       <Check size={12} strokeWidth={2.6} />

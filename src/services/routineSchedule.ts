@@ -68,6 +68,41 @@ export function plannedEndPlusDays(
   return new Date(Math.max(anchor, now) + extra).toISOString();
 }
 
+/** Calendar days fully completed before the current routine day (day N → N − 1 checkmarks). */
+export function routineCompletedDayCount(dayCount: number): number {
+  return Math.max(0, Math.floor(dayCount) - 1);
+}
+
+/** Progress ring / label percent: completed calendar days ÷ planned total (0–100). */
+export function routineDayProgressPercent(
+  dayCount: number,
+  totalDays: number,
+  status: "active" | "planned" | "past" = "active",
+): number {
+  if (status === "past") return 100;
+  if (status === "planned" || dayCount <= 0) return 0;
+  const total = Math.max(1, totalDays);
+  const completed = routineCompletedDayCount(dayCount);
+  return Math.min(100, Math.round((completed / total) * 100));
+}
+
+/** Up to `maxVisible` completed day numbers for the overview streak pills (no duplicates). */
+export function routineTimelinePastDays(currentDay: number, maxVisible = 4): number[] {
+  const completed = routineCompletedDayCount(currentDay);
+  if (completed <= 0) return [];
+  const visible = Math.min(maxVisible, completed);
+  const startDay = completed - visible + 1;
+  return Array.from({ length: visible }, (_, i) => startDay + i);
+}
+
+/**
+ * Initial Morning/Evening toggle when opening routine Overview (device local clock).
+ * Morning through 16:59; evening from 17:00 — common skincare AM/PM split.
+ */
+export function defaultRoutineDetailPeriod(now = new Date()): RoutinePeriod {
+  return now.getHours() < 17 ? "Morning" : "Evening";
+}
+
 export function routineDraftError(input: {
   shelfCount: number;
   products: Array<{ shelfItemId: string; categoryId: string }>;
