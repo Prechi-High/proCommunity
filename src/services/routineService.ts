@@ -80,14 +80,9 @@ async function invokeRoutineFn<T = any>(fnName: string, body: Record<string, unk
   return data as T;
 }
 
-export async function loadRoutineModels(userId: string): Promise<Routine[]> {
-  const res = await invokeRoutineFn<{ ok: boolean; routines: any[] }>("routine-session", {
-    action: "resolve",
-  });
-  const rows = Array.isArray(res?.routines) ? res.routines : [];
-  return rows.map((r: any) => {
-    const products = Array.isArray(r.allProducts) ? r.allProducts : [];
-    const steps: RoutineStep[] = products.map((p: any, idx: number) => ({
+function mapResolvedRoutineRow(r: any, creatorId: string): Routine {
+  const products = Array.isArray(r.allProducts) ? r.allProducts : [];
+  const steps: RoutineStep[] = products.map((p: any, idx: number) => ({
       id: p.id,
       order: p.order ?? idx + 1,
       productId: String(p.productId ?? p.variantId ?? ""),
@@ -147,12 +142,50 @@ export async function loadRoutineModels(userId: string): Promise<Routine[]> {
       needsCompletionChoice: Boolean(r.needsCompletionChoice),
       currentSessionId: r.currentSessionId ?? null,
       allDueComplete: Boolean(r.allDueComplete),
-      creatorId: userId,
+      creatorId,
       creatorName: "",
       participantsCount: 1,
       steps,
     } satisfies Routine;
+}
+
+export async function loadRoutineModels(userId: string): Promise<Routine[]> {
+  const res = await invokeRoutineFn<{ ok: boolean; routines: any[] }>("routine-session", {
+    action: "resolve",
   });
+  const rows = Array.isArray(res?.routines) ? res.routines : [];
+  return rows.map((r: any) => mapResolvedRoutineRow(r, userId));
+}
+
+export async function loadCircleLinkedRoutinePreview(
+  circleId: string,
+  routineId: string,
+): Promise<Routine> {
+  try {
+    const res = await invokeRoutineFn<{ ok: boolean; routine: any }>("routine-session", {
+      action: "circlePreview",
+      circleId,
+      routineId,
+    });
+    if (res?.routine) {
+      const creatorId = String(res.routine.creatorId ?? "");
+      return mapResolvedRoutineRow(res.routine, creatorId);
+    }
+  } catch {
+    // Fall through — edge may be on an older bundle; RPC is authoritative.
+  }
+  const db = client();
+  const { data, error } = await db.rpc("get_circle_routine_preview", {
+    p_circle_id: circleId,
+    p_routine_id: routineId,
+  });
+  if (error) throw error;
+  if (!data || typeof data !== "object") {
+    throw new Error("Could not load this Circle routine.");
+  }
+  const row = data as Record<string, unknown>;
+  const creatorId = String(row.creatorId ?? "");
+  return mapResolvedRoutineRow(row, creatorId);
 }
 
 export async function loadShelfV2(userId: string): Promise<ShelfItem[]> {

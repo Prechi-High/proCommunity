@@ -73,6 +73,7 @@ import { useCircleLiveData } from "@/hooks/useCircleLiveData";
 import { RitualStepCard } from "@/components/motion";
 import { isUuidId } from "@/lib/circleCompat";
 import * as circleService from "@/services/circleService";
+import { loadCircleLinkedRoutinePreview } from "@/services/routineService";
 import { VideoCommentSheet } from "@/components/sheets/VideoCommentSheet";
 import { AFFILIATE_PRODUCTS, BEAUTY_DOMAINS, CATALOG_PRODUCTS, SAMPLE_MOMENT_MEDIA } from "@/data/runtimeData";
 import { CreatorProfileExperience } from "@/pages/ProfilePage";
@@ -3263,9 +3264,27 @@ function CircleDetailView({ id }: { id: string }) {
                         ) : null}
                         <button
                           type="button"
-                          onClick={() =>
-                            navigateContext({ type: "session", id: act.routine_id! })
-                          }
+                          onClick={() => {
+                            void (async () => {
+                              try {
+                                await circleService.joinCircleActivity(act.id);
+                                const preview = await loadCircleLinkedRoutinePreview(
+                                  id,
+                                  act.routine_id!,
+                                );
+                                useUnmaskStore.setState((s) => ({
+                                  routines: [
+                                    ...s.routines.filter((r) => r.id !== preview.id),
+                                    preview,
+                                  ],
+                                }));
+                                navigateContext({ type: "session", id: act.routine_id! });
+                              } catch (e) {
+                                console.error(e);
+                                navigateContext({ type: "session", id: act.routine_id! });
+                              }
+                            })();
+                          }}
                           className="w-full min-h-[40px] rounded-full bg-[#690719] text-white text-[12px] font-semibold"
                         >
                           Start routine

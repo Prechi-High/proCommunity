@@ -216,6 +216,20 @@ Deno.serve(async (req) => {
       return json({ ok: true, status: finalStatus });
     }
 
+    if (action === "circlePreview" && body.circleId && body.routineId) {
+      const circleId = String(body.circleId);
+      const routineId = String(body.routineId);
+      const { data, error } = await db.rpc("get_circle_routine_preview", {
+        p_circle_id: circleId,
+        p_routine_id: routineId,
+      });
+      if (error) throw error;
+      if (!data || typeof data !== "object") {
+        return json({ error: "Routine preview unavailable." }, 404);
+      }
+      return json({ ok: true, routine: data, preview: true });
+    }
+
     // Default action: resolve current due sessions (batched, zero N+1)
     let query = db
       .from("routines")
