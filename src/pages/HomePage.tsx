@@ -1,7 +1,6 @@
 import {
   HelpCircle,
   Layers,
-  Plus,
   Sparkles,
   Tag,
   Trophy,
@@ -68,14 +67,7 @@ export function HomePage() {
             Real community content appears here when it exists in the database.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => openMomentComposer()}
-          className="min-h-[42px] px-4 rounded-full bg-[#690719] text-white text-[13px] font-semibold inline-flex items-center gap-2 cursor-pointer"
-        >
-          <Plus size={16} />
-          New Moment
-        </button>
+
       </section>
 
       <section aria-label="Quick categories" className="flex gap-2 overflow-x-auto no-scrollbar">
