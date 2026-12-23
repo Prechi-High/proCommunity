@@ -58,6 +58,18 @@ async function main() {
   const qaEmail = "qa-runner-01@unmaskers.live";
 
   const sb = createClient(SUPABASE_URL, ANON);
+  const { data: anonCircles, error: anonCirclesErr } = await sb
+    .from("circles")
+    .select("id")
+    .eq("visibility", "public")
+    .eq("status", "active")
+    .limit(1);
+  record(
+    "API-anon-discover-circles",
+    !anonCirclesErr && (anonCircles?.length ?? 0) > 0 ? "PASS" : "FAIL",
+    anonCirclesErr?.message ?? `count=${anonCircles?.length ?? 0}`,
+  );
+
   const login = await sb.auth.signInWithPassword({ email: memberEmail, password: memberPass });
   if (login.error) record("API-member-login", "FAIL", login.error.message);
   else {

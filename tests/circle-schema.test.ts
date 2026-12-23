@@ -45,6 +45,16 @@ test("circles RLS migration enables RLS and exposes RPCs from blueprint §8", ()
   assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.create_circle TO authenticated/);
 });
 
+test("anon can discover public circles", () => {
+  const sql = fs.readFileSync(
+    path.join(migrationsDir, "20251223160000_circles_anon_public_discover.sql"),
+    "utf8",
+  );
+  assert.match(sql, /circles_anon_public_discover[\s\S]*TO anon/);
+  assert.match(sql, /visibility = 'public'/);
+  assert.match(sql, /GRANT SELECT ON public\.circles TO anon/);
+});
+
 test("circle edge functions exist for cron paths", () => {
   const fnRoot = path.resolve(process.cwd(), "supabase/functions");
   assert.ok(fs.existsSync(path.join(fnRoot, "circle-story-expiry/index.ts")));
