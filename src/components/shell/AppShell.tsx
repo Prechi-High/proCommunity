@@ -427,11 +427,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       <CreateFlowSheets />
       <GlobalSheets />
 
-      {/* Mobile Floating Pill Bottom Navigation (Home, Discover, Create, Routine, Profile) */}
+      {/* Mobile pill navigation: Home, Discover, Create, Routine, Profile */}
       <nav
         aria-label="Mobile navigation"
         aria-hidden={!isNavVisible}
-        className={`lg:hidden fixed bottom-4 left-4 right-4 max-w-[520px] mx-auto z-40 h-[62px] rounded-full bg-[#140A0D]/88 dark:bg-[#140A0D]/92 backdrop-blur-xl border border-white/12 shadow-[0_12px_32px_-4px_rgba(10,4,6,0.48),0_2px_8px_rgba(0,0,0,0.22)] grid grid-cols-5 items-center px-2 transition-[transform,opacity] duration-200 ease-out will-change-transform ${
+        className={`lg:hidden fixed bottom-[max(12px,env(safe-area-inset-bottom,0px))] left-5 right-5 max-w-[420px] mx-auto z-40 h-[58px] rounded-full bg-[#1C1C1E]/78 dark:bg-[#161618]/82 backdrop-blur-2xl border border-white/10 shadow-[0_10px_28px_rgba(0,0,0,0.28)] grid grid-cols-5 items-center px-1.5 transition-[transform,opacity] duration-200 ease-out will-change-transform ${
           isNavVisible
             ? "translate-y-0 opacity-100 pointer-events-auto"
             : `translate-y-[calc(100%+28px)] opacity-0 pointer-events-none ${
@@ -441,178 +441,81 @@ export function AppShell({ children }: { children: ReactNode }) {
               }`
         }`}
       >
-        {/* 1. Home */}
-        {(() => {
-          const active = activeTab === "home";
+        {(
+          [
+            { id: "home", label: "Home", Icon: Home },
+            { id: "discover", label: "Discover", Icon: Compass },
+          ] as const
+        ).map(({ id, label, Icon }) => {
+          const active = activeTab === id;
           return (
             <button
+              key={id}
               type="button"
               tabIndex={isNavVisible ? 0 : -1}
+              aria-label={label}
               aria-current={active ? "page" : undefined}
-              onClick={() => selectTab("home")}
-              className="min-h-[48px] min-w-[44px] w-full flex flex-col items-center justify-center gap-0.5 cursor-pointer group"
+              onClick={() => selectTab(id)}
+              className="min-h-[48px] min-w-[44px] w-full flex items-center justify-center cursor-pointer"
             >
               <span
-                className={`w-8 h-8 rounded-full flex items-center justify-center transition-[background-color,opacity,color] duration-150 ease-out ${
-                  active
-                    ? "bg-white/18 text-white opacity-100"
-                    : "bg-transparent text-white/60 opacity-85 group-hover:text-white/85"
+                className={`w-11 h-11 rounded-full flex items-center justify-center transition-colors duration-150 ${
+                  active ? "bg-white/16 text-white" : "bg-transparent text-white/88"
                 }`}
               >
-                <Home
-                  key={active ? "home-active" : "home-idle"}
-                  size={19}
-                  strokeWidth={active ? 2.1 : 1.8}
-                  fill={active ? "currentColor" : "none"}
-                  className={active ? "unmask-tab-icon-fade" : ""}
+                <Icon
+                  size={24}
+                  strokeWidth={active ? 2.15 : 1.7}
+                  fill={active && id === "home" ? "currentColor" : "none"}
                 />
-              </span>
-              <span
-                className={`text-[11px] leading-none whitespace-nowrap transition-colors duration-150 ease-out ${
-                  active
-                    ? "font-semibold text-white"
-                    : "font-medium text-white/60 group-hover:text-white/85"
-                }`}
-              >
-                Home
               </span>
             </button>
           );
-        })()}
+        })}
 
-        {/* 2. Discover */}
-        {(() => {
-          const active = activeTab === "discover";
+        <button
+          type="button"
+          tabIndex={isNavVisible ? 0 : -1}
+          aria-label="Create"
+          onClick={() => setCreateSheetOpen(true)}
+          className="min-h-[48px] min-w-[44px] w-full flex items-center justify-center cursor-pointer"
+        >
+          <span className="w-11 h-11 rounded-full flex items-center justify-center text-white/92">
+            <Plus size={26} strokeWidth={1.8} />
+          </span>
+        </button>
+
+        {(
+          [
+            { id: "routine", label: "Routine", Icon: Layers },
+            { id: "profile", label: "Profile", Icon: User },
+          ] as const
+        ).map(({ id, label, Icon }) => {
+          const active = activeTab === id;
           return (
             <button
+              key={id}
               type="button"
               tabIndex={isNavVisible ? 0 : -1}
+              aria-label={label}
               aria-current={active ? "page" : undefined}
-              onClick={() => selectTab("discover")}
-              className="min-h-[48px] min-w-[44px] w-full flex flex-col items-center justify-center gap-0.5 cursor-pointer group"
+              onClick={() => selectTab(id)}
+              className="min-h-[48px] min-w-[44px] w-full flex items-center justify-center cursor-pointer"
             >
               <span
-                className={`w-8 h-8 rounded-full flex items-center justify-center transition-[background-color,opacity,color] duration-150 ease-out ${
-                  active
-                    ? "bg-white/18 text-white opacity-100"
-                    : "bg-transparent text-white/60 opacity-85 group-hover:text-white/85"
+                className={`w-11 h-11 rounded-full flex items-center justify-center transition-colors duration-150 ${
+                  active ? "bg-white/16 text-white" : "bg-transparent text-white/88"
                 }`}
               >
-                <Compass
-                  key={active ? "discover-active" : "discover-idle"}
-                  size={19}
-                  strokeWidth={active ? 2.1 : 1.8}
+                <Icon
+                  size={24}
+                  strokeWidth={active ? 2.15 : 1.7}
                   fill={active ? "currentColor" : "none"}
-                  className={
-                    active
-                      ? "unmask-tab-icon-fade [&_polygon]:fill-[#221619] [&_polygon]:stroke-[#221619]"
-                      : ""
-                  }
                 />
-              </span>
-              <span
-                className={`text-[11px] leading-none whitespace-nowrap transition-colors duration-150 ease-out ${
-                  active
-                    ? "font-semibold text-white"
-                    : "font-medium text-white/60 group-hover:text-white/85"
-                }`}
-              >
-                Discover
               </span>
             </button>
           );
-        })()}
-
-        {/* 3. Create (+) — Center Raised Brand-Red Circle */}
-        <div className="flex items-center justify-center">
-          <button
-            type="button"
-            tabIndex={isNavVisible ? 0 : -1}
-            aria-label="Create"
-            onClick={() => setCreateSheetOpen(true)}
-            className="-mt-5 w-[52px] h-[52px] rounded-full bg-gradient-to-b from-[#C81E35] via-[#B31D38] to-[#7A0B20] text-white flex items-center justify-center shadow-[0_4px_10px_rgba(10,4,6,0.35),0_1px_4px_rgba(122,11,32,0.18)] ring-4 ring-[#140A0D]/90 transition-transform duration-150 ease-out active:scale-95 hover:brightness-110 cursor-pointer"
-          >
-            <Plus size={24} strokeWidth={2.5} />
-          </button>
-        </div>
-
-        {/* 4. Routine */}
-        {(() => {
-          const active = activeTab === "routine";
-          return (
-            <button
-              type="button"
-              tabIndex={isNavVisible ? 0 : -1}
-              aria-current={active ? "page" : undefined}
-              onClick={() => selectTab("routine")}
-              className="min-h-[48px] min-w-[44px] w-full flex flex-col items-center justify-center gap-0.5 cursor-pointer group"
-            >
-              <span
-                className={`w-8 h-8 rounded-full flex items-center justify-center transition-[background-color,opacity,color] duration-150 ease-out ${
-                  active
-                    ? "bg-white/18 text-white opacity-100"
-                    : "bg-transparent text-white/60 opacity-85 group-hover:text-white/85"
-                }`}
-              >
-                <Layers
-                  key={active ? "routine-active" : "routine-idle"}
-                  size={19}
-                  strokeWidth={active ? 2.1 : 1.8}
-                  fill={active ? "currentColor" : "none"}
-                  className={active ? "unmask-tab-icon-fade" : ""}
-                />
-              </span>
-              <span
-                className={`text-[11px] leading-none whitespace-nowrap transition-colors duration-150 ease-out ${
-                  active
-                    ? "font-semibold text-white"
-                    : "font-medium text-white/60 group-hover:text-white/85"
-                }`}
-              >
-                Routine
-              </span>
-            </button>
-          );
-        })()}
-
-        {/* 5. Profile */}
-        {(() => {
-          const active = activeTab === "profile";
-          return (
-            <button
-              type="button"
-              tabIndex={isNavVisible ? 0 : -1}
-              aria-current={active ? "page" : undefined}
-              onClick={() => selectTab("profile")}
-              className="min-h-[48px] min-w-[44px] w-full flex flex-col items-center justify-center gap-0.5 cursor-pointer group"
-            >
-              <span
-                className={`w-8 h-8 rounded-full flex items-center justify-center transition-[background-color,opacity,color] duration-150 ease-out ${
-                  active
-                    ? "bg-white/18 text-white opacity-100"
-                    : "bg-transparent text-white/60 opacity-85 group-hover:text-white/85"
-                }`}
-              >
-                <User
-                  key={active ? "profile-active" : "profile-idle"}
-                  size={19}
-                  strokeWidth={active ? 2.1 : 1.8}
-                  fill={active ? "currentColor" : "none"}
-                  className={active ? "unmask-tab-icon-fade" : ""}
-                />
-              </span>
-              <span
-                className={`text-[11px] leading-none whitespace-nowrap transition-colors duration-150 ease-out ${
-                  active
-                    ? "font-semibold text-white"
-                    : "font-medium text-white/60 group-hover:text-white/85"
-                }`}
-              >
-                Profile
-              </span>
-            </button>
-          );
-        })()}
+        })}
       </nav>
     </div>
   );
