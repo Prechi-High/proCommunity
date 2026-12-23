@@ -51,6 +51,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isAuthenticated = useUnmaskStore((s) => s.isAuthenticated);
   const setAuthModalOpen = useUnmaskStore((s) => s.setAuthModalOpen);
   const unreadCount = useUnmaskStore((s) => s.unreadCount);
+  const profileInitials = (profile.displayName || "Unmask")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");
 
   const isCreateFlowOpen =
     createSheetOpen ||
@@ -279,11 +285,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             className={`w-full min-h-[44px] px-3 py-2 rounded-[12px] flex items-center justify-between text-[14px] cursor-pointer transition-colors ${
               notificationsOpen
                 ? "bg-[#F9F8F7] dark:bg-[#1B1316] text-[#690719] dark:text-[#F5F3F2] font-semibold"
-                : "font-medium text-[#6B6B6B] dark:text-[#A8A1A2] hover:bg-[#F9F8F7] dark:hover:bg-[#120C0E] hover:text-[#111111] dark:hover:text-[#F5F3F2]"
+                : "font-normal text-[#7A7475] dark:text-[#928B8C] hover:bg-[#F9F8F7] dark:hover:bg-[#120C0E] hover:text-[#111111] dark:hover:text-[#F5F3F2]"
             }`}
           >
             <span className="inline-flex items-center gap-3">
-              <Bell size={18} strokeWidth={notificationsOpen ? 2.2 : 1.8} />
+              <Bell size={17} strokeWidth={notificationsOpen ? 2 : 1.7} />
               <span>Notifications</span>
             </span>
             {unreadCount > 0 ? (
@@ -296,9 +302,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           <button
             type="button"
             onClick={() => navigateContext({ type: "settings" })}
-            className="w-full min-h-[44px] px-3 py-2 rounded-[12px] flex items-center gap-3 text-[14px] font-medium text-[#6B6B6B] dark:text-[#A8A1A2] hover:bg-[#F9F8F7] dark:hover:bg-[#120C0E] hover:text-[#111111] dark:hover:text-[#F5F3F2] cursor-pointer"
+            className="w-full min-h-[40px] px-3 py-1.5 rounded-[10px] flex items-center gap-3 text-[13px] font-normal text-[#7A7475] dark:text-[#928B8C] hover:bg-[#F9F8F7] dark:hover:bg-[#120C0E] hover:text-[#111111] dark:hover:text-[#F5F3F2] cursor-pointer"
           >
-            <Settings size={18} />
+            <Settings size={17} strokeWidth={1.7} />
             <span>Settings</span>
           </button>
 
@@ -313,11 +319,20 @@ export function AppShell({ children }: { children: ReactNode }) {
             }}
             className="w-full min-h-[52px] px-3 py-2 rounded-[12px] flex items-center gap-3 text-left hover:bg-[#F9F8F7] dark:hover:bg-[#120C0E] cursor-pointer"
           >
-            <SafeImage
-              src={profile.avatarUrl}
-              alt={profile.displayName || "Unmask"}
-              className="w-8 h-8 rounded-full object-cover shrink-0 border border-[#E8E7E5] dark:border-[#261C1F]"
-            />
+            {profile.avatarUrl ? (
+              <SafeImage
+                src={profile.avatarUrl}
+                alt={profile.displayName || "Unmask"}
+                className="w-8 h-8 rounded-full object-cover shrink-0 border border-[#E8E7E5] dark:border-[#261C1F]"
+              />
+            ) : (
+              <span
+                aria-hidden="true"
+                className="w-8 h-8 rounded-full shrink-0 flex items-center justify-center bg-[#690719] text-white text-[11px] font-semibold border border-[#E8E7E5] dark:border-[#261C1F]"
+              >
+                {profileInitials || "U"}
+              </span>
+            )}
             <div className="min-w-0">
               <p className="text-[13px] font-semibold text-[#111111] dark:text-[#F5F3F2] truncate">
                 {isAuthenticated ? profile.displayName : "Guest"}
