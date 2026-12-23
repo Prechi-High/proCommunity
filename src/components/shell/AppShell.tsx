@@ -273,7 +273,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           className={`flex-1 w-full max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-10 pt-4 ${
             activeTab === "profile" || activeTab === "home"
               ? "pb-4"
-              : "pb-[112px]"
+              : "pb-[124px]"
           } lg:pb-12`}
         >
           {children}
@@ -287,7 +287,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <nav
         aria-label="Mobile navigation"
         aria-hidden={!isNavVisible}
-        className={`lg:hidden fixed bottom-4 left-5 right-5 max-w-[420px] mx-auto z-40 h-[58px] rounded-full bg-[#1C1C1E]/78 dark:bg-[#161618]/82 backdrop-blur-2xl border border-white/10 shadow-[0_10px_28px_rgba(0,0,0,0.28)] grid grid-cols-5 items-center px-1.5 transition-[transform,opacity] duration-200 ease-out ${
+        className={`lg:hidden fixed bottom-4 left-5 right-5 max-w-[420px] mx-auto z-40 h-[68px] rounded-full bg-[#1C1C1E] dark:bg-[#161618] border border-[#690719]/45 shadow-[0_10px_28px_rgba(0,0,0,0.28)] grid grid-cols-5 items-center px-1.5 transition-[transform,opacity] duration-200 ease-out ${
 
           isNavVisible
             ? "translate-y-0 opacity-100 pointer-events-auto"
@@ -316,15 +316,22 @@ export function AppShell({ children }: { children: ReactNode }) {
               className="min-h-[48px] min-w-[44px] w-full flex items-center justify-center cursor-pointer"
             >
               <span
-                className={`w-11 h-11 rounded-full flex items-center justify-center transition-colors duration-150 ${
-                  active ? "bg-white/16 text-white" : "bg-transparent text-white/88"
+                className={`flex flex-col items-center justify-center transition-colors duration-150 ${
+                  active
+                    ? "min-w-[58px] h-[56px] px-2 rounded-[18px] border border-[#690719] text-[#F3D0D6]"
+                    : "w-11 h-11 text-white/72"
                 }`}
               >
                 <Icon
-                  size={24}
+                  size={active ? 22 : 24}
                   strokeWidth={active ? 2.15 : 1.7}
                   fill={active && id === "home" ? "currentColor" : "none"}
                 />
+                {active ? (
+                  <span className="mt-0.5 text-[10px] font-medium leading-none tracking-tight">
+                    {label}
+                  </span>
+                ) : null}
               </span>
             </button>
           );
@@ -337,8 +344,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           onClick={() => setCreateSheetOpen(true)}
           className="min-h-[48px] min-w-[44px] w-full flex items-center justify-center cursor-pointer"
         >
-          <span className="w-11 h-11 rounded-full flex items-center justify-center text-white/92">
-            <Plus size={26} strokeWidth={1.8} />
+          <span className="w-11 h-11 rounded-full flex items-center justify-center bg-[#690719]/45 text-white">
+            <Plus size={26} strokeWidth={1.9} />
           </span>
         </button>
 
@@ -360,15 +367,22 @@ export function AppShell({ children }: { children: ReactNode }) {
               className="min-h-[48px] min-w-[44px] w-full flex items-center justify-center cursor-pointer"
             >
               <span
-                className={`w-11 h-11 rounded-full flex items-center justify-center transition-colors duration-150 ${
-                  active ? "bg-white/16 text-white" : "bg-transparent text-white/88"
+                className={`flex flex-col items-center justify-center transition-colors duration-150 ${
+                  active
+                    ? "min-w-[58px] h-[56px] px-2 rounded-[18px] border border-[#690719] text-[#F3D0D6]"
+                    : "w-11 h-11 text-white/72"
                 }`}
               >
                 <Icon
-                  size={24}
+                  size={active ? 22 : 24}
                   strokeWidth={active ? 2.15 : 1.7}
                   fill={active ? "currentColor" : "none"}
                 />
+                {active ? (
+                  <span className="mt-0.5 text-[10px] font-medium leading-none tracking-tight">
+                    {label}
+                  </span>
+                ) : null}
               </span>
             </button>
           );
