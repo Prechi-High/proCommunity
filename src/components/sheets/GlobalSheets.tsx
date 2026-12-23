@@ -22,6 +22,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { AskAndExperienceFlow } from "@/components/sheets/AskAndExperienceFlow";
 import { CircleContentComposerSheet } from "@/components/circles/CircleContentComposerSheet";
 import { MessagesSheet } from "@/components/sheets/MessagesSheet";
 import { JourneyFlowSheets } from "@/components/journey/JourneyFlowSheets";
@@ -1644,10 +1645,26 @@ function CircleComposerSheetHost() {
   return <CircleContentComposerSheet open={open} onClose={close} />;
 }
 
+function AskQuestionFromModal() {
+  const open = useUnmaskStore((s) => s.askModalOpen);
+  const productId = useUnmaskStore((s) => s.askModalProductId);
+  const circleId = useUnmaskStore((s) => s.askModalCircleId);
+  const close = useUnmaskStore((s) => s.closeAskModal);
+  return (
+    <AskAndExperienceFlow
+      mode="question"
+      open={open}
+      onClose={close}
+      initialProductId={productId ?? undefined}
+      initialCircleId={circleId ?? undefined}
+    />
+  );
+}
+
 export function GlobalSheets() {
   return (
     <>
-      <AskQuestionSheet />
+      <AskQuestionFromModal />
       <CreateRoutineSheet />
       <JourneyFlowSheets />
       <StoryViewer />

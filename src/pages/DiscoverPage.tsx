@@ -35,6 +35,7 @@ import {
   DISCOVER_TOPIC_CARDS,
 } from "@/data/runtimeData";
 
+import { ProductCommunityLists } from "@/components/posts/ProductCommunityLists";
 import { CircleDiscoverRail } from "@/components/discover/CircleDiscoverRail";
 import { listProducts, searchProducts } from "@/services/catalogService";
 import { useNavigationStore } from "@/store/useNavigationStore";
@@ -639,6 +640,7 @@ export function DiscoverPage() {
   const toggleSaveProduct = useUnmaskStore((s) => s.toggleSaveProduct);
   const navigateContext = useUnmaskStore((s) => s.navigateContext);
   const openAskModal = useUnmaskStore((s) => s.openAskModal);
+  const setCreateSheetOpen = useUnmaskStore((s) => s.setCreateSheetOpen);
   const openMomentComposer = useUnmaskStore((s) => s.openMomentComposer);
   const openAddShelfModal = useUnmaskStore((s) => s.openAddShelfModal);
   const setCreateRoutineModalOpen = useUnmaskStore(
@@ -886,8 +888,7 @@ export function DiscoverPage() {
   }, [experiences, activeProduct.id, expSkinFilter]);
 
   const productQuestions = useMemo(() => {
-    const direct = questions.filter((q) => q.productId === activeProduct.id);
-    return direct.length > 0 ? direct : questions.slice(0, 3);
+    return questions.filter((q) => q.productId === activeProduct.id);
   }, [questions, activeProduct.id]);
 
   const productMoments = useMemo(() => {
@@ -903,6 +904,28 @@ export function DiscoverPage() {
     );
     return direct.length > 0 ? direct : routines.slice(0, 2);
   }, [routines, activeProduct.id]);
+
+  const circles = useUnmaskStore((s) => s.circles);
+  const searchMatchedCircles = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return circles;
+    return circles.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        c.topic.toLowerCase().includes(q) ||
+        c.description.toLowerCase().includes(q),
+    );
+  }, [circles, query]);
+
+  const searchMatchedRoutines = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return routines;
+    return routines.filter(
+      (r) =>
+        r.title.toLowerCase().includes(q) ||
+        r.subtitle.toLowerCase().includes(q),
+    );
+  }, [routines, query]);
 
   /* ============================================================================
      STAGE 03 / 04 / 05: PRODUCT DETAIL, EXPERIENCES & QUESTIONS FLOW
@@ -990,12 +1013,6 @@ export function DiscoverPage() {
 
     /* Screen 03 (Flow 1) / Screen 01 (Flow 2): Product (Tabs) Overview */
     if (productSubView === "overview") {
-      const featuredQuestion = productQuestions[0];
-      const featuredAnswerCount = featuredQuestion
-        ? featuredQuestion.answersCountLabel ??
-          Math.max(featuredQuestion.answers.length, 1)
-        : 0;
-
       return (
         <div className="space-y-4">
           {/* Studio Hero Showcase */}
@@ -1162,7 +1179,6 @@ export function DiscoverPage() {
           {renderProductTabPills()}
 
           {overviewTab === "questions" ? (
-            /* Flow 2 Screen 01: Questions about this product preview */
             <section className="space-y-3 pt-1">
               <div className="flex items-center justify-between">
                 <h2 className="text-[17px] font-bold text-[#111111] dark:text-[#F5F3F2]">
@@ -1177,47 +1193,7 @@ export function DiscoverPage() {
                   <ChevronRight size={14} />
                 </button>
               </div>
-
-              {featuredQuestion ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    navigateContext({
-                      type: "question",
-                      id: featuredQuestion.id,
-                    })
-                  }
-                  className="w-full rounded-[18px] bg-[#FAF8F8] dark:bg-[#120C0E] border border-[#ECE8E8] dark:border-[#261C1F] hover:border-[#690719]/40 dark:hover:border-[#3A2B30] p-3.5 flex items-center gap-3 text-left cursor-pointer transition-colors"
-                >
-                  <div className="w-10 h-10 rounded-full overflow-hidden border border-[#ECE8E8] dark:border-[#261C1F] shrink-0">
-                    <SafeImage
-                      src={
-                        featuredQuestion.authorAvatar ||
-                        activeProduct.heroImageUrl
-                      }
-                      alt={featuredQuestion.author}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                  <div className="flex-1 min-w-0 space-y-0.5">
-                    <p className="text-[12px] font-semibold text-[#6B6B6B] dark:text-[#A8A1A2]">
-                      {featuredQuestion.author}
-                    </p>
-                    <p className="text-[14px] font-bold text-[#111111] dark:text-[#F5F3F2] leading-snug line-clamp-2">
-                      {featuredQuestion.title}
-                    </p>
-                    <p className="text-[12px] font-medium text-[#6B6B6B] dark:text-[#A8A1A2] tabular-nums pt-0.5">
-                      {featuredAnswerCount}{" "}
-                      {featuredAnswerCount === 1 ? "answer" : "answers"}
-                    </p>
-                  </div>
-                  <ChevronRight
-                    size={17}
-                    className="text-[#690719] dark:text-[#D1687A] shrink-0"
-                  />
-                </button>
-              ) : null}
-
+              <ProductCommunityLists productId={activeProduct.id} kind="questions" showAction={false} />
               <div className="pt-1">
                 <button
                   type="button"
@@ -1230,7 +1206,6 @@ export function DiscoverPage() {
               </div>
             </section>
           ) : (
-            /* Flow 1 Screen 03: Real Experiences Preview Section */
             <>
               <section className="space-y-3 pt-1">
                 <button
@@ -1238,36 +1213,24 @@ export function DiscoverPage() {
                   onClick={() => setProductSubView("experiences")}
                   className="w-full flex items-center justify-between text-left group cursor-pointer"
                 >
-                  <h2 className="text-[17px] font-bold text-[#111111] dark:text-[#F5F3F2] tabular-nums">
-                    Real Experiences ({formatCompactCount(expTotalCount).toUpperCase()})
+                  <h2 className="text-[17px] font-bold text-[#111111] dark:text-[#F5F3F2]">
+                    Experiences
                   </h2>
                   <ChevronRight
                     size={18}
                     className="text-[#690719] dark:text-[#D1687A] transition-transform group-hover:translate-x-0.5"
                   />
                 </button>
-
-                <div className="grid grid-cols-3 gap-2.5">
-                  {productMoments.slice(0, 3).map((m) => (
-                    <VideoMomentTile
-                      key={`prev-${m.id}`}
-                      moment={m}
-                      onSelect={() =>
-                        navigateContext({ type: "moment", id: m.id })
-                      }
-                    />
-                  ))}
-                </div>
+                <ProductCommunityLists productId={activeProduct.id} kind="experiences" showAction={false} />
               </section>
-
               <div className="pt-1">
                 <button
                   type="button"
-                  onClick={() => openMomentComposer("Skin update")}
+                  onClick={() => setCreateSheetOpen(true)}
                   className="w-full min-h-[48px] px-5 py-3 rounded-full bg-gradient-to-r from-[#6D081B] to-[#4A0410] dark:from-[#7A0B20] dark:to-[#690719] hover:opacity-95 text-white dark:text-[#F5F3F2] text-[14.5px] font-semibold inline-flex items-center justify-center gap-2 shadow-sm cursor-pointer transition-opacity"
                 >
                   <Plus size={18} strokeWidth={2.3} />
-                  <span>Share Your Experience</span>
+                  <span>Share Experience</span>
                 </button>
               </div>
             </>
@@ -1295,82 +1258,8 @@ export function DiscoverPage() {
         {/* SCREEN 04: EXPERIENCES */}
         {productSubView === "experiences" ? (
           <section className="space-y-4">
-            <div className="flex items-center justify-between gap-3">
-              <h1 className="text-[22px] sm:text-[24px] font-bold tracking-tight text-[#111111] dark:text-[#F5F3F2] tabular-nums">
-                Real Experiences ({formatCompactCount(expTotalCount).toUpperCase()})
-              </h1>
-              <button
-                type="button"
-                onClick={() => openMomentComposer("Skin update")}
-                className="min-h-[34px] px-3.5 rounded-full bg-[#690719] dark:bg-[#7A0B20] text-white text-[12px] font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
-              >
-                <Plus size={14} />
-                <span>Share</span>
-              </button>
-            </div>
-
-            {/* Skin-type filter pills */}
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-              {(
-                ["All", "Oily Skin", "Combination", "Dry Skin"] as const
-              ).map((skinOpt) => {
-                const active = expSkinFilter === skinOpt;
-                return (
-                  <button
-                    key={skinOpt}
-                    type="button"
-                    onClick={() => setExpSkinFilter(skinOpt)}
-                    className={`min-h-[34px] px-3.5 py-1.5 rounded-full text-[12.5px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                      active
-                        ? "bg-[#690719] dark:bg-[#7A0B20] text-white dark:text-[#F5F3F2]"
-                        : "bg-[#F6F3F2] dark:bg-[#120C0E] border border-[#ECE8E6] dark:border-[#261C1F] text-[#2A1B1D] dark:text-[#A8A1A2]"
-                    }`}
-                  >
-                    {skinOpt}
-                  </button>
-                );
-              })}
-            </div>
-
-            {productExperiences.length === 0 ? (
-              <EmptyState
-                title={`No ${expSkinFilter} logs yet`}
-                reason="Try switching back to All skin types or share your own progress timeline."
-                actionLabel="Show All Skin Types"
-                onAction={() => setExpSkinFilter("All")}
-              />
-            ) : (
-              <div className="space-y-4">
-                {productExperiences.map((exp) => (
-                  <DiscoverExperienceCard
-                    key={exp.id}
-                    experience={exp}
-                    liked={!!likedExperiences[exp.id]}
-                    saved={!!savedExperiences[exp.id]}
-                    onToggleLike={() =>
-                      setLikedExperiences((prev) => ({
-                        ...prev,
-                        [exp.id]: !prev[exp.id],
-                      }))
-                    }
-                    onToggleSave={() =>
-                      setSavedExperiences((prev) => ({
-                        ...prev,
-                        [exp.id]: !prev[exp.id],
-                      }))
-                    }
-                    onOpenAuthor={() =>
-                      navigateContext({ type: "creator", id: exp.authorId })
-                    }
-                    onOpenJourney={() =>
-                      exp.journeyId
-                        ? navigateContext({ type: "journey", id: exp.journeyId })
-                        : navigateContext({ type: "product", id: exp.productId })
-                    }
-                  />
-                ))}
-              </div>
-            )}
+            <h1 className="text-[22px] sm:text-[24px] font-bold tracking-tight">Experiences</h1>
+            <ProductCommunityLists productId={activeProduct.id} kind="experiences" />
           </section>
         ) : null}
 
@@ -1390,18 +1279,7 @@ export function DiscoverPage() {
               <span>Ask a Question</span>
             </button>
 
-            <div className="space-y-3">
-              {productQuestions.map((question) => (
-                <DiscoverQuestionRowCard
-                  key={question.id}
-                  question={question}
-                  productImage={activeProduct.heroImageUrl}
-                  onSelect={() =>
-                    navigateContext({ type: "question", id: question.id })
-                  }
-                />
-              ))}
-            </div>
+            <ProductCommunityLists productId={activeProduct.id} kind="questions" />
           </section>
         ) : null}
 
@@ -1848,28 +1726,6 @@ export function DiscoverPage() {
   /* ============================================================================
      STAGE 01: DISCOVER HUB (+ PRESERVED "CREATORS TO DISCOVER" & "EXPLORE BY TOPIC")
      ============================================================================ */
-  const circles = useUnmaskStore((s) => s.circles);
-  const searchMatchedCircles = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return circles;
-    return circles.filter(
-      (c) =>
-        c.name.toLowerCase().includes(q) ||
-        c.topic.toLowerCase().includes(q) ||
-        c.description.toLowerCase().includes(q),
-    );
-  }, [circles, query]);
-
-  const searchMatchedRoutines = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return routines;
-    return routines.filter(
-      (r) =>
-        r.title.toLowerCase().includes(q) ||
-        r.subtitle.toLowerCase().includes(q),
-    );
-  }, [routines, query]);
-
   return (
     <div className="space-y-5">
       {/* 1. Header + Search Bar */}

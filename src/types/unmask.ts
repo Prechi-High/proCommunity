@@ -7,6 +7,7 @@ export type ThemeMode = "light" | "dark";
 export type ContextView =
   | { type: "product"; id: string }
   | { type: "question"; id: string }
+  | { type: "post"; id: string }
   | { type: "journey"; id: string }
   | { type: "moment"; id: string }
   | { type: "circle"; id: string }
@@ -409,6 +410,7 @@ export interface Circle {
   isLiveNow?: boolean;
   coverImage: string;
   recentActivity: string;
+  visibility?: "public" | "private";
   sharedRoutineId?: string;
   featuredProductIds: string[];
   announcement?: {

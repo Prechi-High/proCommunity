@@ -33,6 +33,7 @@ import {
   createQuestion,
   loadPublicCommunityContent,
 } from "@/services/communityDataService";
+import { fetchCommunityFeed } from "@/services/communityPostService";
 import {
   createJourney as createJourneyApi,
   endJourney as endJourneyApi,
@@ -122,6 +123,9 @@ interface UnmaskState {
 
   questions: CommunityQuestion[];
   experiences: CommunityExperience[];
+  communityPosts: import("@/services/communityPostService").CommunityPostRecord[];
+  communityFeedPage: number;
+  communityFeedHasMore: boolean;
   helpfulAnswers: Record<string, boolean>;
 
   routines: Routine[];
@@ -446,6 +450,7 @@ interface UnmaskState {
   refreshNotifications: () => number;
   resetUnreadCount: () => void;
   hydrateFromDatabase: () => Promise<void>;
+  refreshCommunityFeed: (page?: number) => Promise<void>;
 }
 
 function resolveLegacyProductMeta(
@@ -510,6 +515,21 @@ export const useUnmaskStore = create<UnmaskState>()(
           questions: [],
         });
       },
+      refreshCommunityFeed: async (page = 1) => {
+        try {
+          const feed = await fetchCommunityFeed(page, 10);
+          set((state) => ({
+            communityPosts: page <= 1 ? feed.items : [...state.communityPosts, ...feed.items],
+            communityFeedPage: page,
+            communityFeedHasMore: feed.hasMore,
+          }));
+        } catch {
+          if (page <= 1) {
+            set({ communityPosts: [], communityFeedPage: 1, communityFeedHasMore: false });
+          }
+        }
+      },
+
       hydrateFromDatabase: async () => {
         try {
           const session = await getCurrentSession();
@@ -574,11 +594,20 @@ export const useUnmaskStore = create<UnmaskState>()(
             });
           }
 
-          const content = await loadPublicCommunityContent();
-          set({
-            moments: content.moments,
-            questions: content.questions,
-          });
+          try {
+            const content = await loadPublicCommunityContent();
+            set({
+              moments: content.moments,
+              questions: content.questions,
+            });
+          } catch (communityErr) {
+            console.warn("Legacy community tables unavailable.", communityErr);
+          }
+          try {
+            await get().refreshCommunityFeed(1);
+          } catch (feedErr) {
+            console.warn("Community feed unavailable.", feedErr);
+          }
         } catch (error) {
           console.error("Failed to hydrate Unmask data", error);
         }
@@ -600,6 +629,9 @@ export const useUnmaskStore = create<UnmaskState>()(
 
       questions: [],
       experiences: [],
+      communityPosts: [],
+      communityFeedPage: 1,
+      communityFeedHasMore: false,
       helpfulAnswers: {},
 
       routines: [],
@@ -1119,7 +1151,7 @@ export const useUnmaskStore = create<UnmaskState>()(
             state.journeys,
             state.profile.id,
           );
-          if (!journeyCheck.ok) {
+          if (journeyCheck.ok === false) {
             console.warn(journeyCheck.error);
             return id;
           }
