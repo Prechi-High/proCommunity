@@ -58,6 +58,30 @@ function iconFor(type: SearchTagType) {
   return UserRound;
 }
 
+function useVisibleViewport(active: boolean) {
+  const [box, setBox] = useState({ top: 0, height: 0 });
+  useEffect(() => {
+    if (!active) return;
+    const update = () => {
+      const viewport = window.visualViewport;
+      setBox({
+        top: viewport?.offsetTop ?? 0,
+        height: viewport?.height ?? window.innerHeight,
+      });
+    };
+    update();
+    window.visualViewport?.addEventListener("resize", update);
+    window.visualViewport?.addEventListener("scroll", update);
+    window.addEventListener("resize", update);
+    return () => {
+      window.visualViewport?.removeEventListener("resize", update);
+      window.visualViewport?.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [active]);
+  return box;
+}
+
 function labelForHit(type: SearchTagType, hit: TagSearchHit) {
   if (type === "product") return hit.handle || productHandle(hit.name);
   if (type === "routine") return "@myroutines";
@@ -77,6 +101,7 @@ export function AskAndExperienceFlow({
   const isAuthenticated = useUnmaskStore((s) => s.isAuthenticated);
   const setAuthModalOpen = useUnmaskStore((s) => s.setAuthModalOpen);
   const refreshCommunityFeed = useUnmaskStore((s) => s.refreshCommunityFeed);
+  const viewport = useVisibleViewport(open);
 
   const [body, setBody] = useState("");
   const [attached, setAttached] = useState<Attached[]>([]);
@@ -281,7 +306,10 @@ export function AskAndExperienceFlow({
   };
 
   return (
-    <div className="fixed inset-0 z-[80] bg-white dark:bg-[#0A0607] text-[#111111] dark:text-[#F5F3F2] flex flex-col">
+    <div
+      className="fixed left-0 right-0 z-[80] bg-white dark:bg-[#0A0607] text-[#111111] dark:text-[#F5F3F2] flex flex-col"
+      style={{ top: viewport.top, height: viewport.height || "100dvh" }}
+    >
       <header className="h-[56px] shrink-0 px-3 flex items-center justify-between border-b border-[#E8E7E5] dark:border-[#261C1F]">
         <button type="button" onClick={onClose} aria-label="Close" className="w-11 h-11 rounded-full flex items-center justify-center">
           <X size={22} />
@@ -458,28 +486,28 @@ export function AskAndExperienceFlow({
               {shareSkinType ? "Skin type shared" : "Share skin type"}
             </button>
 
-            {tagMenuOpen ? (
-              <div className="rounded-[16px] border border-[#E8E7E5] dark:border-[#2C2023] overflow-hidden">
-                {TAG_MENU_OPTIONS.map((option) => {
-                  const Icon = iconFor(option.type);
-                  return (
-                    <button
-                      key={option.type}
-                      type="button"
-                      onClick={() => openSearch(option.type)}
-                      className="w-full min-h-[48px] px-4 flex items-center gap-3 text-left hover:bg-[#F8F4F4] dark:hover:bg-[#1B1316]"
-                    >
-                      <Icon size={18} className="text-[#690719]" />
-                      <span className="text-[14.5px] font-semibold">{option.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            ) : null}
-
             {warning ? <p className="text-[13px] text-amber-800 bg-amber-50 rounded-[12px] p-3">{warning}</p> : null}
             {error ? <p className="text-[13px] text-[#690719]">{error}</p> : null}
           </div>
+
+          {tagMenuOpen ? (
+            <div className="shrink-0 mx-4 mb-2 rounded-[16px] border border-[#E8E7E5] dark:border-[#2C2023] overflow-hidden bg-white dark:bg-[#0A0607]">
+              {TAG_MENU_OPTIONS.map((option) => {
+                const Icon = iconFor(option.type);
+                return (
+                  <button
+                    key={option.type}
+                    type="button"
+                    onClick={() => openSearch(option.type)}
+                    className="w-full min-h-[48px] px-4 flex items-center gap-3 text-left hover:bg-[#F8F4F4] dark:hover:bg-[#1B1316]"
+                  >
+                    <Icon size={18} className="text-[#690719]" />
+                    <span className="text-[14.5px] font-semibold">{option.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
 
           <div className="shrink-0 border-t border-[#E8E7E5] dark:border-[#261C1F] px-4 py-3 space-y-2">
             <div className="flex items-center justify-between">
