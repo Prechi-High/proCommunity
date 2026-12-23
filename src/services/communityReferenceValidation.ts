@@ -22,5 +22,5 @@ export function validateJourneyReference(
 export function projectPublicJourneyLabel(journey: TrackedJourney | undefined): string {
   if (!journey) return "Unavailable";
   if (journey.visibility === "private") return "Unavailable";
-  return journey.title || "Journey";
+  return "@myjourneys";
 }

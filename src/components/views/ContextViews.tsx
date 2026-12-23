@@ -68,6 +68,8 @@ import {
   SafeImage,
   formatCompactCount,
 } from "@/components/ui/Primitives";
+import { CommunityPostDetail } from "@/components/posts/CommunityPostViews";
+import { ProductCommunityLists } from "@/components/posts/ProductCommunityLists";
 import { CircleLiveHub } from "@/components/circles/CircleLiveHub";
 import { useCircleLiveData } from "@/hooks/useCircleLiveData";
 import { RitualStepCard } from "@/components/motion";
@@ -407,24 +409,7 @@ function ProductDetailView({ id }: { id: string }) {
         </div>
       ) : null}
 
-      {tab === "questions" ? (
-        <div className="space-y-4">
-          {productQuestions.length === 0 ? (
-            <EmptyState
-              title="No questions asked yet"
-              reason="Ask people who actually used this product about texture, layering, or skin compatibility."
-              actionLabel="Ask a Question"
-              onAction={() => openAskModal(product.id)}
-            />
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {productQuestions.map((q) => (
-                <QuestionCard key={q.id} question={q} />
-              ))}
-            </div>
-          )}
-        </div>
-      ) : null}
+      {tab === "questions" ? <ProductCommunityLists productId={product.id} kind="all" /> : null}
 
       {tab === "buy" ? (
         <div className="space-y-3 max-w-2xl">
@@ -4586,7 +4571,9 @@ export function ContextViewRenderer({ view }: { view: ContextView }) {
     case "product":
       return <ProductDetailView id={view.id} />;
     case "question":
-      return <QuestionDetailView id={view.id} />;
+      return <CommunityPostDetail id={view.id} />;
+    case "post":
+      return <CommunityPostDetail id={view.id} />;
     case "journey":
       return <JourneyDetailView id={view.id} />;
     case "moment":

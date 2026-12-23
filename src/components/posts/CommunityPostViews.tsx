@@ -1,0 +1,233 @@
+import { useEffect, useState } from "react";
+import { ArrowLeft, Camera, Image as ImageIcon } from "lucide-react";
+import { SafeImage } from "@/components/ui/Primitives";
+import { CountRow, PostBodyText, PostTagStack } from "@/components/posts/TagVisuals";
+import {
+  answerCommunityPost,
+  fetchCommunityPost,
+  reactToCommunityPost,
+  type CommunityPostRecord,
+  type ResolvedTag,
+} from "@/services/communityPostService";
+import { usedDurationChip } from "@/services/communityPostRules";
+import { useUnmaskStore } from "@/store/useUnmaskStore";
+
+function timeLabel(iso?: string | null) {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleString();
+}
+
+export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
+  const navigateContext = useUnmaskStore((s) => s.navigateContext);
+  return (
+    <article
+      className="rounded-[20px] border border-[#E8E7E5] dark:border-[#261C1F] bg-white dark:bg-[#120C0E] p-4 space-y-3 cursor-pointer"
+      onClick={() => navigateContext({ type: "post", id: post.id })}
+    >
+      <p className="text-[12px] font-bold uppercase tracking-wide text-[#690719] dark:text-[#E78796]">
+        {post.type === "question" ? "Question" : "Experience"}
+      </p>
+      <div className="flex items-center gap-2.5">
+        <SafeImage src={post.authorAvatar} alt={post.authorName} className="w-10 h-10 rounded-full object-cover" />
+        <div className="min-w-0">
+          <p className="text-[14px] font-bold truncate">{post.authorName}</p>
+          <p className="text-[12px] text-[#6B6B6B]">{timeLabel(post.publishedAt || post.createdAt)}</p>
+        </div>
+      </div>
+      <PostBodyText body={post.body} tags={post.tags} />
+      <PostTagStack tags={post.tags} />
+      <CountRow answers={post.answerCount} likes={post.likeCount} shares={post.shareCount} />
+    </article>
+  );
+}
+
+function UnavailablePanel({ onBack }: { onBack: () => void }) {
+  return (
+    <div className="space-y-4">
+      <button type="button" onClick={onBack} className="min-h-[44px] text-[14px] font-semibold">
+        Back
+      </button>
+      <div className="min-h-[88px] rounded-[16px] border border-[#E8E7E5] p-4">
+        <p className="text-[16px] font-bold">Unavailable</p>
+        <p className="text-[13px] text-[#6B6B6B]">This item is private, deleted, or hidden.</p>
+      </div>
+    </div>
+  );
+}
+
+export function CommunityPostDetail({ id }: { id: string }) {
+  const popContext = useUnmaskStore((s) => s.popContext);
+  const navigateContext = useUnmaskStore((s) => s.navigateContext);
+  const openProfile = useUnmaskStore((s) => s.navigateContext);
+  const [post, setPost] = useState<CommunityPostRecord | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [reply, setReply] = useState("");
+  const [duration, setDuration] = useState("");
+  const [skinCard, setSkinCard] = useState<string | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
+  const [routineDetail, setRoutineDetail] = useState<ResolvedTag | null>(null);
+
+  const reload = async () => {
+    setLoading(true);
+    try {
+      const next = await fetchCommunityPost(id);
+      setPost(next);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void reload();
+  }, [id]);
+
+  const openTag = (tag: ResolvedTag) => {
+    if (tag.available === false) {
+      setUnavailable(true);
+      return;
+    }
+    if (tag.type === "product") navigateContext({ type: "product", id: tag.targetId });
+    else if (tag.type === "journey") navigateContext({ type: "journey", id: tag.targetId });
+    else if (tag.type === "circle") navigateContext({ type: "circle", id: tag.targetId });
+    else if (tag.type === "user") openProfile({ type: "creator", id: tag.targetId });
+    else if (tag.type === "skin_type") setSkinCard(tag.name || tag.subtitle || "");
+    else if (tag.type === "routine") setRoutineDetail(tag);
+  };
+
+  if (unavailable) return <UnavailablePanel onBack={() => setUnavailable(false)} />;
+  if (routineDetail) {
+    return (
+      <div className="space-y-4">
+        <button type="button" onClick={() => setRoutineDetail(null)} className="min-h-[44px] font-semibold">
+          Back
+        </button>
+        <h1 className="text-[22px] font-bold">{routineDetail.name || "@myroutines"}</h1>
+        <p className="text-[13px] font-bold text-[#690719] dark:text-[#E78796]">@myroutines</p>
+        <p className="text-[14px] text-[#6B6B6B]">{routineDetail.subtitle}</p>
+        <div className="flex gap-2">
+          {(routineDetail.productThumbs || []).map((src) => (
+            <SafeImage key={src} src={src} alt="" className="w-12 h-12 rounded-[10px] object-cover" />
+          ))}
+        </div>
+      </div>
+    );
+  }
+  if (skinCard) {
+    return (
+      <div className="space-y-4">
+        <button type="button" onClick={() => setSkinCard(null)} className="min-h-[44px] font-semibold">
+          Back
+        </button>
+        <div className="rounded-[16px] border border-[#E8E7E5] p-4">
+          <p className="text-[12px] font-bold text-[#690719]">@skintype</p>
+          <p className="text-[18px] font-bold mt-1">{skinCard}</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (loading) return <p className="text-[14px] text-[#6B6B6B]">Loading post…</p>;
+  if (!post) {
+    return (
+      <div className="space-y-3">
+        <button type="button" onClick={popContext} className="min-h-[44px] inline-flex items-center gap-2">
+          <ArrowLeft size={18} /> Back
+        </button>
+        <p>Post not found.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-2xl mx-auto pb-28 space-y-4">
+      <header className="flex items-center gap-2">
+        <button type="button" onClick={popContext} aria-label="Go back" className="w-11 h-11 flex items-center justify-center">
+          <ArrowLeft size={20} />
+        </button>
+        <h1 className="text-[17px] font-bold">{post.type === "question" ? "Question" : "Experience"}</h1>
+      </header>
+
+      <div className="flex items-center gap-3">
+        <SafeImage src={post.authorAvatar} alt={post.authorName} className="w-12 h-12 rounded-full object-cover" />
+        <div>
+          <p className="text-[15px] font-bold">{post.authorName}</p>
+          <p className="text-[12px] text-[#6B6B6B]">{post.authorHandle ? `@${post.authorHandle}` : ""}</p>
+        </div>
+      </div>
+
+      <PostBodyText body={post.body} tags={post.tags} interactive onTagClick={openTag} />
+      <PostTagStack tags={post.tags} interactive onTagClick={openTag} />
+      <p className="text-[12px] text-[#6B6B6B]">{timeLabel(post.publishedAt || post.createdAt)}</p>
+      <CountRow answers={post.answerCount} likes={post.likeCount} shares={post.shareCount} />
+      <div className="flex gap-2">
+        <button
+          type="button"
+          className="min-h-[44px] px-3 text-[13px] font-semibold text-[#690719]"
+          onClick={() => void reactToCommunityPost(post.id, "like").then(setPost)}
+        >
+          Like
+        </button>
+        <button
+          type="button"
+          className="min-h-[44px] px-3 text-[13px] font-semibold text-[#690719]"
+          onClick={() => void reactToCommunityPost(post.id, "share").then(setPost)}
+        >
+          Share
+        </button>
+      </div>
+
+      <section className="space-y-3">
+        {post.answers.map((answer) => (
+          <article key={answer.id} className="border-b border-[#EFEAEA] pb-3 space-y-1">
+            <div className="flex items-center gap-2">
+              <SafeImage src={answer.authorAvatar} alt={answer.authorName} className="w-9 h-9 rounded-full object-cover" />
+              <p className="text-[14px] font-bold">{answer.authorName}</p>
+              {answer.isAuthor ? (
+                <span className="px-2 py-0.5 rounded-full bg-[#F8EFF1] text-[#690719] text-[11px] font-bold">Author</span>
+              ) : null}
+              {usedDurationChip(answer.usageDuration) ? (
+                <span className="min-h-[28px] px-2 rounded-full border border-[#F0DFE2] text-[11px] font-bold text-[#690719]">
+                  {usedDurationChip(answer.usageDuration)}
+                </span>
+              ) : null}
+            </div>
+            <p className="text-[14px] leading-relaxed">{answer.body}</p>
+          </article>
+        ))}
+      </section>
+
+      <form
+        className="fixed bottom-0 left-0 right-0 bg-white dark:bg-[#0A0607] border-t border-[#E8E7E5] p-3 flex items-center gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (reply.trim().length < 2) return;
+          void answerCommunityPost({ postId: post.id, body: reply, usageDuration: duration || null }).then((next) => {
+            setPost(next);
+            setReply("");
+          });
+        }}
+      >
+        <button type="button" aria-label="Add image" className="w-11 h-11 flex items-center justify-center text-[#690719]">
+          <ImageIcon size={18} />
+        </button>
+        <button type="button" aria-label="Open camera" className="w-11 h-11 flex items-center justify-center text-[#690719]">
+          <Camera size={18} />
+        </button>
+        <input
+          value={reply}
+          onChange={(e) => setReply(e.target.value)}
+          placeholder="Add an answer..."
+          className="flex-1 h-11 px-3 rounded-full bg-[#F4F1F1] dark:bg-[#1B1316] outline-none"
+        />
+        <input
+          value={duration}
+          onChange={(e) => setDuration(e.target.value)}
+          placeholder="Days used"
+          className="w-[92px] h-11 px-2 rounded-full bg-[#F4F1F1] text-[12px] outline-none"
+        />
+      </form>
+    </div>
+  );
+}

@@ -1,14 +1,7 @@
-import {
-  HelpCircle,
-  Layers,
-  Sparkles,
-  Tag,
-  Trophy,
-  Users,
-} from "lucide-react";
+import { HelpCircle, Layers, Sparkles, Tag, Trophy, Users } from "lucide-react";
 import { EmptyState } from "@/components/ui/Primitives";
+import { CommunityFeedCard } from "@/components/posts/CommunityPostViews";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
-import type { HomeFeedFilter } from "@/types/unmask";
 
 const QUICK_CATEGORIES = [
   { id: "questions", label: "Q&A", Icon: HelpCircle },
@@ -22,11 +15,12 @@ const QUICK_CATEGORIES = [
 export function HomePage() {
   const setRoute = useUnmaskStore((s) => s.setRoute);
   const navigateContext = useUnmaskStore((s) => s.navigateContext);
-  const openMomentComposer = useUnmaskStore((s) => s.openMomentComposer);
-  const moments = useUnmaskStore((s) => s.moments);
-  const questions = useUnmaskStore((s) => s.questions);
-  const routines = useUnmaskStore((s) => s.routines);
   const circles = useUnmaskStore((s) => s.circles);
+  const communityPosts = useUnmaskStore((s) => s.communityPosts);
+  const communityFeedHasMore = useUnmaskStore((s) => s.communityFeedHasMore);
+  const communityFeedPage = useUnmaskStore((s) => s.communityFeedPage);
+  const refreshCommunityFeed = useUnmaskStore((s) => s.refreshCommunityFeed);
+  const setCreateSheetOpen = useUnmaskStore((s) => s.setCreateSheetOpen);
 
   const handleQuickCategory = (id: (typeof QUICK_CATEGORIES)[number]["id"]) => {
     if (id === "products" || id === "brands") {
@@ -43,31 +37,20 @@ export function HomePage() {
       return;
     }
     if (id === "questions") {
-      const firstQuestion = questions[0];
-      if (firstQuestion) navigateContext({ type: "question", id: firstQuestion.id });
-      return;
+      const first = communityPosts[0];
+      if (first) navigateContext({ type: "post", id: first.id });
     }
-    openMomentComposer();
   };
-
-  const hasBackendContent =
-    moments.length > 0 ||
-    questions.length > 0 ||
-    routines.length > 0 ||
-    circles.length > 0;
 
   return (
     <div className="space-y-5 pb-[calc(96px+env(safe-area-inset-bottom,0px))] lg:pb-0">
       <section className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="font-sans text-[28px] sm:text-[32px] font-bold tracking-tight">
-            Home
-          </h1>
+          <h1 className="font-sans text-[28px] sm:text-[32px] font-bold tracking-tight">Home</h1>
           <p className="text-[13px] text-[#6B6B6B] dark:text-[#A8A1A2]">
-            Real community content appears here when it exists in the database.
+            Questions and experiences from the community.
           </p>
         </div>
-
       </section>
 
       <section aria-label="Quick categories" className="flex gap-2 overflow-x-auto no-scrollbar">
@@ -84,16 +67,27 @@ export function HomePage() {
         ))}
       </section>
 
-      {!hasBackendContent ? (
+      {communityPosts.length === 0 ? (
         <EmptyState
           title="Nothing here yet"
-          reason="The home feed is intentionally empty until content is returned by the backend."
-          actionLabel="Create the first Moment"
-          onAction={() => openMomentComposer()}
+          reason="Ask a question or share an experience to start the feed."
+          actionLabel="Create"
+          onAction={() => setCreateSheetOpen(true)}
         />
       ) : (
-        <div className="rounded-[20px] border border-[#ECE8E8] dark:border-[#261C1F] p-5 text-[13px] text-[#6B6B6B] dark:text-[#A8A1A2]">
-          Backend content is available. Feed rendering will use only those records.
+        <div className="space-y-3">
+          {communityPosts.map((post) => (
+            <CommunityFeedCard key={post.id} post={post} />
+          ))}
+          {communityFeedHasMore ? (
+            <button
+              type="button"
+              onClick={() => void refreshCommunityFeed(communityFeedPage + 1)}
+              className="w-full min-h-[44px] rounded-full border border-[#E8E7E5] text-[14px] font-semibold"
+            >
+              Load more
+            </button>
+          ) : null}
         </div>
       )}
     </div>

@@ -1,235 +1,220 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  answerCountsTowardTotal,
+  detectMedicalClaims,
+  paginateFeed,
+  productHandle,
+  publicPostProjection,
+  resolveUnavailable,
+  insertTagTokens,
+  removeTagToken,
+  searchByName,
+  tagDisplayLabel,
+  validatePostWrite,
+  validateStatusTransition,
+} from "../src/services/communityPostRules.ts";
 
-// Inline service logic for testing all rules
-type PostStatus = "draft" | "published" | "under_review" | "hidden" | "removed";
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const read = (rel: string) => readFileSync(join(root, rel), "utf8");
 
-const ALLOWED_STATUS_TRANSITIONS: Record<PostStatus, PostStatus[]> = {
-  draft: ["published", "under_review", "removed"],
-  published: ["hidden", "removed"],
-  under_review: ["published", "removed", "hidden"],
-  hidden: ["published", "removed"],
-  removed: [],
+const ctx = {
+  followedRoutineIds: ["routine_1"],
+  privateRoutineIds: ["routine_private"],
 };
 
-function validateStatusTransition(current: PostStatus, next: PostStatus): boolean {
-  if (current === next) return true;
-  return (ALLOWED_STATUS_TRANSITIONS[current] || []).includes(next);
-}
-
-function evaluateSubmission(payload: {
-  body: string;
-  tags?: Array<{ type: string; targetId: string }>;
-  followedRoutineIds?: string[];
-  routineVisibilityMap?: Record<string, boolean>;
-  productCountLimit?: number;
-  skinType?: string;
-  optInSkinType?: boolean;
-}) {
-  const {
-    body,
-    tags = [],
-    followedRoutineIds = [],
-    routineVisibilityMap = {},
-    productCountLimit = 5,
-    skinType,
-    optInSkinType = false,
-  } = payload;
-
-  if (!body || body.trim().length < 10) return { error: "Body too short" };
-  if (body.length > 280) return { error: "Body too long" };
-
-  const productTags = tags.filter((t) => t.type === "product");
-  if (productTags.length > productCountLimit) {
-    return { error: `Maximum of ${productCountLimit} products allowed per post.` };
-  }
-
-  for (const tag of tags) {
-    if (tag.type === "routine") {
-      if (!followedRoutineIds.includes(tag.targetId)) {
-        return { error: "Routine ownership validation failed: You can only attach routines you follow or saved." };
-      }
-      if (routineVisibilityMap[tag.targetId]) {
-        return { error: "Routine privacy validation failed: Cannot attach a private routine." };
-      }
-    }
-  }
-
-  const hasMedical = /cure|heal|treat psoriasis|prescription strength|fda approved|doctor diagnosed|remission/i.test(body);
-  const status: PostStatus = hasMedical ? "under_review" : "published";
-  const skinTypeSnapshot = optInSkinType && skinType ? skinType : null;
-
-  return {
-    post: {
-      status,
-      skinTypeSnapshot,
-      tags: skinTypeSnapshot && optInSkinType ? [...tags, { type: "skin_type", targetId: skinTypeSnapshot }] : tags,
-    },
-    warning: hasMedical ? "Notice: Post under review due to medical claims." : undefined,
-  };
-}
-
 test("Tagging a routine the user does not follow is rejected", () => {
-  const result = evaluateSubmission({
+  const result = validatePostWrite({
     body: "Has anyone tried this with my routine?",
     tags: [{ type: "routine", targetId: "routine_unfollowed" }],
-    followedRoutineIds: ["routine_1"],
-    routineVisibilityMap: { routine_unfollowed: false },
+    context: ctx,
   });
-  assert.ok(result.error);
-  assert.match(result.error, /Routine ownership validation failed/);
+  assert.equal(result.ok, false);
+  if (result.ok === false) assert.match(result.error, /Routine ownership validation failed/);
 });
 
 test("Tagging a private routine is rejected and shows Unavailable if private later", () => {
-  const result = evaluateSubmission({
+  const result = validatePostWrite({
     body: "Question about routine steps.",
     tags: [{ type: "routine", targetId: "routine_private" }],
-    followedRoutineIds: ["routine_private"],
-    routineVisibilityMap: { routine_private: true },
+    context: { followedRoutineIds: ["routine_private"], privateRoutineIds: ["routine_private"] },
   });
-  assert.ok(result.error);
-  assert.match(result.error, /Routine privacy validation failed/);
-
-  function resolveRoutineTagLabel(routine: { private?: boolean } | null) {
-    if (!routine || routine.private) return "Unavailable";
-    return "@myroutines";
-  }
-  assert.equal(resolveRoutineTagLabel({ private: true }), "Unavailable");
+  assert.equal(result.ok, false);
+  if (result.ok === false) assert.match(result.error, /Routine privacy validation failed/);
+  assert.equal(tagDisplayLabel({ type: "routine", available: false }), "Unavailable");
+  const sql = read("supabase/migrations/20251223220000_community_posts.sql");
+  assert.match(sql, /Cannot attach a private routine/);
+  assert.match(sql, /IF rec.visibility = 'private' THEN\s+RETURN false;/);
 });
 
-test("Skin type is missing from public response when author did not opt in", () => {
-  const result = evaluateSubmission({
+test("Skin type is absent from every public response when the author did not opt in", () => {
+  const result = validatePostWrite({
     body: "Can anyone help with skin texture?",
-    skinType: "Oily",
     optInSkinType: false,
+    skinType: "Oily",
+    context: ctx,
   });
-  assert.equal(result.post?.skinTypeSnapshot, null);
-  const skinTag = result.post?.tags.find((t) => t.type === "skin_type");
-  assert.equal(skinTag, undefined);
+  assert.equal(result.ok, true);
+  if (result.ok) assert.equal(result.skinTypeSnapshot, null);
+  const projected = publicPostProjection({
+    body: "Can anyone help with skin texture?",
+    shareSkinType: false,
+    skinTypeSnapshot: "Oily",
+  });
+  assert.equal(projected.skinTypeSnapshot, null);
+  const sql = read("supabase/migrations/20251223220000_community_posts.sql");
+  assert.match(sql, /IF post.share_skin_type THEN/);
+  assert.match(sql, /community_post_skin_snapshots/);
 });
 
 test("More than 5 products is rejected", () => {
-  const result = evaluateSubmission({
+  const result = validatePostWrite({
     body: "Comparing lots of items here.",
-    tags: [
-      { type: "product", targetId: "p1" },
-      { type: "product", targetId: "p2" },
-      { type: "product", targetId: "p3" },
-      { type: "product", targetId: "p4" },
-      { type: "product", targetId: "p5" },
-      { type: "product", targetId: "p6" },
-    ],
-    productCountLimit: 5,
+    tags: [1, 2, 3, 4, 5, 6].map((n) => ({ type: "product" as const, targetId: `p${n}` })),
+    context: ctx,
   });
-  assert.ok(result.error);
-  assert.match(result.error, /5 products/i);
+  assert.equal(result.ok, false);
+  if (result.ok === false) assert.match(result.error, /5 products/);
 });
 
-test("Medical claims route to under_review and are not visible publicly", () => {
-  const result = evaluateSubmission({
-    body: "Will this prescription strength cream cure my chronic eczema?",
-  });
-  assert.equal(result.post?.status, "under_review");
-  assert.ok(result.warning);
+test("A post with a medical claim goes to under_review and is not publicly visible", () => {
+  assert.equal(detectMedicalClaims("this cures eczema"), true);
+  assert.equal(detectMedicalClaims("Will this prescription strength cream cure my chronic eczema?"), true);
+  const sql = read("supabase/migrations/20251223220000_community_posts.sql");
+  assert.match(sql, /under_review/);
+  assert.match(sql, /status = 'published'/);
 });
 
-test("Deleted, hidden, or private product, journey, or routine shows Unavailable while feed and post still load", () => {
-  function resolveTagDisplay(entity: { deleted?: boolean; hidden?: boolean; private?: boolean; name?: string } | null) {
-    if (!entity || entity.deleted || entity.hidden || entity.private) {
-      return "Unavailable";
-    }
-    return entity.name;
-  }
-  assert.equal(resolveTagDisplay({ name: "Caro White", deleted: true }), "Unavailable");
-  assert.equal(resolveTagDisplay({ name: "Journey 1", private: true }), "Unavailable");
-  assert.equal(resolveTagDisplay(null), "Unavailable");
+test("Deleted, hidden, or private items show Unavailable while feed and post still load", () => {
+  assert.equal(resolveUnavailable({ deleted: true }), true);
+  assert.equal(resolveUnavailable({ private: true }), true);
+  assert.equal(resolveUnavailable(null), true);
+  assert.equal(tagDisplayLabel({ type: "product", available: false, name: "Caro White" }), "Unavailable");
+  const feedSql = read("supabase/migrations/20251223220000_community_posts.sql");
+  assert.match(feedSql, /fetch_community_feed/);
+  assert.match(feedSql, /'available', false, 'label', 'Unavailable'/);
 });
 
 test("Editing a published post keeps its tags consistent", () => {
-  const initial = evaluateSubmission({
+  const first = validatePostWrite({
     body: "Great serum after two weeks of daily use.",
     tags: [{ type: "product", targetId: "prod_1" }],
+    context: ctx,
   });
-  const updated = {
-    ...initial.post,
+  const edited = validatePostWrite({
     body: "Updated: Great serum after three weeks.",
-    tags: [...initial.post!.tags],
-  };
-  assert.equal(updated.tags.length, 1);
-  assert.equal(updated.tags[0].targetId, "prod_1");
+    tags: [{ type: "product", targetId: prodSafe() }],
+    context: ctx,
+  });
+  assert.equal(first.ok, true);
+  assert.equal(edited.ok, true);
+  const sql = read("supabase/migrations/20251223220000_community_posts.sql");
+  assert.match(sql, /DELETE FROM public.community_post_tags WHERE post_id = post.id/);
 });
 
-test("Search suggestions match query and empty state appears when nothing matches", () => {
-  function searchItems(items: Array<{ name: string }>, query: string) {
-    const q = query.toLowerCase().trim();
-    if (!q) return items;
-    return items.filter((i) => i.name.toLowerCase().includes(q));
-  }
+function prodSafe() {
+  return "prod_1";
+}
+
+test("Search returns matching results and the empty state appears when nothing matches", () => {
   const catalog = [{ name: "Caro White Cream" }, { name: "Vitamin C Serum" }];
-  assert.equal(searchItems(catalog, "caro").length, 1);
-  assert.equal(searchItems(catalog, "nonexistent").length, 0);
+  assert.equal(searchByName(catalog, "caro").length, 1);
+  assert.equal(searchByName(catalog, "nonexistent").length, 0);
+  const compose = read("src/components/sheets/AskAndExperienceFlow.tsx");
+  const rules = read("src/services/communityPostRules.ts");
+  assert.match(compose, /No matches. Try a different name./);
+  assert.match(compose, /SEARCH_PLACEHOLDERS/);
+  assert.match(rules, /Search products/);
+  assert.match(rules, /Search routines/);
+  assert.match(rules, /Search circles/);
+  assert.match(rules, /Search journeys/);
+  assert.match(rules, /Search users/);
 });
 
-test("Invalid status changes are rejected", () => {
+test("Invalid status transitions are rejected", () => {
   assert.equal(validateStatusTransition("draft", "published"), true);
   assert.equal(validateStatusTransition("draft", "hidden"), false);
   assert.equal(validateStatusTransition("removed", "published"), false);
   assert.equal(validateStatusTransition("published", "under_review"), false);
+  const sql = read("supabase/migrations/20251223220000_community_posts.sql");
+  assert.match(sql, /Invalid status transition/);
 });
 
-test("Empty feed and pagination work correctly", () => {
-  function getPaginatedFeed(posts: any[], page: number, pageSize: number) {
-    if (!posts || posts.length === 0) return { items: [], hasMore: false };
-    const start = (page - 1) * pageSize;
-    const end = start + pageSize;
-    return {
-      items: posts.slice(start, end),
-      hasMore: end < posts.length,
-    };
-  }
-  assert.deepEqual(getPaginatedFeed([], 1, 10), { items: [], hasMore: false });
+test("Feed pagination and the empty feed work", () => {
+  assert.deepEqual(paginateFeed([], 1, 10), { items: [], hasMore: false });
   const many = Array.from({ length: 15 }, (_, i) => ({ id: `p_${i}` }));
-  const p1 = getPaginatedFeed(many, 1, 10);
-  assert.equal(p1.items.length, 10);
-  assert.equal(p1.hasMore, true);
+  const page1 = paginateFeed(many, 1, 10);
+  assert.equal(page1.items.length, 10);
+  assert.equal(page1.hasMore, true);
+  const home = read("src/pages/HomePage.tsx");
+  assert.match(home, /Nothing here yet/);
+  assert.match(home, /Load more/);
 });
 
-// New tests for Fix 1 to Fix 6
-test("Fix 1: Routine card shows @myroutines, not the routine name", () => {
-  function getRoutineCardDisplay(routine: { name: string; title: string }) {
-    return {
-      title: "@myroutines",
-      summary: "5 steps · Morning + Evening",
-    };
+test("Tags render bold, in the accent color, with a thumbnail, and each has a matching card or chip", () => {
+  const visuals = read("src/components/posts/TagVisuals.tsx");
+  assert.match(visuals, /font-bold/);
+  assert.match(visuals, /#690719/);
+  assert.match(visuals, /data-tag-thumb/);
+  assert.match(visuals, /min-h-\[44px\]/);
+  assert.match(visuals, /tagDisplayLabel/);
+  assert.equal(tagDisplayLabel({ type: "routine", available: true }), "@myroutines");
+  assert.equal(tagDisplayLabel({ type: "journey", available: true }), "@myjourneys");
+  assert.equal(productHandle("Caro White Cream"), "@carowhite");
+  const compose = read("src/components/sheets/AskAndExperienceFlow.tsx");
+  assert.match(compose, /PostTagStack/);
+  assert.match(compose, /What's happening\?/);
+  assert.match(compose, /Document how a product behaves over time./);
+  assert.match(compose, /Everyone can reply./);
+});
+
+test("Selected tags insert at the caret and can be removed", () => {
+  const inserted = insertTagTokens("Trying this @", 13, 0, 1);
+  assert.equal(inserted.body, "Trying this {{tag:0}}");
+  assert.equal(removeTagToken("Trying this {{tag:0}} today {{tag:1}}", 0), "Trying this  today {{tag:0}}");
+  const compose = read("src/components/sheets/AskAndExperienceFlow.tsx");
+  const editor = read("src/components/posts/ComposeBodyEditor.tsx");
+  assert.match(compose, /ComposeBodyEditor/);
+  assert.match(editor, /data-tag-thumb/);
+  assert.match(editor, /#690719/);
+});
+
+test("A tag with no image shows the placeholder square", () => {
+  const visuals = read("src/components/posts/TagVisuals.tsx");
+  assert.match(visuals, /placeholder/);
+  assert.match(visuals, /rounded-\[8px\]/);
+  assert.match(visuals, /TAG_THUMB_PX/);
+});
+
+test("Author answers do not count toward the answer total", () => {
+  assert.equal(answerCountsTowardTotal("author", "author"), false);
+  assert.equal(answerCountsTowardTotal("other", "author"), true);
+});
+
+test("Compose screen matches the X-style entry requirements", () => {
+  const compose = read("src/components/sheets/AskAndExperienceFlow.tsx");
+  assert.match(compose, /Drafts/);
+  assert.match(compose, />\s*Post\s*</);
+  assert.match(compose, /Everyone/);
+  assert.match(compose, /AtSign/);
+  assert.doesNotMatch(compose, /HERO HEADER/);
+  assert.match(compose, /Done \(\{selectedIds.length\}\)/);
+  assert.match(compose, /maximum of 5 products/);
+});
+
+test("Migration enables RLS on every community post table", () => {
+  const sql = read("supabase/migrations/20251223220000_community_posts.sql");
+  for (const table of [
+    "community_posts",
+    "community_post_tags",
+    "community_post_skin_snapshots",
+    "community_post_answers",
+    "community_post_reactions",
+    "community_post_events",
+  ]) {
+    assert.match(sql, new RegExp(`ALTER TABLE public.${table} ENABLE ROW LEVEL SECURITY`));
   }
-  const disp = getRoutineCardDisplay({ name: "My Custom Routine Name", title: "My Custom Routine Name" });
-  assert.equal(disp.title, "@myroutines");
-});
-
-test("Fix 2 & 3: Each inline tag has a matching card/chip below, bold/rose accent color, min-h 44px", () => {
-  const post = {
-    body: "Has anyone used this? @carowhite @myroutines",
-    inlineTags: ["@carowhite", "@myroutines"],
-    cards: [{ type: "product", handle: "@carowhite" }, { type: "routine", label: "@myroutines" }],
-  };
-  assert.equal(post.inlineTags.length, post.cards.length);
-  // Accent color & min-height 44px check simulation
-  const tagStyle = { color: "#8C0D24", fontWeight: "bold" };
-  assert.equal(tagStyle.color, "#8C0D24");
-  assert.equal(tagStyle.fontWeight, "bold");
-});
-
-test("Fix 5: Counts appear once as icons with counts next to each", () => {
-  const countsBar = { hasTextSummaryLine: false, iconsWithCounts: true };
-  assert.equal(countsBar.hasTextSummaryLine, false);
-  assert.equal(countsBar.iconsWithCounts, true);
-});
-
-test("Fix 6: Used N days label appears on answers only when duration exists", () => {
-  function getAnswerLabel(duration?: string) {
-    if (!duration) return null;
-    return duration.startsWith("Used") ? duration : `Used ${duration}`;
-  }
-  assert.equal(getAnswerLabel("14 days"), "Used 14 days");
-  assert.equal(getAnswerLabel(undefined), null);
 });

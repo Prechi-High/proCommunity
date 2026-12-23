@@ -50,6 +50,7 @@ function ConsumerApp() {
           moments: [],
           questions: [],
         });
+        void useUnmaskStore.getState().refreshCommunityFeed(1).catch(() => undefined);
         return;
       }
 
