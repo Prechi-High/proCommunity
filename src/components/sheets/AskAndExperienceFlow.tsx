@@ -20,6 +20,7 @@ import { searchProducts } from "@/services/catalogService";
 import { createCommunityPost, type PostTag, type PostType } from "@/services/communityPostService";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import type { BeautyDomain, Product, CommunityExperience } from "@/types/unmask";
+import { CREATORS } from "@/data/runtimeData";
 
 interface AskAndExperienceFlowProps {
   mode: PostType; // "question" | "experience"
@@ -40,6 +41,7 @@ export function AskAndExperienceFlow({
   const customProducts = useUnmaskStore((s) => s.customProducts);
   const routines = useUnmaskStore((s) => s.routines);
   const journeys = useUnmaskStore((s) => s.journeys);
+  const circles = useUnmaskStore((s) => s.circles);
   const addQuestion = useUnmaskStore((s) => s.addQuestion);
 
   const [step, setStep] = useState<"write" | "tagging" | "preview">("write");
@@ -50,7 +52,7 @@ export function AskAndExperienceFlow({
 
   // Tagging state (@ menu)
   const [tagMenuOpen, setTagMenuOpen] = useState(false);
-  const [tagCategory, setTagCategory] = useState<"products" | "journeys" | "routines" | null>(null);
+  const [tagCategory, setTagCategory] = useState<"products" | "journeys" | "routines" | "circles" | "people" | null>(null);
   const [tagSearchQuery, setTagSearchQuery] = useState("");
   const [productSearchResults, setProductSearchResults] = useState<Product[]>(CATALOG_PRODUCTS);
   const [searchingProducts, setSearchingProducts] = useState(false);
@@ -59,6 +61,8 @@ export function AskAndExperienceFlow({
   const [selectedProductIds, setSelectedProductIds] = useState<string[]>(initialProductId ? [initialProductId] : []);
   const [selectedJourneyIds, setSelectedJourneyIds] = useState<string[]>([]);
   const [selectedRoutineIds, setSelectedRoutineIds] = useState<string[]>([]);
+  const [selectedCircleIds, setSelectedCircleIds] = useState<string[]>([]);
+  const [selectedPeopleIds, setSelectedPeopleIds] = useState<string[]>([]);
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
@@ -86,6 +90,8 @@ export function AskAndExperienceFlow({
     setSelectedProductIds(initialProductId ? [initialProductId] : []);
     setSelectedJourneyIds([]);
     setSelectedRoutineIds([]);
+    setSelectedCircleIds([]);
+    setSelectedPeopleIds([]);
     const timer = window.setTimeout(() => textareaRef.current?.focus(), 80);
     return () => window.clearTimeout(timer);
   }, [open, initialProductId]);
@@ -142,6 +148,8 @@ export function AskAndExperienceFlow({
       ...selectedProductIds.map((id) => ({ type: "product" as const, targetId: id })),
       ...selectedJourneyIds.map((id) => ({ type: "journey" as const, targetId: id })),
       ...selectedRoutineIds.map((id) => ({ type: "routine" as const, targetId: id })),
+      ...selectedCircleIds.map((id) => ({ type: "circle" as const, targetId: id })),
+      ...selectedPeopleIds.map((id) => ({ type: "user" as const, targetId: id })),
     ];
 
     const validationResult = createCommunityPost({
@@ -278,266 +286,45 @@ export function AskAndExperienceFlow({
                   placeholder={placeholderText}
                   className="w-full bg-transparent text-[15px] leading-snug text-[#111111] dark:text-[#F5F3F2] placeholder:text-[#8E8587] outline-none resize-none"
                 />
-                <div className="flex items-center justify-between mt-2 pt-2 border-t border-[#EAE2E4]/40 dark:border-[#2C2023]/40">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setBodyText((prev) => prev + " @");
-                      setTagMenuOpen(true);
-                      setTagCategory("products");
-                    }}
-                    className="text-[12px] font-bold text-[#690719] dark:text-[#D1687A] hover:underline cursor-pointer inline-flex items-center gap-1"
-                  >
-                    <span>@ Tag product, journey, routine</span>
-                  </button>
-                  <span className="text-[11.5px] text-[#7A7173] tabular-nums">
-                    {bodyText.length} / 280
-                  </span>
+                <div className="flex items-center justify-end mt-2 pt-2 border-t border-[#EAE2E4]/40 dark:border-[#2C2023]/40">
+                  <span className="text-[11.5px] text-[#7A7173] tabular-nums">{bodyText.length} / 280</span>
                 </div>
               </div>
 
-              {/* Context Chips */}
-              <div className="space-y-2">
-                <p className="text-[12.5px] font-semibold text-[#6B6B6B] dark:text-[#A8A1A2]">
-                  Context Chips (tap to include)
-                </p>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setTagCategory("products")}
-                    className={`p-2.5 rounded-[12px] border text-left flex items-center gap-2 cursor-pointer ${
-                      selectedProductIds.length > 0
-                        ? "bg-[#F8EFF1] dark:bg-[#231418] border-[#690719]"
-                        : "bg-[#FAF6F6] dark:bg-[#1B1316] border-[#EDE3E5]"
-                    }`}
-                  >
-                    <PackagePlus size={16} className="text-[#690719] dark:text-[#D1687A] shrink-0" />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[12px] font-bold truncate">Product</p>
-                      <p className="text-[10.5px] text-[#6B6B6B] truncate">
-                        {selectedProductIds.length ? `${selectedProductIds.length} attached` : "Attach product"}
-                      </p>
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setOptInSkinType((v) => !v)}
-                    className={`p-2.5 rounded-[12px] border text-left flex items-center gap-2 cursor-pointer ${
-                      optInSkinType
-                        ? "bg-[#F8EFF1] dark:bg-[#231418] border-[#690719]"
-                        : "bg-[#FAF6F6] dark:bg-[#1B1316] border-[#EDE3E5]"
-                    }`}
-                  >
-                    <Layers size={16} className="text-[#690719] dark:text-[#D1687A] shrink-0" />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[12px] font-bold truncate">Skin Type</p>
-                      <p className="text-[10.5px] text-[#6B6B6B] truncate">
-                        {optInSkinType ? `${profile.skinType || "Combination"} (Shared)` : "Hidden"}
-                      </p>
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setTagCategory("routines")}
-                    className={`p-2.5 rounded-[12px] border text-left flex items-center gap-2 cursor-pointer ${
-                      selectedRoutineIds.length > 0
-                        ? "bg-[#F8EFF1] dark:bg-[#231418] border-[#690719]"
-                        : "bg-[#FAF6F6] dark:bg-[#1B1316] border-[#EDE3E5]"
-                    }`}
-                  >
-                    <Calendar size={16} className="text-[#690719] dark:text-[#D1687A] shrink-0" />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[12px] font-bold truncate">Routine</p>
-                      <p className="text-[10.5px] text-[#6B6B6B] truncate">
-                        {selectedRoutineIds.length ? `${selectedRoutineIds.length} attached` : "Followed routine"}
-                      </p>
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setTagCategory("journeys")}
-                    className={`p-2.5 rounded-[12px] border text-left flex items-center gap-2 cursor-pointer ${
-                      selectedJourneyIds.length > 0
-                        ? "bg-[#F8EFF1] dark:bg-[#231418] border-[#690719]"
-                        : "bg-[#FAF6F6] dark:bg-[#1B1316] border-[#EDE3E5]"
-                    }`}
-                  >
-                    <TrendingUp size={16} className="text-[#690719] dark:text-[#D1687A] shrink-0" />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[12px] font-bold truncate">Journey</p>
-                      <p className="text-[10.5px] text-[#6B6B6B] truncate">
-                        {selectedJourneyIds.length ? `${selectedJourneyIds.length} attached` : "Published journey"}
-                      </p>
-                    </div>
-                  </button>
-                </div>
-              </div>
-
-              {/* Tag Selection Drawer */}
-              {tagMenuOpen || tagCategory ? (
+              {/* Keyboard-triggered @ reference picker */}
+              {tagMenuOpen ? (
                 <div className="rounded-[16px] bg-[#FAF6F6] dark:bg-[#1B1316] border border-[#E8DCDD] dark:border-[#2C2023] p-3 space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setTagCategory("products")}
-                        className={`text-[12px] font-bold px-2.5 py-1 rounded-full ${
-                          tagCategory === "products"
-                            ? "bg-[#690719] text-white"
-                            : "bg-white dark:bg-[#120C0E] text-[#6B6B6B]"
-                        }`}
-                      >
-                        Products (max 5)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setTagCategory("journeys")}
-                        className={`text-[12px] font-bold px-2.5 py-1 rounded-full ${
-                          tagCategory === "journeys"
-                            ? "bg-[#690719] text-white"
-                            : "bg-white dark:bg-[#120C0E] text-[#6B6B6B]"
-                        }`}
-                      >
-                        Journeys
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setTagCategory("routines")}
-                        className={`text-[12px] font-bold px-2.5 py-1 rounded-full ${
-                          tagCategory === "routines"
-                            ? "bg-[#690719] text-white"
-                            : "bg-white dark:bg-[#120C0E] text-[#6B6B6B]"
-                        }`}
-                      >
-                        Routines
-                      </button>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setTagMenuOpen(false);
-                        setTagCategory(null);
-                      }}
-                      aria-label="Close tag menu"
-                      className="text-[#6B6B6B] hover:text-[#111111]"
-                    >
-                      <X size={16} />
-                    </button>
-                  </div>
-
-                  {tagCategory === "products" ? (
-                    <div className="space-y-2">
-                      <input
-                        type="text"
-                        value={tagSearchQuery}
-                        onChange={(e) => setTagSearchQuery(e.target.value)}
-                        placeholder="Search products by name or handle..."
-                        className="w-full h-[36px] px-3 rounded-full bg-white dark:bg-[#120C0E] border border-[#E5D7D9] text-[13px] outline-none"
-                      />
-                      <div className="max-h-[140px] overflow-y-auto space-y-1">
-                        {searchingProducts ? (
-                          <p className="text-[11.5px] text-[#6B6B6B] text-center py-2">Searching products...</p>
-                        ) : productSearchResults.length === 0 ? (
-                          <p className="text-[11.5px] text-[#6B6B6B] text-center py-2">No products match. Try a different name.</p>
-                        ) : (
-                          productSearchResults.slice(0, 6).map((prod) => {
-                            const selected = selectedProductIds.includes(prod.id);
-                            return (
-                              <button
-                                key={prod.id}
-                                type="button"
-                                onClick={() => {
-                                  if (selected) {
-                                    setSelectedProductIds((prev) => prev.filter((id) => id !== prod.id));
-                                  } else {
-                                    if (selectedProductIds.length >= 5) {
-                                      alert("You can tag a maximum of 5 products per post.");
-                                      return;
-                                    }
-                                    setSelectedProductIds((prev) => [...prev, prod.id]);
-                                    setBodyText((prev) => `${prev} @${prod.name.toLowerCase().replace(/[^a-z0-9]/g, "")}`);
-                                  }
-                                }}
-                                className={`w-full p-2 rounded-[10px] flex items-center justify-between text-left text-[12.5px] cursor-pointer ${
-                                  selected ? "bg-[#F8EFF1] border border-[#690719]" : "bg-white dark:bg-[#120C0E]"
-                                }`}
-                              >
-                                <span className="font-semibold truncate">{prod.name} (@{prod.name.toLowerCase().replace(/[^a-z0-9]/g, "")})</span>
-                                {selected ? <Check size={14} className="text-[#690719]" /> : null}
-                              </button>
-                            );
-                          })
-                        )}
+                  {!tagCategory ? (
+                    <>
+                      <p className="text-[12px] font-semibold text-[#6B6B6B] dark:text-[#A8A1A2]">Attach a reference</p>
+                      <div className="grid grid-cols-2 gap-2">
+                        {([{id:"routines",label:"Routine"},{id:"products",label:"Product"},{id:"journeys",label:"Journey"},{id:"circles",label:"Circle"},{id:"people",label:"People"}] as const).map((item) => (
+                          <button key={item.id} type="button" onClick={() => setTagCategory(item.id)} className="p-3 rounded-[12px] bg-white dark:bg-[#120C0E] border border-[#EDE3E5] text-left text-[13px] font-semibold hover:border-[#690719]">
+                            {item.label}
+                          </button>
+                        ))}
                       </div>
-                    </div>
-                  ) : null}
-
-                  {tagCategory === "journeys" ? (
-                    <div className="max-h-[140px] overflow-y-auto space-y-1">
-                      {journeys.length === 0 ? (
-                        <p className="text-[11.5px] text-[#6B6B6B] text-center py-2">No published journeys match.</p>
-                      ) : (
-                        journeys.map((j) => {
-                          const selected = selectedJourneyIds.includes(j.id);
-                          return (
-                            <button
-                              key={j.id}
-                              type="button"
-                              onClick={() => {
-                                if (selected) {
-                                  setSelectedJourneyIds((prev) => prev.filter((id) => id !== j.id));
-                                } else {
-                                  setSelectedJourneyIds((prev) => [...prev, j.id]);
-                                  setBodyText((prev) => `${prev} @journey`);
-                                }
-                              }}
-                              className={`w-full p-2 rounded-[10px] flex items-center justify-between text-left text-[12.5px] cursor-pointer ${
-                                selected ? "bg-[#F8EFF1] border border-[#690719]" : "bg-white dark:bg-[#120C0E]"
-                              }`}
-                            >
-                              <span className="font-semibold truncate">{j.title} (@journey)</span>
-                              {selected ? <Check size={14} className="text-[#690719]" /> : null}
-                            </button>
-                          );
-                        })
-                      )}
-                    </div>
-                  ) : null}
-
-                  {tagCategory === "routines" ? (
-                    <div className="max-h-[140px] overflow-y-auto space-y-1">
-                      {routines.length === 0 ? (
-                        <p className="text-[11.5px] text-[#6B6B6B] text-center py-2">No followed routines available.</p>
-                      ) : (
-                        routines.map((r) => {
-                          const selected = selectedRoutineIds.includes(r.id);
-                          return (
-                            <button
-                              key={r.id}
-                              type="button"
-                              onClick={() => {
-                                if (selected) {
-                                  setSelectedRoutineIds((prev) => prev.filter((id) => id !== r.id));
-                                } else {
-                                  setSelectedRoutineIds((prev) => [...prev, r.id]);
-                                  setBodyText((prev) => `${prev} @routine`);
-                                }
-                              }}
-                              className={`w-full p-2 rounded-[10px] flex items-center justify-between text-left text-[12.5px] cursor-pointer ${
-                                selected ? "bg-[#F8EFF1] border border-[#690719]" : "bg-white dark:bg-[#120C0E]"
-                              }`}
-                            >
-                              <span className="font-semibold truncate">{r.title} (@routine)</span>
-                              {selected ? <Check size={14} className="text-[#690719]" /> : null}
-                            </button>
-                          );
-                        })
-                      )}
-                    </div>
-                  ) : null}
+                    </>
+                  ) : (
+                    <>
+                      <div className="flex items-center justify-between">
+                        <button type="button" onClick={() => setTagCategory(null)} className="text-[12px] font-semibold text-[#690719]">← All references</button>
+                        <button type="button" onClick={() => {setTagMenuOpen(false);setTagCategory(null);}} aria-label="Close reference menu"><X size={16}/></button>
+                      </div>
+                      {tagCategory === "products" ? (
+                        <div className="space-y-2">
+                          <input value={tagSearchQuery} onChange={(e) => setTagSearchQuery(e.target.value)} placeholder="Search products..." className="w-full h-[36px] px-3 rounded-full bg-white dark:bg-[#120C0E] border border-[#E5D7D9] text-[13px] outline-none"/>
+                          <div className="max-h-[140px] overflow-y-auto space-y-1">
+                            {searchingProducts ? <p className="text-[11px] py-2 text-center">Searching...</p> : productSearchResults.slice(0,8).map((p) => <button key={p.id} type="button" onClick={() => {if(!selectedProductIds.includes(p.id)) setSelectedProductIds(v=>[...v,p.id]);setBodyText(v=>v.replace(/@$/, "") + " @" + p.name);setTagMenuOpen(false);setTagCategory(null);textareaRef.current?.focus();}} className="w-full p-2 rounded-lg bg-white dark:bg-[#120C0E] text-left text-[12px]">{p.name}</button>)}
+                          </div>
+                        </div>
+                      ) : null}
+                      {tagCategory === "routines" ? <div className="max-h-[140px] overflow-y-auto space-y-1">{routines.map(r=><button key={r.id} type="button" onClick={()=>{setSelectedRoutineIds(v=>v.includes(r.id)?v:[...v,r.id]);setBodyText(v=>v.replace(/@$/,"")+" @"+r.title);setTagMenuOpen(false);setTagCategory(null);textareaRef.current?.focus();}} className="w-full p-2 rounded-lg bg-white dark:bg-[#120C0E] text-left text-[12px]">{r.title}</button>)}</div> : null}
+                      {tagCategory === "journeys" ? <div className="max-h-[140px] overflow-y-auto space-y-1">{myJourneys.map(j=><button key={j.id} type="button" onClick={()=>{setSelectedJourneyIds(v=>v.includes(j.id)?v:[...v,j.id]);setBodyText(v=>v.replace(/@$/,"")+" @"+j.title);setTagMenuOpen(false);setTagCategory(null);textareaRef.current?.focus();}} className="w-full p-2 rounded-lg bg-white dark:bg-[#120C0E] text-left text-[12px]">{j.title}</button>)}</div> : null}
+                      {tagCategory === "circles" ? <div className="max-h-[140px] overflow-y-auto space-y-1">{circles.map(c=><button key={c.id} type="button" onClick={()=>{setSelectedCircleIds(v=>v.includes(c.id)?v:[...v,c.id]);setBodyText(v=>v.replace(/@$/,"")+" @"+c.name);setTagMenuOpen(false);setTagCategory(null);textareaRef.current?.focus();}} className="w-full p-2 rounded-lg bg-white dark:bg-[#120C0E] text-left text-[12px]">{c.name}</button>)}</div> : null}
+                      {tagCategory === "people" ? <div className="max-h-[140px] overflow-y-auto space-y-1">{CREATORS.map(person=><button key={person.id} type="button" onClick={()=>{setSelectedPeopleIds(v=>v.includes(person.id)?v:[...v,person.id]);setBodyText(v=>v.replace(/@$/,"")+" @"+person.name);setTagMenuOpen(false);setTagCategory(null);textareaRef.current?.focus();}} className="w-full p-2 rounded-lg bg-white dark:bg-[#120C0E] text-left text-[12px]">{person.name} · @{person.handle}</button>)}</div> : null}
+                    </>
+                  )}
                 </div>
               ) : null}
 
