@@ -138,7 +138,8 @@ export function AskAndExperienceFlow({
       setBodyText(val);
       if (val.endsWith("@")) {
         setTagMenuOpen(true);
-        setTagCategory("products");
+        setTagCategory(null);
+        setTagSearchQuery("");
       }
     }
   };
