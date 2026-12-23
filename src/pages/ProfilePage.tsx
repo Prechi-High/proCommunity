@@ -9,16 +9,21 @@ import {
   Check,
   ChevronRight,
   Flag,
+  Grid3x3,
   Heart,
   Image as ImageIcon,
   Mail,
+  MapPin,
   Maximize2,
   MessageCircle,
   Moon,
   MoreHorizontal,
+  Package,
   Pause,
   Play,
   Plus,
+  Repeat2,
+  Route,
   Send,
   Settings,
   SlidersHorizontal,
@@ -30,7 +35,6 @@ import {
 } from "lucide-react";
 import {
   BrandMuseBadge,
-  EmptyState,
   SafeImage,
   formatCompactCount,
 } from "@/components/ui/Primitives";
@@ -47,6 +51,106 @@ import type { CreatorProfile, PulseMoment, Routine } from "@/types/unmask";
 
 type ProfileContentTab = "moments" | "reposts" | "journeys" | "routines" | "shelf";
 type MomentDetailMode = "moment" | "experience";
+
+const PROFILE_TABS: {
+  id: ProfileContentTab;
+  label: string;
+  Icon: typeof Grid3x3;
+}[] = [
+  { id: "moments", label: "Moments", Icon: Grid3x3 },
+  { id: "reposts", label: "Reposts", Icon: Repeat2 },
+  { id: "journeys", label: "Journeys", Icon: Route },
+  { id: "routines", label: "Routines", Icon: Sun },
+  { id: "shelf", label: "Shelf", Icon: Package },
+];
+
+function formatSkinLine(skinType: string) {
+  const value = skinType.trim();
+  if (!value) return "";
+  const labeled = /skin/i.test(value) ? value : `${value} skin`;
+  return labeled.charAt(0).toUpperCase() + labeled.slice(1);
+}
+
+function profileInitials(name: string) {
+  return (
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? "")
+      .join("") || "U"
+  );
+}
+
+function ProfileEmpty({
+  title,
+  reason,
+  actionLabel,
+  onAction,
+}: {
+  title: string;
+  reason: string;
+  actionLabel: string;
+  onAction: () => void;
+}) {
+  return (
+    <div className="px-6 py-14 text-center">
+      <div className="mx-auto mb-4 w-14 h-14 rounded-full border border-[#E8E7E5] dark:border-[#2C2023] flex items-center justify-center text-[#690719] dark:text-[#D1687A]">
+        <Grid3x3 size={22} strokeWidth={1.7} />
+      </div>
+      <h3 className="text-[18px] font-semibold tracking-tight text-[#111111] dark:text-[#F5F3F2]">
+        {title}
+      </h3>
+      <p className="mt-2 mx-auto max-w-[280px] text-[14px] leading-relaxed text-[#6B6B6B] dark:text-[#A8A1A2]">
+        {reason}
+      </p>
+      <button
+        type="button"
+        onClick={onAction}
+        className="mt-5 min-h-[40px] px-5 rounded-full bg-[#690719] dark:bg-[#7A0B20] text-white text-[14px] font-semibold cursor-pointer hover:opacity-95 transition-opacity"
+      >
+        {actionLabel}
+      </button>
+    </div>
+  );
+}
+
+function ProfileMomentGrid({
+  items,
+  onOpen,
+}: {
+  items: PulseMoment[];
+  onOpen: (id: string) => void;
+}) {
+  return (
+    <div className="-mx-4 sm:-mx-6 lg:mx-0 grid grid-cols-3 gap-[2px] lg:gap-1 lg:rounded-[4px] lg:overflow-hidden">
+      {items.map((moment) => {
+        const viewsLabel = formatCompactCount(
+          moment.viewsCount ?? Math.max(1200, moment.likes * 12),
+        );
+        return (
+          <button
+            key={moment.id}
+            type="button"
+            onClick={() => onOpen(moment.id)}
+            className="relative w-full aspect-[3/4] overflow-hidden bg-[#F3F0EE] dark:bg-[#120C0E] group cursor-pointer"
+          >
+            <SafeImage
+              src={moment.media}
+              alt={moment.caption}
+              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent pointer-events-none" />
+            <span className="absolute left-2 bottom-2 inline-flex items-center gap-1 text-white text-[12px] font-semibold leading-none tabular-nums drop-shadow">
+              <Play size={11} className="fill-white shrink-0" />
+              <span>{viewsLabel}</span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 interface CreatorProfileExperienceProps {
   mode: "self" | "creator";
@@ -67,6 +171,7 @@ export function CreatorProfileExperience({
   const [scrubProgress, setScrubProgress] = useState(41);
 
   const [menuOpen, setMenuOpen] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
   const [momentOverlayMenuOpen, setMomentOverlayMenuOpen] = useState(false);
   const momentOverlayMenuRef = useRef<HTMLDivElement>(null);
   const [brandMuseExpanded, setBrandMuseExpanded] = useState(false);
@@ -93,6 +198,24 @@ export function CreatorProfileExperience({
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [momentOverlayMenuOpen]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (!profileMenuRef.current?.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [menuOpen]);
 
   useEffect(() => {
     if (!avatarViewerOpen) return;
@@ -166,18 +289,15 @@ export function CreatorProfileExperience({
   const brandMuse =
     mode === "self" ? profile.brandMusePartner : creator?.brandMusePartner;
 
-  const skinTags = useMemo(() => {
-    if (mode === "self") {
-      return [
-        profile.skinType ? `${profile.skinType} Skin` : "",
-        ...(profile.bio ? profile.bio.split(/[•|,]/).map((p) => p.trim()).filter(Boolean).slice(0, 2) : []),
-      ].filter(Boolean);
-    }
-    return (creator?.skinContext ?? "")
-      .split("·")
-      .map((p) => p.trim())
-      .filter(Boolean);
-  }, [mode, profile.skinType, profile.bio, creator?.skinContext]);
+  const bioText =
+    mode === "self" ? profile.bio.trim() : (creator?.headline ?? "").trim();
+  const skinLine =
+    mode === "self"
+      ? formatSkinLine(profile.skinType)
+      : (creator?.skinContext ?? "").trim();
+  const locationLine =
+    mode === "self" ? profile.location.trim() : (creator?.location ?? "").trim();
+  const initials = profileInitials(displayName);
 
   const profileMoments = useMemo(() => {
     const owned = moments.filter((m) =>
@@ -646,97 +766,99 @@ export function CreatorProfileExperience({
 
   return (
     <div
-      className={`max-w-[780px] mx-auto space-y-5 ${
+      className={`max-w-[640px] mx-auto ${
         mode === "self"
-          ? "pb-[calc(96px+env(safe-area-inset-bottom,0px))] lg:pb-0"
-          : "pb-4"
+          ? "pb-[calc(140px+env(safe-area-inset-bottom,0px))] lg:pb-8"
+          : "pb-8"
       }`}
     >
-      {/* Compact Identity Block (Screen 02 Header Style) */}
-      <section className="space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-4 min-w-0">
-            {avatar ? (
-              <button
-                type="button"
-                onClick={() => setAvatarViewerOpen(true)}
-                aria-label={`View ${displayName}'s profile picture`}
-                className="w-[74px] h-[74px] rounded-full shrink-0 overflow-hidden border-2 border-[#690719]/25 dark:border-[#2C2023] cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#690719]"
-              >
+      <section className="pt-0.5">
+        <div className="flex items-center gap-5 sm:gap-8">
+          {avatar ? (
+            <button
+              type="button"
+              onClick={() => setAvatarViewerOpen(true)}
+              aria-label={`View ${displayName}'s profile picture`}
+              className="relative w-[86px] h-[86px] sm:w-[96px] sm:h-[96px] rounded-full shrink-0 p-[2px] bg-gradient-to-br from-[#690719] via-[#C45A6C] to-[#E8C4C8] dark:from-[#7A0B20] dark:via-[#8C0D24] dark:to-[#3A2428] cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#690719]"
+            >
+              <span className="block w-full h-full rounded-full overflow-hidden bg-white dark:bg-[#0A0607] p-[2px]">
                 <SafeImage
                   src={avatar}
                   alt={displayName}
-                  className="w-full h-full object-cover"
+                  className="w-full h-full rounded-full object-cover"
                 />
-              </button>
-            ) : (
-              <div
-                aria-label={`${displayName} has no profile picture`}
-                className="w-[74px] h-[74px] rounded-full shrink-0 flex items-center justify-center bg-[#F8EEEE] dark:bg-[#1B1316] border-2 border-[#690719]/15 dark:border-[#2C2023] text-[#690719] dark:text-[#D1687A] text-xl font-semibold"
-              >
-                {displayName.split(/\\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "U"}
-              </div>
-            )}
-            <div className="min-w-0 space-y-1">
-              <div className="flex items-center gap-1.5">
-                <h1 className="font-editorial text-[22px] font-bold text-[#22070B] dark:text-[#F5F3F2] leading-tight truncate">
-                  {displayName}
-                </h1>
-                <BadgeCheck
-                  size={17}
-                  className="text-white fill-[#690719] dark:fill-[#7A0B20] dark:text-[#F5F3F2] shrink-0"
-                />
-              </div>
-              <p className="text-[13px] text-[#6B575A] dark:text-[#A8A1A2]">
-                @{handle}
+              </span>
+            </button>
+          ) : (
+            <div
+              aria-label={`${displayName} has no profile picture`}
+              className="w-[86px] h-[86px] sm:w-[96px] sm:h-[96px] rounded-full shrink-0 flex items-center justify-center bg-[#F6EEEE] dark:bg-[#1B1316] text-[#690719] dark:text-[#D1687A] text-[28px] font-semibold tracking-tight ring-1 ring-[#E8D5D8] dark:ring-[#2C2023]"
+            >
+              {initials}
+            </div>
+          )}
+
+          <div className="flex-1 min-w-0 grid grid-cols-3 text-center sm:flex sm:justify-start sm:gap-9">
+            <button
+              type="button"
+              onClick={() => setActiveTab("moments")}
+              className="min-h-[44px] cursor-pointer"
+            >
+              <p className="text-[18px] font-bold leading-none tabular-nums text-[#111111] dark:text-[#F5F3F2]">
+                {profileMoments.length}
               </p>
-              {brandMuse ? (
-                <div className="space-y-0.5 min-w-0">
-                  <BrandMuseBadge
-                    brandName={brandMuse.brandName}
-                    roleTitle={brandMuse.roleTitle}
-                    compact
-                    onClick={() => {
-                      if (brandMuse.roleTitle) {
-                        setBrandMuseExpanded((v) => !v);
-                      } else {
-                        navigateContext({ type: "brand", id: brandMuse.brandId });
-                      }
-                    }}
-                  />
-                  {brandMuseExpanded && brandMuse.roleTitle ? (
-                    <div className="flex items-center gap-2 flex-wrap text-[12px] font-medium text-[#690719] dark:text-[#D1687A] leading-snug">
-                      <span>
-                        Brand Muse · {brandMuse.brandName} ({brandMuse.roleTitle})
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          navigateContext({ type: "brand", id: brandMuse.brandId })
-                        }
-                        className="underline cursor-pointer"
-                      >
-                        View {brandMuse.brandName}
-                      </button>
-                    </div>
-                  ) : null}
-                </div>
-              ) : null}
+              <p className="mt-1 text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2]">
+                Moments
+              </p>
+            </button>
+            <div className="min-h-[44px]">
+              <p className="text-[18px] font-bold leading-none tabular-nums text-[#111111] dark:text-[#F5F3F2]">
+                {followersDisplay}
+              </p>
+              <p className="mt-1 text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2]">
+                Followers
+              </p>
+            </div>
+            <div className="min-h-[44px]">
+              <p className="text-[18px] font-bold leading-none tabular-nums text-[#111111] dark:text-[#F5F3F2]">
+                {followingCount}
+              </p>
+              <p className="mt-1 text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2]">
+                Following
+              </p>
             </div>
           </div>
+        </div>
 
-          <div className="relative shrink-0">
+        <div className="mt-3.5 flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <h1 className="text-[16px] font-semibold tracking-tight text-[#111111] dark:text-[#F5F3F2] leading-tight truncate">
+                {displayName}
+              </h1>
+              <BadgeCheck
+                size={16}
+                className="text-white fill-[#690719] dark:fill-[#7A0B20] shrink-0"
+              />
+            </div>
+            <p className="mt-0.5 text-[13px] text-[#6B6B6B] dark:text-[#A8A1A2] truncate">
+              @{handle}
+            </p>
+          </div>
+
+          <div ref={profileMenuRef} className="relative shrink-0 -mr-2">
             <button
               type="button"
               onClick={() => setMenuOpen((v) => !v)}
               aria-label="Profile options"
-              className="w-10 h-10 rounded-full hover:bg-[#FAF2F2] dark:hover:bg-[#1B1316] flex items-center justify-center text-[#22070B] dark:text-[#F5F3F2] cursor-pointer"
+              aria-expanded={menuOpen}
+              className="w-10 h-10 rounded-full hover:bg-[#F6F3F1] dark:hover:bg-[#1B1316] flex items-center justify-center text-[#111111] dark:text-[#F5F3F2] cursor-pointer"
             >
               <MoreHorizontal size={20} />
             </button>
 
             {menuOpen ? (
-              <div className="absolute right-0 mt-2 w-52 rounded-[18px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] shadow-lg py-1.5 z-30">
+              <div className="absolute right-0 mt-1 w-52 rounded-[16px] bg-white dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] shadow-[0_12px_32px_rgba(20,8,10,0.12)] py-1.5 z-30">
                 {mode === "self" ? (
                   <>
                     <button
@@ -749,9 +871,9 @@ export function CreatorProfileExperience({
                         setEditing((v) => !v);
                         setMenuOpen(false);
                       }}
-                      className="w-full px-4 py-2.5 text-left text-[13px] font-medium hover:bg-[#FAF2F2] dark:hover:bg-[#1B1316] cursor-pointer"
+                      className="w-full px-4 py-2.5 text-left text-[13px] font-medium hover:bg-[#F6F3F1] dark:hover:bg-[#1B1316] cursor-pointer"
                     >
-                      {editing ? "Close Editor" : "Edit Profile"}
+                      {editing ? "Close editor" : "Edit profile"}
                     </button>
                     {profile.isCreator && (
                       <button
@@ -760,7 +882,7 @@ export function CreatorProfileExperience({
                           setMenuOpen(false);
                           setAppMode("creator");
                         }}
-                        className="w-full px-4 py-2.5 text-left text-[13px] font-medium inline-flex items-center gap-2 hover:bg-[#FAF2F2] dark:hover:bg-[#1B1316] cursor-pointer text-[#690719] dark:text-[#D1687A]"
+                        className="w-full px-4 py-2.5 text-left text-[13px] font-medium inline-flex items-center gap-2 hover:bg-[#F6F3F1] dark:hover:bg-[#1B1316] cursor-pointer text-[#690719] dark:text-[#D1687A]"
                       >
                         <Sparkles size={14} />
                         <span>Creator Studio</span>
@@ -772,7 +894,7 @@ export function CreatorProfileExperience({
                         setThemeMode(themeMode === "dark" ? "light" : "dark");
                         setMenuOpen(false);
                       }}
-                      className="w-full px-4 py-2.5 text-left text-[13px] font-medium inline-flex items-center gap-2 hover:bg-[#FAF2F2] dark:hover:bg-[#1B1316] cursor-pointer"
+                      className="w-full px-4 py-2.5 text-left text-[13px] font-medium inline-flex items-center gap-2 hover:bg-[#F6F3F1] dark:hover:bg-[#1B1316] cursor-pointer"
                     >
                       {themeMode === "dark" ? <Sun size={14} /> : <Moon size={14} />}
                       <span>{themeMode === "dark" ? "Light Mode" : "Dark Mode"}</span>
@@ -783,7 +905,7 @@ export function CreatorProfileExperience({
                         setMenuOpen(false);
                         navigateContext({ type: "settings" });
                       }}
-                      className="w-full px-4 py-2.5 text-left text-[13px] font-medium inline-flex items-center gap-2 hover:bg-[#FAF2F2] dark:hover:bg-[#1B1316] cursor-pointer"
+                      className="w-full px-4 py-2.5 text-left text-[13px] font-medium inline-flex items-center gap-2 hover:bg-[#F6F3F1] dark:hover:bg-[#1B1316] cursor-pointer"
                     >
                       <Settings size={14} />
                       <span>Settings</span>
@@ -796,7 +918,7 @@ export function CreatorProfileExperience({
                       setMenuOpen(false);
                       setMessageModalOpen(true);
                     }}
-                    className="w-full px-4 py-2.5 text-left text-[13px] font-medium inline-flex items-center gap-2 hover:bg-[#FAF2F2] dark:hover:bg-[#1B1316] cursor-pointer"
+                    className="w-full px-4 py-2.5 text-left text-[13px] font-medium inline-flex items-center gap-2 hover:bg-[#F6F3F1] dark:hover:bg-[#1B1316] cursor-pointer"
                   >
                     <Mail size={14} />
                     <span>Send Note</span>
@@ -807,48 +929,58 @@ export function CreatorProfileExperience({
           </div>
         </div>
 
-        {/* Skin Context Pills */}
-        <div className="flex items-center gap-2 flex-wrap">
-          {skinTags.map((tag) => (
-            <span
-              key={tag}
-              className="px-3 py-1 rounded-full bg-[#FAF2F2] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] text-[12px] font-medium text-[#5B2B33] dark:text-[#A8A1A2]"
-            >
-              {tag}
-            </span>
-          ))}
-        </div>
+        {bioText ? (
+          <p className="mt-2.5 text-[14px] leading-relaxed text-[#222222] dark:text-[#E8E2E3] whitespace-pre-wrap">
+            {bioText}
+          </p>
+        ) : null}
 
-        {/* 3-Column Stats with Dividers */}
-        <div className="grid grid-cols-3 divide-x divide-[#EFE2E2] dark:divide-[#261C1F] py-1 text-center tabular-nums">
-          <div>
-            <p className="text-[17px] font-bold text-[#22070B] dark:text-[#F5F3F2]">
-              {followersDisplay}
-            </p>
-            <p className="text-[12px] text-[#6B575A] dark:text-[#A8A1A2]">
-              Followers
-            </p>
+        {(skinLine || locationLine) ? (
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[#6B6B6B] dark:text-[#A8A1A2]">
+            {skinLine ? <span>{skinLine}</span> : null}
+            {locationLine ? (
+              <span className="inline-flex items-center gap-1">
+                <MapPin size={13} />
+                {locationLine}
+              </span>
+            ) : null}
           </div>
-          <div>
-            <p className="text-[17px] font-bold text-[#22070B] dark:text-[#F5F3F2]">
-              {followingCount}
-            </p>
-            <p className="text-[12px] text-[#6B575A] dark:text-[#A8A1A2]">
-              Following
-            </p>
-          </div>
-          <div>
-            <p className="text-[17px] font-bold text-[#22070B] dark:text-[#F5F3F2]">
-              {profileMoments.length}
-            </p>
-            <p className="text-[12px] text-[#6B575A] dark:text-[#A8A1A2]">
-              Moments
-            </p>
-          </div>
-        </div>
+        ) : null}
 
-        {/* Primary Action Row (Follow / Edit Profile + Secondary Icon Button) */}
-        <div className="flex items-start gap-2.5">
+        {brandMuse ? (
+          <div className="mt-2 space-y-0.5 min-w-0">
+            <BrandMuseBadge
+              brandName={brandMuse.brandName}
+              roleTitle={brandMuse.roleTitle}
+              compact
+              onClick={() => {
+                if (brandMuse.roleTitle) {
+                  setBrandMuseExpanded((v) => !v);
+                } else {
+                  navigateContext({ type: "brand", id: brandMuse.brandId });
+                }
+              }}
+            />
+            {brandMuseExpanded && brandMuse.roleTitle ? (
+              <div className="flex items-center gap-2 flex-wrap text-[12px] font-medium text-[#690719] dark:text-[#D1687A] leading-snug">
+                <span>
+                  Brand Muse · {brandMuse.brandName} ({brandMuse.roleTitle})
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    navigateContext({ type: "brand", id: brandMuse.brandId })
+                  }
+                  className="underline cursor-pointer"
+                >
+                  View {brandMuse.brandName}
+                </button>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
+        <div className="mt-4 flex items-center gap-2">
           {mode === "self" ? (
             <>
               <button
@@ -860,54 +992,38 @@ export function CreatorProfileExperience({
                   setSkinDraft(profile.skinType);
                   setEditing((v) => !v);
                 }}
-                className="flex-1 min-h-[46px] h-[46px] rounded-full bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2] text-[14px] font-semibold cursor-pointer hover:opacity-95 transition-all"
+                className="flex-1 min-h-[40px] rounded-[10px] bg-[#EFECEA] dark:bg-[#1B1316] text-[#111111] dark:text-[#F5F3F2] text-[13px] font-semibold cursor-pointer hover:bg-[#E6E1DE] dark:hover:bg-[#241A1D] transition-colors"
               >
-                {editing ? "Close Editor" : "Edit Profile"}
+                {editing ? "Close editor" : "Edit profile"}
               </button>
-              <div className="flex flex-col items-center gap-1 shrink-0">
-                <button
-                  type="button"
-                  aria-label="Analytics"
-                  title="Analytics"
-                  onClick={() => navigateContext({ type: "studio" })}
-                  className="w-12 h-[46px] rounded-full bg-[#FAF2F2] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#2C2023] flex items-center justify-center text-[#22070B] dark:text-[#F5F3F2] dark:hover:bg-[#241A1D] cursor-pointer"
-                >
-                  <BarChart3 size={18} />
-                </button>
-                <span
-                  aria-hidden="true"
-                  className="text-[10px] font-medium leading-none text-[#6B575A] dark:text-[#A8A1A2] whitespace-nowrap"
-                >
-                  Analytics
-                </span>
-              </div>
-              <div className="flex flex-col items-center gap-1 shrink-0">
-                <button
-                  type="button"
-                  aria-label="Profile settings"
-                  title="Profile settings"
-                  onClick={() => navigateContext({ type: "settings" })}
-                  className="w-12 h-[46px] rounded-full bg-[#FAF2F2] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#2C2023] flex items-center justify-center text-[#22070B] dark:text-[#F5F3F2] dark:hover:bg-[#241A1D] cursor-pointer"
-                >
-                  <SlidersHorizontal size={18} />
-                </button>
-                <span
-                  aria-hidden="true"
-                  className="text-[10px] font-medium leading-none text-[#6B575A] dark:text-[#A8A1A2] whitespace-nowrap"
-                >
-                  Settings
-                </span>
-              </div>
+              <button
+                type="button"
+                aria-label="Analytics"
+                title="Analytics"
+                onClick={() => navigateContext({ type: "studio" })}
+                className="w-10 h-10 rounded-[10px] bg-[#EFECEA] dark:bg-[#1B1316] flex items-center justify-center text-[#111111] dark:text-[#F5F3F2] cursor-pointer hover:bg-[#E6E1DE] dark:hover:bg-[#241A1D] transition-colors"
+              >
+                <BarChart3 size={18} />
+              </button>
+              <button
+                type="button"
+                aria-label="Profile settings"
+                title="Profile settings"
+                onClick={() => navigateContext({ type: "settings" })}
+                className="w-10 h-10 rounded-[10px] bg-[#EFECEA] dark:bg-[#1B1316] flex items-center justify-center text-[#111111] dark:text-[#F5F3F2] cursor-pointer hover:bg-[#E6E1DE] dark:hover:bg-[#241A1D] transition-colors"
+              >
+                <SlidersHorizontal size={18} />
+              </button>
             </>
           ) : (
             <>
               <button
                 type="button"
                 onClick={() => creator && toggleFollowCreator(creator.id)}
-                className={`flex-1 min-h-[46px] rounded-full text-[14px] font-semibold cursor-pointer transition-colors ${
+                className={`flex-1 min-h-[40px] rounded-[10px] text-[13px] font-semibold cursor-pointer transition-colors ${
                   isFollowingCreator
-                    ? "bg-[#FAF2F2] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#2C2023] text-[#22070B] dark:text-[#F5F3F2]"
-                    : "bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2]"
+                    ? "bg-[#EFECEA] dark:bg-[#1B1316] text-[#111111] dark:text-[#F5F3F2]"
+                    : "bg-[#690719] dark:bg-[#7A0B20] text-white"
                 }`}
               >
                 {isFollowingCreator ? "Following" : "Follow"}
@@ -919,7 +1035,7 @@ export function CreatorProfileExperience({
                   setMessageSent(false);
                   setMessageModalOpen((v) => !v);
                 }}
-                className="w-12 h-[46px] rounded-full bg-[#FAF2F2] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#2C2023] flex items-center justify-center text-[#22070B] dark:text-[#F5F3F2] dark:hover:bg-[#241A1D] cursor-pointer"
+                className="w-10 h-10 rounded-[10px] bg-[#EFECEA] dark:bg-[#1B1316] flex items-center justify-center text-[#111111] dark:text-[#F5F3F2] cursor-pointer"
               >
                 <Mail size={18} />
               </button>
@@ -927,65 +1043,55 @@ export function CreatorProfileExperience({
           )}
         </div>
 
-        {/* Creator Studio Switch Banner (Shown ONLY for accounts with isCreator: true) */}
         {mode === "self" && profile.isCreator && (
           <button
             type="button"
             onClick={() => setAppMode("creator")}
-            className="w-full mt-3.5 p-3.5 rounded-[20px] bg-gradient-to-r from-[#690719]/10 via-[#FAF2F2] to-[#FAF2F2] dark:from-[#7A0B20]/25 dark:via-[#1B1316] dark:to-[#1B1316] border border-[#690719]/25 dark:border-[#7A0B20]/40 flex items-center justify-between gap-3 text-left group hover:border-[#690719]/50 transition-all cursor-pointer shadow-xs"
+            className="w-full mt-3 min-h-[52px] px-3 rounded-[12px] bg-[#F7F4F2] dark:bg-[#120C0E] flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-[#F1ECE9] dark:hover:bg-[#1B1316] transition-colors"
           >
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#800A20] to-[#690719] text-white flex items-center justify-center shrink-0 shadow-sm">
-                <Sparkles size={18} />
+              <div className="w-9 h-9 rounded-full bg-[#690719] text-white flex items-center justify-center shrink-0">
+                <Sparkles size={16} />
               </div>
               <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <p className="text-[14px] font-bold text-[#22070B] dark:text-[#F5F3F2]">
-                    Creator Studio
-                  </p>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#690719]/15 dark:bg-[#7A0B20]/35 text-[#690719] dark:text-[#D1687A]">
-                    Mode
-                  </span>
-                </div>
-                <p className="text-[12px] text-[#6B575A] dark:text-[#A8A1A2] truncate">
-                  Manage your Circles, audience & questions
+                <p className="text-[13px] font-semibold text-[#111111] dark:text-[#F5F3F2]">
+                  Creator Studio
+                </p>
+                <p className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2] truncate">
+                  Circles, audience, and questions
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-1 text-[13px] font-semibold text-[#690719] dark:text-[#D1687A] shrink-0">
-              <span>Enter</span>
-              <ChevronRight size={17} className="group-hover:translate-x-0.5 transition-transform" />
-            </div>
+            <ChevronRight size={17} className="text-[#6B6B6B] dark:text-[#A8A1A2] shrink-0" />
           </button>
         )}
 
-        {/* Inline Edit Profile Drawer */}
         {editing && mode === "self" ? (
-          <div className="rounded-[20px] bg-[#FAF4F4] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label className="space-y-1 text-[12px] font-medium text-[#6B575A] dark:text-[#A8A1A2]">
+          <div className="mt-3 rounded-[16px] bg-[#F7F4F2] dark:bg-[#120C0E] p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label className="space-y-1 text-[12px] font-medium text-[#6B6B6B] dark:text-[#A8A1A2]">
               <span>Display name</span>
               <input
                 type="text"
                 value={nameDraft}
                 onChange={(e) => setNameDraft(e.target.value)}
-                className="w-full min-h-[42px] px-3 rounded-[12px] bg-[#FFFFFF] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#261C1F] text-[14px] text-[#22070B] dark:text-[#F5F3F2]"
+                className="w-full min-h-[42px] px-3 rounded-[10px] bg-white dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[14px] text-[#111111] dark:text-[#F5F3F2]"
               />
             </label>
-            <label className="space-y-1 text-[12px] font-medium text-[#6B575A] dark:text-[#A8A1A2]">
+            <label className="space-y-1 text-[12px] font-medium text-[#6B6B6B] dark:text-[#A8A1A2]">
               <span>Handle</span>
               <input
                 type="text"
                 value={handleDraft}
                 onChange={(e) => setHandleDraft(e.target.value)}
-                className="w-full min-h-[42px] px-3 rounded-[12px] bg-[#FFFFFF] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#261C1F] text-[14px] text-[#22070B] dark:text-[#F5F3F2]"
+                className="w-full min-h-[42px] px-3 rounded-[10px] bg-white dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[14px] text-[#111111] dark:text-[#F5F3F2]"
               />
             </label>
-            <label className="space-y-1 text-[12px] font-medium text-[#6B575A] dark:text-[#A8A1A2]">
+            <label className="space-y-1 text-[12px] font-medium text-[#6B6B6B] dark:text-[#A8A1A2]">
               <span>Skin context</span>
               <select
                 value={skinDraft}
                 onChange={(e) => setSkinDraft(e.target.value)}
-                className="w-full min-h-[42px] px-3 rounded-[12px] bg-[#FFFFFF] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#261C1F] text-[14px] text-[#22070B] dark:text-[#F5F3F2]"
+                className="w-full min-h-[42px] px-3 rounded-[10px] bg-white dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[14px] text-[#111111] dark:text-[#F5F3F2]"
               >
                 {["Combination", "Dry", "Oily", "Normal", "Sensitive"].map((s) => (
                   <option key={s} value={s}>
@@ -994,20 +1100,20 @@ export function CreatorProfileExperience({
                 ))}
               </select>
             </label>
-            <label className="space-y-1 text-[12px] font-medium text-[#6B575A] dark:text-[#A8A1A2]">
+            <label className="space-y-1 text-[12px] font-medium text-[#6B6B6B] dark:text-[#A8A1A2]">
               <span>Bio</span>
               <input
                 type="text"
                 value={bioDraft}
                 onChange={(e) => setBioDraft(e.target.value)}
-                className="w-full min-h-[42px] px-3 rounded-[12px] bg-[#FFFFFF] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#261C1F] text-[14px] text-[#22070B] dark:text-[#F5F3F2]"
+                className="w-full min-h-[42px] px-3 rounded-[10px] bg-white dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[14px] text-[#111111] dark:text-[#F5F3F2]"
               />
             </label>
-            <div className="sm:col-span-2 flex justify-end gap-2">
+            <div className="sm:col-span-2 flex justify-end">
               <button
                 type="button"
                 onClick={handleSaveProfile}
-                className="min-h-[42px] px-5 rounded-full bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2] text-[13px] font-semibold cursor-pointer transition-colors"
+                className="min-h-[40px] px-5 rounded-full bg-[#690719] dark:bg-[#7A0B20] text-white text-[13px] font-semibold cursor-pointer"
               >
                 Save profile
               </button>
@@ -1015,9 +1121,8 @@ export function CreatorProfileExperience({
           </div>
         ) : null}
 
-        {/* Quick Creator Note Box */}
         {messageModalOpen && mode === "creator" ? (
-          <div className="rounded-[18px] bg-[#FAF4F4] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] p-4 space-y-2.5">
+          <div className="mt-3 rounded-[16px] bg-[#F7F4F2] dark:bg-[#120C0E] p-4 space-y-2.5">
             <div className="flex items-center justify-between">
               <p className="text-[13px] font-semibold">
                 Ask {displayName} about their routine
@@ -1025,7 +1130,7 @@ export function CreatorProfileExperience({
               <button
                 type="button"
                 onClick={() => setMessageModalOpen(false)}
-                className="text-[#6B575A] dark:text-[#A8A1A2] cursor-pointer"
+                className="text-[#6B6B6B] dark:text-[#A8A1A2] cursor-pointer"
               >
                 <X size={16} />
               </button>
@@ -1041,7 +1146,7 @@ export function CreatorProfileExperience({
                   value={messageDraft}
                   onChange={(e) => setMessageDraft(e.target.value)}
                   placeholder="Ask about layering or skin wear..."
-                  className="flex-1 min-h-[40px] px-3 rounded-full bg-white dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#261C1F] text-[13px] outline-none"
+                  className="flex-1 min-h-[40px] px-3 rounded-full bg-white dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[13px] outline-none"
                 />
                 <button
                   type="button"
@@ -1050,7 +1155,7 @@ export function CreatorProfileExperience({
                     setMessageDraft("");
                     setMessageSent(true);
                   }}
-                  className="min-h-[40px] px-4 rounded-full bg-[#690719] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2] text-[13px] font-semibold cursor-pointer"
+                  className="min-h-[40px] px-4 rounded-full bg-[#690719] text-white text-[13px] font-semibold cursor-pointer"
                 >
                   Send
                 </button>
@@ -1060,136 +1165,93 @@ export function CreatorProfileExperience({
         ) : null}
       </section>
 
-      {/* 5 Content Tabs: Moments / Reposts / Journeys / Routines / Shelf */}
-      <div className="border-b border-[#EFE2E2] dark:border-[#261C1F]">
+      <div className="sticky top-[52px] lg:top-0 z-20 -mx-4 sm:-mx-6 lg:mx-0 mt-4 bg-white/95 dark:bg-[#0A0607]/95 backdrop-blur-md border-b border-[#E8E7E5] dark:border-[#261C1F]">
         <nav
           aria-label="Profile content sections"
-          className="flex items-center gap-1.5 overflow-x-auto overscroll-x-contain no-scrollbar pb-1.5 pr-6"
+          className="grid grid-cols-5"
         >
-          {(
-            [
-              ["moments", "Moments"],
-              ["reposts", "Reposts"],
-              ["journeys", "Journeys"],
-              ["routines", "Routines"],
-              ["shelf", "Shelf"],
-            ] as const
-          ).map(([tabId, label]) => {
-            const active = activeTab === tabId;
+          {PROFILE_TABS.map(({ id, label, Icon }) => {
+            const active = activeTab === id;
             return (
               <button
-                key={tabId}
+                key={id}
                 type="button"
-                onClick={() => setActiveTab(tabId)}
-                className={`shrink-0 min-h-[36px] px-4 py-1.5 rounded-full text-[13px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                onClick={() => setActiveTab(id)}
+                aria-label={label}
+                aria-current={active ? "page" : undefined}
+                className={`relative min-h-[46px] flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-colors ${
                   active
-                    ? "bg-[#690719] dark:bg-[#7A0B20] text-white dark:text-[#F5F3F2] shadow-xs"
-                    : "text-[#6B575A] dark:text-[#A8A1A2] hover:text-[#22070B] dark:hover:text-[#F5F3F2]"
+                    ? "text-[#111111] dark:text-[#F5F3F2]"
+                    : "text-[#8A8485] dark:text-[#8F8587]"
                 }`}
               >
-                {label}
+                <Icon size={18} strokeWidth={active ? 2.2 : 1.7} />
+                <span className="text-[10px] sm:text-[11px] font-medium leading-none tracking-tight">
+                  {label}
+                </span>
+                {active ? (
+                  <span className="absolute inset-x-3 bottom-0 h-[2px] rounded-full bg-[#111111] dark:bg-[#F5F3F2]" />
+                ) : null}
               </button>
             );
           })}
         </nav>
       </div>
 
-      {/* ====================================================================== */}
-      {/* TAB 1: MOMENTS (3-COLUMN VERTICAL GRID — SCREEN 02)                   */}
-      {/* ====================================================================== */}
+      <div className="pt-1">
       {activeTab === "moments" ? (
         profileMoments.length === 0 ? (
-          <EmptyState
-            title="Share your first Moment"
-            reason="Post a morning routine, GRWM, or 2-week product check-in to build your creator archive."
-            actionLabel="Create Moment"
-            onAction={() => openMomentComposer("Morning routine")}
+          <ProfileEmpty
+            title={mode === "self" ? "Share your first Moment" : "No Moments yet"}
+            reason={
+              mode === "self"
+                ? "Post a morning routine, GRWM, or product check-in. It stays on your profile."
+                : `${displayName} hasn't posted a Moment yet.`
+            }
+            actionLabel={mode === "self" ? "Create Moment" : "Back to feed"}
+            onAction={() =>
+              mode === "self" ? openMomentComposer("Morning routine") : setRoute("home")
+            }
           />
         ) : (
-          <div className="w-full grid grid-cols-3 gap-1.5 sm:gap-2">
-            {profileMoments.map((m) => {
-              const viewsLabel = formatCompactCount(
-                m.viewsCount ?? Math.max(1200, m.likes * 12),
-              );
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => {
-                    setMomentMode("moment");
-                    setCommentDrawerOpen(false);
-                    setSelectedMomentId(m.id);
-                  }}
-                  className="w-full aspect-square rounded-[12px] overflow-hidden relative bg-[#FAF2F2] dark:bg-[#120C0E] group cursor-pointer"
-                >
-                  <SafeImage
-                    src={m.media}
-                    alt={m.caption}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent pointer-events-none" />
-                  <span className="absolute left-2 bottom-2 inline-flex items-center gap-1 text-white text-[12px] font-semibold leading-none tabular-nums drop-shadow">
-                    <Play size={12} className="fill-white shrink-0" />
-                    <span>{viewsLabel}</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          <ProfileMomentGrid
+            items={profileMoments}
+            onOpen={(id) => {
+              setMomentMode("moment");
+              setCommentDrawerOpen(false);
+              setSelectedMomentId(id);
+            }}
+          />
         )
       ) : null}
 
-      {/* ====================================================================== */}
-      {/* TAB 2: REPOSTS (3-COLUMN SQUARE GRID)                                  */}
-      {/* ====================================================================== */}
       {activeTab === "reposts" ? (
         repostedList.length === 0 ? (
-          <EmptyState
-            title="No Reposts yet"
-            reason="Repost community Moments with product receipts you want to revisit."
+          <ProfileEmpty
+            title="No reposts yet"
+            reason="Repost community Moments you want to keep on your profile."
             actionLabel="Explore Home Feed"
             onAction={() => setRoute("home")}
           />
         ) : (
-          <div className="w-full grid grid-cols-3 gap-1.5 sm:gap-2">
-            {repostedList.map((m) => {
-              const viewsLabel = formatCompactCount(
-                m.viewsCount ?? Math.max(1200, m.likes * 12),
-              );
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => {
-                    setMomentMode("moment");
-                    setCommentDrawerOpen(false);
-                    setSelectedMomentId(m.id);
-                  }}
-                  className="w-full aspect-square rounded-[12px] overflow-hidden relative bg-[#FAF2F2] dark:bg-[#120C0E] group cursor-pointer"
-                >
-                  <SafeImage
-                    src={m.media}
-                    alt={m.caption}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent pointer-events-none" />
-                  <span className="absolute left-2 bottom-2 inline-flex items-center gap-1 text-white text-[12px] font-semibold leading-none tabular-nums drop-shadow">
-                    <Play size={12} className="fill-white shrink-0" />
-                    <span>{viewsLabel}</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          <ProfileMomentGrid
+            items={repostedList}
+            onOpen={(id) => {
+              setMomentMode("moment");
+              setCommentDrawerOpen(false);
+              setSelectedMomentId(id);
+            }}
+          />
         )
       ) : null}
+      </div>
 
       {/* ====================================================================== */}
       {/* TAB 3: JOURNEYS (SCREEN 04)                                            */}
       {/* ====================================================================== */}
       {activeTab === "journeys" ? (
         featuredJourney ? (
-          <div className="space-y-4">
+          <div className="space-y-4 pt-4">
             {profileJourneys.length > 1 ? (
               <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
                 {profileJourneys.map((j, idx) => (
@@ -1375,7 +1437,7 @@ export function CreatorProfileExperience({
             </button>
           </div>
         ) : (
-          <EmptyState
+          <ProfileEmpty
             title="No Journeys yet"
             reason="Document how a product behaves over weeks so your answers carry lived evidence."
             actionLabel="Go to Routine"
@@ -1388,7 +1450,15 @@ export function CreatorProfileExperience({
       {/* TAB 4: ROUTINES (SCREEN 05)                                             */}
       {/* ====================================================================== */}
       {activeTab === "routines" ? (
-        <div className="space-y-5">
+        activeRoutines.length === 0 && pastRoutines.length === 0 ? (
+          <ProfileEmpty
+            title="No routines yet"
+            reason="Build a morning or evening routine and it will show up on your profile."
+            actionLabel="Create a Routine"
+            onAction={() => setCreateRoutineModalOpen(true)}
+          />
+        ) : (
+        <div className="space-y-5 pt-4">
           {/* Active Routines */}
           <section className="space-y-3">
             <h2 className="font-editorial text-[21px] font-bold text-[#22070B] dark:text-[#F5F3F2] tabular-nums">
@@ -1502,13 +1572,14 @@ export function CreatorProfileExperience({
             <span>Create a Routine</span>
           </button>
         </div>
+        )
       ) : null}
 
       {/* ====================================================================== */}
       {/* TAB 5: SHELF (SCREEN 06)                                               */}
       {/* ====================================================================== */}
       {activeTab === "shelf" ? (
-        <div className="space-y-4">
+        <div className="space-y-4 pt-4">
           {/* My Shelf Verified Banner */}
           <div className="rounded-[20px] bg-gradient-to-r from-[#FAF2F2] via-[#FCF7F7] to-[#EFE1E2] dark:from-[#120C0E] dark:via-[#120C0E] dark:to-[#181013] border border-[#EFE2E2] dark:border-[#261C1F] px-4 py-4 flex items-center justify-between gap-3 overflow-hidden">
             <div className="space-y-1 max-w-[65%]">
@@ -1568,7 +1639,7 @@ export function CreatorProfileExperience({
 
           {/* 3-Column Product Grid */}
           {filteredShelf.length === 0 ? (
-            <EmptyState
+            <ProfileEmpty
               title="No products in this category"
               reason="Add products you own to show what sits on your daily shelf."
               actionLabel="Add Product to Shelf"
@@ -1626,15 +1697,16 @@ export function CreatorProfileExperience({
             </div>
           )}
 
-          {/* Add Product to Shelf CTA */}
-          <button
-            type="button"
-            onClick={() => openAddShelfModal()}
-            className="w-full min-h-[48px] rounded-full bg-[#F8EEEE] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#2C2023] text-[#690719] dark:text-[#F5F3F2] text-[14px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[#F2E2E2] dark:hover:bg-[#241A1D] transition-colors"
-          >
-            <Plus size={16} />
-            <span>Add Product to Shelf</span>
-          </button>
+          {filteredShelf.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => openAddShelfModal()}
+              className="w-full min-h-[48px] rounded-full bg-[#F8EEEE] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#2C2023] text-[#690719] dark:text-[#F5F3F2] text-[14px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[#F2E2E2] dark:hover:bg-[#241A1D] transition-colors"
+            >
+              <Plus size={16} />
+              <span>Add Product to Shelf</span>
+            </button>
+          ) : null}
         </div>
       ) : null}
 
@@ -1675,30 +1747,30 @@ export function ProfilePage() {
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-[calc(100vh-88px)] flex items-center justify-center px-6 py-12 bg-white dark:bg-[#0F0A0C]">
-        <div className="w-full max-w-md text-center">
-          <div className="mx-auto mb-6 w-16 h-16 rounded-[20px] bg-[#690719] text-white flex items-center justify-center shadow-lg shadow-[#690719]/20">
-            <User size={30} strokeWidth={1.9} />
+      <div className="min-h-[calc(100vh-88px)] flex items-center justify-center px-6 py-12 bg-white dark:bg-[#0A0607]">
+        <div className="w-full max-w-sm text-center">
+          <div className="mx-auto mb-5 w-[72px] h-[72px] rounded-full bg-[#F6EEEE] dark:bg-[#1B1316] text-[#690719] dark:text-[#D1687A] flex items-center justify-center ring-1 ring-[#E8D5D8] dark:ring-[#2C2023]">
+            <User size={28} strokeWidth={1.7} />
           </div>
-          <h1 className="font-editorial text-[30px] font-bold text-[#111111] dark:text-[#F5F3F2]">
-            Your Unmask profile
+          <h1 className="text-[22px] font-semibold tracking-tight text-[#111111] dark:text-[#F5F3F2]">
+            Your profile
           </h1>
-          <p className="mt-3 text-[15px] leading-relaxed text-[#6B6B6B] dark:text-[#A8A1A2]">
-            Create an account or log in to build your profile, save your Shelf, share Moments, and take part in the community.
+          <p className="mt-2 text-[14px] leading-relaxed text-[#6B6B6B] dark:text-[#A8A1A2]">
+            Log in to keep your Shelf, share Moments, and follow people whose skin matches yours.
           </p>
 
-          <div className="mt-8 space-y-3">
+          <div className="mt-7 space-y-2.5">
             <button
               type="button"
               onClick={() => setAuthModalOpen(true, "signup_identity")}
-              className="w-full min-h-[52px] rounded-[16px] bg-[#690719] hover:bg-[#801126] text-white font-semibold text-[15px] shadow-lg shadow-[#690719]/20 transition-all active:scale-[0.99]"
+              className="w-full min-h-[46px] rounded-full bg-[#690719] hover:bg-[#801126] text-white font-semibold text-[15px] transition-colors"
             >
               Create account
             </button>
             <button
               type="button"
               onClick={() => setAuthModalOpen(true, "login")}
-              className="w-full min-h-[52px] rounded-[16px] bg-[#F3F0EE] dark:bg-[#1B1316] text-[#111111] dark:text-[#F5F3F2] font-semibold text-[15px] border border-[#E8E7E5] dark:border-[#261C1F] transition-all active:scale-[0.99]"
+              className="w-full min-h-[46px] rounded-full bg-[#EFECEA] dark:bg-[#1B1316] text-[#111111] dark:text-[#F5F3F2] font-semibold text-[15px] transition-colors"
             >
               Log in
             </button>
