@@ -74,6 +74,7 @@ export function CreatorProfileExperience({
   const [messageModalOpen, setMessageModalOpen] = useState(false);
   const [messageDraft, setMessageDraft] = useState("");
   const [messageSent, setMessageSent] = useState(false);
+  const [avatarViewerOpen, setAvatarViewerOpen] = useState(false);
 
   useEffect(() => {
     if (!momentOverlayMenuOpen) return;
@@ -92,6 +93,15 @@ export function CreatorProfileExperience({
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [momentOverlayMenuOpen]);
+
+  useEffect(() => {
+    if (!avatarViewerOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setAvatarViewerOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [avatarViewerOpen]);
 
   const [selectedJourneyIndex, setSelectedJourneyIndex] = useState(0);
   const [shelfCategoryFilter, setShelfCategoryFilter] = useState<string>("All");
@@ -646,11 +656,27 @@ export function CreatorProfileExperience({
       <section className="space-y-4">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-4 min-w-0">
-            <SafeImage
-              src={avatar}
-              alt={displayName}
-              className="w-[74px] h-[74px] rounded-full object-cover shrink-0 border-2 border-[#690719]/25 dark:border-[#2C2023]"
-            />
+            {avatar ? (
+              <button
+                type="button"
+                onClick={() => setAvatarViewerOpen(true)}
+                aria-label={`View ${displayName}'s profile picture`}
+                className="w-[74px] h-[74px] rounded-full shrink-0 overflow-hidden border-2 border-[#690719]/25 dark:border-[#2C2023] cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#690719]"
+              >
+                <SafeImage
+                  src={avatar}
+                  alt={displayName}
+                  className="w-full h-full object-cover"
+                />
+              </button>
+            ) : (
+              <div
+                aria-label={`${displayName} has no profile picture`}
+                className="w-[74px] h-[74px] rounded-full shrink-0 flex items-center justify-center bg-[#F8EEEE] dark:bg-[#1B1316] border-2 border-[#690719]/15 dark:border-[#2C2023] text-[#690719] dark:text-[#D1687A] text-xl font-semibold"
+              >
+                {displayName.split(/\\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "U"}
+              </div>
+            )}
             <div className="min-w-0 space-y-1">
               <div className="flex items-center gap-1.5">
                 <h1 className="font-editorial text-[22px] font-bold text-[#22070B] dark:text-[#F5F3F2] leading-tight truncate">
@@ -1609,6 +1635,34 @@ export function CreatorProfileExperience({
             <Plus size={16} />
             <span>Add Product to Shelf</span>
           </button>
+        </div>
+      ) : null}
+
+      {avatarViewerOpen && avatar ? (
+        <div
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-black/90 backdrop-blur-sm p-0 sm:p-8"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${displayName}'s profile picture`}
+          onClick={() => setAvatarViewerOpen(false)}
+        >
+          <button
+            type="button"
+            onClick={() => setAvatarViewerOpen(false)}
+            aria-label="Close profile picture"
+            className="absolute top-[max(16px,env(safe-area-inset-top))] right-4 sm:top-6 sm:right-6 z-10 w-11 h-11 rounded-full bg-white/12 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer"
+          >
+            <X size={22} />
+          </button>
+          <img
+            src={avatar}
+            alt={displayName}
+            onClick={(event) => event.stopPropagation()}
+            className="max-w-full max-h-[100dvh] sm:max-h-[calc(100dvh-64px)] w-auto h-auto object-contain select-none"
+          />
+          <p className="absolute bottom-[max(18px,env(safe-area-inset-bottom))] sm:bottom-6 left-4 right-4 text-center text-[13px] font-medium text-white/80 pointer-events-none">
+            {displayName}
+          </p>
         </div>
       ) : null}
     </div>
