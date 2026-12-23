@@ -194,6 +194,15 @@ test("Author answers do not count toward the answer total", () => {
   assert.equal(answerCountsTowardTotal("other", "author"), true);
 });
 
+test("Mobile keyboard keeps the tag menu inside the visible viewport", () => {
+  const compose = read("src/components/sheets/AskAndExperienceFlow.tsx");
+  const html = read("index.html");
+  assert.match(compose, /visualViewport/);
+  assert.match(compose, /viewport\.height/);
+  assert.match(compose, /tagMenuOpen \? \(/);
+  assert.match(html, /interactive-widget=resizes-content/);
+});
+
 test("Compose screen matches the X-style entry requirements", () => {
   const compose = read("src/components/sheets/AskAndExperienceFlow.tsx");
   assert.match(compose, /Drafts/);
