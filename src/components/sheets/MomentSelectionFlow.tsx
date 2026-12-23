@@ -1070,7 +1070,7 @@ export function MomentSelectionFlow() {
                 <button type="button" onClick={() => setUploadSheetOpen(true)} aria-label="Add photo or video" title="Add photo or video" className="w-8 h-8 rounded-lg flex items-center justify-center text-white/90 hover:bg-white/10 cursor-pointer">
                   <ImageIcon size={19} />
                 </button>
-                <button type="button" onClick={() => setCaption((v) => v + (v && !v.endsWith(" ") ? " " : "") + "GIF")} aria-label="Add GIF placeholder" title="GIF" className="w-8 h-8 rounded-lg flex items-center justify-center text-white/90 hover:bg-white/10 cursor-pointer text-[10px] font-bold border border-white/50">
+                <button type="button" onClick={() => setUploadSheetOpen(true)} aria-label="Add GIF from gallery" title="Add GIF from gallery" className="w-8 h-8 rounded-lg flex items-center justify-center text-white/90 hover:bg-white/10 cursor-pointer text-[10px] font-bold border border-white/50">
                   GIF
                 </button>
                 <button type="button" onClick={() => setCaption((v) => v + (v && !v.endsWith(" ") ? " " : "") + "😊")} aria-label="Add emoji" title="Add emoji" className="w-8 h-8 rounded-lg flex items-center justify-center text-white/90 hover:bg-white/10 cursor-pointer">
