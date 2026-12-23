@@ -26,7 +26,7 @@ async function injectSession(context, email, password) {
   const sb = createClient(SUPABASE_URL, ANON);
   const { data, error } = await sb.auth.signInWithPassword({ email, password });
   if (error || !data.session) throw error ?? new Error("No session");
-  const storageKey = "sb-aqdptcuwpneuyzjavjak-auth-token";
+  const storageKey = "unmask-auth-v1";
   const payload = JSON.stringify({
     access_token: data.session.access_token,
     refresh_token: data.session.refresh_token,
@@ -45,8 +45,9 @@ async function injectSession(context, email, password) {
 }
 
 async function gotoDiscover(page) {
-  const tab = page.locator("button, a").filter({ hasText: /^Discover$/i }).first();
-  if (await tab.count()) await tab.click();
+  const tab = page.locator("button").filter({ hasText: /^Discover$/i }).last();
+  await tab.scrollIntoViewIfNeeded({ timeout: 15000 }).catch(() => {});
+  await tab.click({ timeout: 15000, force: true });
   await page.waitForTimeout(2500);
 }
 
@@ -84,6 +85,8 @@ async function main() {
     await page.waitForTimeout(4000);
     record("UI-member-login", "PASS", "dunmasker session injected");
     await gotoDiscover(page);
+    await page.locator("#discover-circles-heading").scrollIntoViewIfNeeded({ timeout: 20000 });
+    await page.waitForTimeout(4000);
     await page.screenshot({ path: path.join(MEDIA, "discover.png"), fullPage: true });
 
     const deskCard = page.locator("article").filter({ hasText: /Desk QA Circle/i });
@@ -97,7 +100,11 @@ async function main() {
       `joined=${hasJoined} join=${hasJoin}`,
     );
 
-    await page.getByText(/Desk QA Circle/i).first().click();
+    if ((await deskCard.count()) === 0) {
+      await page.getByRole("button", { name: /^Refresh$/i }).click().catch(() => {});
+      await page.waitForTimeout(3000);
+    }
+    await deskCard.first().getByRole("button").first().click({ timeout: 20000 });
     await page.waitForTimeout(3500);
     await page.screenshot({ path: path.join(MEDIA, "circle.png"), fullPage: true });
     record(

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Users } from "lucide-react";
 import { SafeImage } from "@/components/ui/Primitives";
 import { supabase } from "@/services/authClient";
@@ -18,6 +18,7 @@ export function CircleDiscoverRail({ onSelectCircle, onJoinCircle }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [joiningId, setJoiningId] = useState<string | null>(null);
+  const loadGeneration = useRef(0);
 
   const syncMembership = useCallback(async () => {
     if (!supabase) return;
@@ -43,23 +44,36 @@ export function CircleDiscoverRail({ onSelectCircle, onJoinCircle }: Props) {
 
   const load = useCallback(async () => {
     if (!supabase) return;
+    const generation = ++loadGeneration.current;
     setLoading(true);
     setError(null);
     try {
       const [rows] = await Promise.all([
-        circleService.listDiscoverCircles(12),
+        circleService.listDiscoverCirclesWithMembership(12),
         syncMembership(),
       ]);
+      if (generation !== loadGeneration.current) return;
       setCircles(rows);
     } catch (e) {
+      if (generation !== loadGeneration.current) return;
       setError(e instanceof Error ? e.message : "Could not load Circles");
     } finally {
-      setLoading(false);
+      if (generation === loadGeneration.current) setLoading(false);
     }
   }, [syncMembership]);
 
   useEffect(() => {
     void load();
+  }, [load]);
+
+  useEffect(() => {
+    if (!supabase) return;
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(() => {
+      void load();
+    });
+    return () => subscription.unsubscribe();
   }, [load]);
 
   const handleJoin = async (circleId: string) => {

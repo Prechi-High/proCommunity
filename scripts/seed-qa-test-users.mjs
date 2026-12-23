@@ -188,6 +188,9 @@ async function main() {
   }
 
   console.warn("No service role — anon signUp mode (slow). After run, apply SQL from --confirm-sql-only via Supabase MCP.");
+  if (dryRun) {
+    for (let i = 1; i <= count; i += 1) console.log(`[dry-run] would ensure ${qaEmail(i)}`);
+  } else
   for (let i = 1; i <= count; i += 1) {
     const exists = await userExists(i);
     if (!exists) {

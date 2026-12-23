@@ -115,6 +115,29 @@ export async function listDiscoverCircles(limit = 20): Promise<Circle[]> {
   return (data as CircleRow[]).map((row) => rowToCircleListItem(row));
 }
 
+/** Public discover list plus circles the viewer is already in (avoids empty rail after auth hydrates). */
+export async function listDiscoverCirclesWithMembership(limit = 20): Promise<Circle[]> {
+  const rows = await listDiscoverCircles(limit);
+  const seen = new Set(rows.map((c) => c.id));
+  try {
+    const [activeIds, pendingIds] = await Promise.all([
+      listMyActiveMembershipCircleIds(),
+      listMyPendingMembershipCircleIds(),
+    ]);
+    for (const id of [...activeIds, ...pendingIds]) {
+      if (seen.has(id)) continue;
+      const circle = await getCircle(id);
+      if (circle) {
+        rows.unshift(circle);
+        seen.add(id);
+      }
+    }
+  } catch {
+    /* logged out */
+  }
+  return rows;
+}
+
 export async function getCircle(circleId: string): Promise<Circle | null> {
   const db = client();
   const { data, error } = await db
