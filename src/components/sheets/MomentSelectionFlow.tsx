@@ -12,6 +12,9 @@ import {
   Image as ImageIcon,
   Moon,
   MoreHorizontal,
+  Smile,
+  Lock,
+  Globe2,
   Play,
   Sparkles,
   Sun,
@@ -1000,178 +1003,119 @@ export function MomentSelectionFlow() {
         {/* FINAL STEP: BRING YOUR MOMENT TO LIFE (COMPOSE & PUBLISH)    */}
         {/* ============================================================ */}
         {step === "compose" ? (
-          <div className="flex-1 flex flex-col overflow-hidden bg-[#FCF9F8] dark:bg-[#0D0708]">
-            <header className="flex items-center justify-between px-4 pt-3.5 pb-3 border-b border-[#EFE6E5] dark:border-[#241A1D] shrink-0">
+          <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-black text-white">
+            <header className="h-[58px] shrink-0 flex items-center justify-between px-4 sm:px-6">
               <button
                 type="button"
-                onClick={() => setStep("formats")}
-                aria-label="Back to Choose a Moment"
-                className="w-10 h-10 -ml-1 rounded-full flex items-center justify-center text-[#1B090C] dark:text-[#F5F3F2] hover:bg-[#F5ECEB] dark:hover:bg-[#1B1316] cursor-pointer"
+                onClick={close}
+                aria-label="Close post composer"
+                className="w-9 h-9 -ml-2 rounded-full flex items-center justify-center text-white hover:bg-white/10 cursor-pointer"
               >
-                <ArrowLeft size={20} />
+                <X size={21} />
               </button>
-              <div className="text-center min-w-0">
-                <p className="text-[11px] font-semibold text-[#690719] dark:text-[#D1687A] truncate">
-                  {selectedFormat?.title ?? "Moment"}
-                </p>
-                <h2 className="font-editorial text-[18px] font-bold leading-tight truncate">
-                  Bring It to Life
-                </h2>
-              </div>
               <button
                 type="button"
-                onClick={handleSaveDraft}
-                className="min-h-[34px] px-3 rounded-full bg-[#F5ECEB] dark:bg-[#1E1316] text-[12px] font-semibold text-[#4A0410] dark:text-[#E78796] cursor-pointer shrink-0"
+                onClick={() => setDraftsOpen(true)}
+                className="px-2 py-2 text-[13px] font-medium text-white/90 hover:text-white cursor-pointer"
               >
-                Save draft
+                Drafts
               </button>
             </header>
 
-            <form
-              onSubmit={handlePublish}
-              className="flex-1 overflow-y-auto px-4 py-4 space-y-4"
-            >
-              {/* Attached Media Preview */}
-              <div className="rounded-[20px] overflow-hidden bg-[#120C0E] relative aspect-[16/10] border border-[#EAE0DF] dark:border-[#261C1F]">
+            <form onSubmit={handlePublish} className="flex-1 min-h-0 flex flex-col">
+              <div className="flex items-start gap-3 px-4 sm:px-6 pt-2">
                 <SafeImage
-                  src={selectedMedia || selectedFormat?.image || imgMomentMorning}
-                  alt={selectedMediaLabel || selectedFormat?.title || "Moment preview"}
-                  className="w-full h-full object-cover"
+                  src={profile.avatarUrl}
+                  alt={profile.displayName || "Your profile"}
+                  className="w-9 h-9 rounded-full object-cover shrink-0 bg-white/10"
+                  fallbackLabel={(profile.displayName || "U").slice(0, 1).toUpperCase()}
                 />
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/25"
-                />
-                <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-sm text-white text-[11px] font-semibold">
-                  {selectedIsVideo ? <Video size={12} /> : <ImageIcon size={12} />}
-                  <span>{selectedFormat?.title ?? "Moment"}</span>
+                <div className="flex-1 min-w-0">
+                  <textarea
+                    autoFocus
+                    rows={1}
+                    required
+                    value={caption}
+                    onChange={(e) => setCaption(e.target.value)}
+                    placeholder="What's happening?"
+                    aria-label="Write your post"
+                    className="w-full min-h-[42px] max-h-[42dvh] bg-transparent text-[16px] leading-6 text-white placeholder:text-white/45 outline-none resize-none"
+                    onInput={(e) => {
+                      const target = e.currentTarget;
+                      target.style.height = "42px";
+                      target.style.height = Math.min(target.scrollHeight, window.innerHeight * 0.42) + "px";
+                    }}
+                  />
+                  {selectedMedia ? (
+                    <div className="relative mt-3 max-w-[320px] overflow-hidden rounded-[14px] border border-white/15">
+                      {selectedIsVideo ? (
+                        <div className="aspect-video bg-white/10 flex items-center justify-center gap-2 text-white/80 text-sm">
+                          <Video size={18} /> Video attached
+                        </div>
+                      ) : (
+                        <SafeImage src={selectedMedia} alt={selectedMediaLabel || "Attached media"} className="w-full max-h-[300px] object-contain bg-white/5" />
+                      )}
+                      <button type="button" onClick={() => { setSelectedMedia(""); setSelectedMediaLabel(""); setSelectedIsVideo(false); }} aria-label="Remove attachment" className="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/70 text-white flex items-center justify-center cursor-pointer">
+                        <X size={15} />
+                      </button>
+                    </div>
+                  ) : null}
+                  {selectedFormat ? (
+                    <p className="mt-2 text-[11px] text-white/45">{selectedFormat.title}</p>
+                  ) : null}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setUploadSheetOpen(true)}
-                  className="absolute bottom-3 right-3 min-h-[34px] px-3.5 rounded-full bg-white/92 text-[#3A020C] text-[12px] font-bold cursor-pointer hover:bg-white shadow-sm"
-                >
-                  Replace media
+              </div>
+
+              <div className="mt-auto border-t border-white/10 px-3 sm:px-6 py-3 flex items-center gap-2">
+                <button type="button" onClick={() => setUploadSheetOpen(true)} aria-label="Add photo or video" title="Add photo or video" className="w-8 h-8 rounded-lg flex items-center justify-center text-white/90 hover:bg-white/10 cursor-pointer">
+                  <ImageIcon size={19} />
+                </button>
+                <button type="button" onClick={() => setCaption((v) => v + (v && !v.endsWith(" ") ? " " : "") + "GIF")} aria-label="Add GIF placeholder" title="GIF" className="w-8 h-8 rounded-lg flex items-center justify-center text-white/90 hover:bg-white/10 cursor-pointer text-[10px] font-bold border border-white/50">
+                  GIF
+                </button>
+                <button type="button" onClick={() => setCaption((v) => v + (v && !v.endsWith(" ") ? " " : "") + "😊")} aria-label="Add emoji" title="Add emoji" className="w-8 h-8 rounded-lg flex items-center justify-center text-white/90 hover:bg-white/10 cursor-pointer">
+                  <Smile size={19} />
+                </button>
+                <button type="button" onClick={() => setFormatsMenuOpen((v) => !v)} aria-label="More post options" title="More options" className="w-8 h-8 rounded-lg flex items-center justify-center text-white/90 hover:bg-white/10 cursor-pointer">
+                  <MoreHorizontal size={20} />
+                </button>
+                <span className="mx-1 h-5 w-px bg-white/20" />
+                <button type="button" onClick={() => setAudienceScope((v) => v === "everyone" ? "creators" : "everyone")} aria-label={audienceScope === "everyone" ? "Audience: everyone" : "Audience: creators"} title={audienceScope === "everyone" ? "Everyone can see this" : "Creators only"} className="w-8 h-8 rounded-lg flex items-center justify-center text-white/75 hover:bg-white/10 cursor-pointer">
+                  {audienceScope === "everyone" ? <Globe2 size={17} /> : <Lock size={17} />}
+                </button>
+                <div className="flex-1" />
+                <button type="submit" disabled={!caption.trim()} className="min-w-[76px] h-[34px] px-4 rounded-full bg-white text-black text-[13px] font-semibold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-white/90 cursor-pointer">
+                  Post
                 </button>
               </div>
 
-              {/* Caption */}
-              <div className="space-y-1.5">
-                <label className="block text-[12.5px] font-bold text-[#3A2327] dark:text-[#D9C8CA]">
-                  Your story &amp; context
-                </label>
-                <textarea
-                  rows={3}
-                  required
-                  value={caption}
-                  onChange={(e) => setCaption(e.target.value)}
-                  placeholder={
-                    selectedFormat?.placeholder ??
-                    "Describe texture, finish, or honest wear results..."
-                  }
-                  className="w-full px-3.5 py-3 rounded-[16px] bg-[#FFFFFF] dark:bg-[#171012] border border-[#EAE0DF] dark:border-[#2C2023] focus:border-[#690719] dark:focus:border-[#8F122A] text-[14px] leading-snug outline-none resize-none"
-                />
-              </div>
-
-              {/* Context Tagging */}
-              <div className="grid grid-cols-2 gap-2.5">
-                <div className="space-y-1">
-                  <label className="block text-[11.5px] font-semibold text-[#6B5B5E] dark:text-[#A8A1A2]">
-                    Tag product
-                  </label>
-                  <select
-                    value={productId}
-                    onChange={(e) => setProductId(e.target.value)}
-                    className="w-full min-h-[42px] px-2.5 rounded-[12px] bg-[#FFFFFF] dark:bg-[#171012] border border-[#EAE0DF] dark:border-[#2C2023] text-[12.5px] dark:text-[#F5F3F2]"
-                  >
-                    <option value="">None</option>
-                    {CATALOG_PRODUCTS.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.brand} · {p.name}
-                      </option>
-                    ))}
-                  </select>
+              {formatsMenuOpen ? (
+                <div className="mx-4 mb-3 p-3 rounded-[14px] border border-white/15 bg-[#171717] space-y-2">
+                  <p className="text-[11px] font-semibold text-white/55 uppercase tracking-wide">Post context</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <select value={productId} onChange={(e) => setProductId(e.target.value)} aria-label="Tag product" className="min-h-[38px] px-2 rounded-lg bg-white/10 text-white text-xs border border-white/10">
+                      <option value="" className="text-black">Product</option>
+                      {CATALOG_PRODUCTS.map((p) => <option key={p.id} value={p.id} className="text-black">{p.brand} · {p.name}</option>)}
+                    </select>
+                    <select value={circleId} onChange={(e) => setCircleId(e.target.value)} aria-label="Link Circle" className="min-h-[38px] px-2 rounded-lg bg-white/10 text-white text-xs border border-white/10">
+                      <option value="" className="text-black">Circle</option>
+                      {circles.map((circle) => <option key={circle.id} value={circle.id} className="text-black">{circle.name}</option>)}
+                    </select>
+                    <select value={routineId} onChange={(e) => setRoutineId(e.target.value)} aria-label="Link Routine" className="min-h-[38px] px-2 rounded-lg bg-white/10 text-white text-xs border border-white/10">
+                      <option value="" className="text-black">Routine</option>
+                      {routines.map((routine) => <option key={routine.id} value={routine.id} className="text-black">{routine.title}</option>)}
+                    </select>
+                    <select value={journeyId} onChange={(e) => setJourneyId(e.target.value)} aria-label="Link Journey" className="min-h-[38px] px-2 rounded-lg bg-white/10 text-white text-xs border border-white/10">
+                      <option value="" className="text-black">Journey</option>
+                      {journeys.map((journey) => <option key={journey.id} value={journey.id} className="text-black">{journey.title}</option>)}
+                    </select>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input value={skinType} onChange={(e) => setSkinType(e.target.value)} placeholder="Skin type" className="min-h-[36px] px-2 rounded-lg bg-white/10 text-white text-xs border border-white/10 placeholder:text-white/40" />
+                    <input value={timeline} onChange={(e) => setTimeline(e.target.value)} placeholder="Timeline" className="min-h-[36px] px-2 rounded-lg bg-white/10 text-white text-xs border border-white/10 placeholder:text-white/40" />
+                  </div>
                 </div>
-
-                <div className="space-y-1">
-                  <label className="block text-[11.5px] font-semibold text-[#6B5B5E] dark:text-[#A8A1A2]">
-                    Link Circle
-                  </label>
-                  <select
-                    value={circleId}
-                    onChange={(e) => setCircleId(e.target.value)}
-                    className="w-full min-h-[42px] px-2.5 rounded-[12px] bg-[#FFFFFF] dark:bg-[#171012] border border-[#EAE0DF] dark:border-[#2C2023] text-[12.5px] dark:text-[#F5F3F2]"
-                  >
-                    <option value="">None</option>
-                    {circles.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="space-y-1">
-                  <label className="block text-[11.5px] font-semibold text-[#6B5B5E] dark:text-[#A8A1A2]">
-                    Link Routine
-                  </label>
-                  <select
-                    value={routineId}
-                    onChange={(e) => setRoutineId(e.target.value)}
-                    className="w-full min-h-[42px] px-2.5 rounded-[12px] bg-[#FFFFFF] dark:bg-[#171012] border border-[#EAE0DF] dark:border-[#2C2023] text-[12.5px] dark:text-[#F5F3F2]"
-                  >
-                    <option value="">None</option>
-                    {routines.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.title}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="space-y-1">
-                  <label className="block text-[11.5px] font-semibold text-[#6B5B5E] dark:text-[#A8A1A2]">
-                    Link Journey
-                  </label>
-                  <select
-                    value={journeyId}
-                    onChange={(e) => setJourneyId(e.target.value)}
-                    className="w-full min-h-[42px] px-2.5 rounded-[12px] bg-[#FFFFFF] dark:bg-[#171012] border border-[#EAE0DF] dark:border-[#2C2023] text-[12.5px] dark:text-[#F5F3F2]"
-                  >
-                    <option value="">None</option>
-                    {journeys.map((j) => (
-                      <option key={j.id} value={j.id}>
-                        {j.title}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <input
-                  type="text"
-                  value={skinType}
-                  onChange={(e) => setSkinType(e.target.value)}
-                  placeholder="Skin type (e.g. Combination)"
-                  className="min-h-[42px] px-3 rounded-[12px] bg-[#FFFFFF] dark:bg-[#171012] border border-[#EAE0DF] dark:border-[#2C2023] text-[13px] dark:text-[#F5F3F2]"
-                />
-                <input
-                  type="text"
-                  value={timeline}
-                  onChange={(e) => setTimeline(e.target.value)}
-                  placeholder="Timeline (e.g. Day 8)"
-                  className="min-h-[42px] px-3 rounded-[12px] bg-[#FFFFFF] dark:bg-[#171012] border border-[#EAE0DF] dark:border-[#2C2023] text-[13px] dark:text-[#F5F3F2]"
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="w-full min-h-[48px] rounded-full bg-gradient-to-r from-[#8C0D24] via-[#690719] to-[#460410] dark:from-[#8F122A] dark:to-[#690719] text-white text-[15px] font-semibold inline-flex items-center justify-center gap-2 shadow-sm hover:opacity-95 cursor-pointer"
-              >
-                <span>Publish Moment</span>
-                <ArrowRight size={17} />
-              </button>
+              ) : null}
             </form>
           </div>
         ) : null}
