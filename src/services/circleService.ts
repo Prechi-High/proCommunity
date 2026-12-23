@@ -129,6 +129,20 @@ export async function getCircle(circleId: string): Promise<Circle | null> {
   return rowToCircleListItem(data as CircleRow);
 }
 
+export async function listMyPendingMembershipCircleIds(): Promise<string[]> {
+  const db = client();
+  const { data: session } = await db.auth.getSession();
+  const uid = session.session?.user?.id;
+  if (!uid) return [];
+  const { data, error } = await db
+    .from("circle_members")
+    .select("circle_id")
+    .eq("user_id", uid)
+    .eq("status", "pending");
+  if (error) throw error;
+  return (data ?? []).map((row) => String(row.circle_id));
+}
+
 export async function getMyCircleMembership(circleId: string): Promise<CircleMemberRow | null> {
   const db = client();
   const { data: session } = await db.auth.getSession();

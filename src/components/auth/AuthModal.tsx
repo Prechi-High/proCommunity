@@ -252,7 +252,7 @@ export function AuthModal() {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-      <div className="relative w-full max-w-md bg-[#FDFCFB] dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] rounded-[28px] shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      <div className="relative w-full max-w-md bg-[#FDFCFB] dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] rounded-[28px] shadow-2xl flex flex-col max-h-[92vh] overflow-visible">
         
         {/* Top Header Bar */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-[#E8E7E5] dark:border-[#261C1F]">
@@ -307,7 +307,7 @@ export function AuthModal() {
         </div>
 
         {/* Modal Body Content */}
-        <div className="p-6 sm:p-8 overflow-y-auto flex-1 space-y-6">
+        <div className="p-6 sm:p-8 overflow-y-auto overflow-x-visible flex-1 space-y-6">
           {errorMessage && (
             <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-400 text-sm">
               {errorMessage}
@@ -723,8 +723,9 @@ export function AuthModal() {
                       autoComplete="off"
                       className="w-full min-h-[48px] pl-11 pr-4 rounded-[14px] bg-white dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] text-[#111111] dark:text-[#F5F3F2] text-[15px] focus:outline-none focus:border-[#690719]"
                     />
-                    {countrySearch.trim() && (
-                      <div className="absolute z-20 mt-2 w-full max-h-52 overflow-y-auto rounded-[14px] bg-white dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] shadow-xl">
+                    {countrySearch.trim() &&
+                    countrySearch.trim().toLowerCase() !== country.trim().toLowerCase() ? (
+                      <div className="absolute z-[120] mt-2 w-full max-h-52 overflow-y-auto rounded-[14px] bg-white dark:bg-[#1B1316] border border-[#E8E7E5] dark:border-[#261C1F] shadow-xl">
                         {geography
                           .filter((item) => item.name.toLowerCase().includes(countrySearch.trim().toLowerCase()))
                           .slice(0, 30)
@@ -737,7 +738,7 @@ export function AuthModal() {
                                 setCountrySearch(item.name);
                                 setStateRegion(item.states[0] || "");
                               }}
-                              className="w-full px-4 py-3 text-left text-[14px] text-[#111111] dark:text-[#F5F3F2] hover:bg-[#F3F0EE] dark:hover:bg-[#261C1F]"
+                              className="w-full px-4 py-3 text-left text-[14px] text-[#111111] dark:text-[#F5F3F2] hover:bg-[#F3F0EE] dark:hover:bg-[#261C1F] touch-manipulation"
                             >
                               {item.name}
                             </button>
@@ -746,7 +747,7 @@ export function AuthModal() {
                           <p className="px-4 py-3 text-[14px] text-[#6B6B6B]">No country found.</p>
                         )}
                       </div>
-                    )}
+                    ) : null}
                   </div>
                 </div>
 

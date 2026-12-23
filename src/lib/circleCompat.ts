@@ -122,6 +122,19 @@ export function validateActivityReferences(input: {
   return { ok: true };
 }
 
+const PARTICIPATION_LABELS: Record<string, string> = {
+  open: "Open to all",
+  recommended: "Recommended",
+  required: "Required to participate",
+};
+
+export function formatParticipationMode(mode: string | null | undefined): string {
+  if (!mode) return "Open to all";
+  const key = mode.trim().toLowerCase();
+  if (PARTICIPATION_LABELS[key]) return PARTICIPATION_LABELS[key];
+  return key.replace(/_/g, " ");
+}
+
 export function storyIsActive(row: Pick<CircleContentRow, "type" | "status" | "expires_at">): boolean {
   if (row.type !== "story" || row.status !== "published") return false;
   if (!row.expires_at) return true;

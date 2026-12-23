@@ -166,40 +166,51 @@ export function CreateCircleActivityWizard({
               ))}
             </div>
           </div>
-          {type === "journey" ? (
+          {type === "journey" && !defaultJourneyId ? (
             <label className="block space-y-1">
-              <span className="text-[12px] text-[#6B575A]">Journey ID (canonical)</span>
+              <span className="text-[13px] font-semibold">Link journey</span>
+              <p className="text-[11px] text-[#6B575A]">
+                Paste the journey ID from your Journey library (advanced).
+              </p>
               <input
                 value={journeyId}
                 onChange={(e) => setJourneyId(e.target.value)}
                 className="w-full h-10 px-3 rounded-xl border border-[#EFE2E2] dark:border-[#261C1F] bg-transparent text-[13px]"
-                placeholder="uuid"
+                placeholder="Linked journey"
               />
-              <input
-                value={circleJourneyId}
-                onChange={(e) => setCircleJourneyId(e.target.value)}
-                className="w-full h-10 px-3 rounded-xl border border-[#EFE2E2] dark:border-[#261C1F] bg-transparent text-[13px] mt-2"
-                placeholder="Circle journey program id (optional)"
-              />
+              {!defaultCircleJourneyId ? (
+                <input
+                  value={circleJourneyId}
+                  onChange={(e) => setCircleJourneyId(e.target.value)}
+                  className="w-full h-10 px-3 rounded-xl border border-[#EFE2E2] dark:border-[#261C1F] bg-transparent text-[13px] mt-2"
+                  placeholder="Circle journey program (optional)"
+                />
+              ) : null}
             </label>
           ) : null}
-          {type === "routine" ? (
+          {type === "routine" && !defaultRoutineId ? (
             <label className="block space-y-1">
-              <span className="text-[12px] text-[#6B575A]">Routine ID</span>
+              <span className="text-[13px] font-semibold">Link routine</span>
+              <p className="text-[11px] text-[#6B575A]">
+                Use a routine you created in Routine — members start this regimen together.
+              </p>
               <input
                 value={routineId}
                 onChange={(e) => setRoutineId(e.target.value)}
                 className="w-full h-10 px-3 rounded-xl border border-[#EFE2E2] dark:border-[#261C1F] bg-transparent text-[13px]"
+                placeholder="Routine from your library"
               />
             </label>
           ) : null}
-          {type === "product" ? (
+          {type === "product" && !defaultProductId ? (
             <label className="block space-y-1">
-              <span className="text-[12px] text-[#6B575A]">Product ID</span>
+              <span className="text-[13px] font-semibold">Link product test</span>
+              <p className="text-[11px] text-[#6B575A]">Shelf or catalog product this activity tracks.</p>
               <input
                 value={productId}
                 onChange={(e) => setProductId(e.target.value)}
                 className="w-full h-10 px-3 rounded-xl border border-[#EFE2E2] dark:border-[#261C1F] bg-transparent text-[13px]"
+                placeholder="Product reference"
               />
             </label>
           ) : null}

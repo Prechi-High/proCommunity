@@ -56,6 +56,7 @@ test("circleService exposes stable client contract methods", () => {
   const src = fs.readFileSync(path.resolve(process.cwd(), "src/services/circleService.ts"), "utf8");
   for (const fn of [
     "listDiscoverCircles",
+    "listMyPendingMembershipCircleIds",
     "getCircle",
     "createCircle",
     "joinCircle",

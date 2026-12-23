@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { CalendarCheck, Users } from "lucide-react";
-import type { CircleActivityRow } from "@/lib/circleCompat";
+import { formatParticipationMode, type CircleActivityRow } from "@/lib/circleCompat";
 import * as circleService from "@/services/circleService";
 
 type Props = {
@@ -75,8 +75,8 @@ export function CircleActivityDashboard({ activity, isCreator, onRefresh }: Prop
             <p className="text-[13px] text-[#6B575A] mt-1">{activity.description}</p>
           ) : null}
         </div>
-        <span className="text-[11px] px-2 py-1 rounded-full bg-[#FAF2F2] dark:bg-[#1B1316] shrink-0">
-          {activity.participation_mode}
+        <span className="text-[11px] px-2 py-1 rounded-full bg-[#FAF2F2] dark:bg-[#1B1316] shrink-0 text-[#3A1A22] dark:text-[#F0D8DC]">
+          {formatParticipationMode(activity.participation_mode)}
         </span>
       </div>
 

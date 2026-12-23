@@ -69,7 +69,10 @@ import {
   formatCompactCount,
 } from "@/components/ui/Primitives";
 import { CircleLiveHub } from "@/components/circles/CircleLiveHub";
+import { useCircleLiveData } from "@/hooks/useCircleLiveData";
+import { RitualStepCard } from "@/components/motion";
 import { isUuidId } from "@/lib/circleCompat";
+import * as circleService from "@/services/circleService";
 import { VideoCommentSheet } from "@/components/sheets/VideoCommentSheet";
 import { AFFILIATE_PRODUCTS, BEAUTY_DOMAINS, CATALOG_PRODUCTS, SAMPLE_MOMENT_MEDIA } from "@/data/runtimeData";
 import { CreatorProfileExperience } from "@/pages/ProfilePage";
@@ -2410,11 +2413,40 @@ function CircleDetailView({ id }: { id: string }) {
   const openReportSheet = useModerationStore((s) => s.openReportSheet);
   const removedContentIds = useModerationStore((s) => s.removedContentIds);
 
-  const circle = circles.find((c) => c.id === id);
-  if (circleResolve === "loading") return <ContextHeader title="Loading circle…" />;
-  if (!circle || circleResolve === "missing") return <ContextHeader title="Circle not found" />;
+  const isServerCircle = isUuidId(id);
+  const liveData = useCircleLiveData(isServerCircle ? id : undefined);
+  const circle = circles.find((c) => c.id === id) ?? liveData.circle ?? null;
+  if (
+    circleResolve === "loading" ||
+    (isServerCircle && liveData.loading && !circle)
+  ) {
+    return <ContextHeader title="Loading circle…" />;
+  }
+  if (!circle || circleResolve === "missing") {
+    return <ContextHeader title="Circle not found" />;
+  }
 
-  const joined = !!joinedCircles[circle.id];
+  useEffect(() => {
+    if (!isServerCircle || !liveData.circle) return;
+    useUnmaskStore.setState((s) => {
+      const exists = s.circles.some((c) => c.id === liveData.circle!.id);
+      const nextCircles = exists
+        ? s.circles.map((c) => (c.id === liveData.circle!.id ? liveData.circle! : c))
+        : [liveData.circle!, ...s.circles];
+      const active = liveData.membership?.status === "active";
+      return {
+        circles: nextCircles,
+        joinedCircles: active
+          ? { ...s.joinedCircles, [liveData.circle!.id]: true }
+          : s.joinedCircles,
+      };
+    });
+  }, [isServerCircle, liveData.circle, liveData.membership?.status]);
+
+  const joined = isServerCircle
+    ? liveData.membership?.status === "active" || !!joinedCircles[circle.id]
+    : !!joinedCircles[circle.id];
+  const membershipPending = isServerCircle && liveData.membership?.status === "pending";
   const circleMoments = moments.filter(
     (m) => m.circleId === circle.id && !removedContentIds[m.id],
   );
@@ -2701,6 +2733,7 @@ function CircleDetailView({ id }: { id: string }) {
 
           {/* Bottom Creator Announcement Preview Card + Enter Room CTA */}
           <div className="relative z-10 px-4 pb-5 pt-2 space-y-3">
+            {!isServerCircle ? (
             <button
               type="button"
               onClick={() =>
@@ -2727,6 +2760,7 @@ function CircleDetailView({ id }: { id: string }) {
                 </p>
               </div>
             </button>
+            ) : null}
 
             <div className="flex items-center justify-center gap-1.5" aria-hidden="true">
               <span className="w-1.5 h-1.5 rounded-full bg-white" />
@@ -2738,7 +2772,7 @@ function CircleDetailView({ id }: { id: string }) {
               onClick={() => enterRoom("room")}
               className="w-full min-h-[50px] px-5 rounded-full bg-gradient-to-r from-[#8C1129] via-[#690719] to-[#4A0410] hover:from-[#9E1630] hover:to-[#5C0616] text-white text-[14.5px] font-semibold inline-flex items-center justify-center gap-2 shadow-xl cursor-pointer transition-all"
             >
-              <span>Enter the Circle Room</span>
+              <span>{joined ? "Open Circle Room" : "Enter the Circle Room"}</span>
               <ArrowRight size={16} />
             </button>
           </div>
@@ -2806,14 +2840,32 @@ function CircleDetailView({ id }: { id: string }) {
 
             <button
               type="button"
-              onClick={() => toggleJoinCircle(circle.id)}
+              onClick={() => {
+                if (!isServerCircle) {
+                  toggleJoinCircle(circle.id);
+                  return;
+                }
+                if (joined) {
+                  void circleService.leaveCircle(circle.id).then(() => {
+                    toggleJoinCircle(circle.id);
+                    void liveData.refresh();
+                  });
+                } else if (!membershipPending) {
+                  void circleService.joinCircle(circle.id).then((res) => {
+                    if (res === "joined") joinCircle(circle.id);
+                    void liveData.refresh();
+                  });
+                }
+              }}
               className={`px-3 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition-colors ${
                 joined
                   ? "bg-white/12 text-white/85 border border-white/15"
-                  : "bg-[#7A0B20] text-white"
+                  : membershipPending
+                    ? "bg-white/10 text-white/70 border border-white/15"
+                    : "bg-[#7A0B20] text-white"
               }`}
             >
-              {joined ? "Joined" : "Join"}
+              {joined ? "Joined" : membershipPending ? "Pending" : "Join"}
             </button>
           </div>
 
@@ -2849,12 +2901,12 @@ function CircleDetailView({ id }: { id: string }) {
         {/* Scrollable Room Body */}
         <div className="flex-1 p-4 pb-20 space-y-4 overflow-y-auto">
           {activeTab === "room" ? (
+            isServerCircle ? (
+              <div className="-mx-1">
+                <CircleLiveHub circleId={id} mode="member" />
+              </div>
+            ) : (
             <>
-              {isUuidId(id) ? (
-                <div className="-mx-1">
-                  <CircleLiveHub circleId={id} mode="member" />
-                </div>
-              ) : null}
               {/* Pinned Creator Announcement Card */}
               <div className="rounded-[20px] bg-gradient-to-br from-[#3E0B16] via-[#2A070F] to-[#1A060A] border border-[#8C1129]/45 p-3.5 space-y-2.5 shadow-lg">
                 <div className="flex items-start justify-between gap-2">
@@ -3187,11 +3239,42 @@ function CircleDetailView({ id }: { id: string }) {
                 )}
               </div>
             </>
+            )
           ) : null}
 
           {activeTab === "routines" ? (
             <div className="space-y-4">
-              {circleSessions.length > 0 ? (
+              {isServerCircle ? (
+                liveData.activeActivities.filter((a) => a.type === "routine").length === 0 ? (
+                  <p className="text-[13px] text-white/70 text-center py-6">
+                    No routine activities yet. Creators can add one from Studio.
+                  </p>
+                ) : (
+                  liveData.activeActivities
+                    .filter((a) => a.type === "routine" && a.routine_id)
+                    .map((act) => (
+                      <div
+                        key={act.id}
+                        className="rounded-[18px] bg-[#FFF9F5] border border-[#E8D4D6] p-3.5 space-y-2 text-[#2A060D]"
+                      >
+                        <p className="text-[14px] font-bold">{act.title}</p>
+                        {act.description ? (
+                          <p className="text-[12px] text-[#6B575A]">{act.description}</p>
+                        ) : null}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            navigateContext({ type: "session", id: act.routine_id! })
+                          }
+                          className="w-full min-h-[40px] rounded-full bg-[#690719] text-white text-[12px] font-semibold"
+                        >
+                          Start routine
+                        </button>
+                      </div>
+                    ))
+                )
+              ) : null}
+              {!isServerCircle && circleSessions.length > 0 ? (
                 <section className="space-y-2.5">
                   <h2 className="text-[14px] font-bold text-white/90">
                     Routine Sessions
@@ -3230,7 +3313,7 @@ function CircleDetailView({ id }: { id: string }) {
                 </section>
               ) : null}
 
-              {sharedRoutine ? (
+              {!isServerCircle && sharedRoutine ? (
                 <section className="rounded-[20px] bg-[#180E11] border border-white/10 p-4 space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div>
@@ -3378,24 +3461,41 @@ function RoutineSessionView({ id }: { id: string }) {
   const circles = useUnmaskStore((s) => s.circles);
   const profile = useUnmaskStore((s) => s.profile);
   const completeRoutineStep = useUnmaskStore((s) => s.completeRoutineStep);
+  const skipRoutineStep = useUnmaskStore((s) => s.skipRoutineStep);
   const joinRoutineSession = useUnmaskStore((s) => s.joinRoutineSession);
   const openMomentComposer = useUnmaskStore((s) => s.openMomentComposer);
   const addJourneyMilestone = useUnmaskStore((s) => s.addJourneyMilestone);
   const navigateContext = useUnmaskStore((s) => s.navigateContext);
   const popContext = useUnmaskStore((s) => s.popContext);
 
+  const isUuidSession = isUuidId(id);
+  const sessionFromStore = routineSessions.find((s) => s.id === id);
+  const routineById = routines.find((r) => r.id === id);
   const session =
-    routineSessions.find((s) => s.id === id) ?? routineSessions[0];
+    sessionFromStore ??
+    (routineById
+      ? {
+          id: routineById.id,
+          title: routineById.title,
+          hostName: profile.displayName || "You",
+          hostId: profile.id,
+          routineId: routineById.id,
+          timeWindow: "Now",
+          mode: "Routine Session" as const,
+          participantsCount: 1,
+          productsUsed: [],
+          statusLabel: "In progress",
+          previewImage: routineById.coverImage,
+        }
+      : undefined);
   const linkedRoutine =
-    routines.find((r) => r.id === session?.routineId) ??
-    routines.find((r) => r.id === "rit-sunday-reset") ??
-    routines[0];
-  const linkedCircle =
-    circles.find((c) => c.id === session?.circleId) ?? circles[0];
-  const linkedJourney =
-    journeys.find((j) => j.id === linkedRoutine?.journeyId) ??
-    journeys.find((j) => j.authorId === profile.id) ??
-    journeys[0];
+    routines.find((r) => r.id === session?.routineId) ?? routineById;
+  const linkedCircle = session?.circleId
+    ? circles.find((c) => c.id === session.circleId)
+    : undefined;
+  const linkedJourney = linkedRoutine?.journeyId
+    ? journeys.find((j) => j.id === linkedRoutine.journeyId)
+    : journeys.find((j) => j.authorId === profile.id);
 
   const steps = linkedRoutine?.steps ?? [];
 
@@ -3443,8 +3543,24 @@ function RoutineSessionView({ id }: { id: string }) {
     return () => window.clearInterval(interval);
   }, [isPlaying, sessionStage]);
 
-  if (!session || !linkedRoutine) {
-    return <ContextHeader title="Routine session not found" />;
+  if (!session || !linkedRoutine || steps.length === 0) {
+    return (
+      <div className="max-w-[440px] mx-auto px-4 py-8 space-y-3 text-center">
+        <ContextHeader title="Routine session not found" />
+        <p className="text-[13px] text-[#6B575A]">
+          {isUuidSession
+            ? "This routine is not in your library yet, or it has no steps."
+            : "Choose a routine from your shelf or a Circle activity with a linked routine."}
+        </p>
+        <button
+          type="button"
+          onClick={() => popContext()}
+          className="text-[13px] font-semibold text-[#690719]"
+        >
+          Go back
+        </button>
+      </div>
+    );
   }
 
   const activeStepIndex = Math.max(
@@ -3804,11 +3920,33 @@ function RoutineSessionView({ id }: { id: string }) {
           </div>
         </div>
 
-        {/* Interactive Step Media Card */}
+        {/* Interactive Step — cinematic vessel player */}
+        {activeStep ? (
+          <RitualStepCard
+            className="rounded-[18px] overflow-hidden border border-white/15"
+            stepIndex={activeStepIndex + 1}
+            totalSteps={steps.length}
+            product={{
+              id: activeStep.productId || activeStep.id,
+              name: activeStep.productName,
+              brand: activeStep.brand,
+              imageUrl: activeStep.image,
+              remainingPercent: activeStep.remainingPercent ?? 72,
+              sectionLabel: activeStep.actionTitle,
+            }}
+            onComplete={() => handleMarkStepDone()}
+            onSkip={() => {
+              if (activeStep) skipRoutineStep?.(linkedRoutine.id, activeStep.id);
+              handleMarkStepDone();
+            }}
+          />
+        ) : null}
+
+        {/* Legacy preview strip (collapsed) */}
         <div
           className={`relative rounded-[18px] overflow-hidden bg-[#1D0B10] border border-white/15 transition-all ${
-            expandedPlayer ? "h-[235px]" : "h-[168px]"
-          }`}
+            expandedPlayer ? "h-[235px]" : "h-[120px]"
+          } ${activeStep ? "opacity-80" : ""}`}
         >
           <SafeImage
             src={activeStep?.image || session.previewImage || linkedRoutine.coverImage || ""}
@@ -3816,13 +3954,6 @@ function RoutineSessionView({ id }: { id: string }) {
             className="w-full h-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
-
-          {/* Current Step Overlay Tag */}
-          {activeStep ? (
-            <div className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-sm border border-white/15 text-[11px] font-semibold text-white">
-              Step {activeStep.order}: {activeStep.productName}
-            </div>
-          ) : null}
 
           {/* Bottom Controls */}
           <div className="absolute inset-x-3 bottom-2.5 flex items-center gap-2.5">

@@ -160,13 +160,13 @@ export function CircleLiveHub({
   };
 
   const tabs: { id: CircleLiveTab; label: string; icon: typeof History }[] = [
-    { id: "home", label: "Home", icon: Image },
+    { id: "home", label: "Stories", icon: Image },
     { id: "activities", label: "Activities", icon: Users },
     { id: "history", label: "History", icon: History },
   ];
 
   return (
-    <div className="space-y-4 rounded-[24px] border border-[#EFE2E2] dark:border-[#261C1F] p-4 bg-[#FFFBFB] dark:bg-[#0E0A0B]">
+    <div className="space-y-4 rounded-[24px] border border-[#E8D4D6] dark:border-[#3A2830] p-4 bg-[#FFF9F5] dark:bg-[#150E10] text-[#2A060D] dark:text-[#F5F3F2]">
       <EdgeBanner
         membership={data.membership}
         loading={data.loading}
@@ -181,14 +181,16 @@ export function CircleLiveHub({
         </p>
       ) : null}
 
-      <div className="flex gap-1 p-1 rounded-full bg-[#F6F3F2] dark:bg-[#1B1316]">
+      <div className="flex gap-1 p-1 rounded-full bg-[#F0E4E6] dark:bg-[#261C1F] border border-[#E8D4D6]/80 dark:border-[#3A2830]">
         {tabs.map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => setTab(t.id)}
-            className={`flex-1 min-h-[34px] rounded-full text-[12px] font-semibold ${
-              tab === t.id ? "bg-white dark:bg-[#120C0E] shadow-xs" : ""
+            className={`flex-1 min-h-[36px] rounded-full text-[12px] font-semibold transition-colors ${
+              tab === t.id
+                ? "bg-[#690719] text-[#FFF5F7] shadow-sm"
+                : "text-[#5C3A42] dark:text-[#D4B8BE] hover:bg-[#FAF0F2] dark:hover:bg-[#1B1316]"
             }`}
           >
             {t.label}
