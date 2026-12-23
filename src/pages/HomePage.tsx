@@ -60,7 +60,7 @@ export function HomePage() {
     <div className="space-y-5 pb-[calc(96px+env(safe-area-inset-bottom,0px))] lg:pb-0">
       <section className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="font-serif text-[28px] sm:text-[32px] font-bold tracking-tight">
+          <h1 className="font-sans text-[28px] sm:text-[32px] font-bold tracking-tight">
             Home
           </h1>
           <p className="text-[13px] text-[#6B6B6B] dark:text-[#A8A1A2]">
