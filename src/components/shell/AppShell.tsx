@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import {
   Bell,
   Compass,
@@ -12,19 +12,13 @@ import {
 } from "lucide-react";
 import { SafeImage, UnmaskMark } from "@/components/ui/Primitives";
 import {
-  clearProgrammaticScroll,
   computeBaseNavVisible,
-  isProgrammaticScrollActive,
   useNavigationStore,
 } from "@/store/useNavigationStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import type { MainRoute } from "@/types/unmask";
 import { CreateFlowSheets } from "@/components/sheets/CreateFlowSheets";
 import { GlobalSheets } from "@/components/sheets/GlobalSheets";
-
-const MOBILE_MEDIA_QUERY = "(max-width: 767px)";
-const SCROLL_STOP_DELAY_MS = 300;
-const MIN_SCROLL_DELTA_PX = 2;
 
 export function AppShell({ children }: { children: ReactNode }) {
   const activeTab = useNavigationStore((s) => s.activeTab);
@@ -34,7 +28,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const notificationsOpen = useNavigationStore((s) => s.notificationsOpen);
   const openNotifications = useNavigationStore((s) => s.openNotifications);
   const selectTab = useNavigationStore((s) => s.selectTab);
-  const setNavHiddenByScroll = useNavigationStore((s) => s.setNavHiddenByScroll);
   const setCreateFlowOpen = useNavigationStore((s) => s.setCreateFlowOpen);
   const navigateContext = useUnmaskStore((s) => s.navigateContext);
   const createSheetOpen = useUnmaskStore((s) => s.createSheetOpen);
@@ -68,146 +61,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     startJourneyOpen ||
     trackRoutineOpen;
 
-  const stopTimerRef = useRef<number | null>(null);
-  const lastWindowYRef = useRef(
-    typeof window !== "undefined" ? window.scrollY : 0,
-  );
-  const accumulatedDeltaRef = useRef(0);
-
   useEffect(() => {
     setCreateFlowOpen(isCreateFlowOpen);
   }, [isCreateFlowOpen, setCreateFlowOpen]);
-
-  useEffect(() => {
-    if (stopTimerRef.current !== null) {
-      window.clearTimeout(stopTimerRef.current);
-      stopTimerRef.current = null;
-    }
-    lastWindowYRef.current = typeof window !== "undefined" ? window.scrollY : 0;
-    accumulatedDeltaRef.current = 0;
-  }, [activeTab, isCreateFlowOpen]);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    const mediaQuery = window.matchMedia(MOBILE_MEDIA_QUERY);
-    const containerScrollMap = new WeakMap<HTMLElement, number>();
-    lastWindowYRef.current = window.scrollY;
-    accumulatedDeltaRef.current = 0;
-
-    const clearStopTimer = () => {
-      if (stopTimerRef.current !== null) {
-        window.clearTimeout(stopTimerRef.current);
-        stopTimerRef.current = null;
-      }
-    };
-
-    const scheduleReveal = () => {
-      clearStopTimer();
-      stopTimerRef.current = window.setTimeout(() => {
-        stopTimerRef.current = null;
-        accumulatedDeltaRef.current = 0;
-        setNavHiddenByScroll(false);
-      }, SCROLL_STOP_DELAY_MS);
-    };
-
-    const handleMediaChange = () => {
-      if (!mediaQuery.matches) {
-        clearStopTimer();
-        accumulatedDeltaRef.current = 0;
-        setNavHiddenByScroll(false);
-      }
-    };
-
-    const handleUserGesture = () => {
-      clearProgrammaticScroll();
-    };
-
-    const handleScroll = (event: Event) => {
-      if (!mediaQuery.matches) return;
-
-      const navState = useNavigationStore.getState();
-      if (navState.isCreateFlowOpen || !computeBaseNavVisible(navState)) {
-        lastWindowYRef.current = window.scrollY;
-        accumulatedDeltaRef.current = 0;
-        return;
-      }
-
-      const target = event.target;
-      const isDocumentScroll =
-        target === document ||
-        target === document.documentElement ||
-        target === document.body;
-
-      if (isDocumentScroll) {
-        const nextY = window.scrollY;
-        if (isProgrammaticScrollActive()) {
-          lastWindowYRef.current = nextY;
-          accumulatedDeltaRef.current = 0;
-          return;
-        }
-
-        const delta = nextY - lastWindowYRef.current;
-        lastWindowYRef.current = nextY;
-        if (delta === 0) return;
-
-        accumulatedDeltaRef.current += Math.abs(delta);
-        if (
-          !navState.isNavHiddenByScroll &&
-          accumulatedDeltaRef.current < MIN_SCROLL_DELTA_PX
-        ) {
-          return;
-        }
-
-        if (!navState.isNavHiddenByScroll) {
-          setNavHiddenByScroll(true);
-        }
-        scheduleReveal();
-        return;
-      }
-
-      if (target instanceof HTMLElement) {
-        if (
-          target.closest('[role="dialog"]') ||
-          !target.closest("main") ||
-          target.scrollHeight <= target.clientHeight
-        ) {
-          return;
-        }
-
-        const prevTop = containerScrollMap.get(target) ?? target.scrollTop;
-        const nextTop = target.scrollTop;
-        containerScrollMap.set(target, nextTop);
-
-        const delta = Math.abs(nextTop - prevTop);
-        if (delta === 0) return;
-        if (!navState.isNavHiddenByScroll && delta < MIN_SCROLL_DELTA_PX) {
-          return;
-        }
-
-        if (!navState.isNavHiddenByScroll) {
-          setNavHiddenByScroll(true);
-        }
-        scheduleReveal();
-      }
-    };
-
-    document.addEventListener("scroll", handleScroll, {
-      capture: true,
-      passive: true,
-    });
-    window.addEventListener("touchstart", handleUserGesture, { passive: true });
-    window.addEventListener("wheel", handleUserGesture, { passive: true });
-    mediaQuery.addEventListener("change", handleMediaChange);
-
-    return () => {
-      document.removeEventListener("scroll", handleScroll, true);
-      window.removeEventListener("touchstart", handleUserGesture);
-      window.removeEventListener("wheel", handleUserGesture);
-      mediaQuery.removeEventListener("change", handleMediaChange);
-      clearStopTimer();
-    };
-  }, [setNavHiddenByScroll]);
 
   const navItems: {
     id: MainRoute;
@@ -431,7 +287,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       <nav
         aria-label="Mobile navigation"
         aria-hidden={!isNavVisible}
-        className={`lg:hidden fixed bottom-[max(12px,env(safe-area-inset-bottom,0px))] left-5 right-5 max-w-[420px] mx-auto z-40 h-[58px] rounded-full bg-[#1C1C1E]/78 dark:bg-[#161618]/82 backdrop-blur-2xl border border-white/10 shadow-[0_10px_28px_rgba(0,0,0,0.28)] grid grid-cols-5 items-center px-1.5 transition-[transform,opacity] duration-200 ease-out will-change-transform ${
+        className={`lg:hidden fixed bottom-4 left-5 right-5 max-w-[420px] mx-auto z-40 h-[58px] rounded-full bg-[#1C1C1E]/78 dark:bg-[#161618]/82 backdrop-blur-2xl border border-white/10 shadow-[0_10px_28px_rgba(0,0,0,0.28)] grid grid-cols-5 items-center px-1.5 transition-[transform,opacity] duration-200 ease-out ${
+
           isNavVisible
             ? "translate-y-0 opacity-100 pointer-events-auto"
             : `translate-y-[calc(100%+28px)] opacity-0 pointer-events-none ${
