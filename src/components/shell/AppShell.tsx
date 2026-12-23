@@ -318,8 +318,8 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span
                 className={`flex flex-col items-center justify-center transition-colors duration-150 ${
                   active
-                    ? "min-w-[58px] h-[56px] px-2 rounded-[18px] border border-[#690719] text-[#F3D0D6]"
-                    : "w-11 h-11 text-white/72"
+                    ? "w-[62px] h-[56px] rounded-[18px] border border-[#690719] text-[#F3D0D6]"
+                    : "w-[62px] h-[56px] text-white/72"
                 }`}
               >
                 <Icon
@@ -369,8 +369,8 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span
                 className={`flex flex-col items-center justify-center transition-colors duration-150 ${
                   active
-                    ? "min-w-[58px] h-[56px] px-2 rounded-[18px] border border-[#690719] text-[#F3D0D6]"
-                    : "w-11 h-11 text-white/72"
+                    ? "w-[62px] h-[56px] rounded-[18px] border border-[#690719] text-[#F3D0D6]"
+                    : "w-[62px] h-[56px] text-white/72"
                 }`}
               >
                 <Icon
