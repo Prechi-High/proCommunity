@@ -113,6 +113,10 @@ test("Editing a published post keeps its tags consistent", () => {
   assert.equal(edited.ok, true);
   const sql = read("supabase/migrations/20251223220000_community_posts.sql");
   assert.match(sql, /DELETE FROM public.community_post_tags WHERE post_id = post.id/);
+  const fixSql = read("supabase/migrations/20251224010000_save_community_post_tag_type_qualify.sql");
+  assert.match(fixSql, /DELETE FROM public\.community_post_tags AS cpt/);
+  assert.match(fixSql, /cpt\.tag_type/);
+  assert.match(fixSql, /v_tag_type text/);
 });
 
 function prodSafe() {
