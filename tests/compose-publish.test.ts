@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import {
   OFFLINE_PUBLISH_MESSAGE,
   PUBLISH_FAILED_MESSAGE,
+  clearWorkingDraft,
   humanPublishError,
   readSavedDrafts,
   readWorkingDraft,
@@ -80,6 +81,23 @@ test("Save draft stores the text, and it reappears under Drafts", () => {
   assert.match(compose, /Drafts \(\{localDrafts\.length \+ drafts\.length\}\)/);
   assert.match(compose, /saveLocalDraft/);
   assert.match(compose, /setBody\(draft\.body\)/);
+});
+
+test("A successful publish clears the working draft so the next composer opens empty", () => {
+  const compose = read("src/components/sheets/AskAndExperienceFlow.tsx");
+  assert.match(compose, /publishedClosed\.current = true/);
+  assert.match(compose, /setBody\(""\)/);
+  assert.match(compose, /if \(publishedClosed\.current\) \{\s*clearWorkingDraft\(\);/);
+  writeWorkingDraft({
+    mode: "question",
+    body: "Already published question.",
+    attached: [],
+    shareSkinType: false,
+    draftId: null,
+    updatedAt: new Date().toISOString(),
+  });
+  clearWorkingDraft();
+  assert.equal(readWorkingDraft(), null);
 });
 
 test("Closing with text shows the save-or-discard prompt", () => {
