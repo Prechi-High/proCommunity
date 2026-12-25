@@ -12,7 +12,6 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import { SafeImage } from "@/components/ui/Primitives";
 import { ComposeBodyEditor } from "@/components/posts/ComposeBodyEditor";
 import { PostTagStack, TagThumb } from "@/components/posts/TagVisuals";
 import {
@@ -104,6 +103,41 @@ function useVisibleViewport(active: boolean) {
   return box;
 }
 
+function composerInitials(name: string) {
+  return (
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? "")
+      .join("") || "U"
+  );
+}
+
+function ComposerAvatar({ src, name }: { src?: string; name: string }) {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) {
+    return (
+      <span
+        role="img"
+        aria-label={name}
+        className="w-10 h-10 rounded-full shrink-0 flex items-center justify-center bg-[#690719] text-white text-[13px] font-semibold"
+      >
+        {composerInitials(name)}
+      </span>
+    );
+  }
+  return (
+    <img
+      src={src}
+      alt={name}
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      className="w-10 h-10 rounded-full object-cover shrink-0"
+    />
+  );
+}
+
 function labelForHit(type: SearchTagType, hit: TagSearchHit) {
   if (type === "product") return hit.handle || productHandle(hit.name);
   if (type === "routine") return "@myroutines";
@@ -150,6 +184,7 @@ export function AskAndExperienceFlow({
   const fileRef = useRef<HTMLInputElement | null>(null);
   const cameraRef = useRef<HTMLInputElement | null>(null);
   const publishedClosed = useRef(false);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
 
   const placeholder =
     mode === "question" ? "What's happening?" : "Document how a product behaves over time.";
@@ -276,6 +311,54 @@ export function AskAndExperienceFlow({
     };
   }, [searchType, query, body]);
 
+  useEffect(() => {
+    if (!tagMenuOpen) return;
+    const onPointer = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      if (target.closest("[data-tag-menu]") || target.closest("[data-tag-toggle]")) return;
+      setTagMenuOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Backspace") return;
+      const editor = document.querySelector("[data-compose-editor='true']");
+      if (editor instanceof HTMLElement && document.activeElement === editor) return;
+      event.preventDefault();
+      setBody((value) => {
+        const at = Math.min(caret, value.length);
+        if (at > 0 && value.slice(0, at).endsWith("@")) {
+          const next = `${value.slice(0, at - 1)}${value.slice(at)}`;
+          setCaret(at - 1);
+          return next;
+        }
+        return value;
+      });
+      setTagMenuOpen(false);
+      bumpPaint();
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [tagMenuOpen, caret]);
+
+  useEffect(() => {
+    if (!tagMenuOpen) return;
+    const scroller = scrollRef.current;
+    const editor = scroller?.querySelector("[data-compose-editor='true']");
+    if (!scroller || !(editor instanceof HTMLElement)) return;
+    const view = scroller.getBoundingClientRect();
+    const box = editor.getBoundingClientRect();
+    if (box.height <= view.height) {
+      if (box.bottom > view.bottom) scroller.scrollTop += box.bottom - view.bottom;
+      if (box.top < view.top) scroller.scrollTop -= view.top - box.top;
+      return;
+    }
+    scroller.scrollTop += box.bottom - view.bottom;
+  }, [tagMenuOpen, body]);
+
   if (!open) return null;
 
   const openSearch = (type: SearchTagType) => {
@@ -360,6 +443,9 @@ export function AskAndExperienceFlow({
     setCaret(inserted.caret);
     setSearchType(null);
     bumpPaint();
+    requestAnimationFrame(() => {
+      if (scrollRef.current) scrollRef.current.scrollTop = 0;
+    });
     })();
   };
 
@@ -546,7 +632,7 @@ export function AskAndExperienceFlow({
             type="button"
             disabled={!canPost || busy}
             onClick={() => void persist(true)}
-            className="min-h-[36px] px-4 rounded-full bg-[#690719] text-white text-[14px] font-bold disabled:opacity-40"
+            className="min-h-[36px] px-4 rounded-full bg-[#690719] text-white text-[14px] font-bold disabled:bg-[#690719]/40 disabled:text-white"
           >
             Post
           </button>
@@ -660,54 +746,70 @@ export function AskAndExperienceFlow({
         </div>
       ) : (
         <>
-          <div className="flex-1 overflow-y-auto px-4 pt-4 space-y-3">
-            <div className="flex items-start gap-3">
-              <SafeImage
-                src={profile.avatarUrl}
-                alt={profile.displayName}
-                className="w-10 h-10 rounded-full object-cover shrink-0"
-              />
-              <div className="flex-1 min-w-0 space-y-2">
-                <span className="inline-flex min-h-[28px] px-3 rounded-full border border-[#690719]/30 text-[12.5px] font-semibold text-[#690719]">
-                  Everyone
-                </span>
-                <ComposeBodyEditor
-                  body={body}
-                  tags={attached}
-                  placeholder={placeholder}
-                  paintKey={paintKey}
-                  onChange={(next, source) => {
-                    const clamped = clampComposeChange(body, next, labels, source);
-                    if (clamped.limited) {
-                      setLimitMessage(POST_BODY_LIMIT_MESSAGE);
-                    } else {
-                      setLimitMessage(null);
-                    }
-                    setBody(clamped.body);
-                    if (source === "paste" || clamped.body !== next) bumpPaint();
-                  }}
-                  onCaret={setCaret}
-                  onAtTyped={() => setTagMenuOpen(true)}
-                />
-                {attached.length > 0 ? (
-                  <div className="flex flex-wrap gap-2">
-                    {attached.map((tag, index) => (
-                      <button
-                        key={`${tag.type}-${tag.targetId}`}
-                        type="button"
-                        aria-label={`Remove ${tagDisplayLabel(tag)}`}
-                        onClick={() => removeAttached(index)}
-                        className="min-h-[44px] px-2 inline-flex items-center gap-1 rounded-full border border-[#E8E7E5]"
-                      >
-                        <TagThumb tag={tag} />
-                        <span className="font-bold text-[#690719] dark:text-[#E78796]">{tagDisplayLabel(tag)}</span>
-                        <X size={14} />
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
+          <div ref={scrollRef} data-compose-scroll="true" className="flex-1 min-h-[72px] overflow-y-auto px-4 pt-3 space-y-3">
+            <div className="flex items-center gap-3">
+              <ComposerAvatar src={profile.avatarUrl} name={profile.displayName || "You"} />
+              <button
+                type="button"
+                aria-label="Audience: Everyone"
+                className="inline-flex min-h-[44px] items-center px-3 rounded-full border border-[#690719]/30 text-[12.5px] font-semibold text-[#690719]"
+              >
+                Everyone
+              </button>
             </div>
+            <ComposeBodyEditor
+              body={body}
+              tags={attached}
+              placeholder={placeholder}
+              paintKey={paintKey}
+              menuOpen={tagMenuOpen}
+              onChange={(next, source) => {
+                const clamped = clampComposeChange(body, next, labels, source);
+                if (clamped.limited) {
+                  setLimitMessage(POST_BODY_LIMIT_MESSAGE);
+                } else {
+                  setLimitMessage(null);
+                }
+                setBody(clamped.body);
+                if (source === "paste" || clamped.body !== next) bumpPaint();
+              }}
+              onCaret={setCaret}
+              onAtTyped={() => setTagMenuOpen(true)}
+              onAtCleared={() => setTagMenuOpen(false)}
+            />
+            {attached.length > 0 ? (
+              <div className="flex flex-wrap gap-2">
+                {attached.map((tag, index) => (
+                  <button
+                    key={`${tag.type}-${tag.targetId}`}
+                    type="button"
+                    aria-label={`Remove ${tagDisplayLabel(tag)}`}
+                    onClick={() => removeAttached(index)}
+                    className="min-h-[44px] px-2 inline-flex items-center gap-1 rounded-full border border-[#E8E7E5]"
+                  >
+                    <TagThumb tag={tag} />
+                    <span className="font-bold text-[#690719] dark:text-[#E78796]">{tagDisplayLabel(tag)}</span>
+                    <X size={14} />
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            {profile.skinType && profile.skinType.toLowerCase() !== "unknown" ? (
+              <button
+                type="button"
+                aria-pressed={shareSkinType}
+                onClick={toggleSkinType}
+                className={`min-h-[44px] px-3.5 rounded-full border text-[13px] font-semibold ${
+                  shareSkinType
+                    ? "bg-[#690719] text-white border-[#690719]"
+                    : "border-[#E8E7E5] text-[#690719]"
+                }`}
+              >
+                {shareSkinType
+                  ? sharedSkinChip(profile.skinType)
+                  : profile.skinType.charAt(0).toUpperCase() + profile.skinType.slice(1).toLowerCase()}
+              </button>
+            ) : null}
 
             {attached.some((tag) => tag.type === "product") ? (
               <div className="space-y-2">
@@ -734,21 +836,6 @@ export function AskAndExperienceFlow({
 
             {attached.length > 0 ? <PostTagStack tags={attached} /> : null}
 
-            <button
-              type="button"
-              onClick={toggleSkinType}
-              className={`min-h-[44px] px-3.5 rounded-full border text-[13px] font-semibold ${
-                shareSkinType
-                  ? "bg-[#690719] text-white border-[#690719]"
-                  : "border-[#E8E7E5] text-[#6B6B6B]"
-              }`}
-            >
-              {shareSkinType ? sharedSkinChip(profile.skinType) : "Share skin type"}
-            </button>
-
-            {plainLength < POST_BODY_MIN ? (
-              <p className="text-[12.5px] text-[#6B6B6B]">{POST_BODY_MIN_HINT}</p>
-            ) : null}
             {limitMessage && !searchType ? (
               <p className="text-[12.5px] text-[#690719] font-semibold">{limitMessage}</p>
             ) : null}
@@ -757,7 +844,10 @@ export function AskAndExperienceFlow({
           </div>
 
           {tagMenuOpen ? (
-            <div className="shrink-0 mx-4 mb-2 rounded-[16px] border border-[#E8E7E5] dark:border-[#2C2023] overflow-hidden bg-white dark:bg-[#0A0607]">
+            <div
+              data-tag-menu="true"
+              className="shrink-0 mx-4 mb-2 rounded-[16px] border border-[#E8E7E5] dark:border-[#2C2023] overflow-hidden bg-white dark:bg-[#0A0607]"
+            >
               {TAG_MENU_OPTIONS.map((option) => {
                 const Icon = iconFor(option.type);
                 return (
@@ -765,7 +855,7 @@ export function AskAndExperienceFlow({
                     key={option.type}
                     type="button"
                     onClick={() => openSearch(option.type)}
-                    className="w-full min-h-[48px] px-4 flex items-center gap-3 text-left hover:bg-[#F8F4F4] dark:hover:bg-[#1B1316]"
+                    className="w-full min-h-[44px] px-4 flex items-center gap-3 text-left hover:bg-[#F8F4F4] dark:hover:bg-[#1B1316]"
                   >
                     <Icon size={18} className="text-[#690719]" />
                     <span className="text-[14.5px] font-semibold">{option.label}</span>
@@ -775,9 +865,9 @@ export function AskAndExperienceFlow({
             </div>
           ) : null}
 
-          <div className="shrink-0 border-t border-[#E8E7E5] dark:border-[#261C1F] px-4 py-3 space-y-2">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1 text-[#690719]">
+          <div data-compose-toolbar="true" className="shrink-0 border-t border-[#E8E7E5] dark:border-[#261C1F] px-3 pt-1">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center text-[#690719]">
                 <button type="button" aria-label="Add image" onClick={() => fileRef.current?.click()} className="w-11 h-11 flex items-center justify-center">
                   <ImageIcon size={20} />
                 </button>
@@ -787,25 +877,25 @@ export function AskAndExperienceFlow({
                 <button type="button" aria-label="Add GIF" onClick={() => fileRef.current?.click()} className="w-11 h-11 flex items-center justify-center">
                   <Smile size={20} />
                 </button>
-                <button type="button" aria-label="Tag" onClick={() => setTagMenuOpen(true)} className="w-11 h-11 flex items-center justify-center">
+                <button
+                  type="button"
+                  aria-label="Tag"
+                  data-tag-toggle="true"
+                  onClick={() => setTagMenuOpen((openMenu) => !openMenu)}
+                  className="w-11 h-11 flex items-center justify-center"
+                >
                   <AtSign size={20} />
                 </button>
               </div>
-              <span className="text-[12.5px] tabular-nums text-[#6B6B6B]">{visibleCount} / 1,000</span>
+              <div className="text-right">
+                <span className="block text-[12.5px] tabular-nums text-[#6B6B6B]">{visibleCount} / 1,000</span>
+                {plainLength < POST_BODY_MIN ? (
+                  <span className="block text-[12px] text-[#6B6B6B]">{POST_BODY_MIN_HINT}</span>
+                ) : null}
+              </div>
             </div>
-            <p className="text-[12.5px] text-[#6B6B6B]">Everyone can reply.</p>
-            <button
-              type="button"
-              onClick={() => {
-                saveLocalDraft(workingSnapshot());
-                setLocalDrafts(readSavedDrafts());
-                if (isAuthenticated) void persist(false);
-              }}
-              className="text-[12.5px] font-semibold text-[#690719]"
-            >
-              Save draft
-            </button>
           </div>
+          <p className="shrink-0 px-4 pb-2 text-[12.5px] text-[#6B6B6B]">Everyone can reply.</p>
           <input ref={fileRef} type="file" accept="image/*" className="hidden" />
           <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" />
         </>
