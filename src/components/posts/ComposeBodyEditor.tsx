@@ -13,8 +13,8 @@ function escapeHtml(value: string) {
 function chipHtml(tag: ResolvedTag, index: number) {
   const label = tag.available === false ? "Unavailable" : tag.label || tagDisplayLabel(tag);
   const thumb = tag.thumbnailUrl
-    ? `<img src="${escapeHtml(tag.thumbnailUrl)}" alt="" width="${TAG_THUMB_PX}" height="${TAG_THUMB_PX}" style="width:${TAG_THUMB_PX}px;height:${TAG_THUMB_PX}px;border-radius:8px;object-fit:cover;" />`
-    : `<span style="width:${TAG_THUMB_PX}px;height:${TAG_THUMB_PX}px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:#EFEAEA;color:#690719;font-size:11px;font-weight:700;">${escapeHtml(tag.type.slice(0, 1).toUpperCase())}</span>`;
+    ? `<img src="${escapeHtml(tag.thumbnailUrl)}" alt="" width="${TAG_THUMB_PX}" height="${TAG_THUMB_PX}" style="width:${TAG_THUMB_PX}px;height:${TAG_THUMB_PX}px;border-radius:6px;object-fit:cover;" />`
+    : `<span style="width:${TAG_THUMB_PX}px;height:${TAG_THUMB_PX}px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;background:#EFEAEA;color:#690719;font-size:11px;font-weight:700;">${escapeHtml(tag.type.slice(0, 1).toUpperCase())}</span>`;
   return `<span contenteditable="false" data-tag-index="${index}" data-tag-thumb="inline" style="display:inline-flex;align-items:center;gap:4px;vertical-align:middle;margin:0 2px;min-height:44px;">${thumb}<strong style="color:#690719;font-weight:700;">${escapeHtml(label)}</strong></span>`;
 }
 

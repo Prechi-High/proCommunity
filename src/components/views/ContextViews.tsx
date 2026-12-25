@@ -78,6 +78,8 @@ import * as circleService from "@/services/circleService";
 import { loadCircleLinkedRoutinePreview } from "@/services/routineService";
 import { VideoCommentSheet } from "@/components/sheets/VideoCommentSheet";
 import { AFFILIATE_PRODUCTS, BEAUTY_DOMAINS, CATALOG_PRODUCTS, SAMPLE_MOMENT_MEDIA } from "@/data/runtimeData";
+import { getProductById } from "@/services/catalogService";
+import type { Product } from "@/types/unmask";
 import { CreatorProfileExperience } from "@/pages/ProfilePage";
 import { useModerationStore } from "@/store/useModerationStore";
 import { useNavigationStore } from "@/store/useNavigationStore";
@@ -129,8 +131,31 @@ function ContextHeader({
 /* 1. PRODUCT DETAIL */
 function ProductDetailView({ id }: { id: string }) {
   const [tab, setTab] = useState<"know" | "evidence" | "questions" | "buy">("know");
+  const catalogProduct = CATALOG_PRODUCTS.find((p) => p.id === id) as Product | undefined;
+  const [remoteProduct, setRemoteProduct] = useState<Product | null>(null);
+  const [productLoading, setProductLoading] = useState(!catalogProduct);
 
-  const product = CATALOG_PRODUCTS.find((p) => p.id === id);
+  useEffect(() => {
+    if (catalogProduct) {
+      setRemoteProduct(null);
+      setProductLoading(false);
+      return;
+    }
+    let active = true;
+    setProductLoading(true);
+    void getProductById(id)
+      .then((row) => {
+        if (active) setRemoteProduct(row);
+      })
+      .finally(() => {
+        if (active) setProductLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [id, catalogProduct]);
+
+  const product = catalogProduct || remoteProduct;
   const experiences = useUnmaskStore((s) => s.experiences);
   const questions = useUnmaskStore((s) => s.questions);
   const journeys = useUnmaskStore((s) => s.journeys);
@@ -143,6 +168,10 @@ function ProductDetailView({ id }: { id: string }) {
   const openAddShelfModal = useUnmaskStore((s) => s.openAddShelfModal);
   const openAskModal = useUnmaskStore((s) => s.openAskModal);
   const navigateContext = useUnmaskStore((s) => s.navigateContext);
+
+  if (productLoading) {
+    return <p className="text-[14px] text-[#6B6B6B]">Loading product…</p>;
+  }
 
   if (!product) {
     return (

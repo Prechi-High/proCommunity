@@ -17,6 +17,9 @@ import {
   validatePostWrite,
   validateStatusTransition,
   clampComposeChange,
+  composeBodyForSave,
+  sharedSkinChip,
+  PRODUCT_TAG_LIMIT_MESSAGE,
   POST_BODY_LIMIT_MESSAGE,
   POST_BODY_MAX,
 } from "../src/services/communityPostRules.ts";
@@ -68,8 +71,8 @@ test("Skin type is absent from every public response when the author did not opt
     skinTypeSnapshot: "Oily",
   });
   assert.equal(projected.skinTypeSnapshot, null);
-  const sql = read("supabase/migrations/20251223220000_community_posts.sql");
-  assert.match(sql, /IF post.share_skin_type THEN/);
+  const sql = read("supabase/migrations/20251225100000_hide_skin_type_when_logged_out.sql");
+  assert.match(sql, /IF post.share_skin_type AND auth.uid\(\) IS NOT NULL THEN/);
   assert.match(sql, /community_post_skin_snapshots/);
 });
 
@@ -198,7 +201,7 @@ test("Selected tags insert at the caret and can be removed", () => {
 test("A tag with no image shows the placeholder square", () => {
   const visuals = read("src/components/posts/TagVisuals.tsx");
   assert.match(visuals, /placeholder/);
-  assert.match(visuals, /rounded-\[8px\]/);
+  assert.match(visuals, /rounded-\[6px\]/);
   assert.match(visuals, /TAG_THUMB_PX/);
 });
 
@@ -224,7 +227,10 @@ test("Compose screen matches the X-style entry requirements", () => {
   assert.match(compose, /AtSign/);
   assert.doesNotMatch(compose, /HERO HEADER/);
   assert.match(compose, /Done \(\{selectedIds.length\}\)/);
-  assert.match(compose, /maximum of 5 products/);
+  assert.match(compose, /You can tag up to 5 products|PRODUCT_TAG_LIMIT_MESSAGE/);
+  assert.match(compose, /composeBodyForSave/);
+  assert.match(compose, /usageDuration/);
+  assert.match(compose, /initialPostId/);
 });
 
 test("Pasting text over the limit keeps the first 1,000 characters and shows the message", () => {
@@ -246,6 +252,38 @@ test("Pasting text over the limit keeps the first 1,000 characters and shows the
   const sql = read("supabase/migrations/20251225083000_community_post_body_limit_1000.sql");
   assert.match(sql, /char_length\(v_plain\) > 1000/);
   assert.match(sql, /community_posts_body_plain_len_check/);
+});
+
+test("Product search matches the generated handle and the sixth product is blocked with the tag limit copy", () => {
+  assert.equal(productHandle("Caro White Lightening Beauty Cream 500ml"), "@carowhite");
+  assert.equal(PRODUCT_TAG_LIMIT_MESSAGE, "You can tag up to 5 products.");
+  const result = validatePostWrite({
+    body: "Comparing lots of items here.",
+    tags: [1, 2, 3, 4, 5, 6].map((n) => ({ type: "product" as const, targetId: `p${n}` })),
+    context: ctx,
+  });
+  assert.equal(result.ok, false);
+  if (result.ok === false) assert.equal(result.error, "You can tag up to 5 products.");
+  const sql = read("supabase/migrations/20251225093000_attachment_search_and_labels.sql");
+  assert.match(sql, /community_product_handle\(p\.canonical_name\)/);
+  assert.match(sql, /You can tag up to 5 products/);
+  assert.match(sql, /'rejected', 'merged'/);
+  assert.match(sql, /WHEN sec\.section_type = 'night' THEN 'Evening'/);
+});
+
+test("Skin type share chip and saved body keep the inline tag without sending a skin tag row", () => {
+  assert.equal(sharedSkinChip("combination"), "Combination (Shared)");
+  const body = composeBodyForSave("Using this {{tag:0}} {{tag:1}}", [{ type: "product" }, { type: "skin_type" }], true);
+  assert.equal(body, "Using this {{tag:0}} {{tag:1}}");
+  const hidden = composeBodyForSave("Using this {{tag:0}} {{tag:1}}", [{ type: "product" }, { type: "skin_type" }], false);
+  assert.equal(hidden, "Using this {{tag:0}}");
+  const views = read("src/components/posts/TagVisuals.tsx");
+  assert.match(views, /sharedSkinChip/);
+  const feed = read("src/components/posts/CommunityPostViews.tsx");
+  assert.match(feed, /stopPropagation/);
+  assert.match(feed, /initialPostId=\{post\.id\}/);
+  const productView = read("src/components/views/ContextViews.tsx");
+  assert.match(productView, /getProductById\(id\)/);
 });
 
 test("Migration enables RLS on every community post table", () => {

@@ -90,6 +90,53 @@ test("save_community_post rejects a body over 1,000 characters", async () => {
   assert.equal(posts.data?.length ?? 0, 0);
 });
 
+test("product search finds carowhite by handle, and hidden attachments are rejected", async () => {
+  const client = await signedInClient();
+  const search = await client.rpc("search_community_tag_targets", {
+    p_type: "product",
+    p_query: "carowhite",
+    p_post_text: "",
+  });
+  assert.equal(search.error, null);
+  const hits = (search.data ?? []) as Array<{ name?: string; handle?: string; thumbnailUrl?: string | null }>;
+  assert.ok(hits.some((hit) => hit.handle === "@carowhite" && /Caro White/i.test(hit.name || "")));
+
+  const routines = await client.rpc("search_community_tag_targets", {
+    p_type: "routine",
+    p_query: "",
+    p_post_text: "",
+  });
+  assert.equal(routines.error, null);
+  const routineHits = (routines.data ?? []) as Array<{ id?: string; name?: string }>;
+  assert.equal(routineHits.some((hit) => hit.id === "1a95c052-1ff4-4aae-b260-a8899062bc99"), false);
+  assert.equal(routineHits.some((hit) => hit.id === "c6d023e5-4b2a-49d8-a428-8286c365875d"), false);
+
+  await assert.rejects(
+    () => savePost(client, `QA reject private routine ${Date.now()} cannot attach this.`, [
+      { type: "routine", target_id: "c6d023e5-4b2a-49d8-a428-8286c365875d" },
+    ]),
+    (err: unknown) => err instanceof Error && /private routine|follow or saved/i.test(err.message),
+  );
+  await assert.rejects(
+    () => savePost(client, `QA reject unfollowed routine ${Date.now()} cannot attach this.`, [
+      { type: "routine", target_id: "1a95c052-1ff4-4aae-b260-a8899062bc99" },
+    ]),
+    (err: unknown) => err instanceof Error && /follow or saved/i.test(err.message),
+  );
+  await assert.rejects(
+    () => savePost(client, `QA reject unpublished journey ${Date.now()} cannot attach this.`, [
+      { type: "journey", target_id: "8c9f0f43-6add-42d4-9d1f-e492247cea0e" },
+    ]),
+    (err: unknown) => err instanceof Error && /published journeys/i.test(err.message),
+  );
+  await assert.rejects(
+    () => savePost(client, `QA reject hidden circle ${Date.now()} cannot attach this.`, [
+      { type: "circle", target_id: "3796210e-c91f-426e-8ff6-43547db6400a" },
+    ]),
+    (err: unknown) => err instanceof Error && /not visible/i.test(err.message),
+  );
+});
+
 test("save_community_post with one product tag writes the post, the tag, and events", async () => {
   const client = await signedInClient();
   const body = `QA rpc product tag ${Date.now()} this cleanser feels gentle.`;

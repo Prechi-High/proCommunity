@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, Camera, Image as ImageIcon } from "lucide-react";
 import { SafeImage } from "@/components/ui/Primitives";
-import { CountRow, PostBodyText, PostTagStack } from "@/components/posts/TagVisuals";
+import { CountRow, PostAttachmentSkeleton, PostBodyText, PostTagStack } from "@/components/posts/TagVisuals";
+import { AskAndExperienceFlow } from "@/components/sheets/AskAndExperienceFlow";
 import {
   answerCommunityPost,
   fetchCommunityPost,
@@ -26,18 +27,21 @@ export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
       className="rounded-[20px] border border-[#E8E7E5] dark:border-[#261C1F] bg-white dark:bg-[#120C0E] p-4 space-y-3 cursor-pointer"
       onClick={() => navigateContext({ type: "post", id: post.id })}
     >
-      <p className="text-[12px] font-bold uppercase tracking-wide text-[#690719] dark:text-[#E78796]">
-        {post.type === "question" ? "Question" : "Experience"}
-      </p>
-      <div className="flex items-center gap-2.5">
-        <SafeImage src={post.authorAvatar} alt={post.authorName} className="w-10 h-10 rounded-full object-cover" />
-        <div className="min-w-0">
-          <p className="text-[14px] font-bold truncate">{post.authorName}</p>
-          <p className="text-[12px] text-[#6B6B6B]">{timeLabel(post.publishedAt || post.createdAt)}</p>
-        </div>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+        <span className="text-[12px] font-bold text-[#690719] dark:text-[#F0B4BE] shrink-0">
+          {post.type === "question" ? "Question" : "Experience"}
+        </span>
+        <SafeImage src={post.authorAvatar} alt={post.authorName} className="w-8 h-8 rounded-full object-cover shrink-0" />
+        <span className="text-[13px] font-bold">{post.authorName}</span>
+        {post.authorHandle ? <span className="text-[13px] text-[#5C5658] dark:text-[#C8C0C1]">@{post.authorHandle}</span> : null}
+        <span className="text-[12px] text-[#5C5658] dark:text-[#C8C0C1]">{timeLabel(post.publishedAt || post.createdAt)}</span>
       </div>
       <PostBodyText body={post.body} tags={post.tags} />
-      <PostTagStack tags={post.tags} />
+      {post.tags.length ? (
+        <div onClick={(event) => event.stopPropagation()}>
+          <PostTagStack tags={post.tags} />
+        </div>
+      ) : null}
       <CountRow answers={post.answerCount} likes={post.likeCount} shares={post.shareCount} />
     </article>
   );
@@ -68,6 +72,8 @@ export function CommunityPostDetail({ id }: { id: string }) {
   const [skinCard, setSkinCard] = useState<string | null>(null);
   const [unavailable, setUnavailable] = useState(false);
   const [routineDetail, setRoutineDetail] = useState<ResolvedTag | null>(null);
+  const [editing, setEditing] = useState(false);
+  const profileId = useUnmaskStore((s) => s.profile.id);
 
   const reload = async () => {
     setLoading(true);
@@ -128,7 +134,15 @@ export function CommunityPostDetail({ id }: { id: string }) {
     );
   }
 
-  if (loading) return <p className="text-[14px] text-[#6B6B6B]">Loading post…</p>;
+  if (loading) {
+    return (
+      <div className="max-w-2xl mx-auto space-y-3" aria-busy="true" aria-label="Loading post">
+        <div className="h-8 w-40 rounded-full bg-[#EFEAEA] dark:bg-[#2A1E22] animate-pulse" />
+        <div className="h-16 rounded-[16px] bg-[#EFEAEA] dark:bg-[#2A1E22] animate-pulse" />
+        <PostAttachmentSkeleton />
+      </div>
+    );
+  }
   if (!post) {
     return (
       <div className="space-y-3">
@@ -141,42 +155,51 @@ export function CommunityPostDetail({ id }: { id: string }) {
   }
 
   return (
-    <div className="max-w-2xl mx-auto pb-28 space-y-4">
-      <header className="flex items-center gap-2">
-        <button type="button" onClick={popContext} aria-label="Go back" className="w-11 h-11 flex items-center justify-center">
+    <div className="max-w-2xl mx-auto pb-40 space-y-4">
+      <header className="flex items-start gap-2 min-w-0">
+        <button type="button" onClick={popContext} aria-label="Go back" className="w-11 h-11 flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#690719]">
           <ArrowLeft size={20} />
         </button>
-        <h1 className="text-[17px] font-bold">{post.type === "question" ? "Question" : "Experience"}</h1>
+        <div className="min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-1 pt-2">
+          <span className="text-[12px] font-bold text-[#690719] dark:text-[#F0B4BE]">
+            {post.type === "question" ? "Question" : "Experience"}
+          </span>
+          <SafeImage src={post.authorAvatar} alt={post.authorName} className="w-8 h-8 rounded-full object-cover shrink-0" />
+          <h1 className="text-[13px] font-bold">{post.authorName}</h1>
+          {post.authorHandle ? <span className="text-[13px] text-[#5C5658] dark:text-[#C8C0C1]">@{post.authorHandle}</span> : null}
+          <span className="text-[12px] text-[#5C5658] dark:text-[#C8C0C1]">{timeLabel(post.publishedAt || post.createdAt)}</span>
+        </div>
       </header>
 
-      <div className="flex items-center gap-3">
-        <SafeImage src={post.authorAvatar} alt={post.authorName} className="w-12 h-12 rounded-full object-cover" />
-        <div>
-          <p className="text-[15px] font-bold">{post.authorName}</p>
-          <p className="text-[12px] text-[#6B6B6B]">{post.authorHandle ? `@${post.authorHandle}` : ""}</p>
-        </div>
-      </div>
-
       <PostBodyText body={post.body} tags={post.tags} interactive onTagClick={openTag} />
-      <PostTagStack tags={post.tags} interactive onTagClick={openTag} />
-      <p className="text-[12px] text-[#6B6B6B]">{timeLabel(post.publishedAt || post.createdAt)}</p>
-      <CountRow answers={post.answerCount} likes={post.likeCount} shares={post.shareCount} />
-      <div className="flex gap-2">
+      {post.tags.length ? <PostTagStack tags={post.tags} interactive onTagClick={openTag} /> : null}
+      {profileId && profileId === post.authorId ? (
         <button
           type="button"
           className="min-h-[44px] px-3 text-[13px] font-semibold text-[#690719]"
-          onClick={() => void reactToCommunityPost(post.id, "like").then(setPost)}
+          onClick={() => setEditing(true)}
         >
-          Like
+          Edit
         </button>
-        <button
-          type="button"
-          className="min-h-[44px] px-3 text-[13px] font-semibold text-[#690719]"
-          onClick={() => void reactToCommunityPost(post.id, "share").then(setPost)}
-        >
-          Share
-        </button>
-      </div>
+      ) : null}
+      {editing ? (
+        <AskAndExperienceFlow
+          mode={post.type}
+          open={editing}
+          initialPostId={post.id}
+          onClose={() => {
+            setEditing(false);
+            void reload();
+          }}
+        />
+      ) : null}
+      <CountRow
+        answers={post.answerCount}
+        likes={post.likeCount}
+        shares={post.shareCount}
+        onLike={() => void reactToCommunityPost(post.id, "like").then(setPost)}
+        onShare={() => void reactToCommunityPost(post.id, "share").then(setPost)}
+      />
 
       <section className="space-y-3">
         {post.answers.map((answer) => (
