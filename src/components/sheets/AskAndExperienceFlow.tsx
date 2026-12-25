@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import {
   AtSign,
   Camera,
@@ -16,6 +16,7 @@ import { SafeImage } from "@/components/ui/Primitives";
 import { ComposeBodyEditor } from "@/components/posts/ComposeBodyEditor";
 import { PostTagStack, TagThumb } from "@/components/posts/TagVisuals";
 import {
+  fetchCommunityPost,
   fetchMyDrafts,
   resolveTagPreview,
   saveCommunityPost,
@@ -30,7 +31,9 @@ import {
   POST_BODY_MIN,
   POST_BODY_MIN_HINT,
   PRODUCT_TAG_LIMIT,
+  PRODUCT_TAG_LIMIT_MESSAGE,
   SEARCH_PLACEHOLDERS,
+  sharedSkinChip,
   TAG_MENU_OPTIONS,
   insertTagTokens,
   plainTextFromBody,
@@ -38,6 +41,7 @@ import {
   removeTagToken,
   tagDisplayLabel,
   clampComposeChange,
+  composeBodyForSave,
   visibleComposeLength,
   type PostType,
   type SearchTagType,
@@ -63,6 +67,7 @@ interface AskAndExperienceFlowProps {
   onClose: () => void;
   initialProductId?: string;
   initialCircleId?: string;
+  initialPostId?: string;
 }
 
 type Attached = ResolvedTag & { searchName: string };
@@ -113,6 +118,7 @@ export function AskAndExperienceFlow({
   onClose,
   initialProductId,
   initialCircleId,
+  initialPostId,
 }: AskAndExperienceFlowProps) {
   const profile = useUnmaskStore((s) => s.profile);
   const isAuthenticated = useUnmaskStore((s) => s.isAuthenticated);
@@ -181,6 +187,25 @@ export function AskAndExperienceFlow({
     if (isAuthenticated) void fetchMyDrafts().then(setDrafts).catch(() => setDrafts([]));
     else setDrafts([]);
     setCaret(0);
+    if (initialPostId) {
+      setBody("");
+      setAttached([]);
+      setShareSkinType(false);
+      setDraftId(initialPostId);
+      bumpPaint();
+      void fetchCommunityPost(initialPostId)
+        .then((post) => {
+          if (!post) return;
+          const tags = post.tags.map((tag) => ({ ...tag, searchName: tag.name || tag.label }));
+          setBody(post.body);
+          setAttached(tags);
+          setShareSkinType(post.shareSkinType);
+          setDraftId(post.id);
+          bumpPaint();
+        })
+        .catch(() => setError("Could not load this post for editing."));
+      return;
+    }
     if (restored && restored.mode === mode && (restored.body.trim() || restored.attached.length)) {
       setBody(restored.body);
       setAttached(restored.attached);
@@ -222,7 +247,7 @@ export function AskAndExperienceFlow({
       }
     };
     void seed();
-  }, [open, mode, initialProductId, initialCircleId]);
+  }, [open, mode, initialProductId, initialCircleId, initialPostId]);
 
   useEffect(() => {
     if (!open) {
@@ -251,11 +276,6 @@ export function AskAndExperienceFlow({
     };
   }, [searchType, query, body]);
 
-  const tagsForStack = useMemo(
-    () => attached.filter((tag) => tag.type !== "skin_type"),
-    [attached],
-  );
-
   if (!open) return null;
 
   const openSearch = (type: SearchTagType) => {
@@ -278,7 +298,7 @@ export function AskAndExperienceFlow({
       const exists = current.includes(hit.id);
       if (exists) return current.filter((id) => id !== hit.id);
       if (searchType === "product" && current.length >= PRODUCT_TAG_LIMIT) {
-        setLimitMessage("You can attach a maximum of 5 products per post.");
+        setLimitMessage(PRODUCT_TAG_LIMIT_MESSAGE);
         return current;
       }
       setLimitMessage(null);
@@ -288,31 +308,46 @@ export function AskAndExperienceFlow({
 
   const confirmSearch = () => {
     if (!searchType) return;
-    const nextSelected = hits
-      .filter((hit) => selectedIds.includes(hit.id))
-      .map((hit) => {
-        const label = labelForHit(searchType, hit);
-        return {
-          type: searchType,
-          targetId: hit.id,
-          available: true,
-          label,
-          name: hit.name,
-          handle: hit.handle,
-          subtitle: hit.subtitle,
-          thumbnailUrl: hit.thumbnailUrl,
-          searchName: hit.name,
-        } satisfies Attached;
-      });
-    if (searchType === "product" && nextSelected.length > PRODUCT_TAG_LIMIT) {
-      setLimitMessage("You can attach a maximum of 5 products per post.");
+    const type = searchType;
+    const chosen = hits.filter((hit) => selectedIds.includes(hit.id));
+    if (type === "product" && chosen.length > PRODUCT_TAG_LIMIT) {
+      setLimitMessage(PRODUCT_TAG_LIMIT_MESSAGE);
       return;
+    }
+    void (async () => {
+    const nextSelected: Attached[] = [];
+    for (const hit of chosen) {
+      const label = labelForHit(type, hit);
+      let resolved: ResolvedTag | null = null;
+      try {
+        resolved = await resolveTagPreview(type, hit.id);
+      } catch {
+        resolved = null;
+      }
+      nextSelected.push({
+        type,
+        targetId: hit.id,
+        available: resolved?.available !== false,
+        label: resolved?.label || label,
+        name: resolved?.name || hit.name,
+        handle: resolved?.handle || hit.handle,
+        subtitle: resolved?.subtitle || hit.subtitle,
+        thumbnailUrl: resolved?.thumbnailUrl || hit.thumbnailUrl,
+        stepCount: resolved?.stepCount,
+        periods: resolved?.periods,
+        productThumbs: resolved?.productThumbs,
+        weekCurrent: resolved?.weekCurrent,
+        weekTotal: resolved?.weekTotal,
+        memberCount: resolved?.memberCount,
+        usageDuration: attached.find((tag) => tag.type === type && tag.targetId === hit.id)?.usageDuration ?? null,
+        searchName: hit.name,
+      });
     }
 
     let nextBody = body;
     let nextAttached = [...attached];
     for (let index = nextAttached.length - 1; index >= 0; index -= 1) {
-      if (nextAttached[index].type === searchType) {
+      if (nextAttached[index].type === type) {
         nextBody = removeTagToken(nextBody, index);
         nextAttached = nextAttached.filter((_, i) => i !== index);
       }
@@ -325,11 +360,45 @@ export function AskAndExperienceFlow({
     setCaret(inserted.caret);
     setSearchType(null);
     bumpPaint();
+    })();
   };
 
   const removeAttached = (index: number) => {
+    setAttached((rows) => {
+      if (rows[index]?.type === "skin_type") setShareSkinType(false);
+      return rows.filter((_, i) => i !== index);
+    });
     setBody((value) => removeTagToken(value, index));
-    setAttached((rows) => rows.filter((_, i) => i !== index));
+    bumpPaint();
+  };
+
+  const toggleSkinType = () => {
+    const skin = (profile.skinType || "").trim();
+    if (shareSkinType) {
+      const index = attached.findIndex((tag) => tag.type === "skin_type");
+      if (index >= 0) {
+        setBody((value) => removeTagToken(value, index));
+        setAttached((rows) => rows.filter((_, i) => i !== index));
+      }
+      setShareSkinType(false);
+      bumpPaint();
+      return;
+    }
+    if (!skin || skin.toLowerCase() === "unknown") return;
+    const skinTag: Attached = {
+      type: "skin_type",
+      targetId: skin,
+      available: true,
+      label: "@skintype",
+      name: skin,
+      subtitle: sharedSkinChip(skin),
+      searchName: skin,
+    };
+    const inserted = insertTagTokens(body, body.length, attached.length, 1);
+    setAttached([...attached, skinTag]);
+    setBody(inserted.body);
+    setShareSkinType(true);
+    setCaret(inserted.caret);
     bumpPaint();
   };
 
@@ -350,8 +419,10 @@ export function AskAndExperienceFlow({
       const post = await saveCommunityPost({
         postId: draftId,
         type: mode,
-        body,
-        tags: attached.map((tag) => ({ type: tag.type, targetId: tag.targetId })),
+        body: composeBodyForSave(body, attached, shareSkinType),
+        tags: attached
+          .filter((tag) => tag.type !== "skin_type")
+          .map((tag) => ({ type: tag.type, targetId: tag.targetId, usageDuration: tag.usageDuration ?? null })),
         shareSkinType,
         publish,
       });
@@ -412,8 +483,10 @@ export function AskAndExperienceFlow({
       void saveCommunityPost({
         postId: pending.draftId,
         type: pending.mode,
-        body: pending.body,
-        tags: pending.attached.map((tag) => ({ type: tag.type, targetId: tag.targetId })),
+        body: composeBodyForSave(pending.body, pending.attached, pending.shareSkinType),
+        tags: pending.attached
+          .filter((tag) => tag.type !== "skin_type")
+          .map((tag) => ({ type: tag.type, targetId: tag.targetId, usageDuration: tag.usageDuration ?? null })),
         shareSkinType: pending.shareSkinType,
         publish: pending.publish,
       })
@@ -636,18 +709,41 @@ export function AskAndExperienceFlow({
               </div>
             </div>
 
-            {tagsForStack.length > 0 ? <PostTagStack tags={tagsForStack} /> : null}
+            {attached.some((tag) => tag.type === "product") ? (
+              <div className="space-y-2">
+                {attached.map((tag, index) =>
+                  tag.type === "product" ? (
+                    <label key={`dur-${tag.targetId}`} className="flex items-center gap-2 text-[13px]">
+                      <span className="font-semibold text-[#690719]">{tagDisplayLabel(tag)}</span>
+                      <input
+                        value={tag.usageDuration || ""}
+                        onChange={(event) => {
+                          const value = event.target.value;
+                          setAttached((rows) =>
+                            rows.map((row, rowIndex) => (rowIndex === index ? { ...row, usageDuration: value } : row)),
+                          );
+                        }}
+                        placeholder="Days used, e.g. 21 days"
+                        className="flex-1 h-11 px-3 rounded-full bg-[#F4F1F1] dark:bg-[#1B1316] outline-none"
+                      />
+                    </label>
+                  ) : null,
+                )}
+              </div>
+            ) : null}
+
+            {attached.length > 0 ? <PostTagStack tags={attached} /> : null}
 
             <button
               type="button"
-              onClick={() => setShareSkinType((value) => !value)}
+              onClick={toggleSkinType}
               className={`min-h-[44px] px-3.5 rounded-full border text-[13px] font-semibold ${
                 shareSkinType
                   ? "bg-[#690719] text-white border-[#690719]"
                   : "border-[#E8E7E5] text-[#6B6B6B]"
               }`}
             >
-              {shareSkinType ? "Skin type shared" : "Share skin type"}
+              {shareSkinType ? sharedSkinChip(profile.skinType) : "Share skin type"}
             </button>
 
             {plainLength < POST_BODY_MIN ? (

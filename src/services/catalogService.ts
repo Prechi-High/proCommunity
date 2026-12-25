@@ -168,9 +168,19 @@ export async function getProductById(id: string): Promise<Product | null> {
   if (error || !data) return null;
   const c = Array.isArray((data as any).product_categories) ? (data as any).product_categories[0] : (data as any).product_categories;
   const v = Array.isArray((data as any).product_variants) ? (data as any).product_variants[0] : null;
+  let image = (data as any).metadata?.image_url ?? "";
+  if (!image) {
+    const images = await supabase
+      .from("product_images")
+      .select("image_url")
+      .eq("product_id", id)
+      .order("is_canonical", { ascending: false })
+      .limit(1);
+    image = images.data?.[0]?.image_url ?? "";
+  }
   return mapProduct({
     id: data.id, name: data.canonical_name, brand: data.brand_name, category: c?.name ?? "Other",
-    variant: v?.variant_name, canonicalKey: data.canonical_key, image: (data as any).metadata?.image_url ?? "",
+    variant: v?.variant_name, canonicalKey: data.canonical_key, image,
     officialUrl: (data as any).metadata?.official_url ?? "", description: data.description, form: v?.form, source: "catalog",
   });
 }

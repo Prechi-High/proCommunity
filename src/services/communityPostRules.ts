@@ -9,6 +9,7 @@ export type TagType = "product" | "routine" | "circle" | "journey" | "user" | "s
 export type SearchTagType = Exclude<TagType, "skin_type">;
 
 export const PRODUCT_TAG_LIMIT = 5;
+export const PRODUCT_TAG_LIMIT_MESSAGE = "You can tag up to 5 products.";
 export const POST_BODY_MIN = 10;
 export const POST_BODY_MAX = 1000;
 export const POST_BODY_LIMIT_MESSAGE = "Posts can be up to 1,000 characters.";
@@ -170,6 +171,29 @@ export function insertTagTokens(body: string, caret: number, startIndex: number,
   return { body: next, caret: prefix.length + tokens.length };
 }
 
+export function composeBodyForSave(
+  body: string,
+  tags: Array<{ type: string }>,
+  shareSkinType: boolean,
+): string {
+  const keep = new Map<number, number>();
+  let nextIndex = 0;
+  tags.forEach((tag, index) => {
+    if (tag.type !== "skin_type") {
+      keep.set(index, nextIndex);
+      nextIndex += 1;
+    }
+  });
+  let out = "";
+  for (const segment of parseComposeBody(body)) {
+    if (segment.kind === "text") out += segment.value;
+    else if (keep.has(segment.index)) out += `{{tag:${keep.get(segment.index)}}}`;
+  }
+  out = out.replace(/[ \t]{2,}/g, " ").trim();
+  if (shareSkinType) out = `${out} {{tag:${nextIndex}}}`.trim();
+  return out;
+}
+
 export function removeTagToken(body: string, removeIndex: number): string {
   const next = (body || "").replace(new RegExp(`\\{\\{tag:${removeIndex}\\}\\}`, "g"), "");
   return next.replace(TAG_TOKEN_RE, (_match, raw) => {
@@ -212,7 +236,7 @@ export function validatePostWrite(input: {
   const tags = input.tags ?? [];
   const productTags = tags.filter((tag) => tag.type === "product");
   if (productTags.length > PRODUCT_TAG_LIMIT) {
-    return { ok: false, error: "You can attach a maximum of 5 products per post." };
+    return { ok: false, error: PRODUCT_TAG_LIMIT_MESSAGE };
   }
 
   const seen = new Set<string>();
@@ -301,6 +325,13 @@ export function resolveUnavailable(entity: {
 
 export function answerCountsTowardTotal(answerAuthorId: string, postAuthorId: string): boolean {
   return answerAuthorId !== postAuthorId;
+}
+
+export function sharedSkinChip(skinType?: string | null): string {
+  const raw = (skinType || "").replace(/\s+skin$/i, "").trim();
+  if (!raw || raw.toLowerCase() === "unknown") return "Skin type (Shared)";
+  const label = raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase();
+  return `${label} (Shared)`;
 }
 
 export function usedDurationChip(duration?: string | null): string | null {
