@@ -77,7 +77,7 @@ export function ComposeBodyEditor({
   tags: ResolvedTag[];
   placeholder: string;
   paintKey: string;
-  onChange: (body: string) => void;
+  onChange: (body: string, source: "input" | "paste") => void;
   onCaret: (caret: number) => void;
   onAtTyped: () => void;
 }) {
@@ -114,10 +114,21 @@ export function ComposeBodyEditor({
         const root = ref.current;
         if (!root) return;
         const next = readEditorBody(root);
-        onChange(next);
+        onChange(next, "input");
         const caret = caretOffset(root);
         onCaret(caret);
         if (next.slice(0, caret).endsWith("@")) onAtTyped();
+      }}
+      onPaste={(event) => {
+        event.preventDefault();
+        const root = ref.current;
+        if (!root) return;
+        const pasted = event.clipboardData.getData("text/plain");
+        const current = readEditorBody(root);
+        const caret = caretOffset(root);
+        const next = `${current.slice(0, caret)}${pasted}${current.slice(caret)}`;
+        onChange(next, "paste");
+        onCaret(Math.min(caret + pasted.length, next.length));
       }}
       onKeyUp={() => {
         if (ref.current) onCaret(caretOffset(ref.current));

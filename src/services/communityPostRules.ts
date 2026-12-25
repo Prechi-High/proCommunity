@@ -10,7 +10,9 @@ export type SearchTagType = Exclude<TagType, "skin_type">;
 
 export const PRODUCT_TAG_LIMIT = 5;
 export const POST_BODY_MIN = 10;
-export const POST_BODY_MAX = 280;
+export const POST_BODY_MAX = 1000;
+export const POST_BODY_LIMIT_MESSAGE = "Posts can be up to 1,000 characters.";
+export const POST_BODY_MIN_HINT = "Add at least 10 characters.";
 export const TAG_THUMB_PX = 32;
 export const TAG_TOKEN_RE = /\{\{tag:(\d+)\}\}/g;
 
@@ -119,6 +121,44 @@ export function visibleComposeLength(body: string, labels: string[]): number {
   return visibleBodyLength(plainTextFromBody(body), labels);
 }
 
+export function trimComposeBodyToLimit(body: string, labels: string[], max = POST_BODY_MAX): string {
+  const segments = parseComposeBody(body);
+  let used = 0;
+  let out = "";
+  for (const segment of segments) {
+    if (segment.kind === "tag") {
+      const label = labels[segment.index] ?? "";
+      if (used + label.length > max) break;
+      used += label.length;
+      out += `{{tag:${segment.index}}}`;
+      continue;
+    }
+    const room = max - used;
+    if (room <= 0) break;
+    const piece = segment.value.slice(0, room);
+    used += piece.length;
+    out += piece;
+    if (piece.length < segment.value.length) break;
+  }
+  return out;
+}
+
+export function clampComposeChange(
+  previous: string,
+  next: string,
+  labels: string[],
+  source: "input" | "paste",
+): { body: string; limited: boolean } {
+  if (visibleComposeLength(next, labels) <= POST_BODY_MAX) {
+    return { body: next, limited: false };
+  }
+  if (source === "paste") {
+    const trimmed = trimComposeBodyToLimit(next, labels, POST_BODY_MAX);
+    return { body: trimmed || previous, limited: true };
+  }
+  return { body: previous, limited: true };
+}
+
 export function insertTagTokens(body: string, caret: number, startIndex: number, count: number): { body: string; caret: number } {
   const safeCaret = Math.max(0, Math.min(caret, body.length));
   const beforeRaw = body.slice(0, safeCaret).replace(/@$/, "");
@@ -166,7 +206,7 @@ export function validatePostWrite(input: {
     return { ok: false, error: "Post body must be at least 10 characters long." };
   }
   if (plain.length > POST_BODY_MAX) {
-    return { ok: false, error: "Post body cannot exceed 280 characters." };
+    return { ok: false, error: POST_BODY_LIMIT_MESSAGE };
   }
 
   const tags = input.tags ?? [];

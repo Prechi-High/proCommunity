@@ -5,7 +5,10 @@
 
 import { supabase } from "@/services/authClient";
 import {
+  POST_BODY_LIMIT_MESSAGE,
+  POST_BODY_MAX,
   detectMedicalClaims,
+  plainTextFromBody,
   validatePostWrite,
   validateStatusTransition,
   type PostStatus,
@@ -194,6 +197,10 @@ async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
 }
 
 export async function saveCommunityPost(input: WritePostInput): Promise<CommunityPostRecord> {
+  const plain = plainTextFromBody(input.body).trim();
+  if (plain.length > POST_BODY_MAX) {
+    throw new Error(POST_BODY_LIMIT_MESSAGE);
+  }
   const data = await rpc<Record<string, unknown>>("save_community_post", {
     p_post_id: input.postId || null,
     p_type: input.type,

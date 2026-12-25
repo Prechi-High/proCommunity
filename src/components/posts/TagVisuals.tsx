@@ -100,7 +100,7 @@ export function PostBodyText({
   const segments = parseComposeBody(body);
   const hasTokens = segments.some((segment) => segment.kind === "tag");
   return (
-    <p className="text-[16px] leading-relaxed text-[#111111] dark:text-[#F5F3F2] whitespace-pre-wrap">
+    <div className="text-[16px] leading-relaxed text-[#111111] dark:text-[#F5F3F2] whitespace-pre-wrap">
       {hasTokens
         ? segments.map((segment, index) => {
             if (segment.kind === "text") return <span key={`t-${index}`}>{segment.value}</span>;
@@ -128,7 +128,7 @@ export function PostBodyText({
               />
             ))
         : null}
-    </p>
+    </div>
   );
 }
 

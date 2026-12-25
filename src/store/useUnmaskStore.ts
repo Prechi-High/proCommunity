@@ -155,6 +155,8 @@ interface UnmaskState {
   // Auth state
   isAuthenticated: boolean;
   currentUser: any | null;
+  publishNotice: string | null;
+  setPublishNotice: (notice: string | null) => void;
   authModalOpen: boolean;
   authModalStep:
     | "gateway"
@@ -485,6 +487,8 @@ export const useUnmaskStore = create<UnmaskState>()(
 
       isAuthenticated: false,
       currentUser: null,
+      publishNotice: null,
+      setPublishNotice: (notice) => set({ publishNotice: notice }),
       authModalOpen: false,
       authModalStep: "gateway",
       pendingAction: null,
