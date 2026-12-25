@@ -64,22 +64,42 @@ export function caretOffset(root: HTMLElement) {
   return readEditorBody(holder).length;
 }
 
+function revealCaret(root: HTMLElement) {
+  const selection = window.getSelection();
+  if (!selection || selection.rangeCount === 0) return;
+  const range = selection.getRangeAt(0).cloneRange();
+  range.collapse(false);
+  const rect = range.getClientRects()[0] || root.getBoundingClientRect();
+  const scroller = root.closest("[data-compose-scroll]");
+  if (!(scroller instanceof HTMLElement)) {
+    root.scrollIntoView({ block: "nearest" });
+    return;
+  }
+  const box = scroller.getBoundingClientRect();
+  if (rect.bottom > box.bottom - 8) scroller.scrollTop += rect.bottom - box.bottom + 8;
+  if (rect.top < box.top + 8) scroller.scrollTop -= box.top + 8 - rect.top;
+}
+
 export function ComposeBodyEditor({
   body,
   tags,
   placeholder,
   paintKey,
+  menuOpen,
   onChange,
   onCaret,
   onAtTyped,
+  onAtCleared,
 }: {
   body: string;
   tags: ResolvedTag[];
   placeholder: string;
   paintKey: string;
+  menuOpen?: boolean;
   onChange: (body: string, source: "input" | "paste") => void;
   onCaret: (caret: number) => void;
   onAtTyped: () => void;
+  onAtCleared?: () => void;
 }) {
   const ref = useRef<HTMLDivElement | null>(null);
 
@@ -87,6 +107,10 @@ export function ComposeBodyEditor({
     const root = ref.current;
     if (!root) return;
     root.innerHTML = bodyToEditorHtml(body, tags);
+    if (menuOpen) {
+      root.blur();
+      return;
+    }
     root.focus();
     const selection = window.getSelection();
     if (!selection) return;
@@ -95,9 +119,21 @@ export function ComposeBodyEditor({
     range.collapse(false);
     selection.removeAllRanges();
     selection.addRange(range);
+    revealCaret(root);
     // Paint only when the parent asks, so typing does not reset the caret.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paintKey]);
+
+  useEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    if (menuOpen) {
+      root.blur();
+      window.getSelection()?.removeAllRanges();
+      return;
+    }
+    if (document.activeElement !== root) root.focus();
+  }, [menuOpen]);
 
   return (
     <div
@@ -109,7 +145,10 @@ export function ComposeBodyEditor({
       suppressContentEditableWarning
       data-placeholder={placeholder}
       data-empty={body.trim() ? "false" : "true"}
-      className="w-full min-h-[140px] bg-transparent text-[18px] leading-7 outline-none whitespace-pre-wrap empty:before:content-[attr(data-placeholder)] data-[empty=true]:before:content-[attr(data-placeholder)] data-[empty=true]:before:text-[#8E8587] data-[empty=true]:before:pointer-events-none"
+      data-compose-editor="true"
+      className={`w-full min-h-[72px] overflow-hidden bg-transparent text-[18px] leading-7 outline-none whitespace-pre-wrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden empty:before:content-[attr(data-placeholder)] data-[empty=true]:before:content-[attr(data-placeholder)] data-[empty=true]:before:text-[#8E8587] data-[empty=true]:before:pointer-events-none ${
+        menuOpen ? "caret-transparent" : ""
+      }`}
       onInput={() => {
         const root = ref.current;
         if (!root) return;
@@ -118,6 +157,8 @@ export function ComposeBodyEditor({
         const caret = caretOffset(root);
         onCaret(caret);
         if (next.slice(0, caret).endsWith("@")) onAtTyped();
+        else onAtCleared?.();
+        requestAnimationFrame(() => revealCaret(root));
       }}
       onPaste={(event) => {
         event.preventDefault();
@@ -129,6 +170,7 @@ export function ComposeBodyEditor({
         const next = `${current.slice(0, caret)}${pasted}${current.slice(caret)}`;
         onChange(next, "paste");
         onCaret(Math.min(caret + pasted.length, next.length));
+        requestAnimationFrame(() => revealCaret(root));
       }}
       onKeyUp={() => {
         if (ref.current) onCaret(caretOffset(ref.current));
