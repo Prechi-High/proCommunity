@@ -143,6 +143,7 @@ export function AskAndExperienceFlow({
   const [paintKey, setPaintKey] = useState("0");
   const fileRef = useRef<HTMLInputElement | null>(null);
   const cameraRef = useRef<HTMLInputElement | null>(null);
+  const publishedClosed = useRef(false);
 
   const placeholder =
     mode === "question" ? "What's happening?" : "Document how a product behaves over time.";
@@ -224,7 +225,14 @@ export function AskAndExperienceFlow({
   }, [open, mode, initialProductId, initialCircleId]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      publishedClosed.current = false;
+      return;
+    }
+    if (publishedClosed.current) {
+      clearWorkingDraft();
+      return;
+    }
     writeWorkingDraft(workingSnapshot());
   }, [open, mode, body, attached, shareSkinType, draftId]);
 
@@ -351,6 +359,10 @@ export function AskAndExperienceFlow({
       clearPendingPublish();
       if (post.warning) setWarning(post.warning);
       if (publish) {
+        publishedClosed.current = true;
+        setBody("");
+        setAttached([]);
+        setDraftId(null);
         clearWorkingDraft();
         await refreshCommunityFeed();
         setPublishNotice(PUBLISH_SUCCESS_MESSAGE);
@@ -408,6 +420,10 @@ export function AskAndExperienceFlow({
         .then(async (post) => {
           clearPendingPublish();
           if (!pending.publish) return;
+          publishedClosed.current = true;
+          setBody("");
+          setAttached([]);
+          setDraftId(null);
           clearWorkingDraft();
           await refreshCommunityFeed();
           setPublishNotice(PUBLISH_SUCCESS_MESSAGE);
