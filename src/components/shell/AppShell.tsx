@@ -337,8 +337,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           onClick={() => setCreateSheetOpen(true)}
           className="min-h-[48px] min-w-[44px] w-full flex items-center justify-center cursor-pointer"
         >
-          <span className="w-11 h-11 rounded-full flex items-center justify-center text-white/92">
-            <Plus size={26} strokeWidth={1.8} />
+          <span
+            data-nav-create="true"
+            className="w-11 h-11 rounded-full flex items-center justify-center text-white bg-[linear-gradient(180deg,#9A2340_0%,#690719_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_0_0_1px_rgba(255,255,255,0.16),0_6px_14px_rgba(105,7,25,0.42)] transition-transform duration-150 active:scale-[0.96]"
+          >
+            <Plus size={24} strokeWidth={2.15} />
           </span>
         </button>
 
