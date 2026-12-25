@@ -251,7 +251,7 @@ export function AuthModal() {
 
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+    <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
       <div className="relative w-full max-w-md bg-[#FDFCFB] dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] rounded-[28px] shadow-2xl flex flex-col max-h-[92vh] overflow-visible">
         
         {/* Top Header Bar */}

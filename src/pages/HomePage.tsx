@@ -21,6 +21,7 @@ export function HomePage() {
   const communityFeedPage = useUnmaskStore((s) => s.communityFeedPage);
   const refreshCommunityFeed = useUnmaskStore((s) => s.refreshCommunityFeed);
   const setCreateSheetOpen = useUnmaskStore((s) => s.setCreateSheetOpen);
+  const publishNotice = useUnmaskStore((s) => s.publishNotice);
 
   const handleQuickCategory = (id: (typeof QUICK_CATEGORIES)[number]["id"]) => {
     if (id === "products" || id === "brands") {
@@ -66,6 +67,12 @@ export function HomePage() {
           </button>
         ))}
       </section>
+
+      {publishNotice ? (
+        <p className="rounded-[14px] bg-[#F4F1F1] px-4 py-3 text-[14px] font-semibold text-[#690719]" role="status">
+          {publishNotice}
+        </p>
+      ) : null}
 
       {communityPosts.length === 0 ? (
         <EmptyState

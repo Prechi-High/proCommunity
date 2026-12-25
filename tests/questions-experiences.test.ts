@@ -16,6 +16,9 @@ import {
   tagDisplayLabel,
   validatePostWrite,
   validateStatusTransition,
+  clampComposeChange,
+  POST_BODY_LIMIT_MESSAGE,
+  POST_BODY_MAX,
 } from "../src/services/communityPostRules.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -117,6 +120,12 @@ test("Editing a published post keeps its tags consistent", () => {
   assert.match(fixSql, /DELETE FROM public\.community_post_tags AS cpt/);
   assert.match(fixSql, /cpt\.tag_type/);
   assert.match(fixSql, /v_tag_type text/);
+  const qualifiedSql = read("supabase/migrations/20251225080000_save_community_post_qualify_columns.sql");
+  assert.match(qualifiedSql, /DELETE FROM public\.community_post_tags AS cpt/);
+  assert.match(qualifiedSql, /cpt\.tag_type <> 'skin_type'/);
+  assert.match(qualifiedSql, /v_tag_type text/);
+  assert.doesNotMatch(qualifiedSql, /#variable_conflict/);
+  assert.match(qualifiedSql, /IF EXISTS \(/);
 });
 
 function prodSafe() {
@@ -216,6 +225,27 @@ test("Compose screen matches the X-style entry requirements", () => {
   assert.doesNotMatch(compose, /HERO HEADER/);
   assert.match(compose, /Done \(\{selectedIds.length\}\)/);
   assert.match(compose, /maximum of 5 products/);
+});
+
+test("Pasting text over the limit keeps the first 1,000 characters and shows the message", () => {
+  const pasted = "a".repeat(1200);
+  const result = clampComposeChange("", pasted, [], "paste");
+  assert.equal(POST_BODY_MAX, 1000);
+  assert.equal(result.limited, true);
+  assert.equal(result.body.length, 1000);
+  assert.equal(result.body, "a".repeat(1000));
+  assert.notEqual(result.body, "");
+  const typed = clampComposeChange("a".repeat(1000), "a".repeat(1001), [], "input");
+  assert.equal(typed.body, "a".repeat(1000));
+  assert.equal(typed.limited, true);
+  assert.equal(POST_BODY_LIMIT_MESSAGE, "Posts can be up to 1,000 characters.");
+  const compose = read("src/components/sheets/AskAndExperienceFlow.tsx");
+  assert.match(compose, /1,000/);
+  assert.match(compose, /POST_BODY_LIMIT_MESSAGE/);
+  assert.match(compose, /POST_BODY_MIN_HINT/);
+  const sql = read("supabase/migrations/20251225083000_community_post_body_limit_1000.sql");
+  assert.match(sql, /char_length\(v_plain\) > 1000/);
+  assert.match(sql, /community_posts_body_plain_len_check/);
 });
 
 test("Migration enables RLS on every community post table", () => {

@@ -25,7 +25,10 @@ import {
   type TagSearchHit,
 } from "@/services/communityPostService";
 import {
+  POST_BODY_LIMIT_MESSAGE,
   POST_BODY_MAX,
+  POST_BODY_MIN,
+  POST_BODY_MIN_HINT,
   PRODUCT_TAG_LIMIT,
   SEARCH_PLACEHOLDERS,
   TAG_MENU_OPTIONS,
@@ -34,11 +37,25 @@ import {
   productHandle,
   removeTagToken,
   tagDisplayLabel,
+  clampComposeChange,
   visibleComposeLength,
   type PostType,
   type SearchTagType,
 } from "@/services/communityPostRules";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
+import {
+  PUBLISH_SUCCESS_MESSAGE,
+  clearPendingPublish,
+  clearWorkingDraft,
+  humanPublishError,
+  readPendingPublish,
+  readSavedDrafts,
+  readWorkingDraft,
+  saveLocalDraft,
+  writePendingPublish,
+  writeWorkingDraft,
+  type ComposeSavedDraft,
+} from "@/services/composePublish";
 
 interface AskAndExperienceFlowProps {
   mode: PostType;
@@ -101,6 +118,8 @@ export function AskAndExperienceFlow({
   const isAuthenticated = useUnmaskStore((s) => s.isAuthenticated);
   const setAuthModalOpen = useUnmaskStore((s) => s.setAuthModalOpen);
   const refreshCommunityFeed = useUnmaskStore((s) => s.refreshCommunityFeed);
+  const setPublishNotice = useUnmaskStore((s) => s.setPublishNotice);
+  const setRoute = useUnmaskStore((s) => s.setRoute);
   const viewport = useVisibleViewport(open);
 
   const [body, setBody] = useState("");
@@ -116,6 +135,8 @@ export function AskAndExperienceFlow({
   const [error, setError] = useState<string | null>(null);
   const [draftsOpen, setDraftsOpen] = useState(false);
   const [drafts, setDrafts] = useState<CommunityPostRecord[]>([]);
+  const [localDrafts, setLocalDrafts] = useState<ComposeSavedDraft[]>([]);
+  const [closePrompt, setClosePrompt] = useState(false);
   const [draftId, setDraftId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [caret, setCaret] = useState(0);
@@ -128,15 +149,23 @@ export function AskAndExperienceFlow({
 
   const labels = attached.map((tag) => tagDisplayLabel(tag));
   const visibleCount = visibleComposeLength(body, labels);
-  const canPost = plainTextFromBody(body).trim().length >= 10 && visibleCount <= POST_BODY_MAX;
+  const plainLength = plainTextFromBody(body).trim().length;
+  const canPost = plainLength >= POST_BODY_MIN && visibleCount <= POST_BODY_MAX;
 
   const bumpPaint = () => setPaintKey((key) => String(Number(key) + 1));
 
+  const workingSnapshot = () => ({
+    mode,
+    body,
+    attached,
+    shareSkinType,
+    draftId,
+    updatedAt: new Date().toISOString(),
+  });
+
   useEffect(() => {
     if (!open) return;
-    setBody("");
-    setAttached([]);
-    setShareSkinType(false);
+    const restored = readWorkingDraft();
     setTagMenuOpen(false);
     setSearchType(null);
     setQuery("");
@@ -146,8 +175,23 @@ export function AskAndExperienceFlow({
     setWarning(null);
     setError(null);
     setDraftsOpen(false);
-    setDraftId(null);
+    setClosePrompt(false);
+    setLocalDrafts(readSavedDrafts());
+    if (isAuthenticated) void fetchMyDrafts().then(setDrafts).catch(() => setDrafts([]));
+    else setDrafts([]);
     setCaret(0);
+    if (restored && restored.mode === mode && (restored.body.trim() || restored.attached.length)) {
+      setBody(restored.body);
+      setAttached(restored.attached);
+      setShareSkinType(restored.shareSkinType);
+      setDraftId(restored.draftId);
+      bumpPaint();
+      return;
+    }
+    setBody("");
+    setAttached([]);
+    setShareSkinType(false);
+    setDraftId(null);
     bumpPaint();
 
     const seed = async () => {
@@ -178,6 +222,11 @@ export function AskAndExperienceFlow({
     };
     void seed();
   }, [open, mode, initialProductId, initialCircleId]);
+
+  useEffect(() => {
+    if (!open) return;
+    writeWorkingDraft(workingSnapshot());
+  }, [open, mode, body, attached, shareSkinType, draftId]);
 
   useEffect(() => {
     if (!searchType) return;
@@ -277,8 +326,14 @@ export function AskAndExperienceFlow({
   };
 
   const persist = async (publish: boolean) => {
+    writeWorkingDraft(workingSnapshot());
     if (!isAuthenticated) {
       setAuthModalOpen(true, "gateway", null);
+      return;
+    }
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      writePendingPublish({ ...workingSnapshot(), publish });
+      setError(humanPublishError(new Error("Failed to fetch"), false));
       return;
     }
     setBusy(true);
@@ -293,17 +348,80 @@ export function AskAndExperienceFlow({
         publish,
       });
       setDraftId(post.id);
+      clearPendingPublish();
       if (post.warning) setWarning(post.warning);
       if (publish) {
+        clearWorkingDraft();
         await refreshCommunityFeed();
+        setPublishNotice(PUBLISH_SUCCESS_MESSAGE);
+        setRoute("home");
         if (!post.warning) onClose();
+      } else {
+        saveLocalDraft({ ...workingSnapshot(), draftId: post.id });
+        setLocalDrafts(readSavedDrafts());
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save this post.");
+      const message = humanPublishError(err, typeof navigator === "undefined" ? true : navigator.onLine);
+      setError(message);
+      if (message.startsWith("No connection.")) {
+        writePendingPublish({ ...workingSnapshot(), publish });
+      }
     } finally {
       setBusy(false);
     }
   };
+
+  const saveDraftAndClose = () => {
+    saveLocalDraft(workingSnapshot());
+    setLocalDrafts(readSavedDrafts());
+    clearWorkingDraft();
+    setClosePrompt(false);
+    onClose();
+  };
+
+  const discardAndClose = () => {
+    clearWorkingDraft();
+    clearPendingPublish();
+    setBody("");
+    setAttached([]);
+    setClosePrompt(false);
+    onClose();
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const retry = () => {
+      const pending = readPendingPublish();
+      if (!pending || !isAuthenticated || navigator.onLine === false) return;
+      setBody(pending.body);
+      setAttached(pending.attached);
+      setShareSkinType(pending.shareSkinType);
+      setDraftId(pending.draftId);
+      void saveCommunityPost({
+        postId: pending.draftId,
+        type: pending.mode,
+        body: pending.body,
+        tags: pending.attached.map((tag) => ({ type: tag.type, targetId: tag.targetId })),
+        shareSkinType: pending.shareSkinType,
+        publish: pending.publish,
+      })
+        .then(async (post) => {
+          clearPendingPublish();
+          if (!pending.publish) return;
+          clearWorkingDraft();
+          await refreshCommunityFeed();
+          setPublishNotice(PUBLISH_SUCCESS_MESSAGE);
+          setRoute("home");
+          if (!post.warning) onClose();
+        })
+        .catch((err) => {
+          setError(humanPublishError(err, navigator.onLine));
+        });
+    };
+    window.addEventListener("online", retry);
+    if (navigator.onLine && readPendingPublish()) retry();
+    return () => window.removeEventListener("online", retry);
+  }, [open, isAuthenticated]);
 
   return (
     <div
@@ -311,7 +429,15 @@ export function AskAndExperienceFlow({
       style={{ top: viewport.top, height: viewport.height || "100dvh" }}
     >
       <header className="h-[56px] shrink-0 px-3 flex items-center justify-between border-b border-[#E8E7E5] dark:border-[#261C1F]">
-        <button type="button" onClick={onClose} aria-label="Close" className="w-11 h-11 rounded-full flex items-center justify-center">
+        <button
+          type="button"
+          onClick={() => {
+            if (body.trim() || attached.length) setClosePrompt(true);
+            else onClose();
+          }}
+          aria-label="Close"
+          className="w-11 h-11 rounded-full flex items-center justify-center"
+        >
           <X size={22} />
         </button>
         <div className="flex items-center gap-2">
@@ -319,11 +445,13 @@ export function AskAndExperienceFlow({
             type="button"
             onClick={() => {
               setDraftsOpen(true);
-              void fetchMyDrafts().then(setDrafts).catch(() => setDrafts([]));
+              setLocalDrafts(readSavedDrafts());
+              if (isAuthenticated) void fetchMyDrafts().then(setDrafts).catch(() => setDrafts([]));
+              else setDrafts([]);
             }}
             className="min-h-[44px] px-3 text-[14px] font-semibold"
           >
-            Drafts
+            Drafts ({localDrafts.length + drafts.length})
           </button>
           <button
             type="button"
@@ -399,7 +527,25 @@ export function AskAndExperienceFlow({
           <button type="button" onClick={() => setDraftsOpen(false)} className="text-[13px] font-semibold text-[#690719]">
             Back to compose
           </button>
-          {drafts.length === 0 ? <p className="text-[14px] text-[#6B6B6B]">No drafts yet.</p> : null}
+          {localDrafts.length + drafts.length === 0 ? <p className="text-[14px] text-[#6B6B6B]">No drafts yet.</p> : null}
+          {localDrafts.map((draft) => (
+            <button
+              key={draft.id}
+              type="button"
+              onClick={() => {
+                setDraftId(draft.draftId);
+                setBody(draft.body);
+                setAttached(draft.attached);
+                setShareSkinType(draft.shareSkinType);
+                setDraftsOpen(false);
+                bumpPaint();
+              }}
+              className="w-full min-h-[56px] p-3 rounded-[14px] border border-[#E8E7E5] text-left"
+            >
+              <p className="text-[12px] font-semibold text-[#690719]">{draft.mode === "question" ? "Question" : "Experience"}</p>
+              <p className="text-[14px] line-clamp-2">{plainTextFromBody(draft.body) || "Empty draft"}</p>
+            </button>
+          ))}
           {drafts.map((draft) => (
             <button
               key={draft.id}
@@ -441,13 +587,15 @@ export function AskAndExperienceFlow({
                   tags={attached}
                   placeholder={placeholder}
                   paintKey={paintKey}
-                  onChange={(next) => {
-                    const nextCount = visibleComposeLength(next, labels);
-                    if (nextCount > POST_BODY_MAX) {
-                      bumpPaint();
-                      return;
+                  onChange={(next, source) => {
+                    const clamped = clampComposeChange(body, next, labels, source);
+                    if (clamped.limited) {
+                      setLimitMessage(POST_BODY_LIMIT_MESSAGE);
+                    } else {
+                      setLimitMessage(null);
                     }
-                    setBody(next);
+                    setBody(clamped.body);
+                    if (source === "paste" || clamped.body !== next) bumpPaint();
                   }}
                   onCaret={setCaret}
                   onAtTyped={() => setTagMenuOpen(true)}
@@ -486,6 +634,12 @@ export function AskAndExperienceFlow({
               {shareSkinType ? "Skin type shared" : "Share skin type"}
             </button>
 
+            {plainLength < POST_BODY_MIN ? (
+              <p className="text-[12.5px] text-[#6B6B6B]">{POST_BODY_MIN_HINT}</p>
+            ) : null}
+            {limitMessage && !searchType ? (
+              <p className="text-[12.5px] text-[#690719] font-semibold">{limitMessage}</p>
+            ) : null}
             {warning ? <p className="text-[13px] text-amber-800 bg-amber-50 rounded-[12px] p-3">{warning}</p> : null}
             {error ? <p className="text-[13px] text-[#690719]">{error}</p> : null}
           </div>
@@ -525,12 +679,16 @@ export function AskAndExperienceFlow({
                   <AtSign size={20} />
                 </button>
               </div>
-              <span className="text-[12.5px] tabular-nums text-[#6B6B6B]">{visibleCount} / 280</span>
+              <span className="text-[12.5px] tabular-nums text-[#6B6B6B]">{visibleCount} / 1,000</span>
             </div>
             <p className="text-[12.5px] text-[#6B6B6B]">Everyone can reply.</p>
             <button
               type="button"
-              onClick={() => void persist(false)}
+              onClick={() => {
+                saveLocalDraft(workingSnapshot());
+                setLocalDrafts(readSavedDrafts());
+                if (isAuthenticated) void persist(false);
+              }}
               className="text-[12.5px] font-semibold text-[#690719]"
             >
               Save draft
@@ -540,6 +698,27 @@ export function AskAndExperienceFlow({
           <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" />
         </>
       )}
+      {closePrompt ? (
+        <div className="fixed inset-0 z-[95] bg-black/40 flex items-end sm:items-center justify-center p-4">
+          <div className="w-full max-w-sm rounded-[18px] bg-white p-4 space-y-3" role="dialog" aria-label="Save as draft?">
+            <p className="text-[16px] font-semibold">Save as draft?</p>
+            <button
+              type="button"
+              onClick={saveDraftAndClose}
+              className="w-full min-h-[44px] rounded-full bg-[#690719] text-white font-bold"
+            >
+              Save draft
+            </button>
+            <button
+              type="button"
+              onClick={discardAndClose}
+              className="w-full min-h-[44px] rounded-full border border-[#E8E7E5] font-semibold"
+            >
+              Discard
+            </button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
