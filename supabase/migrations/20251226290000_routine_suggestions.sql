@@ -208,13 +208,13 @@ BEGIN
     IF v_existing IS NULL THEN
       INSERT INTO public.routine_products (
         routine_id, routine_category_id, shelf_item_id, variant_id, introduced_at, status,
-        frequency_type, interval_days, weekdays, custom_schedule, times_of_day, required, sort_order
+        frequency_type, interval_days, weekdays, custom_schedule, required, sort_order
       )
       VALUES (
         p_routine_id, v_routine_category, v_shelf.id, v_shelf.variant_id, now(), 'active',
         v_frequency, v_interval, v_weekdays,
         jsonb_build_object('times', to_jsonb(v_times), 'note', left(coalesce(v_item->>'note', ''), 280)),
-        v_times, true, v_order
+        true, v_order
       )
       RETURNING id INTO v_existing;
 
@@ -237,7 +237,6 @@ BEGIN
           interval_days = v_interval,
           weekdays = v_weekdays,
           custom_schedule = jsonb_build_object('times', to_jsonb(v_times), 'note', left(coalesce(v_item->>'note', ''), 280)),
-          times_of_day = v_times,
           sort_order = v_order,
           updated_at = now()
       WHERE id = v_existing;
