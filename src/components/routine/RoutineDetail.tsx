@@ -173,7 +173,7 @@ export function RoutineDetail(props: Props) {
 
   const primary =
     status === "active" ? (
-      <button type="button" onClick={onCheckIn} disabled={routine.allDueComplete || todaySteps.length === 0} className={primaryButton}>
+      <button type="button" onClick={onCheckIn} disabled={busy || routine.allDueComplete || todaySteps.length === 0} className={primaryButton}>
         <Play size={16} />
         {routine.allDueComplete ? "Done for now" : todaySteps.length === 0 ? "Nothing due right now" : "Continue Today's Routine"}
       </button>
