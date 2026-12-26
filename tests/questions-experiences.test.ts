@@ -295,6 +295,9 @@ test("Owners can publish a routine so it can be attached to a question", () => {
   assert.match(service, /\.eq\("user_id", userId\)/);
   const compose = read("src/components/sheets/AskAndExperienceFlow.tsx");
   assert.match(compose, /Private routines stay hidden until you set them to Public/);
+  const answers = read("src/components/posts/CommunityPostViews.tsx");
+  assert.match(answers, /type="submit"/);
+  assert.match(answers, />\s*Send\s*</);
 });
 
 test("Migration enables RLS on every community post table", () => {
