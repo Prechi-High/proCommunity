@@ -39,6 +39,7 @@ import { ProductCommunityLists } from "@/components/posts/ProductCommunityLists"
 import { CircleDiscoverRail } from "@/components/discover/CircleDiscoverRail";
 import { listProducts, searchProducts } from "@/services/catalogService";
 import { searchPublicProfiles } from "@/services/momentEngagementService";
+import { MomentThumb } from "@/components/moments/MomentThumb";
 import { useNavigationStore } from "@/store/useNavigationStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import { DiscoverSearchBar } from "@/components/discover/DiscoverSearchBar";
@@ -196,8 +197,7 @@ function VideoMomentTile({
   onSelect: () => void;
   compact?: boolean;
 }) {
-  const views = moment.viewsCount ?? Math.max(moment.likes * 12, 4200);
-  const viewsLabel = formatCompactCount(views).toUpperCase();
+  const viewsLabel = formatCompactCount(moment.likes);
 
   return (
     <button
@@ -207,7 +207,7 @@ function VideoMomentTile({
         compact ? "min-w-[116px] w-[120px] sm:min-w-[138px] sm:w-[142px] shrink-0" : "w-full"
       } aspect-[3/4] rounded-[16px] overflow-hidden relative text-left group cursor-pointer bg-[#191114] border border-black/5 dark:border-[#261C1F]`}
     >
-      <SafeImage
+      <MomentThumb
         src={moment.media}
         alt={moment.caption}
         className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"

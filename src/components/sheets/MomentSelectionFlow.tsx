@@ -443,24 +443,6 @@ export function MomentSelectionFlow() {
       aria-label="Create a Moment"
       onClick={close}
     >
-      {/* Hidden native inputs for Gallery & Mobile Camera */}
-      <input
-        ref={galleryInputRef}
-        type="file"
-        accept="image/*,video/mp4,video/quicktime,video/webm,audio/*"
-        multiple
-        onChange={handleFilePicked}
-        className="sr-only"
-      />
-      <input
-        ref={cameraFileInputRef}
-        type="file"
-        accept="image/*,video/*"
-        capture="environment"
-        onChange={handleFilePicked}
-        className="sr-only"
-      />
-
       <div
         onClick={(e) => e.stopPropagation()}
         className={`relative w-full h-[100dvh] ${
@@ -469,6 +451,25 @@ export function MomentSelectionFlow() {
             : "sm:h-auto sm:max-h-[90vh]"
         } sm:max-w-[440px] sm:rounded-[30px] overflow-hidden bg-[#FCF9F8] dark:bg-[#0D0708] text-[#111111] dark:text-[#F5F3F2] border-0 sm:border sm:border-[#EAE0DF] dark:sm:border-[#261C1F] shadow-2xl flex flex-col`}
       >
+      {/* Hidden native inputs for Gallery & Mobile Camera */}
+      <input
+        ref={galleryInputRef}
+        type="file"
+        accept="image/*,video/mp4,video/quicktime,video/webm,audio/*"
+        multiple
+        onChange={handleFilePicked}
+        onClick={(event) => event.stopPropagation()}
+        className="sr-only"
+      />
+      <input
+        ref={cameraFileInputRef}
+        type="file"
+        accept="image/*,video/*"
+        capture="environment"
+        onChange={handleFilePicked}
+        onClick={(event) => event.stopPropagation()}
+        className="sr-only"
+      />
         {/* ============================================================ */}
         {/* FLOW 9a: UNIFIED ROUTINE MOMENT FLOW (MORNING & EVENING)     */}
         {/* ============================================================ */}

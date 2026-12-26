@@ -1717,6 +1717,10 @@ function MomentDetailView({ id }: { id: string }) {
   }, [id, setActiveVideo, setVideoPlaying]);
 
   useEffect(() => {
+    void useVideoCommentsStore.getState().loadComments(id);
+  }, [id]);
+
+  useEffect(() => {
     if (moments.some((moment) => moment.id === id)) return;
     void loadMomentById(id, profile.id).then((moment) => {
       if (!moment) return;

@@ -1137,7 +1137,7 @@ export const useUnmaskStore = create<UnmaskState>()(
                   }),
             }));
             if (!input.keepOpen && !hadCircleOrigin && !inCircleOrSession) {
-              nav.selectTab("home", { clearTabStack: true });
+              nav.selectTab("discover", { clearTabStack: true });
             }
           })
           .catch((error) => {

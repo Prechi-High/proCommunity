@@ -40,6 +40,7 @@ import {
 } from "@/components/ui/Primitives";
 import { VideoCommentSheet } from "@/components/sheets/VideoCommentSheet";
 import { MomentMediaStage } from "@/components/moments/MomentMediaStage";
+import { MomentThumb } from "@/components/moments/MomentThumb";
 import { loadFollowCounts } from "@/services/momentEngagementService";
 import { CATALOG_PRODUCTS, HOME_VISUALS } from "@/data/runtimeData";
 import { useModerationStore } from "@/store/useModerationStore";
@@ -127,9 +128,7 @@ function ProfileMomentGrid({
   return (
     <div className="-mx-4 sm:-mx-6 lg:mx-0 grid grid-cols-3 gap-[2px] lg:gap-1 lg:rounded-[4px] lg:overflow-hidden">
       {items.map((moment) => {
-        const viewsLabel = formatCompactCount(
-          moment.viewsCount ?? Math.max(1200, moment.likes * 12),
-        );
+        const viewsLabel = formatCompactCount(moment.likes);
         return (
           <button
             key={moment.id}
@@ -137,7 +136,7 @@ function ProfileMomentGrid({
             onClick={() => onOpen(moment.id)}
             className="relative w-full aspect-[3/4] overflow-hidden bg-[#F3F0EE] dark:bg-[#120C0E] group cursor-pointer"
           >
-            <SafeImage
+            <MomentThumb
               src={moment.media}
               alt={moment.caption}
               className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
@@ -276,6 +275,10 @@ export function CreatorProfileExperience({
     });
   }, [mode, selectedMomentId, setTabLocalSubScreen]);
 
+  useEffect(() => {
+    if (selectedMomentId) void useVideoCommentsStore.getState().loadComments(selectedMomentId);
+  }, [selectedMomentId]);
+
   const [nameDraft, setNameDraft] = useState(profile.displayName);
   const [handleDraft, setHandleDraft] = useState(profile.handle);
   const [bioDraft, setBioDraft] = useState(profile.bio);
@@ -413,8 +416,9 @@ export function CreatorProfileExperience({
     );
     const currentSeconds = Math.round((scrubProgress / 100) * 58);
     const timeFormatted = `0:${String(currentSeconds).padStart(2, "0")} / 0:58`;
-    const totalMomentComments = getTotalCommentsCount(
-      commentsByVideo[selectedMoment.id] ?? [],
+    const totalMomentComments = Math.max(
+      selectedMoment.comments ?? 0,
+      getTotalCommentsCount(commentsByVideo[selectedMoment.id] ?? []),
     );
 
     return (
