@@ -189,7 +189,7 @@ export function RoutineTracker({ routine, meta, onClose, onOpenCircle }: Props) 
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#FBE9EE] text-[12px] font-bold text-[#B0194A] dark:bg-[#211216]">{i + 1}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[14px] font-semibold">{item.productName}</span>
-                  <span className={`block text-[12px] ${muted}`}>{item.actionTitle}</span>
+                  {item.actionTitle && item.actionTitle !== "Other" ? <span className={`block text-[12px] ${muted}`}>{item.actionTitle}</span> : null}
                 </span>
                 <span className={`text-[11px] font-semibold ${muted}`}>
                   {item.completedToday ? "Used" : item.skippedToday ? "Skipped" : ""}
@@ -219,7 +219,7 @@ export function RoutineTracker({ routine, meta, onClose, onOpenCircle }: Props) 
             id: step.id,
             name: step.productName,
             brand: step.brand,
-            category: step.formatLabel,
+            category: step.formatLabel === "Other" ? null : step.formatLabel,
             imageUrl: step.image,
             modelUrl: step.model3dUrl ?? null,
             remainingPercent: percentLeft,

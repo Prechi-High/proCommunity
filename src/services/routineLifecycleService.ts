@@ -1,3 +1,4 @@
+import { isUuidId } from "@/lib/circleCompat";
 import { supabase } from "@/services/authClient";
 
 function client() {
@@ -156,6 +157,8 @@ export async function getRoutineProgress(routineId: string): Promise<RoutineProg
 }
 
 export async function listRoutineMeta(userId: string): Promise<Map<string, RoutineMeta>> {
+  // The store holds a placeholder profile until the session has loaded.
+  if (!isUuidId(userId)) return new Map();
   const db = client();
   const { data, error } = await db
     .from("routines")

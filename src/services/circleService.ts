@@ -205,11 +205,8 @@ export async function createCircle(input: {
 }
 
 export async function joinCircle(circleId: string): Promise<"joined" | "pending"> {
-  const db = client();
-  const circle = await getCircle(circleId);
-  if (!circle) throw new Error("Circle not found");
-  const rpc = circle.visibility === "public" ? "join_public_circle" : "request_to_join_circle";
-  const { data, error } = await db.rpc(rpc, { p_circle_id: circleId });
+  // Joins public circles directly and queues private ones, which non-members cannot read.
+  const { data, error } = await client().rpc("request_to_join_circle", { p_circle_id: circleId });
   if (error) throw error;
   return data === "pending" ? "pending" : "joined";
 }

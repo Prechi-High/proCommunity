@@ -1,3 +1,4 @@
+import { getPublicProfiles } from "@/services/publicProfiles";
 import { supabase } from "@/services/authClient";
 
 function client() {
@@ -117,10 +118,7 @@ export async function listCircleUpdates(): Promise<CircleUpdate[]> {
   if (content.error) throw content.error;
   const rows = [...(moments.data ?? []), ...(content.data ?? [])];
   const authorIds = [...new Set(rows.map((row) => String(row.author_id)))];
-  const { data: profiles } = authorIds.length
-    ? await db.from("profiles").select("id,display_name").in("id", authorIds)
-    : { data: [] as Array<{ id: string; display_name: string | null }> };
-  const names = new Map((profiles ?? []).map((p) => [String(p.id), p.display_name || "Member"]));
+  const names = await getPublicProfiles(db, authorIds);
   const ownerByCircle = new Map((owners.data ?? []).map((row) => [String(row.id), String(row.owner_id)]));
   const circleNames = new Map(circles.map((circle) => [circle.id, circle.name]));
   return rows
@@ -128,7 +126,7 @@ export async function listCircleUpdates(): Promise<CircleUpdate[]> {
       id: String(row.id),
       circleId: String(row.circle_id),
       circleName: circleNames.get(String(row.circle_id)) ?? "Circle",
-      authorName: names.get(String(row.author_id)) ?? "Member",
+      authorName: names.get(String(row.author_id))?.displayName ?? "Member",
       body: row.body ?? "Shared a new Moment",
       createdAt: String(row.created_at),
       fromCreator: ownerByCircle.get(String(row.circle_id)) === String(row.author_id),

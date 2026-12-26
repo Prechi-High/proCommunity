@@ -97,7 +97,7 @@ export function CircleBackgroundMedia({ circleId, mode, className, fallbackImage
       )}
       <div className="absolute inset-0 bg-gradient-to-t from-[#14060A]/80 via-transparent to-[#14060A]/30" />
       {mode === "circle-home" && showVideo ? (
-        <div className="absolute right-3 top-3 z-10 flex gap-2">
+        <div className="absolute bottom-3 right-3 z-10 flex gap-2">
           <button
             type="button"
             aria-label={paused ? "Play background video" : "Pause background video"}

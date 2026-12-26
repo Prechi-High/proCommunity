@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, MoreHorizontal } from "lucide-react";
 import { CircleBackgroundMedia } from "@/components/circles/CircleBackgroundMedia";
 import { CircleLiveHub } from "@/components/circles/CircleLiveHub";
@@ -17,6 +17,7 @@ import {
 import * as circleService from "@/services/circleService";
 import {
   getCircleIdentity,
+  getCirclePreview,
   joinCircleJourneyProgram,
   listCircleJourneys,
   listCircleMoments,
@@ -49,6 +50,7 @@ async function programCounts(circleId: string) {
 
 export function CircleHome({ circleId }: { circleId: string }) {
   const popContext = useNavigationStore((s) => s.popTabContext);
+  const navigateContext = useUnmaskStore((s) => s.navigateContext);
   const selectTab = useNavigationStore((s) => s.selectTab);
   const routines = useUnmaskStore((s) => s.routines);
   const profileId = useUnmaskStore((s) => s.profile.id);
@@ -62,6 +64,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
   const [membership, setMembership] = useState<string | null>(null);
   const [role, setRole] = useState<string | null>(null);
   const [managing, setManaging] = useState(false);
+  const [previewOnly, setPreviewOnly] = useState(false);
   const [journeys, setJourneys] = useState<CircleJourneyProgram[]>([]);
   const [programs, setPrograms] = useState<CircleRoutineProgram[]>([]);
   const [counts, setCounts] = useState<Record<"journeys" | "routines", Record<string, number>>>({ journeys: {}, routines: {} });
@@ -80,15 +83,26 @@ export function CircleHome({ circleId }: { circleId: string }) {
   const [trackingId, setTrackingId] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
 
+  const loadSeq = useRef(0);
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
+    const stale = () => seq !== loadSeq.current;
     setError(null);
     try {
       const identity = await getCircleIdentity(circleId);
+      if (stale()) return;
       if (!identity) {
-        setError("This Circle is private or no longer available.");
-        setCircle(null);
+        // Signed-out callers are refused, which leaves the unavailable message.
+        const preview = await getCirclePreview(circleId).catch(() => null);
+        if (stale()) return;
+        setCircle(preview);
+        setPreviewOnly(Boolean(preview));
+        setMembership(preview?.membership ?? null);
+        setRole(null);
+        if (!preview) setError("This Circle is private or no longer available.");
         return;
       }
+      setPreviewOnly(false);
       setCircle(identity);
       const [member, journeyRows, programRows, momentRows, contentRows, programTotals] = await Promise.all([
         isAuthenticated ? circleService.getMyCircleMembership(circleId) : Promise.resolve(null),
@@ -98,6 +112,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
         circleService.listCircleQuestionsAndExperiences(circleId).catch(() => []),
         isAuthenticated ? programCounts(circleId) : Promise.resolve({ journeys: {}, routines: {} }),
       ]);
+      if (stale()) return;
       setMembership(member?.status ?? null);
       setRole(member?.status === "active" ? member.role : null);
       setJourneys(journeyRows.filter((journey) => journey.status !== "draft" && journey.status !== "archived"));
@@ -106,9 +121,9 @@ export function CircleHome({ circleId }: { circleId: string }) {
       setContent(contentRows.map((row) => ({ id: row.id, body: row.body ?? null, type: row.type, createdAt: row.created_at })));
       setCounts(programTotals);
     } catch (err) {
-      setError(routineErrorMessage(err, "Could not load this Circle."));
+      if (!stale()) setError(routineErrorMessage(err, "Could not load this Circle."));
     } finally {
-      setLoading(false);
+      if (!stale()) setLoading(false);
     }
   }, [circleId, isAuthenticated]);
 
@@ -230,7 +245,9 @@ export function CircleHome({ circleId }: { circleId: string }) {
   return (
     <div className="mx-auto min-h-screen max-w-[480px] pb-24 text-[#22070B] dark:text-[#F5F3F2]">
       <div className="relative h-[300px] overflow-hidden rounded-[28px]">
-        <CircleBackgroundMedia circleId={circleId} mode="circle-home" className="absolute inset-0" />
+        <div className="absolute inset-0">
+          <CircleBackgroundMedia circleId={circleId} mode="circle-home" className="h-full w-full" />
+        </div>
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/30" />
         <div className="relative z-10 flex items-start justify-between p-4 text-white">
           <button type="button" aria-label="Back" onClick={popContext} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/35">
@@ -303,6 +320,8 @@ export function CircleHome({ circleId }: { circleId: string }) {
         </div>
       ) : null}
 
+      {previewOnly ? null : (
+      <>
       <section className="mt-5">
         <h2 className="text-[16px] font-bold">Moments</h2>
         <div className="mt-3 flex gap-3 overflow-x-auto pb-1">
@@ -315,7 +334,13 @@ export function CircleHome({ circleId }: { circleId: string }) {
           {moments.slice(0, 8).map((moment) => (
             <div key={moment.id} className="flex w-16 shrink-0 flex-col items-center gap-1">
               <span className="h-14 w-14 overflow-hidden rounded-full border-2 border-[#D6336C] bg-[#FBE9EE] dark:bg-[#211216]">
-                {moment.media[0]?.media_type === "image" ? <img src={moment.media[0].url} alt="" className="h-full w-full object-cover" /> : null}
+                {moment.media[0]?.media_type === "image" ? (
+                  <img src={moment.media[0].url} alt="" className="h-full w-full object-cover" />
+                ) : (
+                  <span aria-hidden className="flex h-full w-full items-center justify-center text-[18px] font-bold text-[#B0194A]">
+                    {moment.authorName.charAt(0).toUpperCase()}
+                  </span>
+                )}
               </span>
               <span className="w-full truncate text-center text-[11px]">{moment.authorName}</span>
             </div>
@@ -472,6 +497,24 @@ export function CircleHome({ circleId }: { circleId: string }) {
                   <div className="p-3">
                     <p className="text-[12px] font-semibold">{entry.moment.authorName}</p>
                     <p className="mt-1 text-[14px]">{entry.moment.body}</p>
+                    {entry.moment.circle_journey_id || entry.moment.product_id ? (
+                      <div className="mt-2 flex flex-wrap gap-2 text-[11px] font-semibold text-[#B0194A]">
+                        {entry.moment.circle_journey_id ? (
+                          <span className="rounded-full bg-[#FBE9EE] px-2.5 py-1 dark:bg-[#211216]">
+                            {journeys.find((journey) => journey.id === entry.moment.circle_journey_id)?.title ?? "Journey"}
+                          </span>
+                        ) : null}
+                        {entry.moment.product_id ? (
+                          <button
+                            type="button"
+                            onClick={() => navigateContext({ type: "product", id: entry.moment.product_id as string })}
+                            className="rounded-full bg-[#FBE9EE] px-2.5 py-1 dark:bg-[#211216]"
+                          >
+                            View product
+                          </button>
+                        ) : null}
+                      </div>
+                    ) : null}
                   </div>
                 </article>
               ) : (
@@ -484,6 +527,8 @@ export function CircleHome({ circleId }: { circleId: string }) {
           )}
         </div>
       </section>
+      </>
+      )}
 
       {composer ? (
         <CircleMomentComposer

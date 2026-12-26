@@ -1,3 +1,4 @@
+import { getPublicProfiles } from "@/services/publicProfiles";
 import { supabase } from "@/services/authClient";
 
 function client() {
@@ -84,6 +85,13 @@ export async function getCircleIdentity(circleId: string): Promise<CircleIdentit
   const { data, error } = await client().from("circles").select(IDENTITY_SELECT).eq("id", circleId).maybeSingle();
   if (error) throw error;
   return (data as CircleIdentity) ?? null;
+}
+
+/** Identity of a circle the caller cannot read yet (private, not an active member). */
+export async function getCirclePreview(circleId: string): Promise<(CircleIdentity & { membership: string | null }) | null> {
+  const { data, error } = await client().rpc("get_circle_preview", { p_circle_id: circleId });
+  if (error) throw error;
+  return (data as (CircleIdentity & { membership: string | null }) | null) ?? null;
 }
 
 export async function signedCircleMediaUrl(path: string | null | undefined): Promise<string | null> {
@@ -284,15 +292,12 @@ export async function listCircleMoments(circleId: string): Promise<CircleMoment[
   const rows = data ?? [];
   const authorIds = [...new Set(rows.map((row) => String(row.author_id)))];
   const momentIds = rows.map((row) => String(row.id));
-  const [{ data: profiles }, { data: media }] = await Promise.all([
-    authorIds.length
-      ? db.from("profiles").select("id, display_name, avatar_url").in("id", authorIds)
-      : Promise.resolve({ data: [] as Array<{ id: string; display_name: string | null; avatar_url: string | null }> }),
+  const [profileById, { data: media }] = await Promise.all([
+    getPublicProfiles(db, authorIds),
     momentIds.length
       ? db.from("moment_media").select("moment_id, storage_path, media_type, sort_order").in("moment_id", momentIds)
       : Promise.resolve({ data: [] as Array<{ moment_id: string; storage_path: string; media_type: string }> }),
   ]);
-  const profileById = new Map((profiles ?? []).map((p) => [String(p.id), p]));
   const mediaByMoment = new Map<string, Array<{ storage_path: string; media_type: string; url: string }>>();
   for (const item of media ?? []) {
     const url = (await signedCircleMediaUrl(item.storage_path)) ?? item.storage_path;
@@ -304,8 +309,8 @@ export async function listCircleMoments(circleId: string): Promise<CircleMoment[
     const profile = profileById.get(String(row.author_id));
     return {
       ...(row as Omit<CircleMoment, "authorName" | "authorAvatar" | "media">),
-      authorName: profile?.display_name || "Member",
-      authorAvatar: profile?.avatar_url ?? null,
+      authorName: profile?.displayName ?? "Member",
+      authorAvatar: profile?.avatarUrl ?? null,
       media: mediaByMoment.get(String(row.id)) ?? [],
     };
   });

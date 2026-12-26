@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { X } from "lucide-react";
+import { getCircleIdentity } from "@/services/circleProgramService";
 import { publishMoment, type MomentVisibility } from "@/services/momentService";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 
@@ -25,8 +26,8 @@ export function CircleMomentComposer({
   onPublished,
 }: Props) {
   const shelf = useUnmaskStore((s) => s.shelf);
-  const routines = useUnmaskStore((s) => s.routines);
   const profileId = useUnmaskStore((s) => s.profile.id);
+  const routines = useUnmaskStore((s) => s.routines).filter((routine) => routine.creatorId === profileId);
   const journeys = useUnmaskStore((s) => s.journeys).filter((journey) => journey.authorId === profileId);
   const [body, setBody] = useState("");
   const [files, setFiles] = useState<File[]>([]);
@@ -36,6 +37,14 @@ export function CircleMomentComposer({
   const [attachProduct, setAttachProduct] = useState(productId ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [publicCircle, setPublicCircle] = useState(false);
+
+  useEffect(() => {
+    if (!circleId) return;
+    getCircleIdentity(circleId)
+      .then((circle) => setPublicCircle(circle.visibility === "public"))
+      .catch(() => setPublicCircle(false));
+  }, [circleId]);
 
   const publish = async () => {
     setBusy(true);
@@ -119,7 +128,7 @@ export function CircleMomentComposer({
           {(circleId
             ? ([
                 ["circle", "Circle members"],
-                ["public", "Public, only if this Circle is public"],
+                ...(publicCircle ? ([["public", "Public"]] as const) : []),
                 ["private", "Only me"],
               ] as const)
             : ([

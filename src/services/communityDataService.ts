@@ -1,3 +1,4 @@
+import { getPublicProfiles } from "@/services/publicProfiles";
 import { isUuidId } from "@/lib/circleCompat";
 import { supabase } from "@/services/authClient";
 import { publishMoment } from "@/services/momentService";
@@ -129,8 +130,8 @@ async function listPublicMoments(): Promise<PulseMoment[]> {
   if (error) throw error;
   const rows = data ?? [];
   if (rows.length === 0) return [];
-  const [{ data: profiles }, { data: media }] = await Promise.all([
-    supabase.from("profiles").select("id,display_name,avatar_url").in("id", [...new Set(rows.map((row) => row.author_id))]),
+  const [profileById, { data: media }] = await Promise.all([
+    getPublicProfiles(supabase, rows.map((row) => String(row.author_id))),
     supabase.from("moment_media").select("moment_id,storage_path,sort_order").in("moment_id", rows.map((row) => row.id)).order("sort_order"),
   ]);
   const paths = (media ?? []).map((item) => String(item.storage_path));
@@ -138,18 +139,17 @@ async function listPublicMoments(): Promise<PulseMoment[]> {
     ? await supabase.storage.from("circle-media").createSignedUrls(paths, 60 * 60)
     : { data: [] as Array<{ path: string | null; signedUrl: string }> };
   const urlByPath = new Map((signed ?? []).map((item) => [item.path, item.signedUrl]));
-  const profileById = new Map((profiles ?? []).map((profile) => [profile.id, profile]));
   return rows.map((row) => {
     const urls = (media ?? [])
       .filter((item) => item.moment_id === row.id)
       .map((item) => urlByPath.get(String(item.storage_path)) ?? "")
       .filter(Boolean);
-    const profile = profileById.get(row.author_id);
+    const profile = profileById.get(String(row.author_id));
     return {
       id: String(row.id),
-      name: profile?.display_name || "Member",
+      name: profile?.displayName ?? "Member",
       creatorId: String(row.author_id),
-      face: profile?.avatar_url ?? "",
+      face: profile?.avatarUrl ?? "",
       media: urls[0] ?? "",
       caption: row.body ?? "",
       kind: "moment",
