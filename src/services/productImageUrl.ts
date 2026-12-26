@@ -2,12 +2,12 @@
 const BLOCKED_PRODUCT_IMAGE_HOSTS = ["static.sweetcare.com"];
 
 /**
- * Catalog rows can point at a blocked hotlink while metadata still has a photo
- * the product page already uses. Keep the card on a URL the browser can load.
+ * Catalog rows can point at a blocked hotlink while a brand photo of the same
+ * product can be shown. Keep the card on a URL the browser can load.
  */
 const PRODUCT_IMAGE_FALLBACKS: Record<string, string> = {
   "https://static.sweetcare.com/img/prd/max/v-638592533968347362/the-ordinary-017605td_01.jpg":
-    "https://www.caretobeauty.com/cdn-cgi/image/f=auto/media/catalog/product//t/h/the-ordinary-niacinamide-10-zinc-1-60ml-1.jpg",
+    "https://theordinary.com/on/demandware.static/-/Sites-deciem-master/default/dw2f8c0c0e/Images/products/The%20Ordinary/rdn-niacinamide-10pct-zinc-1pct-30ml.png",
 };
 
 export function loadableProductImage(url?: string | null): string | null {

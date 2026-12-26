@@ -54,7 +54,7 @@ test("Home Content opens a moment, circle strips show video frames, and blocked 
   assert.match(read("src/components/circles/CircleHome.tsx"), /mediaType=\{moment\.media\[0\]\.media_type\}/);
   assert.doesNotMatch(read("src/components/circles/CircleHome.tsx"), /media_type === "image"/);
   assert.match(read("src/components/moments/MomentThumb.tsx"), /currentTime/);
-  assert.match(read("src/services/productImageUrl.ts"), /caretobeauty\.com/);
+  assert.match(read("src/services/productImageUrl.ts"), /theordinary\.com/);
   assert.match(read("src/components/ui/Primitives.tsx"), /loadableProductImage/);
 });
 
