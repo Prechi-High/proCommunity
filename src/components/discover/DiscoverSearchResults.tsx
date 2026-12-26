@@ -1,8 +1,10 @@
+import { MomentThumb } from "@/components/moments/MomentThumb";
 import { SafeImage } from "@/components/ui/Primitives";
 import type {
   Product,
   CreatorProfile,
   Circle, Routine,
+  PulseMoment,
 } from "@/types/unmask";
 
 interface DiscoverSearchResultsProps {
@@ -10,10 +12,12 @@ interface DiscoverSearchResultsProps {
   creators: CreatorProfile[];
   circles: Circle[];
   routines: Routine[];
+  moments: PulseMoment[];
   onSelectProduct: (id: string) => void;
   onSelectCreator: (id: string) => void;
   onSelectCircle: (id: string) => void;
   onSelectRoutine: (id: string) => void;
+  onSelectMoment: (id: string) => void;
   query: string;
   onResetSearch: () => void;
 }
@@ -23,10 +27,12 @@ export function DiscoverSearchResults({
   creators,
   circles,
   routines,
+  moments,
   onSelectProduct,
   onSelectCreator,
   onSelectCircle,
   onSelectRoutine,
+  onSelectMoment,
   query,
   onResetSearch,
 }: DiscoverSearchResultsProps) {
@@ -34,7 +40,8 @@ export function DiscoverSearchResults({
     products.length > 0 ||
     creators.length > 0 ||
     circles.length > 0 ||
-    routines.length > 0;
+    routines.length > 0 ||
+    moments.length > 0;
 
   if (!hasAny) {
     return (
@@ -95,6 +102,44 @@ export function DiscoverSearchResults({
                   </p>
                   <p className="text-[12.5px] text-[#6B6B6B] dark:text-[#A8A1A2] truncate">
                     {p.brand} {p.price !== undefined ? `· $${p.price}` : ""}
+                  </p>
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {moments.length > 0 ? (
+        <section className="space-y-2.5">
+          <div className="flex items-center justify-between px-1">
+            <h2 className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[#6B6B6B] dark:text-[#A8A1A2]">
+              Moments
+            </h2>
+            <span className="text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2] tabular-nums">
+              {moments.length}
+            </span>
+          </div>
+          <div className="bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] rounded-[18px] divide-y divide-[#E8E7E5] dark:divide-[#261C1F] overflow-hidden">
+            {moments.map((moment) => (
+              <button
+                key={moment.id}
+                type="button"
+                onClick={() => onSelectMoment(moment.id)}
+                className="w-full p-3.5 flex items-center gap-3 text-left hover:bg-[#F9F8F7] dark:hover:bg-[#181013] transition-colors cursor-pointer"
+              >
+                <MomentThumb
+                  src={moment.media}
+                  mediaType={moment.mediaType}
+                  alt={moment.caption}
+                  className="w-12 h-12 rounded-[12px] object-cover shrink-0"
+                />
+                <div className="flex-1 min-w-0">
+                  <p className="text-[14px] font-semibold text-[#111111] dark:text-[#F5F3F2] truncate">
+                    {moment.name}
+                  </p>
+                  <p className="text-[12.5px] text-[#6B6B6B] dark:text-[#A8A1A2] truncate">
+                    {moment.caption}
                   </p>
                 </div>
               </button>
