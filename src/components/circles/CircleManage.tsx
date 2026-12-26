@@ -128,10 +128,18 @@ export function CircleManage({ circleId, onClose }: { circleId: string; onClose:
   }, [load]);
 
   useEffect(() => {
+    let stale = false;
     setStats(null);
     getCircleAnalytics(circleId, range)
-      .then(setStats)
-      .catch((err) => setError(routineErrorMessage(err, "Could not load analytics.")));
+      .then((next) => {
+        if (!stale) setStats(next);
+      })
+      .catch((err) => {
+        if (!stale) setError(routineErrorMessage(err, "Could not load analytics."));
+      });
+    return () => {
+      stale = true;
+    };
   }, [circleId, range, form]);
 
   const loadMembers = useCallback(async () => {
