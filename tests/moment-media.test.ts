@@ -31,6 +31,15 @@ test("Clip clocks use the real duration instead of a fixed 58 second bar", () =>
   assert.equal(formatClock(Number.NaN), "0:00");
 });
 
+test("Notification loads use GET, collage dots stay tappable, and profiles open", () => {
+  assert.match(read("src/services/inAppNotifications.ts"), /method: "GET"/);
+  assert.match(read("src/components/moments/MomentMediaStage.tsx"), /bottom-52/);
+  assert.match(read("src/components/moments/MomentMediaStage.tsx"), /onDurationChange/);
+  assert.match(read("src/App.tsx"), /<CreatorProfileOverlay \/>/);
+  assert.match(read("src/components/views/ContextViews.tsx"), /Save moment/);
+  assert.match(read("src/navigation/useDeepLinks.ts"), /\/moment\//);
+});
+
 test("Profile moment player no longer hardcodes the fake scrubber or routine chip", () => {
   const profile = read("src/pages/ProfilePage.tsx");
   assert.doesNotMatch(profile, /0:58/);

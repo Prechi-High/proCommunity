@@ -47,6 +47,10 @@
     {
       "source": "/circles/:path*",
       "destination": "/index.html"
+    },
+    {
+      "source": "/moment/:path*",
+      "destination": "/index.html"
     }
   ]
 }

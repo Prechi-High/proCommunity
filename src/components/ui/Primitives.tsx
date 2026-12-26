@@ -85,6 +85,10 @@ export function SafeImage({
 }) {
   const [failed, setFailed] = useState(false);
 
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
   if (!src || failed) {
     return (
       <div
@@ -364,7 +368,8 @@ export function MomentCard({ moment }: { moment: PulseMoment }) {
   const saved = !!savedMoments[moment.id];
   const hashtags = getMomentHashtags(moment);
 
-  const slides = moment.slides && moment.slides.length > 1 ? moment.slides : null;
+  const frames = [moment.media, ...(moment.slides ?? [])].filter(Boolean);
+  const slides = frames.length > 1 ? frames : null;
   const activeMedia = slides ? slides[slideIdx % slides.length] : moment.media;
 
   const metaParts = [

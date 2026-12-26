@@ -174,6 +174,7 @@ export function CreatorProfileExperience({
   const [isPlaying, setIsPlaying] = useState(true);
   const [clipTime, setClipTime] = useState({ current: 0, duration: 0 });
   const momentVideoRef = useRef<HTMLVideoElement | null>(null);
+  const momentAudioRef = useRef<HTMLAudioElement | null>(null);
 
   const [menuOpen, setMenuOpen] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
@@ -422,6 +423,7 @@ export function CreatorProfileExperience({
           moment={selectedMoment}
           playing={isPlaying}
           videoRef={momentVideoRef}
+          audioRef={momentAudioRef}
           onPlayback={setClipTime}
         />
         <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/10 to-black/85 pointer-events-none" />
@@ -741,10 +743,10 @@ export function CreatorProfileExperience({
               value={scrubProgress}
               onChange={(e) => {
                 const next = Number(e.target.value);
-                const video = momentVideoRef.current;
-                if (video && clipTime.duration > 0) {
-                  video.currentTime = (next / 100) * clipTime.duration;
-                  setClipTime({ current: video.currentTime, duration: clipTime.duration });
+                const media = momentVideoRef.current ?? momentAudioRef.current;
+                if (media && clipTime.duration > 0) {
+                  media.currentTime = (next / 100) * clipTime.duration;
+                  setClipTime({ current: media.currentTime, duration: clipTime.duration });
                 }
               }}
               aria-label="Scrub video timeline"

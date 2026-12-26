@@ -885,8 +885,22 @@ export function MomentSelectionFlow() {
                       Media ready · Pick a format below
                     </p>
                     <p className="text-[11px] text-[#6B5B5E] dark:text-[#A8A1A2] truncate">
-                      {selectedMediaLabel || "Selected from your library"}
+                      {selectedSlides.length
+                        ? `${selectedSlides.length + 1} photos${selectedSound ? " and sound" : ""}`
+                        : selectedMediaLabel || "Selected from your library"}
                     </p>
+                    {selectedSlides.length ? (
+                      <div className="mt-1.5 flex gap-1.5">
+                        {[selectedMedia, ...selectedSlides].map((src) => (
+                          <SafeImage
+                            key={src}
+                            src={src}
+                            alt="Collage photo"
+                            className="h-9 w-9 rounded-[8px] object-cover"
+                          />
+                        ))}
+                      </div>
+                    ) : null}
                   </div>
                   <button
                     type="button"

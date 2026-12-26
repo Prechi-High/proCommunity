@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type TouchEvent } from "react";
 import { ArrowLeft, BadgeCheck } from "lucide-react";
 import { CreatorProfileExperience } from "@/pages/ProfilePage";
+import { loadPublicProfileCard } from "@/services/momentEngagementService";
 import { useNavigationStore } from "@/store/useNavigationStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
+import type { CreatorProfile } from "@/types/unmask";
 
 const TRANSITION_MS = 280;
 
@@ -22,6 +24,8 @@ export function CreatorProfileOverlay() {
   const [isVisible, setIsVisible] = useState(false);
   const [dragX, setDragX] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
+  const [loadedCreator, setLoadedCreator] = useState<CreatorProfile | null>(null);
+  const [profileLoading, setProfileLoading] = useState(false);
 
   const edgeTouchRef = useRef<{
     active: boolean;
@@ -123,10 +127,52 @@ export function CreatorProfileOverlay() {
     }
   };
 
+  useEffect(() => {
+    if (!renderedCreatorId || renderedCreatorId === profile.id) {
+      setLoadedCreator(null);
+      setProfileLoading(false);
+      return;
+    }
+    if (creators.some((item) => item.id === renderedCreatorId)) {
+      setLoadedCreator(null);
+      setProfileLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setProfileLoading(true);
+    void loadPublicProfileCard(renderedCreatorId).then((card) => {
+      if (cancelled) return;
+      setProfileLoading(false);
+      if (!card) return;
+      setLoadedCreator({
+        id: card.id,
+        name: card.name,
+        handle: card.handle,
+        avatar: card.avatar,
+        headline: card.headline,
+        skinContext: "",
+        location: "",
+        circleIds: [],
+        insights: {
+          peopleReached: 0,
+          engagedPeople: 0,
+          routineParticipants: 0,
+          journeyInteractions: 0,
+          commonSkinContext: "",
+        },
+      });
+    }).catch(() => {
+      if (!cancelled) setProfileLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [creators, profile.id, renderedCreatorId]);
+
   if (!renderedCreatorId) return null;
 
   const isSelf = renderedCreatorId === profile.id;
-  const creator = creators.find((c) => c.id === renderedCreatorId);
+  const creator = creators.find((c) => c.id === renderedCreatorId) ?? (loadedCreator?.id === renderedCreatorId ? loadedCreator : undefined);
   const headerName = isSelf
     ? profile.displayName
     : (creator?.name ?? "Creator Profile");
@@ -219,6 +265,8 @@ export function CreatorProfileOverlay() {
               creator={creator}
               onBack={handleClose}
             />
+          ) : profileLoading ? (
+            <p className="py-16 text-center text-[14px] text-[#6B6B6B]">Loading profile…</p>
           ) : (
             <div className="py-16 text-center space-y-2">
               <p className="text-[16px] font-semibold">Creator not found</p>
