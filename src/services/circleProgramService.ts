@@ -1,0 +1,401 @@
+import { supabase } from "@/services/authClient";
+
+function client() {
+  if (!supabase) throw new Error("Supabase client is not initialized.");
+  return supabase;
+}
+
+export type CircleIdentity = {
+  id: string;
+  owner_id: string;
+  name: string;
+  description: string | null;
+  category: string | null;
+  topic: string | null;
+  visibility: "public" | "private";
+  member_count: number;
+  cover_path: string | null;
+  background_video_path: string | null;
+  background_image_path: string | null;
+  background_audio_enabled: boolean;
+  guidelines: string | null;
+  status: string;
+};
+
+export type CircleJourneyProgram = {
+  id: string;
+  circle_id: string;
+  title: string;
+  description: string | null;
+  goal: string | null;
+  status: string;
+  routine_policy: "required" | "recommended" | "open";
+  target_type: string | null;
+  target_value: number | null;
+  start_at: string | null;
+  end_at: string | null;
+  cover_path: string | null;
+  linked_circle_routine_id: string | null;
+  created_at: string;
+};
+
+export type CircleRoutineProgram = {
+  id: string;
+  circle_id: string;
+  name: string;
+  description: string | null;
+  definition: {
+    products?: Array<{
+      name: string;
+      brand?: string;
+      sectionKey?: string;
+      frequencyType?: string;
+      sortOrder?: number;
+    }>;
+    durationDays?: number;
+  };
+  status: string;
+  participation_mode: string;
+  duration_days: number | null;
+  cover_path: string | null;
+};
+
+export type CircleMoment = {
+  id: string;
+  author_id: string;
+  circle_id: string | null;
+  activity_id: string | null;
+  journey_id: string | null;
+  circle_journey_id: string | null;
+  routine_id: string | null;
+  product_id: string | null;
+  body: string | null;
+  visibility: string;
+  created_at: string;
+  authorName: string;
+  authorAvatar: string | null;
+  media: Array<{ storage_path: string; media_type: string; url: string }>;
+};
+
+const IDENTITY_SELECT =
+  "id, owner_id, name, description, category, topic, visibility, member_count, cover_path, background_video_path, background_image_path, background_audio_enabled, guidelines, status";
+
+export async function getCircleIdentity(circleId: string): Promise<CircleIdentity | null> {
+  const { data, error } = await client().from("circles").select(IDENTITY_SELECT).eq("id", circleId).maybeSingle();
+  if (error) throw error;
+  return (data as CircleIdentity) ?? null;
+}
+
+export async function signedCircleMediaUrl(path: string | null | undefined): Promise<string | null> {
+  if (!path) return null;
+  if (path.startsWith("http") || path.startsWith("/")) return path;
+  const { data, error } = await client().storage.from("circle-media").createSignedUrl(path, 60 * 30);
+  if (error) return null;
+  return data.signedUrl;
+}
+
+export async function listCircleJourneys(circleId: string): Promise<CircleJourneyProgram[]> {
+  const { data, error } = await client()
+    .from("circle_journeys")
+    .select(
+      "id, circle_id, title, description, goal, status, routine_policy, target_type, target_value, start_at, end_at, cover_path, linked_circle_routine_id, created_at",
+    )
+    .eq("circle_id", circleId)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data as CircleJourneyProgram[]) ?? [];
+}
+
+export async function getCircleJourney(id: string): Promise<CircleJourneyProgram | null> {
+  const { data, error } = await client()
+    .from("circle_journeys")
+    .select(
+      "id, circle_id, title, description, goal, status, routine_policy, target_type, target_value, start_at, end_at, cover_path, linked_circle_routine_id, created_at",
+    )
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw error;
+  return (data as CircleJourneyProgram) ?? null;
+}
+
+export async function listJourneyRoutines(circleJourneyId: string): Promise<CircleRoutineProgram[]> {
+  const { data: links, error } = await client()
+    .from("circle_journey_routines")
+    .select("circle_routine_id, sort_order")
+    .eq("circle_journey_id", circleJourneyId)
+    .order("sort_order", { ascending: true });
+  if (error) throw error;
+  const ids = (links ?? []).map((row) => String(row.circle_routine_id));
+  if (ids.length === 0) return [];
+  const { data, error: rErr } = await client()
+    .from("circle_routines")
+    .select("id, circle_id, name, description, definition, status, participation_mode, duration_days, cover_path")
+    .in("id", ids);
+  if (rErr) throw rErr;
+  const byId = new Map((data as CircleRoutineProgram[]).map((row) => [row.id, row]));
+  return ids.map((id) => byId.get(id)).filter(Boolean) as CircleRoutineProgram[];
+}
+
+export async function countJourneyParticipants(circleJourneyId: string): Promise<number> {
+  const { count, error } = await client()
+    .from("circle_journey_participations")
+    .select("id", { count: "exact", head: true })
+    .eq("circle_journey_id", circleJourneyId)
+    .eq("status", "active");
+  if (error) throw error;
+  return count ?? 0;
+}
+
+export async function myJourneyParticipation(circleJourneyId: string): Promise<string | null> {
+  const db = client();
+  const { data: session } = await db.auth.getSession();
+  const uid = session.session?.user?.id;
+  if (!uid) return null;
+  const { data, error } = await db
+    .from("circle_journey_participations")
+    .select("journey_id")
+    .eq("circle_journey_id", circleJourneyId)
+    .eq("user_id", uid)
+    .eq("status", "active")
+    .maybeSingle();
+  if (error) throw error;
+  return data?.journey_id ? String(data.journey_id) : null;
+}
+
+export async function joinCircleJourneyProgram(circleJourneyId: string, circleRoutineId?: string | null) {
+  const { data, error } = await client().rpc("join_circle_journey_program", {
+    p_circle_journey_id: circleJourneyId,
+    p_circle_routine_id: circleRoutineId ?? null,
+  });
+  if (error) throw error;
+  return String(data);
+}
+
+export async function createCircleJourney(input: {
+  circleId: string;
+  title: string;
+  goal?: string;
+  description?: string;
+  durationDays?: number | null;
+  startAt?: string | null;
+  routinePolicy: "required" | "recommended" | "open";
+  status: "draft" | "scheduled" | "active";
+  routineIds?: string[];
+}) {
+  const db = client();
+  const { data: session } = await db.auth.getSession();
+  const uid = session.session?.user?.id;
+  if (!uid) throw new Error("Sign in required.");
+  const endAt =
+    input.durationDays && input.startAt
+      ? new Date(new Date(input.startAt).getTime() + input.durationDays * 86400000).toISOString()
+      : null;
+  const { data, error } = await db
+    .from("circle_journeys")
+    .insert({
+      circle_id: input.circleId,
+      creator_user_id: uid,
+      title: input.title.trim(),
+      goal: input.goal?.trim() || null,
+      description: input.description?.trim() || null,
+      target_type: input.durationDays ? "date" : "none",
+      target_value: input.durationDays ?? null,
+      start_at: input.startAt || null,
+      end_at: endAt,
+      routine_policy: input.routinePolicy,
+      product_policy: "open",
+      status: input.status,
+      linked_circle_routine_id: input.routineIds?.[0] ?? null,
+    })
+    .select("id")
+    .single();
+  if (error) throw error;
+  const journeyId = String(data.id);
+  if (input.routineIds?.length) {
+    const { error: linkErr } = await db.from("circle_journey_routines").insert(
+      input.routineIds.map((routineId, index) => ({
+        circle_journey_id: journeyId,
+        circle_routine_id: routineId,
+        sort_order: index,
+      })),
+    );
+    if (linkErr) throw linkErr;
+  }
+  return journeyId;
+}
+
+export async function createCircleRoutineProgram(input: {
+  circleId: string;
+  name: string;
+  description?: string;
+  durationDays?: number | null;
+  participationMode: "required" | "recommended" | "open";
+  status: "draft" | "active";
+  products: Array<{ name: string; brand?: string; sectionKey: string; frequencyType: string; sortOrder: number }>;
+}) {
+  const db = client();
+  const { data: session } = await db.auth.getSession();
+  const uid = session.session?.user?.id;
+  if (!uid) throw new Error("Sign in required.");
+  const { data, error } = await db
+    .from("circle_routines")
+    .insert({
+      circle_id: input.circleId,
+      creator_user_id: uid,
+      name: input.name.trim(),
+      description: input.description?.trim() || null,
+      duration_days: input.durationDays ?? null,
+      participation_mode: input.participationMode,
+      status: input.status,
+      definition: {
+        durationDays: input.durationDays ?? null,
+        products: input.products,
+      },
+    })
+    .select("id")
+    .single();
+  if (error) throw error;
+  return String(data.id);
+}
+
+export async function listCircleRoutines(circleId: string): Promise<CircleRoutineProgram[]> {
+  const { data, error } = await client()
+    .from("circle_routines")
+    .select("id, circle_id, name, description, definition, status, participation_mode, duration_days, cover_path")
+    .eq("circle_id", circleId)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data as CircleRoutineProgram[]) ?? [];
+}
+
+export async function listCircleMoments(circleId: string): Promise<CircleMoment[]> {
+  const db = client();
+  const { data, error } = await db
+    .from("moments")
+    .select(
+      "id, author_id, circle_id, activity_id, journey_id, circle_journey_id, routine_id, product_id, body, visibility, created_at",
+    )
+    .eq("circle_id", circleId)
+    .eq("status", "published")
+    .order("created_at", { ascending: false })
+    .limit(40);
+  if (error) throw error;
+  const rows = data ?? [];
+  const authorIds = [...new Set(rows.map((row) => String(row.author_id)))];
+  const momentIds = rows.map((row) => String(row.id));
+  const [{ data: profiles }, { data: media }] = await Promise.all([
+    authorIds.length
+      ? db.from("profiles").select("id, display_name, avatar_url").in("id", authorIds)
+      : Promise.resolve({ data: [] as Array<{ id: string; display_name: string | null; avatar_url: string | null }> }),
+    momentIds.length
+      ? db.from("moment_media").select("moment_id, storage_path, media_type, sort_order").in("moment_id", momentIds)
+      : Promise.resolve({ data: [] as Array<{ moment_id: string; storage_path: string; media_type: string }> }),
+  ]);
+  const profileById = new Map((profiles ?? []).map((p) => [String(p.id), p]));
+  const mediaByMoment = new Map<string, Array<{ storage_path: string; media_type: string; url: string }>>();
+  for (const item of media ?? []) {
+    const url = (await signedCircleMediaUrl(item.storage_path)) ?? item.storage_path;
+    const list = mediaByMoment.get(String(item.moment_id)) ?? [];
+    list.push({ storage_path: item.storage_path, media_type: item.media_type, url });
+    mediaByMoment.set(String(item.moment_id), list);
+  }
+  return rows.map((row) => {
+    const profile = profileById.get(String(row.author_id));
+    return {
+      ...(row as Omit<CircleMoment, "authorName" | "authorAvatar" | "media">),
+      authorName: profile?.display_name || "Member",
+      authorAvatar: profile?.avatar_url ?? null,
+      media: mediaByMoment.get(String(row.id)) ?? [],
+    };
+  });
+}
+
+export async function getCircleAnalytics(circleId: string, days: number) {
+  const { data, error } = await client().rpc("get_circle_analytics", { p_circle_id: circleId, p_days: days });
+  if (error) throw error;
+  return data as Record<string, number>;
+}
+
+export async function getCircleAudience(circleId: string) {
+  const { data, error } = await client().rpc("get_circle_audience_insights", { p_circle_id: circleId });
+  if (error) throw error;
+  return data as {
+    memberCount: number;
+    skinTypes: Array<{ skinType: string; count: number; percent: number }>;
+    popularProducts: Array<{ productId: string; name: string; brand: string; members: number }>;
+  };
+}
+
+export async function getCircleMembers(circleId: string, search?: string) {
+  const { data, error } = await client().rpc("get_circle_member_directory", {
+    p_circle_id: circleId,
+    p_search: search ?? null,
+  });
+  if (error) throw error;
+  return (data ?? []) as Array<{
+    user_id: string;
+    display_name: string;
+    avatar_url: string | null;
+    role: string;
+    status: string;
+    joined_at: string | null;
+    checkin_count: number;
+  }>;
+}
+
+export async function setCircleMemberStatus(circleId: string, userId: string, status: "removed" | "blocked" | "active") {
+  const { error } = await client().rpc("set_circle_member_status", {
+    p_circle_id: circleId,
+    p_user_id: userId,
+    p_status: status,
+  });
+  if (error) throw error;
+}
+
+export async function updateCircleIdentity(input: {
+  circleId: string;
+  name?: string;
+  description?: string;
+  category?: string;
+  visibility?: "public" | "private";
+  guidelines?: string;
+  backgroundVideoPath?: string | null;
+  backgroundImagePath?: string | null;
+  backgroundAudioEnabled?: boolean;
+}) {
+  const { error } = await client().rpc("update_circle_identity", {
+    p_circle_id: input.circleId,
+    p_name: input.name ?? null,
+    p_description: input.description ?? null,
+    p_category: input.category ?? null,
+    p_visibility: input.visibility ?? null,
+    p_guidelines: input.guidelines ?? null,
+    p_background_video_path: input.backgroundVideoPath === undefined ? null : input.backgroundVideoPath,
+    p_background_image_path: input.backgroundImagePath === undefined ? null : input.backgroundImagePath,
+    p_background_audio_enabled: input.backgroundAudioEnabled ?? null,
+  });
+  if (error) throw error;
+}
+
+export async function uploadCircleMedia(circleId: string, file: File, kind: "video" | "image" | "moment") {
+  const db = client();
+  const { data: session } = await db.auth.getSession();
+  const uid = session.session?.user?.id;
+  if (!uid) throw new Error("Sign in required.");
+  const allowed =
+    kind === "video"
+      ? ["video/mp4", "video/quicktime", "video/webm"]
+      : ["image/jpeg", "image/png", "image/webp", "image/gif"];
+  if (kind !== "moment" && !allowed.includes(file.type)) {
+    throw new Error("That file type is not supported.");
+  }
+  if (file.size > 50 * 1024 * 1024) throw new Error("File is larger than 50 MB.");
+  const ext = file.name.split(".").pop()?.replace(/[^a-zA-Z0-9]/g, "") || "bin";
+  const path = `${uid}/${circleId}/${kind}-${Date.now()}.${ext}`;
+  const { error } = await db.storage.from("circle-media").upload(path, file, {
+    contentType: file.type || "application/octet-stream",
+    upsert: false,
+  });
+  if (error) throw error;
+  return path;
+}

@@ -21,6 +21,8 @@ type Props = {
   mode?: "member" | "creator";
   onCreateActivity?: () => void;
   onOpenActivity?: (activityId: string) => void;
+  /** Inside Circle Home, which already shows membership and the feed. */
+  embedded?: boolean;
 };
 
 function EdgeBanner(props: {
@@ -114,6 +116,7 @@ export function CircleLiveHub({
   mode = "member",
   onCreateActivity,
   onOpenActivity,
+  embedded = false,
 }: Props) {
   const data = useCircleLiveData(circleId);
   const openCircleComposer = useUnmaskStore((s) => s.openCircleComposer);
@@ -167,13 +170,15 @@ export function CircleLiveHub({
 
   return (
     <div className="space-y-4 rounded-[24px] border border-[#E8D4D6] dark:border-[#3A2830] p-4 bg-[#FFF9F5] dark:bg-[#150E10] text-[#2A060D] dark:text-[#F5F3F2]">
-      <EdgeBanner
-        membership={data.membership}
-        loading={data.loading}
-        onJoin={() => void handleJoin()}
-        onLeave={() => void handleLeave()}
-        joinBusy={joinBusy}
-      />
+      {embedded ? null : (
+        <EdgeBanner
+          membership={data.membership}
+          loading={data.loading}
+          onJoin={() => void handleJoin()}
+          onLeave={() => void handleLeave()}
+          joinBusy={joinBusy}
+        />
+      )}
 
       {isCreator && data.pendingCount > 0 ? (
         <p className="text-[12px] font-semibold text-[#690719]">
@@ -207,13 +212,13 @@ export function CircleLiveHub({
             onAddStory={() => (isActiveMember ? openComposer("story") : undefined)}
           />
           {isActiveMember ? (
-            <div className="grid grid-cols-3 gap-2">
+            <div className={`grid gap-2 ${embedded ? "grid-cols-2" : "grid-cols-3"}`}>
               <button
                 type="button"
-                onClick={() => openComposer("moment")}
+                onClick={() => openComposer(embedded ? "experience" : "moment")}
                 className="p-2 rounded-[16px] border text-[11px] font-semibold"
               >
-                Moment
+                {embedded ? "Share experience" : "Moment"}
               </button>
               <button
                 type="button"
@@ -226,16 +231,18 @@ export function CircleLiveHub({
                 <HelpCircle size={13} />
                 Ask
               </button>
-              <button
-                type="button"
-                onClick={() => openMomentComposer("Skin update", circleId)}
-                className="p-2 rounded-[16px] border text-[11px] font-semibold"
-              >
-                Studio
-              </button>
+              {embedded ? null : (
+                <button
+                  type="button"
+                  onClick={() => openMomentComposer("Skin update", circleId)}
+                  className="p-2 rounded-[16px] border text-[11px] font-semibold"
+                >
+                  Studio
+                </button>
+              )}
             </div>
           ) : null}
-          {data.moments.length === 0 && data.qa.length === 0 ? (
+          {embedded ? null : data.moments.length === 0 && data.qa.length === 0 ? (
             <p className="text-[13px] text-center text-[#6B575A] py-6">
               Circle room is quiet — be the first to post a moment or question.
             </p>

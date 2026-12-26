@@ -424,16 +424,7 @@ export async function listCircleQuestionsAndExperiences(
 }
 
 export async function leaveCircle(circleId: string): Promise<void> {
-  const db = client();
-  const { data: session } = await db.auth.getSession();
-  const uid = session.session?.user?.id;
-  if (!uid) throw new Error("Sign in required.");
-  const now = new Date().toISOString();
-  const { error } = await db
-    .from("circle_members")
-    .update({ status: "left", left_at: now, updated_at: now })
-    .eq("circle_id", circleId)
-    .eq("user_id", uid);
+  const { error } = await client().rpc("leave_circle", { p_circle_id: circleId });
   if (error) throw error;
 }
 

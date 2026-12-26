@@ -5,6 +5,7 @@ import { KeepAliveTabs } from "@/components/navigation/KeepAliveTabs";
 import { ReportContentSheet } from "@/components/sheets/ReportContentSheet";
 import { AppShell } from "@/components/shell/AppShell";
 import { useBackNavigation } from "@/navigation/useBackNavigation";
+import { useDeepLinks } from "@/navigation/useDeepLinks";
 const CreatorStudioPage = lazy(() => import("@/pages/CreatorStudioPage").then((m) => ({ default: m.CreatorStudioPage })));
 import { NotificationsPage } from "@/pages/NotificationsPage";
 import { getOnboardingCompleted, subscribeToAuthChanges } from "@/services/authClient";
@@ -22,6 +23,7 @@ function ConsumerApp() {
   const profile = useUnmaskStore((s) => s.profile);
 
   useBackNavigation();
+  useDeepLinks();
 
   const hydrateFromDatabase = useUnmaskStore((s) => s.hydrateFromDatabase);
 

@@ -70,6 +70,7 @@ import {
 } from "@/components/ui/Primitives";
 import { CommunityPostDetail } from "@/components/posts/CommunityPostViews";
 import { ProductCommunityLists } from "@/components/posts/ProductCommunityLists";
+import { CircleHome } from "@/components/circles/CircleHome";
 import { CircleLiveHub } from "@/components/circles/CircleLiveHub";
 import { useCircleLiveData } from "@/hooks/useCircleLiveData";
 import { RitualStepCard } from "@/components/motion";
@@ -4608,7 +4609,11 @@ export function ContextViewRenderer({ view }: { view: ContextView }) {
     case "moment":
       return <MomentDetailView key={view.id} id={view.id} />;
     case "circle":
-      return <CircleDetailView key={view.id} id={view.id} />;
+      return isUuidId(view.id) ? (
+        <CircleHome key={view.id} circleId={view.id} />
+      ) : (
+        <CircleDetailView key={view.id} id={view.id} />
+      );
     case "session":
       return <RoutineSessionView key={view.id} id={view.id} />;
     case "creator":
