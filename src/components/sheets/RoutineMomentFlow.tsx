@@ -1734,11 +1734,22 @@ export function RoutineMomentFlow({
       {/* ============================================================ */}
       {step === "live" ? (
         <div className="flex-1 relative overflow-hidden bg-[#1D070B] text-white flex flex-col justify-between">
-          <SafeImage
-            src={renderedMedia}
-            alt={`Published ${cfg.headerTitle} Moment`}
-            className={`absolute inset-0 w-full h-full object-cover object-top ${activeFilter.filterClass}`}
-          />
+          {isVideo ? (
+            <video
+              src={renderedMedia}
+              muted
+              playsInline
+              autoPlay
+              loop
+              className={`absolute inset-0 w-full h-full object-cover object-top ${activeFilter.filterClass}`}
+            />
+          ) : (
+            <SafeImage
+              src={renderedMedia}
+              alt={`Published ${cfg.headerTitle} Moment`}
+              className={`absolute inset-0 w-full h-full object-cover object-top ${activeFilter.filterClass}`}
+            />
+          )}
           <div
             aria-hidden="true"
             className="absolute inset-0 bg-gradient-to-b from-[#1D050A]/82 via-black/35 to-[#160408]/95"
