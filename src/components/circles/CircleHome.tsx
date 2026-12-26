@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Bell, MoreHorizontal } from "lucide-react";
 import { CircleBackgroundMedia } from "@/components/circles/CircleBackgroundMedia";
+import { SharedRoutineCard } from "@/components/circles/SharedRoutineCard";
 import { CircleActivityDetail } from "@/components/circles/CircleActivityDetail";
 import { CircleJourneyDetail } from "@/components/circles/CircleJourneyDetail";
 import { CircleLiveHub } from "@/components/circles/CircleLiveHub";
@@ -40,7 +41,7 @@ import { useUnmaskStore } from "@/store/useUnmaskStore";
 
 type FeedFilter = "all" | "updates" | "questions" | "progress";
 
-type FeedContent = { id: string; body: string | null; type: string; createdAt: string };
+type FeedContent = { id: string; body: string | null; type: string; createdAt: string; routineId: string | null };
 
 const OPEN_STATES = ["active", "paused", "draft"];
 const FEED_PAGE = 20;
@@ -129,7 +130,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
       setJourneys(journeyRows.filter((journey) => journey.status !== "draft" && journey.status !== "archived"));
       setPrograms(programRows.filter((program) => program.status === "active" || program.status === "scheduled"));
       setMoments(momentRows);
-      setContent(contentRows.map((row) => ({ id: row.id, body: row.body ?? null, type: row.type, createdAt: row.created_at })));
+      setContent(contentRows.map((row) => ({ id: row.id, body: row.body ?? null, type: row.type, createdAt: row.created_at, routineId: row.routine_id ?? null })));
       setCounts(programTotals);
       if (member?.status === "active") {
         const next = await getCircleContentSettings(circleId).catch(() => null);
@@ -495,6 +496,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
                 <article key={entry.id} className="rounded-[22px] border border-[#EFE2E2] p-3 dark:border-[#261C1F]">
                   <p className={`text-[11px] font-semibold uppercase ${muted}`}>{entry.item.type}</p>
                   <p className="mt-1 text-[14px]">{entry.item.body}</p>
+                  {entry.item.routineId ? <SharedRoutineCard contentId={entry.item.id} canSuggest={canManage} /> : null}
                 </article>
               ),
             )

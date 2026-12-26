@@ -33,6 +33,14 @@ import {
   type RoutineMeta,
   type RoutineProgress,
 } from "@/services/routineLifecycleService";
+import {
+  listMyRoutineSuggestions,
+  planSummary,
+  respondRoutineSuggestion,
+  updateRoutinePlan,
+  type PendingSuggestion,
+  type PlanItem,
+} from "@/services/routineSuggestionService";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import type { Routine, RoutineStep } from "@/types/unmask";
 
@@ -52,7 +60,7 @@ type Props = {
   onChanged: () => Promise<void>;
 };
 
-type Sheet = "actions" | "pause" | "end" | "switch" | null;
+type Sheet = "actions" | "pause" | "end" | "switch" | "edit" | null;
 
 export function routineStateLabel(status: string): string {
   const labels: Record<string, string> = {
@@ -120,6 +128,8 @@ export function RoutineDetail(props: Props) {
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [suggestions, setSuggestions] = useState<PendingSuggestion[]>([]);
+  const [draft, setDraft] = useState<PlanItem[]>([]);
 
   const load = useCallback(async () => {
     setLoadError(null);
@@ -132,6 +142,7 @@ export function RoutineDetail(props: Props) {
       setProgress(nextProgress);
       setPhotos(nextPhotos);
       setSchedule(nextSchedule);
+      setSuggestions((await listMyRoutineSuggestions().catch(() => [])).filter((item) => item.routineId === routine.id));
       return nextProgress;
     } catch (err) {
       setLoadError(routineErrorMessage(err, "Could not load your progress."));
@@ -230,6 +241,38 @@ export function RoutineDetail(props: Props) {
         </div>
       ) : null}
 
+      {suggestions.map((suggestion) => (
+        <section key={suggestion.id} className={`${card} space-y-2`}>
+          <p className="text-[14px] font-bold">A creator suggested a new order</p>
+          {suggestion.note ? <p className="text-[13px]">{suggestion.note}</p> : null}
+          <ol className="space-y-1 text-[13px]">
+            {suggestion.items.map((item, index) => (
+              <li key={`${item.variantId ?? item.name}-${index}`}>
+                {index + 1}. {item.name} · {planSummary(item)}
+              </li>
+            ))}
+          </ol>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              disabled={busy}
+              className={primaryButton}
+              onClick={() =>
+                void run(async () => {
+                  await respondRoutineSuggestion(suggestion.id, true);
+                  await refreshStoreRoutines();
+                  await onChanged();
+                }, "Your routine was updated.")
+              }
+            >
+              Accept
+            </button>
+            <button type="button" disabled={busy} className={secondaryButton} onClick={() => void run(() => respondRoutineSuggestion(suggestion.id, false), "Suggestion declined.")}>
+              Decline
+            </button>
+          </div>
+        </section>
+      ))}
       {primary}
       {open ? (
         <div className="grid grid-cols-3 gap-2">
@@ -423,12 +466,99 @@ export function RoutineDetail(props: Props) {
         />
       ) : null}
 
+      {sheet === "edit" ? (
+        <ConfirmSheet title="Edit routine" onClose={() => setSheet(null)}>
+          <div className="space-y-2">
+            {draft.map((item, index) => (
+              <div key={`${item.shelfItemId ?? item.name}-${index}`} className="space-y-2 rounded-2xl border border-[#EFE2E2] p-2 dark:border-[#261C1F]">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="truncate text-[13px] font-semibold">{item.name}</p>
+                  <div className="flex gap-2 text-[12px] font-semibold">
+                    <button type="button" disabled={index === 0} onClick={() => setDraft(movePlan(draft, index, -1))}>Up</button>
+                    <button type="button" disabled={index === draft.length - 1} onClick={() => setDraft(movePlan(draft, index, 1))}>Down</button>
+                    <button type="button" onClick={() => setDraft(draft.filter((_, i) => i !== index))}>Remove</button>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  {(["morning", "night"] as const).map((time) => (
+                    <Chip
+                      key={time}
+                      selected={item.times.includes(time)}
+                      onClick={() =>
+                        setDraft(
+                          draft.map((row, i) => {
+                            if (i !== index) return row;
+                            const next = row.times.includes(time) ? row.times.filter((value) => value !== time) : [...row.times, time];
+                            return { ...row, times: next.length ? next : row.times };
+                          }),
+                        )
+                      }
+                    >
+                      {time === "morning" ? "AM" : "PM"}
+                    </Chip>
+                  ))}
+                </div>
+              </div>
+            ))}
+            {error ? <ErrorNote message={error} /> : null}
+            <button
+              type="button"
+              disabled={busy || draft.length === 0}
+              className={primaryButton}
+              onClick={() =>
+                void run(async () => {
+                  await updateRoutinePlan(routine.id, draft);
+                  await refreshStoreRoutines();
+                }, "Could not save the routine.")
+              }
+            >
+              {busy ? "Saving…" : "Save routine"}
+            </button>
+          </div>
+        </ConfirmSheet>
+      ) : null}
+
       {sheet === "actions" ? (
         <ConfirmSheet title={routine.title} onClose={() => setSheet(null)}>
           <div className="grid gap-2">
             {status === "active" ? (
               <button type="button" className={secondaryButton} onClick={() => { setSheet(null); onCheckIn(); }}>
                 Continue
+              </button>
+            ) : null}
+            {open ? (
+              <button
+                type="button"
+                className={secondaryButton}
+                onClick={() => {
+                  setDraft(
+                    routine.steps.map((step) => {
+                      const saved = schedule.get(step.id);
+                      return {
+                        shelfItemId: step.shelfItemId ?? null,
+                        variantId: step.variantId ?? null,
+                        name: step.productName,
+                        brand: step.brand,
+                        image: step.image,
+                        times: saved?.times?.length ? saved.times : ["morning"],
+                        frequency:
+                          step.frequencyType === "weekly"
+                            ? "specific_days"
+                            : step.frequencyType === "interval" && step.intervalDays === 2
+                              ? "every_other_day"
+                              : step.frequencyType === "interval"
+                                ? "custom"
+                                : "daily",
+                        weekdays: step.weekdays ?? [],
+                        intervalDays: step.intervalDays ?? 3,
+                        note: saved?.note ?? "",
+                      };
+                    }),
+                  );
+                  setSheet("edit");
+                }}
+              >
+                Edit routine
               </button>
             ) : null}
             {open ? (
@@ -684,4 +814,11 @@ function DayEntry({
       </button>
     </FlowScreen>
   );
+}
+
+function movePlan(items: PlanItem[], index: number, delta: number): PlanItem[] {
+  const next = [...items];
+  const [row] = next.splice(index, 1);
+  next.splice(index + delta, 0, row);
+  return next;
 }

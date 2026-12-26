@@ -23,6 +23,7 @@ export function CircleBackgroundMedia({ circleId, mode, className, fallbackImage
   const [failed, setFailed] = useState(false);
   const [paused, setPaused] = useState(false);
   const [visible, setVisible] = useState(false);
+  const [brokenImage, setBrokenImage] = useState<string | null>(null);
   const [muted, setMuted] = useState(() => {
     if (mode === "discover") return true;
     try {
@@ -80,6 +81,7 @@ export function CircleBackgroundMedia({ circleId, mode, className, fallbackImage
     });
   }, [videoUrl, muted, mode, reducedMotion, failed, visible, suspended, paused]);
 
+  const still = [imageUrl, fallbackImage].find((url) => url && url !== brokenImage);
   const showVideo = Boolean(videoUrl) && !failed && !reducedMotion;
 
   return (
@@ -96,8 +98,15 @@ export function CircleBackgroundMedia({ circleId, mode, className, fallbackImage
           preload={mode === "discover" ? "none" : "auto"}
           onError={() => setFailed(true)}
         />
-      ) : imageUrl || fallbackImage ? (
-        <img src={imageUrl || fallbackImage} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+      ) : still ? (
+        <img
+          src={still}
+          alt=""
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={() => setBrokenImage(still)}
+          className="absolute inset-0 h-full w-full object-cover"
+        />
       ) : (
         <div className="absolute inset-0 bg-gradient-to-br from-[#4A1020] to-[#1A060A]" />
       )}

@@ -357,8 +357,9 @@ export function CircleManage({ circleId, tab, onClose }: { circleId: string; tab
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p className="truncate text-[14px] font-semibold">{member.display_name}</p>
-                  <p className={`text-[12px] capitalize ${muted}`}>
-                    {member.role} · {member.status} · {member.checkin_count} check-in{member.checkin_count === 1 ? "" : "s"}
+                  <p className={`text-[12px] ${muted}`}>
+                    <span className="capitalize">{member.role}</span> · <span className="capitalize">{member.status}</span> · {member.checkin_count} check-in
+                    {member.checkin_count === 1 ? "" : "s"}
                   </p>
                 </div>
               </div>
