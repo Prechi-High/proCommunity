@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { X } from "lucide-react";
+import { ContextAttachmentPicker, type Attachments } from "@/components/circles/ContextAttachmentPicker";
 import type { CircleComposerContentType } from "@/types/unmask";
 import { publishCircleContent } from "@/services/circleService";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
@@ -22,9 +23,16 @@ export function CircleContentComposerSheet({ open, onClose, onPublished }: Props
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [added, setAdded] = useState<Attachments>({});
 
   if (!open || !ctx) return null;
   const type = ctx.contentType ?? "moment";
+  const attached: Attachments = {
+    journeyId: ctx.journeyId,
+    routineId: ctx.routineId,
+    productId: ctx.productId,
+    ...added,
+  };
 
   const handlePublish = async () => {
     if (!body.trim()) return;
@@ -36,11 +44,12 @@ export function CircleContentComposerSheet({ open, onClose, onPublished }: Props
         type,
         body: body.trim(),
         activityId: ctx.activityId,
-        journeyId: ctx.journeyId,
-        routineId: ctx.routineId,
-        productId: ctx.productId,
+        journeyId: attached.journeyId,
+        routineId: attached.routineId,
+        productId: attached.productId,
       });
       setBody("");
+      setAdded({});
       onPublished?.();
       onClose();
     } catch (e) {
@@ -79,6 +88,11 @@ export function CircleContentComposerSheet({ open, onClose, onPublished }: Props
                 ? "What do you want to ask?"
                 : "Share your update"
           }
+        />
+        <ContextAttachmentPicker
+          value={attached}
+          onChange={setAdded}
+          locked={ctx.journeyId ? ["journey"] : []}
         />
         {err ? <p className="text-[12px] text-[#8B2942]">{err}</p> : null}
         <button

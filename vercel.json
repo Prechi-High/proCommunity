@@ -35,6 +35,18 @@
     {
       "source": "/admin/:path*",
       "destination": "/index.html"
+    },
+    {
+      "source": "/my-routine",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/my-routine/:path*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/circles/:path*",
+      "destination": "/index.html"
     }
   ]
 }

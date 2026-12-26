@@ -1,18 +1,32 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CalendarCheck, Users } from "lucide-react";
 import { formatParticipationMode, type CircleActivityRow } from "@/lib/circleCompat";
+import { getCircleActivityDetail } from "@/services/circleProgramService";
 import * as circleService from "@/services/circleService";
 
 type Props = {
   activity: CircleActivityRow;
   isCreator?: boolean;
   onRefresh?: () => void;
+  /** Looked up when the caller does not already know it. */
+  joined?: boolean;
 };
 
-export function CircleActivityDashboard({ activity, isCreator, onRefresh }: Props) {
+export function CircleActivityDashboard({ activity, isCreator, onRefresh, joined }: Props) {
+  const [hasJoined, setHasJoined] = useState(joined ?? false);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (joined !== undefined) {
+      setHasJoined(joined);
+      return;
+    }
+    getCircleActivityDetail(activity.id)
+      .then((detail) => setHasJoined(detail.joined))
+      .catch(() => setHasJoined(false));
+  }, [activity.id, joined]);
 
   const handleJoin = async () => {
     setBusy(true);
@@ -26,6 +40,7 @@ export function CircleActivityDashboard({ activity, isCreator, onRefresh }: Prop
       } else {
         await circleService.joinCircleActivity(activity.id);
       }
+      setHasJoined(true);
       setMessage("You joined this activity.");
       onRefresh?.();
     } catch (e) {
@@ -87,15 +102,22 @@ export function CircleActivityDashboard({ activity, isCreator, onRefresh }: Prop
       ) : null}
 
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          disabled={busy || activity.status === "completed"}
-          onClick={() => void handleJoin()}
-          className="inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-[#2A060D] dark:bg-[#F5F3F2] text-white dark:text-[#2A060D] text-[13px] font-semibold disabled:opacity-50"
-        >
-          <Users size={15} />
-          Join activity
-        </button>
+        {hasJoined ? (
+          <span className="inline-flex h-10 items-center gap-1.5 text-[13px] font-semibold text-[#690719] dark:text-[#D1687A]">
+            <Users size={15} />
+            You're taking part
+          </span>
+        ) : (
+          <button
+            type="button"
+            disabled={busy || activity.status === "completed"}
+            onClick={() => void handleJoin()}
+            className="inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-[#2A060D] dark:bg-[#F5F3F2] text-white dark:text-[#2A060D] text-[13px] font-semibold disabled:opacity-50"
+          >
+            <Users size={15} />
+            Join activity
+          </button>
+        )}
         {isCreator && activity.status !== "completed" ? (
           <button
             type="button"

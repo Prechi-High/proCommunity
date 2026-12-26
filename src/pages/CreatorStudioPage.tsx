@@ -1,8 +1,8 @@
 import { useState } from "react";
+import { isUuidId } from "@/lib/circleCompat";
 import { AudienceInsightsScreen } from "@/components/creator-studio/AudienceInsightsScreen";
 import { CircleManagementScreen } from "@/components/creator-studio/CircleManagementScreen";
 import { CircleMembersScreen } from "@/components/creator-studio/CircleMembersScreen";
-import { CircleSettingsModal } from "@/components/creator-studio/CircleSettingsModal";
 import { CreateCircleModal } from "@/components/creator-studio/CreateCircleModal";
 import { CreatorActivityScreen } from "@/components/creator-studio/CreatorActivityScreen";
 import { CreatorContentScreen } from "@/components/creator-studio/CreatorContentScreen";
@@ -12,6 +12,8 @@ import { CreatorStudioOverview } from "@/components/creator-studio/CreatorStudio
 import { CircleActivityScreen } from "@/components/circles/CircleActivityScreen";
 import { CreateCircleActivityWizard } from "@/components/circles/CreateCircleActivityWizard";
 import { PostToCircleScreen } from "@/components/creator-studio/PostToCircleScreen";
+import { useCircleViewStore, type ManageTab } from "@/store/useCircleViewStore";
+import { useNavigationStore } from "@/store/useNavigationStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import type { CreatorStudioScreen } from "@/types/unmask";
 
@@ -26,7 +28,15 @@ export function CreatorStudioPage() {
   const openMomentComposer = useUnmaskStore((s) => s.openMomentComposer);
 
   const [createCircleModalOpen, setCreateCircleModalOpen] = useState(false);
-  const [circleSettingsModalOpen, setCircleSettingsModalOpen] = useState(false);
+  const setAppMode = useUnmaskStore((s) => s.setAppMode);
+
+  const openFullManagement = (circleId: string, tab: ManageTab = "overview") => {
+    if (!isUuidId(circleId)) return;
+    useCircleViewStore.getState().reset();
+    useCircleViewStore.getState().open(circleId, { kind: "manage", tab });
+    useNavigationStore.getState().pushTabContext({ type: "circle", id: circleId });
+    setAppMode("user");
+  };
 
   const handleSelectCircle = (circleId: string) => {
     setActiveManageCircleId(circleId);
@@ -52,19 +62,30 @@ export function CreatorStudioPage() {
         );
       case "circle-manage":
         return (
+          <>
+          {isUuidId(activeManageCircleId) ? (
+            <button
+              type="button"
+              onClick={() => openFullManagement(activeManageCircleId)}
+              className="mb-3 h-11 w-full rounded-full bg-[#690719] text-[14px] font-semibold text-white"
+            >
+              Programs, members, insights &amp; media
+            </button>
+          ) : null}
           <CircleManagementScreen
             circleId={activeManageCircleId}
             onBack={popScreen}
             onPostToCircle={() => pushScreen("post-to-circle")}
             onOpenQuestions={() => pushScreen("questions")}
             onOpenMembers={() => pushScreen("circle-members")}
-            onOpenSettings={() => setCircleSettingsModalOpen(true)}
+            onOpenSettings={() => openFullManagement(activeManageCircleId, "settings")}
             onCreateActivity={() => pushScreen("circle-create-activity")}
             onOpenActivity={(activityId) => {
               setActiveCircleActivityId(activityId);
               pushScreen("circle-activity");
             }}
           />
+          </>
         );
       case "circle-create-activity":
         return activeManageCircleId ? (
@@ -176,11 +197,6 @@ export function CreatorStudioPage() {
       />
 
       {/* Circle Settings Modal */}
-      <CircleSettingsModal
-        circleId={activeManageCircleId}
-        open={circleSettingsModalOpen}
-        onClose={() => setCircleSettingsModalOpen(false)}
-      />
     </div>
   );
 }

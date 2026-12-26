@@ -234,19 +234,22 @@ test("Shelf and Routine screens mount the builder and due-step player", () => {
   assert.match(appShell, /<CreateFlowSheets \/>/);
 
   const sheets = fs.readFileSync(path.resolve("src/components/sheets/GlobalSheets.tsx"), "utf8");
-  assert.match(sheets, /<CreateRoutineSheet \/>/);
+  assert.match(sheets, /<CreateRoutineHost \/>/);
   assert.doesNotMatch(sheets, /function AddShelfSheet/);
-  assert.match(sheets, /routineDraftError/);
   assert.match(sheets, /MagneticShelfItem/);
   assert.match(sheets, /AnimatePresence/);
 
   const routinePage = fs.readFileSync(path.resolve("src/pages/RoutinePage.tsx"), "utf8");
-  assert.match(routinePage, /dueStepsForPeriod/);
-  assert.match(routinePage, /RitualStepCard/);
-  assert.doesNotMatch(routinePage, /Mark as Done & Finish/);
-  assert.match(routinePage, /decrementPercent/);
+  assert.match(routinePage, /CreateRoutineFlow/);
+  assert.match(routinePage, /RoutineTracker/);
   assert.match(routinePage, /LiveRoutineShelf/);
-  assert.match(routinePage, /onQuantityConfirm/);
+
+  const tracker = fs.readFileSync(path.resolve("src/components/routine/RoutineTracker.tsx"), "utf8");
+  assert.match(tracker, /RitualStepCard/);
+  assert.match(tracker, /dueNow/);
+  assert.match(tracker, /decrementPercent/);
+  assert.match(tracker, /onQuantityConfirm/);
+  assert.doesNotMatch(tracker, /Mark as Done & Finish/);
 
   const ritualCard = fs.readFileSync(
     path.resolve("src/components/motion/RitualStepCard.tsx"),
@@ -261,10 +264,11 @@ test("Shelf and Routine screens mount the builder and due-step player", () => {
   );
   assert.doesNotMatch(vessel, /stiffness: 120/);
 
-  assert.match(routinePage, /SessionFinaleCard/);
-  assert.match(routinePage, /plannedEndPlusDays/);
-  assert.match(routinePage, /refillRoutineProduct\(stepId\)/);
-  assert.doesNotMatch(routinePage, /extendRoutine\(selectedRoutine\.id,\s*14\)/);
+  assert.match(tracker, /SessionFinaleCard/);
+  assert.match(tracker, /refillRoutineProduct\(stepId\)/);
+  const detail = fs.readFileSync(path.resolve("src/components/routine/RoutineDetail.tsx"), "utf8");
+  assert.match(detail, /plannedEndPlusDays/);
+  assert.doesNotMatch(detail, /extendRoutine\(routine\.id,\s*14\)/);
 
   const flow = fs.readFileSync(path.resolve("src/components/sheets/AddShelfFlow.tsx"), "utf8");
   assert.match(flow, /isCanonicalProductUuid\(initialProductId\)/);

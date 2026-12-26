@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowLeft,
   Heart,
@@ -16,6 +16,7 @@ import {
 import { CircleLiveHub } from "@/components/circles/CircleLiveHub";
 import { isUuidId } from "@/lib/circleCompat";
 import { SafeImage } from "@/components/ui/Primitives";
+import { getCircleAnalytics } from "@/services/circleProgramService";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 
 interface CircleManagementScreenProps {
@@ -43,6 +44,34 @@ export function CircleManagementScreen({
   const circle = circles.find((c) => c.id === circleId) || circles[0];
 
   const [menuOpen, setMenuOpen] = useState(false);
+  const [week, setWeek] = useState<Record<string, number> | null>(null);
+  const [joinedThisMonth, setJoinedThisMonth] = useState(0);
+
+  useEffect(() => {
+    setWeek(null);
+    setJoinedThisMonth(0);
+    if (!isUuidId(circleId)) return;
+    let cancelled = false;
+    void Promise.all([getCircleAnalytics(circleId, 7), getCircleAnalytics(circleId, 30)])
+      .then(([sevenDays, thirtyDays]) => {
+        if (cancelled) return;
+        setWeek(sevenDays);
+        setJoinedThisMonth(thirtyDays.joinedInRange ?? 0);
+      })
+      .catch((err) => console.warn("Could not load circle activity", err));
+    return () => {
+      cancelled = true;
+    };
+  }, [circleId]);
+
+  const weekRows = week
+    ? [
+        { label: "New members", icon: Users, value: week.joinedInRange },
+        { label: "Questions asked", icon: MessageCircle, value: week.questions },
+        { label: "New posts", icon: Play, value: (week.moments ?? 0) + (week.experiences ?? 0) },
+        { label: "Activity check-ins", icon: Layers, value: week.checkins },
+      ]
+    : [];
 
   const memberCountFormatted = circle?.memberCount?.toLocaleString() ?? "0";
 
@@ -131,10 +160,12 @@ export function CircleManagementScreen({
               alt={circle?.name || "Circle avatar"}
               className="w-20 h-20 rounded-[22px] object-cover ring-4 ring-[#FFFFFF] dark:ring-[#120C0E] shadow-md bg-[#FAF2F2] dark:bg-[#1B1316]"
             />
-            <span className="px-3 py-1 rounded-full text-[12px] font-bold bg-[#E6F4EA] dark:bg-[#1E3A2B] text-[#137333] dark:text-[#5BB974] flex items-center gap-1 shadow-xs">
-              <TrendingUp size={13} />
-              <span>↑ +86 this month</span>
-            </span>
+            {joinedThisMonth > 0 ? (
+              <span className="px-3 py-1 rounded-full text-[12px] font-bold bg-[#E6F4EA] dark:bg-[#1E3A2B] text-[#137333] dark:text-[#5BB974] flex items-center gap-1 shadow-xs">
+                <TrendingUp size={13} />
+                <span>{joinedThisMonth.toLocaleString()} joined in 30 days</span>
+              </span>
+            ) : null}
           </div>
 
           {/* Title & Metadata */}
@@ -143,7 +174,7 @@ export function CircleManagementScreen({
               {circle?.name || "Glow Circle 💛"}
             </h2>
             <p className="text-[14px] text-[#6B575A] dark:text-[#A8A1A2]">
-              {memberCountFormatted} members
+              {memberCountFormatted} {circle?.memberCount === 1 ? "member" : "members"}
             </p>
             {circle?.description && (
               <p className="text-[13px] text-[#6B575A] dark:text-[#A8A1A2] pt-1 leading-relaxed">
@@ -180,7 +211,7 @@ export function CircleManagementScreen({
             <HelpCircle size={18} />
           </div>
           <span className="text-[11px] font-semibold text-[#22070B] dark:text-[#F5F3F2] leading-tight">
-            Questions (12)
+            Questions
           </span>
         </button>
 
@@ -222,74 +253,28 @@ export function CircleManagementScreen({
         />
       ) : null}
 
-      {/* Circle Activity (This Week) */}
-      <div className="rounded-[24px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] p-4 sm:p-5 shadow-xs space-y-4">
-        <h3 className="text-[16px] font-bold text-[#22070B] dark:text-[#F5F3F2]">
-          Circle Activity (This Week)
-        </h3>
-
-        <div className="divide-y divide-[#EFE2E2] dark:divide-[#261C1F]">
-          {/* New members */}
-          <div className="py-3 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-full bg-[#FAF2F2] dark:bg-[#1B1316] text-[#690719] dark:text-[#D1687A] flex items-center justify-center">
-                <Users size={17} />
+      {weekRows.length > 0 ? (
+        <div className="rounded-[24px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] p-4 sm:p-5 shadow-xs space-y-4">
+          <h3 className="text-[16px] font-bold text-[#22070B] dark:text-[#F5F3F2]">
+            Circle Activity (Last 7 Days)
+          </h3>
+          <div className="divide-y divide-[#EFE2E2] dark:divide-[#261C1F]">
+            {weekRows.map(({ label, icon: Icon, value }) => (
+              <div key={label} className="py-3 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-full bg-[#FAF2F2] dark:bg-[#1B1316] text-[#690719] dark:text-[#D1687A] flex items-center justify-center">
+                    <Icon size={17} />
+                  </div>
+                  <span className="text-[14px] font-medium text-[#22070B] dark:text-[#F5F3F2]">{label}</span>
+                </div>
+                <span className="text-[15px] font-bold text-[#22070B] dark:text-[#F5F3F2] tabular-nums">
+                  {(value ?? 0).toLocaleString()}
+                </span>
               </div>
-              <span className="text-[14px] font-medium text-[#22070B] dark:text-[#F5F3F2]">
-                New members
-              </span>
-            </div>
-            <span className="px-2.5 py-0.5 rounded-full text-[12px] font-bold bg-[#E6F4EA] dark:bg-[#1E3A2B] text-[#137333] dark:text-[#5BB974]">
-              +24
-            </span>
-          </div>
-
-          {/* Questions asked */}
-          <div className="py-3 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-full bg-[#FAF2F2] dark:bg-[#1B1316] text-[#690719] dark:text-[#D1687A] flex items-center justify-center">
-                <MessageCircle size={17} />
-              </div>
-              <span className="text-[14px] font-medium text-[#22070B] dark:text-[#F5F3F2]">
-                Questions asked
-              </span>
-            </div>
-            <span className="text-[15px] font-bold text-[#22070B] dark:text-[#F5F3F2] tabular-nums">
-              12
-            </span>
-          </div>
-
-          {/* New posts */}
-          <div className="py-3 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-full bg-[#FAF2F2] dark:bg-[#1B1316] text-[#690719] dark:text-[#D1687A] flex items-center justify-center">
-                <Play size={17} />
-              </div>
-              <span className="text-[14px] font-medium text-[#22070B] dark:text-[#F5F3F2]">
-                New posts
-              </span>
-            </div>
-            <span className="text-[15px] font-bold text-[#22070B] dark:text-[#F5F3F2] tabular-nums">
-              8
-            </span>
-          </div>
-
-          {/* Started a Routine */}
-          <div className="py-3 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-full bg-[#FAF2F2] dark:bg-[#1B1316] text-[#690719] dark:text-[#D1687A] flex items-center justify-center">
-                <Layers size={17} />
-              </div>
-              <span className="text-[14px] font-medium text-[#22070B] dark:text-[#F5F3F2]">
-                Started a Routine
-              </span>
-            </div>
-            <span className="text-[15px] font-bold text-[#22070B] dark:text-[#F5F3F2] tabular-nums">
-              37
-            </span>
+            ))}
           </div>
         </div>
-      </div>
+      ) : null}
 
       {/* Circle Posts List if any */}
       {circle?.posts && circle.posts.length > 0 && (

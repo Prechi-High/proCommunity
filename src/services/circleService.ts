@@ -205,11 +205,8 @@ export async function createCircle(input: {
 }
 
 export async function joinCircle(circleId: string): Promise<"joined" | "pending"> {
-  const db = client();
-  const circle = await getCircle(circleId);
-  if (!circle) throw new Error("Circle not found");
-  const rpc = circle.visibility === "public" ? "join_public_circle" : "request_to_join_circle";
-  const { data, error } = await db.rpc(rpc, { p_circle_id: circleId });
+  // Joins public circles directly and queues private ones, which non-members cannot read.
+  const { data, error } = await client().rpc("request_to_join_circle", { p_circle_id: circleId });
   if (error) throw error;
   return data === "pending" ? "pending" : "joined";
 }
@@ -407,6 +404,7 @@ export async function saveStoryAsMoment(storyId: string): Promise<string> {
 
 export async function listCircleQuestionsAndExperiences(
   circleId: string,
+  limit = 80,
 ): Promise<CircleContentRow[]> {
   const db = client();
   const { data, error } = await db
@@ -418,22 +416,13 @@ export async function listCircleQuestionsAndExperiences(
     .in("type", ["question", "experience"])
     .eq("status", "published")
     .order("created_at", { ascending: false })
-    .limit(80);
+    .limit(limit);
   if (error) throw error;
   return (data as CircleContentRow[]) ?? [];
 }
 
 export async function leaveCircle(circleId: string): Promise<void> {
-  const db = client();
-  const { data: session } = await db.auth.getSession();
-  const uid = session.session?.user?.id;
-  if (!uid) throw new Error("Sign in required.");
-  const now = new Date().toISOString();
-  const { error } = await db
-    .from("circle_members")
-    .update({ status: "left", left_at: now, updated_at: now })
-    .eq("circle_id", circleId)
-    .eq("user_id", uid);
+  const { error } = await client().rpc("leave_circle", { p_circle_id: circleId });
   if (error) throw error;
 }
 
