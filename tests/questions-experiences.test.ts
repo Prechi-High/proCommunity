@@ -312,8 +312,21 @@ test("Confirming a later product search keeps products selected before the query
     kept.map((row) => row.id),
     ["carowhite", "qaimage"],
   );
+  const beforeDone = keepConfirmedSearchHits(
+    ["carowhite", "qaimage"],
+    [
+      { id: "qaimage", name: "QA Image Cream", subtitle: "@qaimage" },
+      { id: "carowhite", name: "Caro White", subtitle: "@carowhite" },
+    ],
+    [],
+  );
+  assert.deepEqual(
+    beforeDone.map((row) => row.id),
+    ["carowhite", "qaimage"],
+  );
   const compose = read("src/components/sheets/AskAndExperienceFlow.tsx");
   assert.match(compose, /keepConfirmedSearchHits/);
+  assert.match(compose, /selectedHitsRef/);
   assert.match(compose, /Ask a Question/);
   assert.match(compose, /formatComposeCount\(visibleCount\)/);
   assert.match(compose, /under_review/);
