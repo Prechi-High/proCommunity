@@ -38,6 +38,18 @@ function mapToUpdate(row: InAppNotificationRow): UpdateNotification {
       targetContext = { type: "product", id: shelfItemId };
     }
   }
+  const momentId = payload.moment_id;
+  if (typeof momentId === "string" && momentId) {
+    targetContext = { type: "moment", id: momentId };
+  }
+  const postId = payload.post_id;
+  if (typeof postId === "string" && postId) {
+    targetContext = { type: "post", id: postId };
+  }
+  const actorId = payload.actor_id;
+  if (row.notification_type === "profile_follow" && typeof actorId === "string" && actorId) {
+    targetContext = { type: "creator", id: actorId };
+  }
 
   return {
     id: row.id,

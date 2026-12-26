@@ -129,6 +129,7 @@ export function VideoCommentSheet({
   const comments = useVideoCommentsStore(
     (state) => state.commentsByVideo[videoId] ?? EMPTY_COMMENTS,
   );
+  const loadComments = useVideoCommentsStore((state) => state.loadComments);
   const addComment = useVideoCommentsStore((state) => state.addComment);
   const addReply = useVideoCommentsStore((state) => state.addReply);
   const toggleLike = useVideoCommentsStore((state) => state.toggleLike);
@@ -143,6 +144,10 @@ export function VideoCommentSheet({
   );
 
   // Animate sheet mount/unmount smoothly (280ms)
+  useEffect(() => {
+    if (open) void loadComments(videoId);
+  }, [open, videoId, loadComments]);
+
   useEffect(() => {
     if (open) {
       setMounted(true);

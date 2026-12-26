@@ -31,8 +31,14 @@ import {
 import {
   createMoment,
   createQuestion,
+  loadMomentById,
   loadPublicCommunityContent,
 } from "@/services/communityDataService";
+import {
+  loadViewerMomentState,
+  reactMoment,
+  toggleProfileFollow,
+} from "@/services/momentEngagementService";
 import { fetchCommunityFeed } from "@/services/communityPostService";
 import {
   createJourney as createJourneyApi,
@@ -297,6 +303,7 @@ interface UnmaskState {
     location?: string;
     taggedPeople?: string[];
     slides?: string[];
+    sound?: string;
     kind?: PulseMoment["kind"];
     draftId?: string;
     keepOpen?: boolean;
@@ -602,10 +609,25 @@ export const useUnmaskStore = create<UnmaskState>()(
           }
 
           try {
-            const content = await loadPublicCommunityContent();
+            const content = await loadPublicCommunityContent(session.user.id);
+            let social = {
+              liked: {} as Record<string, boolean>,
+              saved: {} as Record<string, boolean>,
+              reposted: {} as Record<string, boolean>,
+              followed: {} as Record<string, boolean>,
+            };
+            try {
+              social = await loadViewerMomentState(session.user.id);
+            } catch (socialErr) {
+              console.warn("Moment reactions unavailable.", socialErr);
+            }
             set({
               moments: content.moments,
               questions: content.questions,
+              likedMoments: social.liked,
+              savedMoments: social.saved,
+              repostedMoments: social.reposted,
+              followedCreators: social.followed,
             });
           } catch (communityErr) {
             console.warn("Legacy community tables unavailable.", communityErr);
@@ -914,26 +936,75 @@ export const useUnmaskStore = create<UnmaskState>()(
       },
       setMessagesOpen: (messagesOpen) => set({ messagesOpen }),
 
-      toggleLikeMoment: (id) =>
-        set((s) => {
-          const next = !s.likedMoments[id];
-          return {
-            likedMoments: { ...s.likedMoments, [id]: next },
-            moments: s.moments.map((m) =>
-              m.id === id ? { ...m, likes: Math.max(0, m.likes + (next ? 1 : -1)) } : m,
-            ),
-          };
-        }),
-
-      toggleSaveMoment: (id) =>
+      toggleLikeMoment: (id) => {
+        const next = !get().likedMoments[id];
         set((s) => ({
-          savedMoments: { ...s.savedMoments, [id]: !s.savedMoments[id] },
-        })),
+          likedMoments: { ...s.likedMoments, [id]: next },
+          moments: s.moments.map((m) =>
+            m.id === id ? { ...m, likes: Math.max(0, m.likes + (next ? 1 : -1)) } : m,
+          ),
+        }));
+        if (!isUuidId(id)) return;
+        void reactMoment(id, "like")
+          .then((result) => {
+            set((s) => ({
+              likedMoments: { ...s.likedMoments, [id]: result.on },
+              moments: s.moments.map((m) => (m.id === id ? { ...m, likes: result.likes } : m)),
+            }));
+          })
+          .catch((error) => {
+            console.error("Could not save moment like", error);
+            set((s) => ({
+              likedMoments: { ...s.likedMoments, [id]: !next },
+              moments: s.moments.map((m) =>
+                m.id === id ? { ...m, likes: Math.max(0, m.likes + (next ? -1 : 1)) } : m,
+              ),
+            }));
+          });
+      },
 
-      toggleRepostMoment: (id) =>
+      toggleSaveMoment: (id) => {
+        const next = !get().savedMoments[id];
         set((s) => ({
-          repostedMoments: { ...s.repostedMoments, [id]: !s.repostedMoments[id] },
-        })),
+          savedMoments: { ...s.savedMoments, [id]: next },
+        }));
+        if (!isUuidId(id)) return;
+        void reactMoment(id, "save")
+          .then((result) => {
+            set((s) => ({ savedMoments: { ...s.savedMoments, [id]: result.on } }));
+          })
+          .catch((error) => {
+            console.error("Could not save moment", error);
+            set((s) => ({ savedMoments: { ...s.savedMoments, [id]: !next } }));
+          });
+      },
+
+      toggleRepostMoment: (id) => {
+        const next = !get().repostedMoments[id];
+        set((s) => ({
+          repostedMoments: { ...s.repostedMoments, [id]: next },
+          moments: s.moments.map((m) =>
+            m.id === id ? { ...m, reposts: Math.max(0, (m.reposts ?? 0) + (next ? 1 : -1)) } : m,
+          ),
+        }));
+        if (!isUuidId(id)) return;
+        void reactMoment(id, "repost")
+          .then((result) => {
+            set((s) => ({
+              repostedMoments: { ...s.repostedMoments, [id]: result.on },
+              moments: s.moments.map((m) => (m.id === id ? { ...m, reposts: result.reposts } : m)),
+            }));
+          })
+          .catch((error) => {
+            console.error("Could not repost moment", error);
+            set((s) => ({
+              repostedMoments: { ...s.repostedMoments, [id]: !next },
+              moments: s.moments.map((m) =>
+                m.id === id ? { ...m, reposts: Math.max(0, (m.reposts ?? 0) + (next ? -1 : 1)) } : m,
+              ),
+            }));
+          });
+      },
 
       addMomentComment: (momentId, text) => {
         const clean = text.trim();
@@ -969,6 +1040,9 @@ export const useUnmaskStore = create<UnmaskState>()(
         );
         const routine = state.routines.find((r) => r.id === input.routineId);
         const circle = state.circles.find((c) => c.id === input.circleId);
+        const productId = product?.id ?? input.productId;
+        const routineId = routine?.id ?? input.routineId;
+        const circleId = circle?.id ?? input.circleId;
 
         const newMoment: PulseMoment = {
           id: `m-user-${Date.now()}`,
@@ -981,13 +1055,14 @@ export const useUnmaskStore = create<UnmaskState>()(
           momentBeat: input.momentBeat,
           storyLabel: input.momentBeat,
           product: product?.name,
-          productId: product?.id,
+          productId,
           productTags: input.productTags,
-          routineId: routine?.id,
+          routineId,
           routineTitle: routine?.title,
           journeyId: input.journeyId,
-          circleId: circle?.id,
+          circleId,
           circleName: circle?.name,
+          soundUrl: input.sound,
           occasion: input.occasion,
           location: input.location,
           taggedPeople: input.taggedPeople,
@@ -1009,7 +1084,7 @@ export const useUnmaskStore = create<UnmaskState>()(
         );
 
         const circleIdForMirror =
-          input.circleId ?? state.momentComposerInitialCircleId ?? circle?.id;
+          circleId ?? state.momentComposerInitialCircleId;
         void createMoment({
           userId: state.currentUser.id,
           authorName: state.profile.displayName,
@@ -1018,10 +1093,11 @@ export const useUnmaskStore = create<UnmaskState>()(
           caption: input.caption,
           momentBeat: input.momentBeat,
           media: input.media,
-          productId: product?.id,
-          routineId: routine?.id,
+          productId,
+          routineId,
           journeyId: input.journeyId,
-          circleId: circle?.id,
+          circleId,
+          sound: input.sound,
           skinType: input.skinType,
           timeline: input.timeline,
           occasion: input.occasion,
@@ -1038,8 +1114,8 @@ export const useUnmaskStore = create<UnmaskState>()(
                 body: input.caption,
                 activityId: state.circleComposerContext?.activityId,
                 journeyId: input.journeyId,
-                routineId: routine?.id,
-                productId: product?.id,
+                routineId,
+                productId,
               });
             }
             set((s) => ({
@@ -1066,6 +1142,7 @@ export const useUnmaskStore = create<UnmaskState>()(
           })
           .catch((error) => {
             console.error("Failed to publish moment", error);
+            set({ publishNotice: error instanceof Error ? error.message : "Could not publish this moment." });
           });
       },
 
@@ -1794,13 +1871,28 @@ export const useUnmaskStore = create<UnmaskState>()(
           };
         }),
 
-      toggleFollowCreator: (creatorId) =>
+      toggleFollowCreator: (creatorId) => {
+        const next = !get().followedCreators[creatorId];
         set((s) => ({
           followedCreators: {
             ...s.followedCreators,
-            [creatorId]: !s.followedCreators[creatorId],
+            [creatorId]: next,
           },
-        })),
+        }));
+        if (!isUuidId(creatorId)) return;
+        void toggleProfileFollow(creatorId)
+          .then((result) => {
+            set((s) => ({
+              followedCreators: { ...s.followedCreators, [creatorId]: result.on },
+            }));
+          })
+          .catch((error) => {
+            console.error("Could not update follow", error);
+            set((s) => ({
+              followedCreators: { ...s.followedCreators, [creatorId]: !next },
+            }));
+          });
+      },
 
       joinPrompt: (promptId) =>
         set((s) => {

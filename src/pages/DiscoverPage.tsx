@@ -38,6 +38,7 @@ import {
 import { ProductCommunityLists } from "@/components/posts/ProductCommunityLists";
 import { CircleDiscoverRail } from "@/components/discover/CircleDiscoverRail";
 import { listProducts, searchProducts } from "@/services/catalogService";
+import { searchPublicProfiles } from "@/services/momentEngagementService";
 import { useNavigationStore } from "@/store/useNavigationStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import { DiscoverSearchBar } from "@/components/discover/DiscoverSearchBar";
@@ -633,6 +634,8 @@ export function DiscoverPage() {
 
   const moments = useUnmaskStore((s) => s.moments);
   const questions = useUnmaskStore((s) => s.questions);
+  const communityPosts = useUnmaskStore((s) => s.communityPosts);
+  const [searchedPeople, setSearchedPeople] = useState<CreatorProfile[]>([]);
   const experiences = useUnmaskStore((s) => s.experiences);
   const routines = useUnmaskStore((s) => s.routines);
   const savedProducts = useUnmaskStore((s) => s.savedProducts);
@@ -727,15 +730,55 @@ export function DiscoverPage() {
     setStage("product");
   };
 
+  useEffect(() => {
+    const q = query.trim();
+    if (!q || stage !== "search") {
+      setSearchedPeople([]);
+      return;
+    }
+    let cancelled = false;
+    void searchPublicProfiles(q)
+      .then((rows) => {
+        if (cancelled) return;
+        setSearchedPeople(
+          rows.map((row) => ({
+            id: row.id,
+            name: row.name,
+            handle: row.handle,
+            avatar: row.avatar,
+            headline: row.headline,
+            skinContext: "",
+            location: "",
+            circleIds: [],
+            insights: {
+              peopleReached: 0,
+              engagedPeople: 0,
+              routineParticipants: 0,
+              journeyInteractions: 0,
+              commonSkinContext: "",
+            },
+          })),
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setSearchedPeople([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [query, stage]);
+
   const orderedCreators = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q || stage !== "search") return creators;
-    return creators.filter((creator) =>
+    const local = creators.filter((creator) =>
       `${creator.name} ${creator.handle} ${creator.headline} ${creator.skinContext}`
         .toLowerCase()
         .includes(q),
     );
-  }, [creators, query, stage]);
+    const seen = new Set(local.map((creator) => creator.id));
+    return [...local, ...searchedPeople.filter((person) => !seen.has(person.id))];
+  }, [creators, query, stage, searchedPeople]);
 
   /* Stage 01 Hub Trending Products filtered by hubFilter pill */
   const hubTrendingProducts = useMemo(() => {
@@ -842,7 +885,23 @@ export function DiscoverPage() {
   }, [moments, qLower, skinFilter, selectedDomain, allCatalogProducts, matchedProductIds]);
 
   const filteredSearchQuestions = useMemo(() => {
-    return questions.filter((item) => {
+    const fromPosts = communityPosts
+      .filter((post) => !qLower || `${post.body} ${post.authorName}`.toLowerCase().includes(qLower))
+      .map((post) => ({
+        id: post.id,
+        author: post.authorName,
+        authorId: post.authorId,
+        authorAvatar: post.authorAvatar,
+        title: post.body,
+        body: post.body,
+        category: "Skincare" as const,
+        helpful: post.likeCount,
+        answersCountLabel: post.answerCount,
+        views: 0,
+        createdAt: post.publishedAt || post.createdAt,
+        answers: [],
+      }));
+    const legacy = questions.filter((item) => {
       if (selectedDomain !== "All" && item.category !== selectedDomain)
         return false;
       if (
@@ -859,7 +918,9 @@ export function DiscoverPage() {
         (item.productId ? matchedProductIds.has(item.productId) : false)
       );
     });
-  }, [questions, qLower, selectedDomain, skinFilter, matchedProductIds]);
+    const seen = new Set(fromPosts.map((item) => item.id));
+    return [...fromPosts, ...legacy.filter((item) => !seen.has(item.id))];
+  }, [questions, communityPosts, qLower, selectedDomain, skinFilter, matchedProductIds]);
 
   /* Active Product for Stages 03 / 04 / 05 */
   const activeProduct = useMemo(
@@ -1689,7 +1750,10 @@ export function DiscoverPage() {
                   key={`srch-q-${question.id}`}
                   question={question}
                   onSelect={() =>
-                    navigateContext({ type: "question", id: question.id })
+                    navigateContext({
+                      type: communityPosts.some((post) => post.id === question.id) ? "post" : "question",
+                      id: question.id,
+                    })
                   }
                 />
               ))}

@@ -78,9 +78,12 @@ import { isUuidId } from "@/lib/circleCompat";
 import * as circleService from "@/services/circleService";
 import { loadCircleLinkedRoutinePreview } from "@/services/routineService";
 import { VideoCommentSheet } from "@/components/sheets/VideoCommentSheet";
+import { MomentMediaStage } from "@/components/moments/MomentMediaStage";
+import { loadMomentById } from "@/services/communityDataService";
+import { loadPublicProfileCard } from "@/services/momentEngagementService";
 import { AFFILIATE_PRODUCTS, BEAUTY_DOMAINS, CATALOG_PRODUCTS, SAMPLE_MOMENT_MEDIA } from "@/data/runtimeData";
 import { getProductById } from "@/services/catalogService";
-import type { Product } from "@/types/unmask";
+import type { CreatorProfile, Product } from "@/types/unmask";
 import { CreatorProfileExperience } from "@/pages/ProfilePage";
 import { useModerationStore } from "@/store/useModerationStore";
 import { useNavigationStore } from "@/store/useNavigationStore";
@@ -1663,6 +1666,8 @@ function isVideoSource(src?: string): boolean {
   return /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(src);
 }
 
+// Moment playback lives in MomentMediaStage so videos keep their sound.
+
 function MomentDetailView({ id }: { id: string }) {
   const [experienceOpen, setExperienceOpen] = useState(false);
   const [quickActionsOpen, setQuickActionsOpen] = useState(false);
@@ -1710,6 +1715,16 @@ function MomentDetailView({ id }: { id: string }) {
       setVideoPlaying(true);
     }
   }, [id, setActiveVideo, setVideoPlaying]);
+
+  useEffect(() => {
+    if (moments.some((moment) => moment.id === id)) return;
+    void loadMomentById(id, profile.id).then((moment) => {
+      if (!moment) return;
+      useUnmaskStore.setState((state) => ({
+        moments: [moment, ...state.moments.filter((item) => item.id !== moment.id)],
+      }));
+    });
+  }, [id, moments, profile.id]);
 
   const activeId = activeVideoId || id;
 
@@ -1790,15 +1805,9 @@ function MomentDetailView({ id }: { id: string }) {
   );
   const currentIdx = visiblePool.findIndex((m) => m.id === activeMoment.id);
   const creator = creators.find((c) => c.id === activeMoment.creatorId);
-  const linkedProduct =
-    CATALOG_PRODUCTS.find((p) => p.id === activeMoment.productId) ||
-    CATALOG_PRODUCTS.find((p) => p.id === "prod-nova-barrier") ||
-    CATALOG_PRODUCTS[0];
-  const linkedJourneyId =
-    activeMoment.journeyId ||
-    journeys.find((j) => j.authorId === activeMoment.creatorId)?.id ||
-    "j-tara-brightening";
-  const linkedCircleId = activeMoment.circleId || "circle-tara";
+  const linkedProduct = CATALOG_PRODUCTS.find((p) => p.id === activeMoment.productId);
+  const linkedJourneyId = activeMoment.journeyId || "";
+  const linkedCircleId = activeMoment.circleId || "";
   const linkedSessionId =
     activeMoment.sessionId ||
     routineSessions.find((rs) => rs.circleId === linkedCircleId)?.id ||
@@ -1861,22 +1870,7 @@ function MomentDetailView({ id }: { id: string }) {
     <div className="max-w-[440px] mx-auto pb-4">
       <div className="relative rounded-[28px] overflow-hidden bg-[#12070A] text-white min-h-[660px] sm:min-h-[710px] flex flex-col justify-between shadow-2xl border border-[#261C1F]">
         {/* Full-bleed Media Backdrop */}
-        {isVideoSource(activeMoment.media) ? (
-          <video
-            ref={videoRef}
-            src={activeMoment.media}
-            playsInline
-            loop
-            muted
-            className="absolute inset-0 w-full h-full object-cover"
-          />
-        ) : (
-          <SafeImage
-            src={activeMoment.media}
-            alt={activeMoment.caption}
-            className="absolute inset-0 w-full h-full object-cover"
-          />
-        )}
+        <MomentMediaStage moment={activeMoment} videoRef={videoRef} playing={shouldPlayNow} />
         {/* Contrast Scrims (Top & Bottom) */}
         <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/5 to-black/88 pointer-events-none" />
 
@@ -2044,7 +2038,7 @@ function MomentDetailView({ id }: { id: string }) {
 
               <button
                 type="button"
-                onClick={() => navigateContext({ type: "journey", id: linkedJourneyId })}
+                onClick={() => linkedJourneyId && navigateContext({ type: "journey", id: linkedJourneyId })}
                 className="w-full min-h-[38px] px-4 rounded-full bg-gradient-to-r from-[#690719] to-[#8C1129] hover:from-[#7A0B20] hover:to-[#9F1630] text-white text-[12.5px] font-semibold inline-flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
               >
                 <span>{journeyPillLabel}</span>
@@ -2209,7 +2203,7 @@ function MomentDetailView({ id }: { id: string }) {
               >
                 <Share2 size={21} className="text-white" />
                 <span className="text-[11px] font-semibold tabular-nums text-white">
-                  {shareCopied ? "Copied" : "346"}
+                  {shareCopied ? "Copied" : "Share"}
                 </span>
               </button>
 
@@ -2297,7 +2291,7 @@ function MomentDetailView({ id }: { id: string }) {
             >
               <button
                 type="button"
-                onClick={() => toggleJoinCircle(linkedCircleId)}
+                onClick={() => linkedCircleId && toggleJoinCircle(linkedCircleId)}
                 className={`min-h-[38px] px-2 rounded-full text-[11.5px] font-semibold inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors ${
                   circleJoined
                     ? "bg-[#7A0B20] text-white border border-white/25"
@@ -2312,7 +2306,7 @@ function MomentDetailView({ id }: { id: string }) {
 
               <button
                 type="button"
-                onClick={() => navigateContext({ type: "journey", id: linkedJourneyId })}
+                onClick={() => linkedJourneyId && navigateContext({ type: "journey", id: linkedJourneyId })}
                 className="min-h-[38px] px-2 rounded-full bg-black/55 hover:bg-black/75 text-white border border-white/25 text-[11.5px] font-semibold inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
               >
                 <TrendingUp size={13} />
@@ -4181,8 +4175,36 @@ function RoutineSessionView({ id }: { id: string }) {
 function CreatorProfileView({ id }: { id: string }) {
   const creators = useUnmaskStore((s) => s.creators);
   const popContext = useUnmaskStore((s) => s.popContext);
+  const [loaded, setLoaded] = useState<CreatorProfile | null>(null);
 
-  const creator = creators.find((c) => c.id === id);
+  useEffect(() => {
+    let cancelled = false;
+    void loadPublicProfileCard(id).then((card) => {
+      if (cancelled || !card) return;
+      setLoaded({
+        id: card.id,
+        name: card.name,
+        handle: card.handle,
+        avatar: card.avatar,
+        headline: card.headline,
+        skinContext: "",
+        location: "",
+        circleIds: [],
+        insights: {
+          peopleReached: 0,
+          engagedPeople: 0,
+          routineParticipants: 0,
+          journeyInteractions: 0,
+          commonSkinContext: "",
+        },
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
+  const creator = creators.find((c) => c.id === id) ?? loaded;
   if (!creator) return <ContextHeader title="Creator not found" />;
 
   return (

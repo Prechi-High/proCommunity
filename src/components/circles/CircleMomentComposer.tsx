@@ -30,6 +30,7 @@ export function CircleMomentComposer({
 }: Props) {
   const [body, setBody] = useState("");
   const [files, setFiles] = useState<File[]>([]);
+  const [sound, setSound] = useState<File | null>(null);
   const [visibility, setVisibility] = useState<MomentVisibility>(circleId ? "circle" : "private");
   const [attached, setAttached] = useState<Attachments>({ journeyId, routineId, productId, activityId });
   const [activities, setActivities] = useState<Array<{ id: string; label: string }>>([]);
@@ -97,7 +98,7 @@ export function CircleMomentComposer({
         routineId: attached.routineId ?? null,
         productId: attached.productId ?? null,
         shelfItemId: attached.shelfItemId ?? null,
-        files,
+        files: sound ? [...files, sound] : files,
       });
       onPublished();
       onClose();
@@ -132,6 +133,18 @@ export function CircleMomentComposer({
             onChange={(event) => {
               const chosen = Array.from(event.target.files ?? []);
               setFiles((current) => [...current, ...chosen]);
+              event.target.value = "";
+            }}
+          />
+        </label>
+        <label className="mt-2 flex h-11 cursor-pointer items-center justify-center rounded-2xl border border-dashed border-[#E8D8DA] text-[13px] font-semibold">
+          {sound ? `Sound: ${sound.name}` : "Add sound"}
+          <input
+            type="file"
+            accept="audio/mpeg,audio/mp4,audio/wav,audio/webm,audio/ogg,audio/*"
+            className="hidden"
+            onChange={(event) => {
+              setSound(event.target.files?.[0] ?? null);
               event.target.value = "";
             }}
           />
