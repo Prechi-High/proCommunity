@@ -40,6 +40,7 @@ type FeedFilter = "all" | "updates" | "questions" | "progress";
 type FeedContent = { id: string; body: string | null; type: string; createdAt: string };
 
 const OPEN_STATES = ["active", "paused", "draft"];
+const FEED_PAGE = 20;
 
 async function programCounts(circleId: string) {
   if (!supabase) return { journeys: {}, routines: {} } as Record<"journeys" | "routines", Record<string, number>>;
@@ -72,6 +73,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
   const [content, setContent] = useState<FeedContent[]>([]);
   const [meta, setMeta] = useState<Map<string, RoutineMeta>>(new Map());
   const [filter, setFilter] = useState<FeedFilter>("all");
+  const [feedLimit, setFeedLimit] = useState(FEED_PAGE);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -108,8 +110,8 @@ export function CircleHome({ circleId }: { circleId: string }) {
         isAuthenticated ? circleService.getMyCircleMembership(circleId) : Promise.resolve(null),
         listCircleJourneys(circleId),
         listCircleRoutines(circleId),
-        listCircleMoments(circleId).catch(() => [] as CircleMoment[]),
-        circleService.listCircleQuestionsAndExperiences(circleId).catch(() => []),
+        listCircleMoments(circleId, feedLimit).catch(() => [] as CircleMoment[]),
+        circleService.listCircleQuestionsAndExperiences(circleId, feedLimit).catch(() => []),
         isAuthenticated ? programCounts(circleId) : Promise.resolve({ journeys: {}, routines: {} }),
       ]);
       if (stale()) return;
@@ -125,7 +127,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
     } finally {
       if (!stale()) setLoading(false);
     }
-  }, [circleId, isAuthenticated]);
+  }, [circleId, isAuthenticated, feedLimit]);
 
   useEffect(() => {
     if (!createOpen) void load();
@@ -206,17 +208,21 @@ export function CircleHome({ circleId }: { circleId: string }) {
     );
   };
 
-  const feed = [
+  // Each source returns its newest `feedLimit` rows, so only the newest
+  // `feedLimit` of the merged list is guaranteed to have no gaps.
+  const merged = [
     ...moments.map((moment) => ({ kind: "moment" as const, id: moment.id, at: moment.created_at, moment })),
     ...content.map((item) => ({ kind: "content" as const, id: item.id, at: item.createdAt, item })),
-  ]
+  ].sort((a, b) => b.at.localeCompare(a.at));
+  const hasOlder = merged.length > feedLimit || moments.length === feedLimit || content.length === feedLimit;
+  const feed = merged
+    .slice(0, feedLimit)
     .filter((entry) => {
       if (filter === "all") return true;
       if (filter === "questions") return entry.kind === "content" && entry.item.type === "question";
       if (filter === "progress") return entry.kind === "moment" && Boolean(entry.moment.routine_id || entry.moment.journey_id);
       return entry.kind === "moment" || entry.item.type === "experience";
-    })
-    .sort((a, b) => b.at.localeCompare(a.at));
+    });
 
   const tracking = routines.find((routine) => routine.id === trackingId);
   const isMember = membership === "active";
@@ -525,6 +531,11 @@ export function CircleHome({ circleId }: { circleId: string }) {
               ),
             )
           )}
+          {hasOlder ? (
+            <button type="button" onClick={() => setFeedLimit((limit) => limit + FEED_PAGE)} className={`${secondaryButton} w-full`}>
+              Show older
+            </button>
+          ) : null}
         </div>
       </section>
       </>

@@ -404,6 +404,7 @@ export async function saveStoryAsMoment(storyId: string): Promise<string> {
 
 export async function listCircleQuestionsAndExperiences(
   circleId: string,
+  limit = 80,
 ): Promise<CircleContentRow[]> {
   const db = client();
   const { data, error } = await db
@@ -415,7 +416,7 @@ export async function listCircleQuestionsAndExperiences(
     .in("type", ["question", "experience"])
     .eq("status", "published")
     .order("created_at", { ascending: false })
-    .limit(80);
+    .limit(limit);
   if (error) throw error;
   return (data as CircleContentRow[]) ?? [];
 }

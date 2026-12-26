@@ -277,7 +277,7 @@ export async function listCircleRoutines(circleId: string): Promise<CircleRoutin
   return (data as CircleRoutineProgram[]) ?? [];
 }
 
-export async function listCircleMoments(circleId: string): Promise<CircleMoment[]> {
+export async function listCircleMoments(circleId: string, limit = 40): Promise<CircleMoment[]> {
   const db = client();
   const { data, error } = await db
     .from("moments")
@@ -287,7 +287,7 @@ export async function listCircleMoments(circleId: string): Promise<CircleMoment[
     .eq("circle_id", circleId)
     .eq("status", "published")
     .order("created_at", { ascending: false })
-    .limit(40);
+    .limit(limit);
   if (error) throw error;
   const rows = data ?? [];
   const authorIds = [...new Set(rows.map((row) => String(row.author_id)))];
