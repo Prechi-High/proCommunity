@@ -68,6 +68,7 @@ export function CommunityPostDetail({ id }: { id: string }) {
   const [post, setPost] = useState<CommunityPostRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [reply, setReply] = useState("");
+  const [answerError, setAnswerError] = useState<string | null>(null);
   const [duration, setDuration] = useState("");
   const [skinCard, setSkinCard] = useState<string | null>(null);
   const [unavailable, setUnavailable] = useState(false);
@@ -222,33 +223,49 @@ export function CommunityPostDetail({ id }: { id: string }) {
       </section>
 
       <form
-        className="fixed bottom-0 left-0 right-0 bg-white dark:bg-[#0A0607] border-t border-[#E8E7E5] p-3 flex items-center gap-2"
+        className="fixed bottom-0 left-0 right-0 bg-white dark:bg-[#0A0607] border-t border-[#E8E7E5] p-3 space-y-2"
         onSubmit={(event) => {
           event.preventDefault();
           if (reply.trim().length < 2) return;
-          void answerCommunityPost({ postId: post.id, body: reply, usageDuration: duration || null }).then((next) => {
-            setPost(next);
-            setReply("");
-          });
+          setAnswerError(null);
+          void answerCommunityPost({ postId: post.id, body: reply, usageDuration: duration || null })
+            .then((next) => {
+              setPost(next);
+              setReply("");
+            })
+            .catch((err: unknown) => {
+              setAnswerError(err instanceof Error ? err.message : "Could not post that answer.");
+            });
         }}
       >
-        <button type="button" aria-label="Add image" className="w-11 h-11 flex items-center justify-center text-[#690719]">
-          <ImageIcon size={18} />
-        </button>
-        <button type="button" aria-label="Open camera" className="w-11 h-11 flex items-center justify-center text-[#690719]">
-          <Camera size={18} />
-        </button>
-        <input
-          value={reply}
-          onChange={(e) => setReply(e.target.value)}
-          placeholder="Add an answer..."
-          className="flex-1 h-11 px-3 rounded-full bg-[#F4F1F1] dark:bg-[#1B1316] outline-none"
-        />
+        {answerError ? <p className="text-[12.5px] font-semibold text-[#690719]">{answerError}</p> : null}
+        <div className="flex items-center gap-2">
+          <button type="button" aria-label="Add image" className="w-11 h-11 flex items-center justify-center text-[#690719]">
+            <ImageIcon size={18} />
+          </button>
+          <button type="button" aria-label="Open camera" className="w-11 h-11 flex items-center justify-center text-[#690719]">
+            <Camera size={18} />
+          </button>
+          <input
+            value={reply}
+            onChange={(e) => setReply(e.target.value)}
+            placeholder="Add an answer..."
+            className="flex-1 min-w-0 h-11 px-3 rounded-full bg-[#F4F1F1] dark:bg-[#1B1316] outline-none"
+          />
+          <button
+            type="submit"
+            disabled={reply.trim().length < 2}
+            className="min-h-[44px] px-3 rounded-full bg-[#690719] text-white text-[13px] font-semibold disabled:opacity-40"
+          >
+            Send
+          </button>
+        </div>
         <input
           value={duration}
           onChange={(e) => setDuration(e.target.value)}
           placeholder="Days used"
-          className="w-[92px] h-11 px-2 rounded-full bg-[#F4F1F1] text-[12px] outline-none"
+          aria-label="Days used"
+          className="w-full h-11 px-3 rounded-full bg-[#F4F1F1] text-[12px] outline-none"
         />
       </form>
     </div>

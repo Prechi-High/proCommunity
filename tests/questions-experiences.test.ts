@@ -286,6 +286,20 @@ test("Skin type share chip and saved body keep the inline tag without sending a 
   assert.match(productView, /getProductById\(id\)/);
 });
 
+test("Owners can publish a routine so it can be attached to a question", () => {
+  const detail = read("src/components/routine/RoutineDetail.tsx");
+  assert.match(detail, /setRoutineVisibility/);
+  assert.match(detail, /Private routines stay off questions and experiences/);
+  const service = read("src/services/routineLifecycleService.ts");
+  assert.match(service, /export async function setRoutineVisibility/);
+  assert.match(service, /\.eq\("user_id", userId\)/);
+  const compose = read("src/components/sheets/AskAndExperienceFlow.tsx");
+  assert.match(compose, /Private routines stay hidden until you set them to Public/);
+  const answers = read("src/components/posts/CommunityPostViews.tsx");
+  assert.match(answers, /type="submit"/);
+  assert.match(answers, />\s*Send\s*</);
+});
+
 test("Migration enables RLS on every community post table", () => {
   const sql = read("supabase/migrations/20251223220000_community_posts.sql");
   for (const table of [
