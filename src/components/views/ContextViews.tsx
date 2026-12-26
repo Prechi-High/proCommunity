@@ -1661,11 +1661,6 @@ function JourneyDetailView({ id }: { id: string }) {
 }
 
 /* 4. MOMENT DETAIL (Flow 4 Screen 01: Glowing Experience Trigger & 3-Dot Quick Actions) */
-function isVideoSource(src?: string): boolean {
-  if (!src) return false;
-  return /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(src);
-}
-
 // Moment playback lives in MomentMediaStage so videos keep their sound.
 
 function MomentDetailView({ id }: { id: string }) {
@@ -2308,14 +2303,16 @@ function MomentDetailView({ id }: { id: string }) {
                 </span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => linkedJourneyId && navigateContext({ type: "journey", id: linkedJourneyId })}
-                className="min-h-[38px] px-2 rounded-full bg-black/55 hover:bg-black/75 text-white border border-white/25 text-[11.5px] font-semibold inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
-              >
-                <TrendingUp size={13} />
-                <span className="truncate">View Journey</span>
-              </button>
+              {linkedJourneyId ? (
+                <button
+                  type="button"
+                  onClick={() => navigateContext({ type: "journey", id: linkedJourneyId })}
+                  className="min-h-[38px] px-2 rounded-full bg-black/55 hover:bg-black/75 text-white border border-white/25 text-[11.5px] font-semibold inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
+                >
+                  <TrendingUp size={13} />
+                  <span className="truncate">View Journey</span>
+                </button>
+              ) : null}
 
               <button
                 type="button"
@@ -4479,6 +4476,8 @@ function SettingsView() {
   const updateSettings = useUnmaskStore((s) => s.updateSettings);
   const profile = useUnmaskStore((s) => s.profile);
   const updateProfile = useUnmaskStore((s) => s.updateProfile);
+  const logoutUser = useUnmaskStore((s) => s.logoutUser);
+  const isAuthenticated = useUnmaskStore((s) => s.isAuthenticated);
 
   const toggleDomain = (domain: string) => {
     const exists = settings.contentDomains.includes(domain as any);
@@ -4618,6 +4617,16 @@ function SettingsView() {
           })}
         </div>
       </section>
+
+      {isAuthenticated ? (
+        <button
+          type="button"
+          onClick={() => void logoutUser()}
+          className="w-full min-h-[48px] rounded-[16px] border border-[#E8E7E5] dark:border-[#261C1F] bg-white dark:bg-[#120C0E] text-[14px] font-semibold text-[#690719] dark:text-[#D1687A] cursor-pointer"
+        >
+          Log out
+        </button>
+      ) : null}
     </div>
   );
 }

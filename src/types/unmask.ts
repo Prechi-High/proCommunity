@@ -39,6 +39,7 @@ export interface PulseMoment {
   creatorId: string;
   face: string;
   media: string;
+  mediaType?: "image" | "video" | "audio";
   caption: string;
   kind: "moment" | "grwm" | "experience" | "brand_update" | "prompt";
   product?: string;

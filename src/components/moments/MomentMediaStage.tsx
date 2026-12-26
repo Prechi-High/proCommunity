@@ -1,34 +1,29 @@
 import { useEffect, useRef, useState } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 import { SafeImage } from "@/components/ui/Primitives";
+import { isAudioSource, isVideoSource } from "@/components/moments/momentMedia";
 import type { PulseMoment } from "@/types/unmask";
 
-export function isVideoSource(src?: string): boolean {
-  if (!src) return false;
-  return /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(src);
-}
-
-export function isAudioSource(src?: string): boolean {
-  if (!src) return false;
-  return /\.(mp3|m4a|wav|ogg|aac)(\?.*)?$/i.test(src);
-}
+export { isAudioSource, isVideoSource } from "@/components/moments/momentMedia";
 
 export function MomentMediaStage({
   moment,
   videoRef,
   playing,
+  onPlayback,
 }: {
   moment: PulseMoment;
   videoRef?: React.RefObject<HTMLVideoElement | null>;
   playing: boolean;
+  onPlayback?: (state: { current: number; duration: number }) => void;
 }) {
-  const frames = [moment.media, ...(moment.slides ?? [])].filter((src) => src && !isAudioSource(src));
+  const frames = [moment.media, ...(moment.slides ?? [])].filter((src) => src && !isAudioSource(src, moment.mediaType));
   const [index, setIndex] = useState(0);
   const [muted, setMuted] = useState(false);
   const localVideo = useRef<HTMLVideoElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const active = frames[Math.min(index, Math.max(frames.length - 1, 0))] ?? moment.media;
-  const video = isVideoSource(active);
+  const video = isVideoSource(active, moment.mediaType);
   const sound = moment.soundUrl;
 
   useEffect(() => {
@@ -68,6 +63,8 @@ export function MomentMediaStage({
           playsInline
           loop
           muted={muted}
+          onLoadedMetadata={(event) => onPlayback?.({ current: event.currentTarget.currentTime, duration: event.currentTarget.duration })}
+          onTimeUpdate={(event) => onPlayback?.({ current: event.currentTarget.currentTime, duration: event.currentTarget.duration })}
           className="absolute inset-0 h-full w-full object-cover"
         />
       ) : isAudioSource(active) || (!active && sound) ? (
