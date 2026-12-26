@@ -47,6 +47,17 @@ test("Notification loads use GET, collage dots stay tappable, and profiles open"
   assert.match(read("src/navigation/useDeepLinks.ts"), /\/moment\//);
 });
 
+test("Home Content opens a moment, circle strips show video frames, and blocked product photos use a loadable URL", () => {
+  assert.match(read("src/pages/HomePage.tsx"), /id === "contests"/);
+  assert.match(read("src/pages/HomePage.tsx"), /type: "moment"/);
+  assert.match(read("src/components/circles/CircleHome.tsx"), /MomentThumb/);
+  assert.match(read("src/components/circles/CircleHome.tsx"), /mediaType=\{moment\.media\[0\]\.media_type\}/);
+  assert.doesNotMatch(read("src/components/circles/CircleHome.tsx"), /media_type === "image"/);
+  assert.match(read("src/components/moments/MomentThumb.tsx"), /currentTime/);
+  assert.match(read("src/services/productImageUrl.ts"), /caretobeauty\.com/);
+  assert.match(read("src/components/ui/Primitives.tsx"), /loadableProductImage/);
+});
+
 test("Profile moment player no longer hardcodes the fake scrubber or routine chip", () => {
   const profile = read("src/pages/ProfilePage.tsx");
   assert.doesNotMatch(profile, /0:58/);

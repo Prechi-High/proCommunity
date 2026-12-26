@@ -17,6 +17,7 @@ export function HomePage() {
   const navigateContext = useUnmaskStore((s) => s.navigateContext);
   const circles = useUnmaskStore((s) => s.circles);
   const communityPosts = useUnmaskStore((s) => s.communityPosts);
+  const moments = useUnmaskStore((s) => s.moments);
   const communityFeedHasMore = useUnmaskStore((s) => s.communityFeedHasMore);
   const communityFeedPage = useUnmaskStore((s) => s.communityFeedPage);
   const refreshCommunityFeed = useUnmaskStore((s) => s.refreshCommunityFeed);
@@ -40,6 +41,12 @@ export function HomePage() {
     if (id === "questions") {
       const first = communityPosts[0];
       if (first) navigateContext({ type: "post", id: first.id });
+      return;
+    }
+    if (id === "contests") {
+      const first = moments.find((moment) => !moment.circleId) ?? moments[0];
+      if (first) navigateContext({ type: "moment", id: first.id });
+      else setRoute("discover");
     }
   };
 
