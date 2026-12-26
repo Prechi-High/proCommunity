@@ -11,9 +11,9 @@ import {
 } from "@/services/circleProgramService";
 import { routineErrorMessage } from "@/services/routineLifecycleService";
 
-type Props = { circle: CircleIdentity; isOwner: boolean; onSaved: () => Promise<void> | void };
+type Props = { circle: CircleIdentity; onSaved: () => Promise<void> | void };
 
-export function CircleSettings({ circle, isOwner, onSaved }: Props) {
+export function CircleSettings({ circle, onSaved }: Props) {
   const [name, setName] = useState(circle.name);
   const [description, setDescription] = useState(circle.description ?? "");
   const [category, setCategory] = useState(circle.category ?? circle.topic ?? "");
@@ -116,7 +116,7 @@ export function CircleSettings({ circle, isOwner, onSaved }: Props) {
         <h3 className="text-[15px] font-bold">Details</h3>
         <label className="block space-y-1.5 text-[13px] font-semibold">
           Name
-          <input value={name} disabled={!isOwner} maxLength={60} onChange={(e) => setName(e.target.value)} className={field} />
+          <input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} className={field} />
         </label>
         <label className="block space-y-1.5 text-[13px] font-semibold">
           Description
@@ -134,12 +134,11 @@ export function CircleSettings({ circle, isOwner, onSaved }: Props) {
           <p className="text-[13px] font-semibold">Visibility</p>
           <div className="flex gap-2">
             {(["public", "private"] as const).map((item) => (
-              <Chip key={item} selected={visibility === item} onClick={() => isOwner && setVisibility(item)}>
+              <Chip key={item} selected={visibility === item} onClick={() => setVisibility(item)}>
                 {item === "public" ? "Public" : "Private"}
               </Chip>
             ))}
           </div>
-          {!isOwner ? <p className={`text-[12px] ${muted}`}>Only the owner can change the name or visibility.</p> : null}
         </div>
         <button
           type="button"

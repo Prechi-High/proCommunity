@@ -245,7 +245,7 @@ export function CircleManage({ circleId, tab, onClose }: { circleId: string; tab
   return (
     <FlowScreen title={circle ? `Manage ${circle.name}` : "Manage Circle"} onClose={onClose}>
       <div className="flex gap-2 overflow-x-auto" role="tablist">
-        {(["overview", "activities", "members", "insights", "settings"] as Tab[]).map((item) => (
+        {(["overview", "activities", "members", "insights", ...(isOwner ? ["settings"] : [])] as Tab[]).map((item) => (
           <Chip key={item} selected={tab === item} onClick={() => setTab(item)}>
             {item[0].toUpperCase() + item.slice(1)}
           </Chip>
@@ -363,9 +363,9 @@ export function CircleManage({ circleId, tab, onClose }: { circleId: string; tab
                 </div>
               </div>
               {confirmRole === member.user_id ? (
-                <p className={`text-[12px] ${muted}`}>Moderators can manage journeys, activities, members and settings. They cannot rename the Circle or change who sees it.</p>
+                <p className={`text-[12px] ${muted}`}>Moderators can manage journeys, activities and members. Only you can change Circle settings.</p>
               ) : null}
-              {member.role !== "owner" && member.user_id !== profileId ? (
+              {member.role !== "owner" && member.user_id !== profileId && (isOwner || member.role !== "moderator") ? (
                 <div className="flex flex-wrap gap-2">
                   {member.status === "pending" ? (
                     <>
@@ -439,7 +439,8 @@ export function CircleManage({ circleId, tab, onClose }: { circleId: string; tab
         )
       ) : null}
 
-      {!loading && tab === "settings" && circle ? <CircleSettings circle={circle} isOwner={isOwner} onSaved={load} /> : null}
+      {!loading && tab === "settings" && circle && isOwner ? <CircleSettings circle={circle} onSaved={load} /> : null}
+      {!loading && tab === "settings" && circle && !isOwner ? <p className={`text-[13px] ${muted}`}>Only the Circle owner can change settings.</p> : null}
     </FlowScreen>
   );
 }
