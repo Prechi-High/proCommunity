@@ -17,6 +17,7 @@ export function HomePage() {
   const navigateContext = useUnmaskStore((s) => s.navigateContext);
   const circles = useUnmaskStore((s) => s.circles);
   const communityPosts = useUnmaskStore((s) => s.communityPosts);
+  const communityFeedReady = useUnmaskStore((s) => s.communityFeedReady);
   const moments = useUnmaskStore((s) => s.moments);
   const communityFeedHasMore = useUnmaskStore((s) => s.communityFeedHasMore);
   const communityFeedPage = useUnmaskStore((s) => s.communityFeedPage);
@@ -81,7 +82,12 @@ export function HomePage() {
         </p>
       ) : null}
 
-      {communityPosts.length === 0 ? (
+      {!communityFeedReady && communityPosts.length === 0 ? (
+        <div className="space-y-3" aria-busy="true" aria-label="Loading posts">
+          <div className="h-28 rounded-[20px] bg-[#EFEAEA] dark:bg-[#2A1E22] animate-pulse" />
+          <div className="h-28 rounded-[20px] bg-[#EFEAEA] dark:bg-[#2A1E22] animate-pulse" />
+        </div>
+      ) : communityPosts.length === 0 ? (
         <EmptyState
           title="Nothing here yet"
           reason="Ask a question or share an experience to start the feed."

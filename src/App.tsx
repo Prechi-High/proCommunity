@@ -76,6 +76,7 @@ function ConsumerApp() {
         },
       });
 
+      void useUnmaskStore.getState().refreshCommunityFeed(1).catch(() => undefined);
       try {
         await hydrateFromDatabase();
       } catch (error) {

@@ -108,6 +108,21 @@ test("Composer tag menu, toolbar, Post, and placeholder stay usable with the key
 
       const post = page.getByRole("button", { name: "Post", exact: true });
       assert.equal(await post.isDisabled(), true);
+      const saveDraft = page.getByRole("button", { name: "Save draft", exact: true });
+      assert.equal(await saveDraft.isVisible(), true, `Save draft should be visible at ${viewport.width}`);
+      const saveBox = await saveDraft.boundingBox();
+      assert.ok(saveBox && saveBox.height <= 48, `Save draft should stay on one line at ${viewport.width}`);
+      assert.ok((saveBox?.height || 0) >= 44, `Save draft should be at least 44px tall at ${viewport.width}`);
+      const shareSkin = page.getByRole("button", { name: "Share skin type", exact: true });
+      assert.equal(await shareSkin.isVisible(), true, `Share skin type should be visible at ${viewport.width}`);
+      const title = page.getByRole("heading", { name: "Ask a Question", exact: true });
+      assert.equal(await title.isVisible(), true, `Ask a Question should be visible at ${viewport.width}`);
+      const titleBox = await title.boundingBox();
+      const titleText = await title.innerText();
+      assert.equal(titleText, "Ask a Question");
+      const draftsBox = await page.getByRole("button", { name: /Drafts/ }).boundingBox();
+      assert.ok(titleBox && draftsBox && titleBox.x + titleBox.width <= draftsBox.x + 1, `Ask a Question should not overlap Drafts at ${viewport.width}`);
+      assert.equal(await title.evaluate((node) => node.scrollWidth <= node.clientWidth + 1), true, `Ask a Question should not be clipped at ${viewport.width}`);
       await editor.click();
       await page.keyboard.type("123456789");
       assert.equal(await post.isDisabled(), true);

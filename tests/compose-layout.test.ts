@@ -27,8 +27,8 @@ test("Composer layout keeps Post, placeholder, toolbar, and the tag menu rules",
   assert.match(compose, /setTagMenuOpen\(\(openMenu\) => !openMenu\)/);
   assert.match(compose, /onAtCleared/);
   assert.match(compose, /pointerdown/);
-  assert.doesNotMatch(compose, /Share skin type/);
-  assert.equal((compose.match(/Save draft/g) || []).length, 1);
+  assert.match(compose, /Share skin type/);
+  assert.equal((compose.match(/Save draft/g) || []).length, 2);
   assert.match(editor, /What's happening\?|placeholder/);
   assert.match(editor, /data-empty/);
   assert.match(editor, /scrollbar-width:none/);
