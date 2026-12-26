@@ -413,7 +413,7 @@ export function CreateRoutineFlow({ entry, onClose, onView, onTrack }: Props) {
               <p className="text-[16px] font-bold">{routine.name}</p>
               {routine.description ? <p className={`text-[13px] ${muted}`}>{routine.description}</p> : null}
               <p className={`text-[12px] ${muted}`}>
-                {routine.products.length} products{routine.durationDays ? ` · ${routine.durationDays} days` : ""}
+                {routine.products.length} {routine.products.length === 1 ? "product" : "products"}{routine.durationDays ? ` · ${routine.durationDays} days` : ""}
                 {routine.source === "program" ? ` · ${routine.tracking} tracking` : ""}
               </p>
               <button type="button" disabled={routine.products.length === 0} onClick={() => chooseRoutine(routine, null)} className={primaryButton}>

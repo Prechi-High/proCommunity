@@ -181,7 +181,7 @@ export function CircleJourneyDetail(props: Props) {
                   <div key={program.id} className={card}>
                     <p className="text-[14px] font-semibold">{program.name}</p>
                     <p className={`text-[12px] ${muted}`}>
-                      {(program.definition.products ?? []).length} products{program.duration_days ? ` · ${program.duration_days} days` : ""}
+                      {(program.definition.products ?? []).length} {(program.definition.products ?? []).length === 1 ? "product" : "products"}{program.duration_days ? ` · ${program.duration_days} days` : ""}
                     </p>
                   </div>
                 ))
