@@ -1,3 +1,4 @@
+import { signedCircleMediaUrl } from "@/services/circleProgramService";
 import { getPublicProfiles } from "@/services/publicProfiles";
 import { supabase } from "@/services/authClient";
 
@@ -88,6 +89,8 @@ export type CircleUpdate = {
   body: string;
   createdAt: string;
   fromCreator: boolean;
+  mediaUrl?: string | null;
+  mediaIsVideo?: boolean;
 };
 
 /** Recent posts from the member's circles. Kept apart from routine records. */
@@ -119,6 +122,17 @@ export async function listCircleUpdates(): Promise<CircleUpdate[]> {
   const rows = [...(moments.data ?? []), ...(content.data ?? [])];
   const authorIds = [...new Set(rows.map((row) => String(row.author_id)))];
   const names = await getPublicProfiles(db, authorIds);
+  const momentIds = (moments.data ?? []).map((row) => String(row.id));
+  const { data: media } = momentIds.length
+    ? await db.from("moment_media").select("moment_id,storage_path,media_type").in("moment_id", momentIds).eq("sort_order", 0)
+    : { data: [] as Array<{ moment_id: string; storage_path: string; media_type: string }> };
+  const thumbnails = new Map(
+    await Promise.all(
+      (media ?? []).map(
+        async (item) => [String(item.moment_id), { url: await signedCircleMediaUrl(item.storage_path), video: item.media_type === "video" }] as const,
+      ),
+    ),
+  );
   const ownerByCircle = new Map((owners.data ?? []).map((row) => [String(row.id), String(row.owner_id)]));
   const circleNames = new Map(circles.map((circle) => [circle.id, circle.name]));
   return rows
@@ -130,6 +144,8 @@ export async function listCircleUpdates(): Promise<CircleUpdate[]> {
       body: row.body ?? "Shared a new Moment",
       createdAt: String(row.created_at),
       fromCreator: ownerByCircle.get(String(row.circle_id)) === String(row.author_id),
+      mediaUrl: thumbnails.get(String(row.id))?.url ?? null,
+      mediaIsVideo: thumbnails.get(String(row.id))?.video ?? false,
     }))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }

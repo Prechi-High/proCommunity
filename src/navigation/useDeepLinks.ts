@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { circlePath, parseCirclePath, topCircleView, useCircleViewStore } from "@/store/useCircleViewStore";
 import { useNavigationStore } from "@/store/useNavigationStore";
 import { useRoutineViewStore } from "@/store/useRoutineViewStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
@@ -15,8 +16,10 @@ function openPath(pathname: string) {
   const routineView = useRoutineViewStore.getState();
   let match: RegExpMatchArray | null;
 
-  if ((match = pathname.match(new RegExp(`^/circles/${ID}/?$`)))) {
-    navigation.pushTabContext({ type: "circle", id: match[1] });
+  const circle = parseCirclePath(pathname);
+  if (circle) {
+    navigation.pushTabContext({ type: "circle", id: circle.circleId });
+    if (circle.view) useCircleViewStore.getState().open(circle.circleId, circle.view);
     return;
   }
   if (!pathname.startsWith("/my-routine")) return;
@@ -39,6 +42,8 @@ export function useDeepLinks() {
   const isAuthenticated = useUnmaskStore((s) => s.isAuthenticated);
   const activeTab = useNavigationStore((s) => s.activeTab);
   const context = useNavigationStore((s) => s.tabContextStacks[s.activeTab]);
+  const circleStack = useCircleViewStore((s) => s.stack);
+  const circleViewId = useCircleViewStore((s) => s.circleId);
   const initialPath = useRef(window.location.pathname);
   const opened = useRef(false);
 
@@ -54,8 +59,10 @@ export function useDeepLinks() {
   useEffect(() => {
     if (!opened.current && initialPath.current !== "/") return;
     const top = context[context.length - 1];
-    if (top?.type === "circle" && /^[0-9a-f-]{36}$/i.test(top.id)) replacePath(`/circles/${top.id}`);
+    if (top?.type === "circle" && /^[0-9a-f-]{36}$/i.test(top.id)) {
+      replacePath(circlePath(top.id, topCircleView(useCircleViewStore.getState(), top.id)));
+    }
     else if (top?.type === "journey" && activeTab === "routine") replacePath(`/my-routine/journey/${top.id}`);
     else if (activeTab !== "routine" || top) replacePath("/");
-  }, [activeTab, context]);
+  }, [activeTab, context, circleStack, circleViewId]);
 }

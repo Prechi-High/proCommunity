@@ -21,6 +21,7 @@ export type CircleIdentity = {
   background_audio_enabled: boolean;
   guidelines: string | null;
   status: string;
+  avatar_path: string | null;
 };
 
 export type CircleJourneyProgram = {
@@ -79,7 +80,7 @@ export type CircleMoment = {
 };
 
 const IDENTITY_SELECT =
-  "id, owner_id, name, description, category, topic, visibility, member_count, cover_path, background_video_path, background_image_path, background_audio_enabled, guidelines, status";
+  "id, owner_id, name, description, category, topic, visibility, member_count, cover_path, background_video_path, background_image_path, background_audio_enabled, guidelines, status, avatar_path";
 
 export async function getCircleIdentity(circleId: string): Promise<CircleIdentity | null> {
   const { data, error } = await client().from("circles").select(IDENTITY_SELECT).eq("id", circleId).maybeSingle();
@@ -179,15 +180,18 @@ export async function createCircleJourney(input: {
   routinePolicy: "required" | "recommended" | "open";
   status: "draft" | "scheduled" | "active";
   routineIds?: string[];
+  endAt?: string | null;
+  coverPath?: string | null;
 }) {
   const db = client();
   const { data: session } = await db.auth.getSession();
   const uid = session.session?.user?.id;
   if (!uid) throw new Error("Sign in required.");
   const endAt =
-    input.durationDays && input.startAt
+    input.endAt ??
+    (input.durationDays && input.startAt
       ? new Date(new Date(input.startAt).getTime() + input.durationDays * 86400000).toISOString()
-      : null;
+      : null);
   const { data, error } = await db
     .from("circle_journeys")
     .insert({
@@ -200,6 +204,7 @@ export async function createCircleJourney(input: {
       target_value: input.durationDays ?? null,
       start_at: input.startAt || null,
       end_at: endAt,
+      cover_path: input.coverPath ?? null,
       routine_policy: input.routinePolicy,
       product_policy: "open",
       status: input.status,
@@ -229,6 +234,7 @@ export async function createCircleRoutineProgram(input: {
   durationDays?: number | null;
   participationMode: "required" | "recommended" | "open";
   status: "draft" | "active";
+  coverPath?: string | null;
   products: Array<{
     name: string;
     brand?: string;
@@ -236,7 +242,10 @@ export async function createCircleRoutineProgram(input: {
     productId?: string;
     variantId?: string;
     times: Array<"morning" | "night">;
-    frequency: "daily" | "every_other_day";
+    frequency: "daily" | "every_other_day" | "specific_days" | "custom";
+    weekdays?: number[];
+    intervalDays?: number;
+    note?: string;
     sectionKey: string;
     frequencyType: string;
     sortOrder: number;
@@ -256,6 +265,7 @@ export async function createCircleRoutineProgram(input: {
       duration_days: input.durationDays ?? null,
       participation_mode: input.participationMode,
       status: input.status,
+      cover_path: input.coverPath ?? null,
       definition: {
         durationDays: input.durationDays ?? null,
         products: input.products,
@@ -427,4 +437,122 @@ export async function uploadCircleMedia(circleId: string, file: File, kind: "vid
   });
   if (error) throw error;
   return path;
+}
+
+export type CircleContentItem = { id: string; authorId: string; type: string; body: string | null; createdAt: string };
+
+export type CircleJourneyDetailData = {
+  participants: number;
+  checkedInToday: number;
+  sessionsCompleted: number;
+  averagePercent: number | null;
+  people: Array<{ userId: string; joinedAt: string }>;
+  content: CircleContentItem[];
+};
+
+export async function getCircleJourneyDetail(circleJourneyId: string) {
+  const { data, error } = await client().rpc("get_circle_journey_detail", { p_circle_journey_id: circleJourneyId });
+  if (error) throw error;
+  return data as CircleJourneyDetailData;
+}
+
+export type CircleActivityDetailData = {
+  participants: number;
+  completed: number;
+  checkins: number;
+  checkedInToday: number;
+  joined: boolean;
+  people: Array<{ userId: string; joinedAt: string; checkins: number }>;
+  updates: Array<{ id: string; userId: string; date: string; note: string }>;
+  content: CircleContentItem[];
+};
+
+export async function getCircleActivityDetail(activityId: string) {
+  const { data, error } = await client().rpc("get_circle_activity_detail", { p_activity_id: activityId });
+  if (error) throw error;
+  return data as CircleActivityDetailData;
+}
+
+export type ProgramSummary = { participants: number; checkedInToday: number };
+export type ProgramSummaries = Record<"journeys" | "routines" | "activities", Record<string, ProgramSummary>>;
+
+export async function getCircleProgramSummaries(circleId: string) {
+  const { data, error } = await client().rpc("get_circle_program_summaries", { p_circle_id: circleId });
+  if (error) throw error;
+  return data as ProgramSummaries;
+}
+
+export type ContentSettings = { questions: boolean; experiences: boolean; moments: boolean };
+
+export async function getCircleContentSettings(circleId: string): Promise<ContentSettings> {
+  const { data, error } = await client().rpc("get_circle_content_settings", { p_circle_id: circleId });
+  if (error) throw error;
+  return (data as ContentSettings | null) ?? { questions: true, experiences: true, moments: true };
+}
+
+export async function saveCircleContentSettings(circleId: string, settings: ContentSettings) {
+  const { error } = await client()
+    .from("circle_settings")
+    .upsert(
+      {
+        circle_id: circleId,
+        questions_enabled: settings.questions,
+        experiences_enabled: settings.experiences,
+        moments_enabled: settings.moments,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "circle_id" },
+    );
+  if (error) throw error;
+}
+
+export async function setCircleMemberRole(circleId: string, userId: string, role: "member" | "moderator") {
+  const { error } = await client().rpc("set_circle_member_role", { p_circle_id: circleId, p_user_id: userId, p_role: role });
+  if (error) throw error;
+}
+
+export async function updateCircleJourney(
+  id: string,
+  input: {
+    title: string;
+    goal: string;
+    description: string;
+    durationDays: number | null;
+    startAt: string;
+    endAt: string | null;
+    routinePolicy: "required" | "recommended" | "open";
+    routineIds: string[];
+    coverPath?: string | null;
+    status?: "scheduled" | "active";
+  },
+) {
+  const db = client();
+  const { data, error } = await db
+    .from("circle_journeys")
+    .update({
+      title: input.title.trim(),
+      goal: input.goal.trim() || null,
+      description: input.description.trim() || null,
+      target_type: input.durationDays ? "date" : "none",
+      target_value: input.durationDays,
+      start_at: input.startAt,
+      end_at: input.endAt,
+      routine_policy: input.routinePolicy,
+      linked_circle_routine_id: input.routineIds[0] ?? null,
+      ...(input.coverPath !== undefined ? { cover_path: input.coverPath } : {}),
+      ...(input.status ? { status: input.status } : {}),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id)
+    .select("id");
+  if (error) throw error;
+  if (!data?.length) throw new Error("You do not have permission to change this.");
+  const { error: unlinkError } = await db.from("circle_journey_routines").delete().eq("circle_journey_id", id);
+  if (unlinkError) throw unlinkError;
+  if (input.routineIds.length) {
+    const { error: linkError } = await db
+      .from("circle_journey_routines")
+      .insert(input.routineIds.map((routineId, index) => ({ circle_journey_id: id, circle_routine_id: routineId, sort_order: index })));
+    if (linkError) throw linkError;
+  }
 }

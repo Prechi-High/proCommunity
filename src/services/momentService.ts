@@ -94,3 +94,16 @@ export async function publishMoment(input: {
   }
   return momentId;
 }
+
+/** Reads the catalog table only; it never starts a product research request. */
+export async function findCatalogProducts(query: string): Promise<Array<{ id: string; label: string }>> {
+  const term = query.replace(/[%,()*\\]/g, " ").trim();
+  if (term.length < 2) return [];
+  const { data, error } = await client()
+    .from("products")
+    .select("id, brand_name, canonical_name")
+    .or(`canonical_name.ilike.%${term}%,brand_name.ilike.%${term}%`)
+    .limit(20);
+  if (error) throw error;
+  return (data ?? []).map((row) => ({ id: String(row.id), label: `${row.brand_name ?? ""} ${row.canonical_name}`.trim() }));
+}
