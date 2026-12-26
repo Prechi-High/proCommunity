@@ -61,7 +61,7 @@ export function CreateCircleModal({
           description: description.trim(),
           tagline: tagline.trim() || undefined,
           visibility,
-          coverPath: selectedCover.startsWith("/") ? undefined : selectedCover,
+          coverPath: selectedCover,
         });
         await updateCircleIdentity({ circleId, category: topic.trim() });
         await acceptCircleTerms(circleId);

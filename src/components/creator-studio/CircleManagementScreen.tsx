@@ -13,6 +13,7 @@ import {
   TrendingUp,
   Users,
 } from "lucide-react";
+import { CircleBackgroundMedia } from "@/components/circles/CircleBackgroundMedia";
 import { CircleLiveHub } from "@/components/circles/CircleLiveHub";
 import { isUuidId } from "@/lib/circleCompat";
 import { SafeImage } from "@/components/ui/Primitives";
@@ -143,12 +144,20 @@ export function CircleManagementScreen({
       <div className="relative rounded-[28px] overflow-hidden bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] shadow-xs">
         {/* Banner */}
         <div className="h-36 sm:h-44 w-full relative overflow-hidden bg-gradient-to-r from-[#EED0C4] via-[#F4DDD2] to-[#E5BEAD] dark:from-[#331D24] dark:via-[#26161B] dark:to-[#1B0F13]">
-          <SafeImage
-            src={circle?.coverImage || "/assets/journal/shine.webp"}
-            alt={circle?.name || "Circle"}
-            className="w-full h-full object-cover mix-blend-multiply opacity-80"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
+          {isUuidId(circleId) ? (
+            <CircleBackgroundMedia
+              circleId={circleId}
+              mode="discover"
+              className="h-full w-full"
+              fallbackImage={circle?.coverImage || "/assets/journal/shine.webp"}
+            />
+          ) : (
+            <SafeImage
+              src={circle?.coverImage || "/assets/journal/shine.webp"}
+              alt={circle?.name || "Circle"}
+              className="h-full w-full object-cover"
+            />
+          )}
         </div>
 
         {/* Content Container */}

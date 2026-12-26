@@ -60,6 +60,7 @@ function EdgeBanner(props: {
       </div>
     );
   }
+  if (membership.role === "owner") return null;
   return (
     <button
       type="button"

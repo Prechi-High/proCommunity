@@ -11,15 +11,18 @@ type Props = {
   className?: string;
   /** Shown when the circle has no background image of its own. */
   fallbackImage?: string;
+  /** Another screen is covering the media. */
+  suspended?: boolean;
 };
 
-export function CircleBackgroundMedia({ circleId, mode, className, fallbackImage }: Props) {
+export function CircleBackgroundMedia({ circleId, mode, className, fallbackImage, suspended = false }: Props) {
   const reducedMotion = useUnmaskStore((s) => s.settings.reducedMotion);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [paused, setPaused] = useState(false);
+  const [visible, setVisible] = useState(false);
   const [muted, setMuted] = useState(() => {
     if (mode === "discover") return true;
     try {
@@ -53,25 +56,29 @@ export function CircleBackgroundMedia({ circleId, mode, className, fallbackImage
 
   useEffect(() => {
     const video = videoRef.current;
+    if (!video) return;
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
+    observer.observe(video);
+    return () => observer.disconnect();
+  }, [videoUrl, reducedMotion, failed]);
+
+  useEffect(() => {
+    const video = videoRef.current;
     if (!video || reducedMotion || failed) return;
-    if (mode === "discover") {
-      const observer = new IntersectionObserver(([entry]) => {
-        if (entry.isIntersecting) void video.play().catch(() => undefined);
-        else video.pause();
-      });
-      observer.observe(video);
-      return () => observer.disconnect();
+    if (!visible || suspended || paused) {
+      video.pause();
+      return;
     }
-    video.muted = muted;
-    const play = video.play();
-    if (play) {
-      play.catch(() => {
-        video.muted = true;
-        setMuted(true);
-        void video.play().catch(() => setFailed(true));
-      });
-    }
-  }, [videoUrl, muted, mode, reducedMotion, failed]);
+    video.muted = mode === "discover" || muted;
+    video.play()?.catch((error: DOMException) => {
+      // A pause() that interrupts a pending play() is not a playback failure.
+      if (error.name === "AbortError") return;
+      if (mode === "discover") return;
+      video.muted = true;
+      setMuted(true);
+      void video.play().catch(() => setFailed(true));
+    });
+  }, [videoUrl, muted, mode, reducedMotion, failed, visible, suspended, paused]);
 
   const showVideo = Boolean(videoUrl) && !failed && !reducedMotion;
 
@@ -86,7 +93,6 @@ export function CircleBackgroundMedia({ circleId, mode, className, fallbackImage
           loop
           playsInline
           muted={mode === "discover" || muted}
-          autoPlay={mode === "circle-home"}
           preload={mode === "discover" ? "none" : "auto"}
           onError={() => setFailed(true)}
         />
@@ -102,17 +108,7 @@ export function CircleBackgroundMedia({ circleId, mode, className, fallbackImage
             type="button"
             aria-label={paused ? "Play background video" : "Pause background video"}
             className="flex h-9 w-9 items-center justify-center rounded-full bg-black/45 text-white"
-            onClick={() => {
-              const video = videoRef.current;
-              if (!video) return;
-              if (video.paused) {
-                void video.play();
-                setPaused(false);
-              } else {
-                video.pause();
-                setPaused(true);
-              }
-            }}
+            onClick={() => setPaused((value) => !value)}
           >
             {paused ? <Play size={16} /> : <Pause size={16} />}
           </button>
