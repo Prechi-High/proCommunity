@@ -275,7 +275,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
     <div className="mx-auto min-h-screen max-w-[480px] pb-24 text-[#22070B] dark:text-[#F5F3F2]">
       <div className="relative h-[300px] overflow-hidden rounded-[28px]">
         <div className="absolute inset-0">
-          <CircleBackgroundMedia circleId={circleId} mode="circle-home" className="h-full w-full" />
+          <CircleBackgroundMedia circleId={circleId} mode="circle-home" className="h-full w-full" suspended={Boolean(view) || Boolean(tracking)} />
         </div>
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/30" />
         <div className="relative z-10 flex items-start justify-between p-4 text-white">

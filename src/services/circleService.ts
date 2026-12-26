@@ -15,6 +15,21 @@ function client() {
   return supabase;
 }
 
+/** circle-media is private, so uploaded covers need signed URLs before an <img> can load them. */
+async function toListItems(rows: CircleRow[], opts?: (row: CircleRow) => Parameters<typeof rowToCircleListItem>[1]): Promise<Circle[]> {
+  const uploaded = rows.flatMap((row) => (row.cover_path && !/^(https?:|\/)/.test(row.cover_path) ? [row.cover_path] : []));
+  const signed = new Map<string, string>();
+  if (uploaded.length) {
+    const { data } = await client().storage.from("circle-media").createSignedUrls(uploaded, 60 * 60);
+    for (const item of data ?? []) if (item.path && item.signedUrl) signed.set(item.path, item.signedUrl);
+  }
+  return rows.map((row) => {
+    const path = row.cover_path;
+    const cover = path && uploaded.includes(path) ? (signed.get(path) ?? null) : path;
+    return rowToCircleListItem({ ...row, cover_path: cover }, opts?.(row));
+  });
+}
+
 export async function listOwnedCircles(): Promise<Circle[]> {
   const db = client();
   const { data: session } = await db.auth.getSession();
@@ -30,7 +45,7 @@ export async function listOwnedCircles(): Promise<Circle[]> {
     .eq("status", "active")
     .order("created_at", { ascending: false });
   if (error) throw error;
-  return (data as CircleRow[]).map((row) => rowToCircleListItem(row));
+  return toListItems(data as CircleRow[]);
 }
 
 export async function listMyActiveMembershipCircleIds(): Promise<string[]> {
@@ -90,12 +105,10 @@ export async function listMyCircles(profile: {
     byId.set(row.id, row);
   }
 
-  const circles = [...byId.values()].map((row) =>
-    rowToCircleListItem(row, {
-      creatorName: row.owner_id === uid ? profile.displayName : "Creator",
-      creatorAvatar: row.owner_id === uid ? profile.avatarUrl : undefined,
-    }),
-  );
+  const circles = await toListItems([...byId.values()], (row) => ({
+    creatorName: row.owner_id === uid ? profile.displayName : "Creator",
+    creatorAvatar: row.owner_id === uid ? profile.avatarUrl : undefined,
+  }));
 
   return { circles, joinedCircles };
 }
@@ -112,7 +125,7 @@ export async function listDiscoverCircles(limit = 20): Promise<Circle[]> {
     .order("member_count", { ascending: false })
     .limit(limit);
   if (error) throw error;
-  return (data as CircleRow[]).map((row) => rowToCircleListItem(row));
+  return toListItems(data as CircleRow[]);
 }
 
 /** Public discover list plus circles the viewer is already in (avoids empty rail after auth hydrates). */
@@ -149,7 +162,7 @@ export async function getCircle(circleId: string): Promise<Circle | null> {
     .maybeSingle();
   if (error) throw error;
   if (!data) return null;
-  return rowToCircleListItem(data as CircleRow);
+  return (await toListItems([data as CircleRow]))[0];
 }
 
 export async function listMyPendingMembershipCircleIds(): Promise<string[]> {
