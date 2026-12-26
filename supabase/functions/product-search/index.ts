@@ -11,8 +11,21 @@ function jac(a:string,b:string){const A=new Set(toks(a)),B=new Set(toks(b));if(!
 function clean(t:string){return t.replace(/\s*[-|–—:]\s*(Amazon|Jumia|Konga|eBay|Walmart|Etsy|TikTok Shop|Shopee|AliExpress|Temu|Noon).*$/i,"").replace(/\s*\|.*$/,"").replace(/\s*[-|–—:]\s*(buy|shop|official store|original).*$/i,"").replace(/\s+/g," ").trim();}
 function bad(url:string,title:string){return BAD.test(url)||SOCIAL.test(url)||/review|reviews|ideas|inspiration|tagged|directory/i.test(title);}
 function host(u:string){try{return new URL(u).hostname.replace(/^www\./,"")}catch{return ""}}
-function brandGuess(title:string,q:string){const qt=toks(q),t=clean(title),nt=norm(t);const hit=qt.find(x=>nt.split(" ").includes(x));return hit?(t.split(/\s+/).find(w=>norm(w)===hit)||""):"";}
-function canonical(title:string,q:string){let n=clean(title);const qn=norm(q);if(qn&&norm(n).startsWith(qn+" "))n=n.slice(q.length).trim();const b=brandGuess(title,q);if(b&&norm(n).startsWith(norm(b)+" "))n=n.slice(b.length).trim();return n||clean(title);}
+const BRANDS=["Beauty of Joseon","The Ordinary","The Inkey List","La Roche-Posay","Paula's Choice","Drunk Elephant","Glow Recipe","Good Molecules","Some By Mi","Round Lab","Skin1004","SheaMoisture","Black Girl Sunscreen","Estee Lauder","Fenty Skin","Arami Essentials","Caro White","CeraVe","Cetaphil","Neutrogena","COSRX","Anua","Nivea","Dove","Vaseline","Aveeno","Eucerin","Garnier","L'Oreal","Olay","Bioderma","Avene","Vichy","Innisfree","Laneige","Tatcha","Kiehl's","Clinique","Palmer's","EltaMD","Supergoop","Differin","Isntree","Purito","Torriden","Medicube","Numbuzin","Klairs","Tirtir","Biore","Sebamed","Topicals","Oriki","Simple"];
+function brandPattern(b:string){return new RegExp("(^|[^a-z0-9])"+norm(b).split(" ").join("[^a-z0-9]*")+"(?=$|[^a-z0-9])","i");}
+function brandGuess(title:string,q:string){
+ const t=clean(title);const known=BRANDS.find(b=>brandPattern(b).test(t))||BRANDS.find(b=>brandPattern(b).test(q));if(known)return known;
+ const words=t.split(/\s+/);const hit=toks(q).find(x=>words.some(w=>norm(w)===x));return hit?(words.find(w=>norm(w)===hit)||""):"";
+}
+function canonical(title:string,brand:string){
+ let n=clean(title).replace(/^(?:(?:buy|shop|order|get|new|original|authentic)\s+)+/i,"");
+ if(brand)n=n.replace(brandPattern(brand)," ");
+ n=n.replace(/\(?\b\d+(?:\.\d+)?\s?(?:fl\.?\s?oz|ml|g|kg|oz|lbs?|cl|l)\b\.?\)?/gi," ")
+  .replace(/\s+(?:price|prices)\b.*$/i,"").replace(/\s+(?:in|online in)\s+(?:nigeria|lagos)\b.*$/i,"").replace(/\.{3}|…/g," ")
+  .replace(/\(\s*\)/g," ").replace(/\([^)]*$/," ").replace(/\s+/g," ").replace(/^[\s\-–—:,./|]+|[\s\-–—:,./|&(]+$/g,"").trim();
+ if(n===n.toUpperCase())n=n.toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase());
+ return /[a-z]{3}/i.test(n)?n:"";
+}
 function category(t:string){t=norm(t);if(/sunscreen|spf|sun protection/.test(t))return"Sunscreen";if(/cleanser|face wash|facial wash/.test(t))return"Cleanser";if(/serum|essence/.test(t))return"Serum";if(/toner|mist/.test(t))return"Toner";if(/moisturizer|moisturiser|cream|lotion|body butter/.test(t))return/body|lotion|butter/.test(t)?"Body Care":"Moisturizer";if(/shampoo|conditioner|hair|scalp/.test(t))return"Hair Care";if(/perfume|fragrance|parfum|cologne/.test(t))return"Fragrance";if(/foundation|concealer|lipstick|lip gloss|mascara|eyeliner|blush/.test(t))return"Makeup";if(/deodorant|talcum|powder|soap|body wash/.test(t))return"Body Care";return"Other";}
 function variant(t:string){return t.match(/\b(\d+(?:\.\d+)?\s?(?:ml|g|kg|oz|fl\.?\s?oz|lb|lbs|cl|l))\b/i)?.[1]?.replace(/\s+/g," ").trim()||null;}
 function scoreCandidate(input:{query:string,title:string,url:string,brand:string,variant:string|null,context:any,officialDomains:string[]}){
@@ -119,11 +132,11 @@ Deno.serve(async req=>{
   console.log(JSON.stringify({event:"serper_discovery",query,organicCount:rows.length,imageCount:imgs.length,searchKeys:Object.keys(o||{}),imageKeys:Object.keys(i||{})}));
   for(const r of rows){
    const title=String(r?.title||"").trim(),link=String(r?.link||"").trim(),snippet=String(r?.snippet||"").trim();if(!title||!link||bad(link,title))continue;
-   const name=canonical(title,query);const b=brandGuess(title,query);const k=norm(b+" "+name);if(!name||seen.has(k))continue;seen.add(k);
+   const b=brandGuess(title,query);const name=canonical(title,b);const size=variant(title);const k=norm(b+" "+name);const unique=norm(k+" "+(size||""));if(!name||seen.has(unique))continue;seen.add(unique);
    const im=imgs.filter((x:any)=>jac(String(x?.title||""),title)>=.35&&!bad(String(x?.link||""),String(x?.title||""))).sort((a:any,b:any)=>(Number(a?.position)||99)-(Number(b?.position)||99))[0];
-   const variantName=variant(title);const s=scoreCandidate({query,title,url:link,brand:b,variant:variantName,context,officialDomains});
+   const variantName=size;const s=scoreCandidate({query,title,url:link,brand:b,variant:variantName,context,officialDomains});
    if(s.score < 50) continue;
-   out.push({id:"candidate:"+k.replace(/[^a-z0-9]+/g,"-").slice(0,90),name,brand:b,category:category(title+" "+snippet),variant:variantName,canonicalKey:k,officialUrl:link,image:String(im?.imageUrl||im?.thumbnailUrl||""),source:"discovery",description:snippet,score:s.score,decision:decision(s.score),signals:s.signals});
+   out.push({id:"candidate:"+unique.replace(/[^a-z0-9]+/g,"-").slice(0,90),name,brand:b,category:category(title+" "+snippet),variant:variantName,canonicalKey:k,officialUrl:link,image:String(im?.imageUrl||im?.thumbnailUrl||""),source:"discovery",description:snippet,score:s.score,decision:decision(s.score),signals:s.signals});
    if(out.length>=12)break;
   }
   out.sort((a,b)=>b.score-a.score);const requestId=crypto.randomUUID();
