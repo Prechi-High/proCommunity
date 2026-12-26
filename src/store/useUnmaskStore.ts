@@ -132,6 +132,7 @@ interface UnmaskState {
   communityPosts: import("@/services/communityPostService").CommunityPostRecord[];
   communityFeedPage: number;
   communityFeedHasMore: boolean;
+  communityFeedReady: boolean;
   helpfulAnswers: Record<string, boolean>;
 
   routines: Routine[];
@@ -534,10 +535,11 @@ export const useUnmaskStore = create<UnmaskState>()(
             communityPosts: page <= 1 ? feed.items : [...state.communityPosts, ...feed.items],
             communityFeedPage: page,
             communityFeedHasMore: feed.hasMore,
+            communityFeedReady: true,
           }));
         } catch {
           if (page <= 1) {
-            set({ communityPosts: [], communityFeedPage: 1, communityFeedHasMore: false });
+            set({ communityPosts: [], communityFeedPage: 1, communityFeedHasMore: false, communityFeedReady: true });
           }
         }
       },
@@ -640,6 +642,7 @@ export const useUnmaskStore = create<UnmaskState>()(
         } catch (error) {
           console.error("Failed to hydrate Unmask data", error);
           set({ hydratedUserId: get().profile.id });
+          void get().refreshCommunityFeed(1).catch(() => undefined);
         }
       },
 
@@ -662,6 +665,7 @@ export const useUnmaskStore = create<UnmaskState>()(
       communityPosts: [],
       communityFeedPage: 1,
       communityFeedHasMore: false,
+      communityFeedReady: false,
       helpfulAnswers: {},
 
       routines: [],

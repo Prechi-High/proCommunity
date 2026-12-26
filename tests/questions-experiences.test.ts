@@ -73,9 +73,17 @@ test("Skin type is absent from every public response when the author did not opt
     skinTypeSnapshot: "Oily",
   });
   assert.equal(projected.skinTypeSnapshot, null);
-  const sql = read("supabase/migrations/20251225100000_hide_skin_type_when_logged_out.sql");
-  assert.match(sql, /IF post.share_skin_type AND auth.uid\(\) IS NOT NULL THEN/);
+  const sql = read("supabase/migrations/20251227020000_show_shared_skin_type_logged_out.sql");
+  assert.match(sql, /IF post.share_skin_type THEN/);
+  assert.doesNotMatch(sql, /share_skin_type AND auth.uid\(\) IS NOT NULL/);
+  assert.match(sql, /'shareSkinType', post.share_skin_type/);
   assert.match(sql, /community_post_skin_snapshots/);
+  const shared = publicPostProjection({
+    body: "Can anyone help with skin texture?",
+    shareSkinType: true,
+    skinTypeSnapshot: "Oily",
+  });
+  assert.equal(shared.skinTypeSnapshot, "Oily");
 });
 
 test("More than 5 products is rejected", () => {
@@ -170,6 +178,13 @@ test("Feed pagination and the empty feed work", () => {
   const home = read("src/pages/HomePage.tsx");
   assert.match(home, /Nothing here yet/);
   assert.match(home, /Load more/);
+  assert.match(home, /communityFeedReady/);
+  assert.match(home, /Loading posts/);
+  const store = read("src/store/useUnmaskStore.ts");
+  assert.match(store, /communityFeedReady: true/);
+  assert.match(store, /communityFeedReady: false/);
+  const app = read("src/App.tsx");
+  assert.match(app, /refreshCommunityFeed\(1\)/);
 });
 
 test("Tags render bold, in the accent color, with a thumbnail, and each has a matching card or chip", () => {
@@ -328,6 +343,9 @@ test("Confirming a later product search keeps products selected before the query
   assert.match(compose, /keepConfirmedSearchHits/);
   assert.match(compose, /selectedHitsRef/);
   assert.match(compose, /Ask a Question/);
+  assert.match(compose, /Share skin type/);
+  assert.match(compose, /Save draft/);
+  assert.match(compose, /persist\(false\)/);
   assert.match(compose, /formatComposeCount\(visibleCount\)/);
   assert.match(compose, /under_review/);
   assert.equal(formatComposeCount(1000), "1,000");

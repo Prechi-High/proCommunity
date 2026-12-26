@@ -659,7 +659,7 @@ export function AskAndExperienceFlow({
       className="fixed left-0 right-0 z-[80] bg-white dark:bg-[#0A0607] text-[#111111] dark:text-[#F5F3F2] flex flex-col"
       style={{ top: viewport.top, height: viewport.height || "100dvh" }}
     >
-      <header className="h-[56px] shrink-0 px-3 flex items-center justify-between border-b border-[#E8E7E5] dark:border-[#261C1F]">
+      <header className="h-[56px] shrink-0 px-1 flex items-center gap-0.5 border-b border-[#E8E7E5] dark:border-[#261C1F]">
           <button
             type="button"
             onClick={() => {
@@ -667,14 +667,14 @@ export function AskAndExperienceFlow({
               else onClose();
             }}
             aria-label="Close"
-            className="w-11 h-11 rounded-full flex items-center justify-center"
+            className="w-11 h-11 rounded-full flex items-center justify-center shrink-0"
           >
             <X size={22} />
           </button>
-          <h1 className="text-[15px] font-bold truncate px-2">
+          <h1 className="text-[13px] font-bold whitespace-nowrap shrink-0">
             {mode === "question" ? "Ask a Question" : "Share Experience"}
           </h1>
-          <div className="flex items-center gap-2">
+          <div className="ml-auto flex items-center shrink-0">
           <button
             type="button"
             onClick={() => {
@@ -683,15 +683,23 @@ export function AskAndExperienceFlow({
               if (isAuthenticated) void fetchMyDrafts().then(setDrafts).catch(() => setDrafts([]));
               else setDrafts([]);
             }}
-            className="min-h-[44px] px-3 text-[14px] font-semibold"
+            className="min-h-[44px] px-1 text-[12px] font-semibold whitespace-nowrap"
           >
             Drafts ({localDrafts.length + drafts.length})
           </button>
           <button
             type="button"
+            disabled={busy || (!body.trim() && attached.length === 0)}
+            onClick={() => void persist(false)}
+            className="min-h-[44px] px-1 text-[12px] font-semibold text-[#690719] disabled:opacity-40 whitespace-nowrap"
+          >
+            Save draft
+          </button>
+          <button
+            type="button"
             disabled={!canPost || busy}
             onClick={() => void persist(true)}
-            className="min-h-[36px] px-4 rounded-full bg-[#690719] text-white text-[14px] font-bold disabled:bg-[#690719]/40 disabled:text-white"
+            className="min-h-[36px] px-3 rounded-full bg-[#690719] text-white text-[13px] font-bold disabled:bg-[#690719]/40 disabled:text-white"
           >
             Post
           </button>
@@ -870,9 +878,7 @@ export function AskAndExperienceFlow({
                     : "border-[#E8E7E5] text-[#690719]"
                 }`}
               >
-                {shareSkinType
-                  ? sharedSkinChip(profile.skinType)
-                  : profile.skinType.charAt(0).toUpperCase() + profile.skinType.slice(1).toLowerCase()}
+                {shareSkinType ? sharedSkinChip(profile.skinType) : "Share skin type"}
               </button>
             ) : null}
 
