@@ -25,6 +25,7 @@ import {
   routineErrorMessage,
   saveDayNote,
   setRoutineState,
+  setRoutineVisibility,
   switchRoutine,
   uploadDayPhoto,
   type DayPhoto,
@@ -130,6 +131,11 @@ export function RoutineDetail(props: Props) {
   const [error, setError] = useState<string | null>(null);
   const [suggestions, setSuggestions] = useState<PendingSuggestion[]>([]);
   const [draft, setDraft] = useState<PlanItem[]>([]);
+  const [visibility, setVisibility] = useState(meta?.visibility ?? "private");
+
+  useEffect(() => {
+    if (meta?.visibility) setVisibility(meta.visibility);
+  }, [meta?.visibility]);
 
   const load = useCallback(async () => {
     setLoadError(null);
@@ -218,11 +224,33 @@ export function RoutineDetail(props: Props) {
             {totalDays ? ` of ${totalDays}` : ""}
             {progress ? ` · ${progress.percent}%` : ""}
           </p>
-          {meta?.sourceCircleId ? (
-            <button type="button" onClick={() => onOpenCircle(meta.sourceCircleId!)} className="rounded-full bg-white/15 px-3 py-1 text-[12px] font-semibold">
-              {meta.sourceCircleName ?? "Circle"}
+          <div className="flex flex-wrap items-center gap-2">
+            {meta?.sourceCircleId ? (
+              <button type="button" onClick={() => onOpenCircle(meta.sourceCircleId!)} className="rounded-full bg-white/15 px-3 py-1 text-[12px] font-semibold">
+                {meta.sourceCircleName ?? "Circle"}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              aria-label={visibility === "public" ? "Routine is public" : "Routine is private"}
+              disabled={busy}
+              onClick={() => {
+                const next = visibility === "public" ? "private" : "public";
+                void run(async () => {
+                  const saved = await setRoutineVisibility(routine.id, next);
+                  setVisibility(saved);
+                }, "Could not update routine visibility.");
+              }}
+              className="min-h-[44px] rounded-full bg-white/15 px-3 text-[12px] font-semibold"
+            >
+              {visibility === "public" ? "Public" : "Private"}
             </button>
-          ) : null}
+          </div>
+          <p className="text-[12px] text-white/70">
+            {visibility === "public"
+              ? "Public routines can be attached to questions and experiences."
+              : "Private routines stay off questions and experiences. Switch to Public to attach this one."}
+          </p>
         </div>
       </div>
 

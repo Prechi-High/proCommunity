@@ -667,7 +667,13 @@ export function AskAndExperienceFlow({
           </div>
           <div className="flex-1 overflow-y-auto px-3">
             {hits.length === 0 ? (
-              <p className="text-center text-[14px] text-[#6B6B6B] py-10">No matches. Try a different name.</p>
+              <p className="text-center text-[14px] text-[#6B6B6B] py-10">
+                {searchType === "routine"
+                  ? "No matches. Private routines stay hidden until you set them to Public."
+                  : searchType === "journey"
+                    ? "No matches. Only journeys set to Public can be attached."
+                    : "No matches. Try a different name."}
+              </p>
             ) : (
               hits.map((hit) => {
                 const checked = selectedIds.includes(hit.id);

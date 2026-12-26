@@ -72,6 +72,7 @@ export type RoutineMeta = {
   circleJourneyId: string | null;
   plannedEndAt: string | null;
   startAt: string | null;
+  visibility: "private" | "followers" | "circle" | "public";
 };
 
 export type DayPhoto = {
@@ -141,6 +142,24 @@ export async function setRoutineState(
   if (error) throw error;
 }
 
+export async function setRoutineVisibility(routineId: string, visibility: "private" | "public") {
+  const db = client();
+  const { data: auth, error: authError } = await db.auth.getUser();
+  if (authError) throw authError;
+  const userId = auth.user?.id;
+  if (!userId) throw new Error("Sign in to change who can see this routine.");
+  const { data, error } = await db
+    .from("routines")
+    .update({ visibility, updated_at: new Date().toISOString() })
+    .eq("id", routineId)
+    .eq("user_id", userId)
+    .select("visibility")
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error("Routine not found.");
+  return data.visibility === "public" ? "public" : "private";
+}
+
 export async function switchRoutine(currentId: string, nextId: string, currentAction: "pause" | "end") {
   const { error } = await client().rpc("switch_routine", {
     p_current_id: currentId,
@@ -162,7 +181,7 @@ export async function listRoutineMeta(userId: string): Promise<Map<string, Routi
   const db = client();
   const { data, error } = await db
     .from("routines")
-    .select("id,status,goal,goal_label,source_circle_id,source_circle_routine_id,source_activity_id,planned_end_at,start_at")
+    .select("id,status,goal,goal_label,source_circle_id,source_circle_routine_id,source_activity_id,planned_end_at,start_at,visibility")
     .eq("user_id", userId);
   if (error) throw error;
   const rows = data ?? [];
@@ -217,6 +236,10 @@ export async function listRoutineMeta(userId: string): Promise<Map<string, Routi
           circleJourneyId: link?.journey?.circle_journey_id ?? null,
           plannedEndAt: row.planned_end_at ?? null,
           startAt: row.start_at ?? null,
+          visibility:
+            row.visibility === "public" || row.visibility === "followers" || row.visibility === "circle"
+              ? row.visibility
+              : "private",
         } satisfies RoutineMeta,
       ];
     }),
