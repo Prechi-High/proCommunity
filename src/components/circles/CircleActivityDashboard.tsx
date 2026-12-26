@@ -10,9 +10,11 @@ type Props = {
   onRefresh?: () => void;
   /** Looked up when the caller does not already know it. */
   joined?: boolean;
+  /** Changes when the lookup may be stale. */
+  revision?: number;
 };
 
-export function CircleActivityDashboard({ activity, isCreator, onRefresh, joined }: Props) {
+export function CircleActivityDashboard({ activity, isCreator, onRefresh, joined, revision }: Props) {
   const [hasJoined, setHasJoined] = useState(joined ?? false);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -26,7 +28,7 @@ export function CircleActivityDashboard({ activity, isCreator, onRefresh, joined
     getCircleActivityDetail(activity.id)
       .then((detail) => setHasJoined(detail.joined))
       .catch(() => setHasJoined(false));
-  }, [activity.id, joined]);
+  }, [activity.id, joined, revision]);
 
   const handleJoin = async () => {
     setBusy(true);
