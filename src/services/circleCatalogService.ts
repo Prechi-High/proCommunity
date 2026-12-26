@@ -109,7 +109,7 @@ export async function listCircleUpdates(): Promise<CircleUpdate[]> {
       .select("id,circle_id,author_id,body,created_at")
       .in("circle_id", ids)
       .eq("status", "published")
-      .neq("type", "story")
+      .in("type", ["question", "experience"])
       .order("created_at", { ascending: false })
       .limit(12),
   ]);
@@ -207,7 +207,7 @@ export async function loadCircleCatalog(circleId: string): Promise<CircleCatalog
     db.rpc("get_circle_program_counts", { p_circle_id: circleId }),
     db
       .from("circle_activities")
-      .select("id,title,description,routine_id,duration_days,status")
+      .select("id,title,description,routine_id,start_at,end_at,status")
       .eq("circle_id", circleId)
       .not("routine_id", "is", null)
       .in("status", ["scheduled", "active"])
@@ -252,7 +252,10 @@ export async function loadCircleCatalog(circleId: string): Promise<CircleCatalog
         source: "activity" as const,
         name: preview.name || activity.title,
         description: activity.description ?? activity.title,
-        durationDays: activity.duration_days ?? null,
+        durationDays:
+          activity.start_at && activity.end_at
+            ? Math.max(1, Math.round((Date.parse(activity.end_at) - Date.parse(activity.start_at)) / 86400000))
+            : null,
         tracking: 0,
         products: (preview.allProducts ?? []).map((item: any, index: number) => ({
           key: `${index}-${item.id}`,

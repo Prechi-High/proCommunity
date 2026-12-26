@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { CircleManage } from "@/components/circles/CircleManage";
+import { isUuidId } from "@/lib/circleCompat";
 import { AudienceInsightsScreen } from "@/components/creator-studio/AudienceInsightsScreen";
 import { CircleManagementScreen } from "@/components/creator-studio/CircleManagementScreen";
 import { CircleMembersScreen } from "@/components/creator-studio/CircleMembersScreen";
@@ -27,6 +29,7 @@ export function CreatorStudioPage() {
 
   const [createCircleModalOpen, setCreateCircleModalOpen] = useState(false);
   const [circleSettingsModalOpen, setCircleSettingsModalOpen] = useState(false);
+  const [manageOpen, setManageOpen] = useState(false);
 
   const handleSelectCircle = (circleId: string) => {
     setActiveManageCircleId(circleId);
@@ -52,6 +55,17 @@ export function CreatorStudioPage() {
         );
       case "circle-manage":
         return (
+          <>
+          {isUuidId(activeManageCircleId) ? (
+            <button
+              type="button"
+              onClick={() => setManageOpen(true)}
+              className="mb-3 h-11 w-full rounded-full bg-[#690719] text-[14px] font-semibold text-white"
+            >
+              Programs, members, insights &amp; media
+            </button>
+          ) : null}
+          {manageOpen ? <CircleManage circleId={activeManageCircleId} onClose={() => setManageOpen(false)} /> : null}
           <CircleManagementScreen
             circleId={activeManageCircleId}
             onBack={popScreen}
@@ -65,6 +79,7 @@ export function CreatorStudioPage() {
               pushScreen("circle-activity");
             }}
           />
+          </>
         );
       case "circle-create-activity":
         return activeManageCircleId ? (

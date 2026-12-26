@@ -1,6 +1,6 @@
+import { CircleBackgroundMedia } from "@/components/circles/CircleBackgroundMedia";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Users } from "lucide-react";
-import { SafeImage } from "@/components/ui/Primitives";
 import { supabase } from "@/services/authClient";
 import * as circleService from "@/services/circleService";
 import type { Circle } from "@/types/unmask";
@@ -154,10 +154,11 @@ export function CircleDiscoverRail({ onSelectCircle, onJoinCircle }: Props) {
                   className="w-full text-left"
                   onClick={() => onSelectCircle(c.id)}
                 >
-                  <SafeImage
-                    src={c.coverImage}
-                    alt=""
-                    className="w-full h-[100px] object-cover"
+                  <CircleBackgroundMedia
+                    circleId={c.id}
+                    mode="discover"
+                    fallbackImage={c.coverImage}
+                    className="h-[100px] w-full"
                   />
                   <div className="p-3.5 space-y-1.5">
                     <p className="font-semibold text-[15px] text-[#22070B] dark:text-[#F5F3F2] line-clamp-1">

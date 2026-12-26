@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, MoreHorizontal } from "lucide-react";
 import { CircleBackgroundMedia } from "@/components/circles/CircleBackgroundMedia";
 import { CircleLiveHub } from "@/components/circles/CircleLiveHub";
+import { CircleManage } from "@/components/circles/CircleManage";
 import { CircleMomentComposer } from "@/components/circles/CircleMomentComposer";
 import { RoutineTracker } from "@/components/routine/RoutineTracker";
 import {
@@ -59,6 +60,8 @@ export function CircleHome({ circleId }: { circleId: string }) {
 
   const [circle, setCircle] = useState<CircleIdentity | null>(null);
   const [membership, setMembership] = useState<string | null>(null);
+  const [role, setRole] = useState<string | null>(null);
+  const [managing, setManaging] = useState(false);
   const [journeys, setJourneys] = useState<CircleJourneyProgram[]>([]);
   const [programs, setPrograms] = useState<CircleRoutineProgram[]>([]);
   const [counts, setCounts] = useState<Record<"journeys" | "routines", Record<string, number>>>({ journeys: {}, routines: {} });
@@ -96,6 +99,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
         isAuthenticated ? programCounts(circleId) : Promise.resolve({ journeys: {}, routines: {} }),
       ]);
       setMembership(member?.status ?? null);
+      setRole(member?.status === "active" ? member.role : null);
       setJourneys(journeyRows.filter((journey) => journey.status !== "draft" && journey.status !== "archived"));
       setPrograms(programRows.filter((program) => program.status === "active" || program.status === "scheduled"));
       setMoments(momentRows);
@@ -201,6 +205,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
 
   const tracking = routines.find((routine) => routine.id === trackingId);
   const isMember = membership === "active";
+  const canManage = role === "owner" || role === "moderator";
 
   if (loading) {
     return (
@@ -275,6 +280,11 @@ export function CircleHome({ circleId }: { circleId: string }) {
       ) : null}
 
       {circle.description ? <p className={`mt-3 text-[13px] ${muted}`}>{circle.description}</p> : null}
+      {canManage ? (
+        <button type="button" onClick={() => setManaging(true)} className={`${secondaryButton} mt-3 w-full`}>
+          Manage Circle
+        </button>
+      ) : null}
       {actionError && !activeJourney ? <div className="mt-3"><ErrorNote message={actionError} /></div> : null}
 
       {!isMember ? (
@@ -482,6 +492,16 @@ export function CircleHome({ circleId }: { circleId: string }) {
           journeyId={personalJourneyId ?? undefined}
           onClose={() => setComposer(false)}
           onPublished={() => void load()}
+        />
+      ) : null}
+
+      {managing ? (
+        <CircleManage
+          circleId={circleId}
+          onClose={() => {
+            setManaging(false);
+            void load();
+          }}
         />
       ) : null}
 

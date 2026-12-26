@@ -136,16 +136,6 @@ export async function listJourneyRoutines(circleJourneyId: string): Promise<Circ
   return ids.map((id) => byId.get(id)).filter(Boolean) as CircleRoutineProgram[];
 }
 
-export async function countJourneyParticipants(circleJourneyId: string): Promise<number> {
-  const { count, error } = await client()
-    .from("circle_journey_participations")
-    .select("id", { count: "exact", head: true })
-    .eq("circle_journey_id", circleJourneyId)
-    .eq("status", "active");
-  if (error) throw error;
-  return count ?? 0;
-}
-
 export async function myJourneyParticipation(circleJourneyId: string): Promise<string | null> {
   const db = client();
   const { data: session } = await db.auth.getSession();
@@ -231,7 +221,18 @@ export async function createCircleRoutineProgram(input: {
   durationDays?: number | null;
   participationMode: "required" | "recommended" | "open";
   status: "draft" | "active";
-  products: Array<{ name: string; brand?: string; sectionKey: string; frequencyType: string; sortOrder: number }>;
+  products: Array<{
+    name: string;
+    brand?: string;
+    image?: string;
+    productId?: string;
+    variantId?: string;
+    times: Array<"morning" | "night">;
+    frequency: "daily" | "every_other_day";
+    sectionKey: string;
+    frequencyType: string;
+    sortOrder: number;
+  }>;
 }) {
   const db = client();
   const { data: session } = await db.auth.getSession();
@@ -321,6 +322,7 @@ export async function getCircleAudience(circleId: string) {
   if (error) throw error;
   return data as {
     memberCount: number;
+    minimumMembers: number;
     skinTypes: Array<{ skinType: string; count: number; percent: number }>;
     popularProducts: Array<{ productId: string; name: string; brand: string; members: number }>;
   };
@@ -374,6 +376,28 @@ export async function updateCircleIdentity(input: {
     p_background_image_path: input.backgroundImagePath === undefined ? null : input.backgroundImagePath,
     p_background_audio_enabled: input.backgroundAudioEnabled ?? null,
   });
+  if (error) throw error;
+}
+
+export async function setProgramStatus(
+  table: "circle_journeys" | "circle_routines",
+  id: string,
+  status: "active" | "paused" | "ended" | "archived",
+) {
+  const { data, error } = await client()
+    .from(table)
+    .update({ status, updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .select("id");
+  if (error) throw error;
+  if (!data?.length) throw new Error("You do not have permission to change this.");
+}
+
+export async function acceptCircleTerms(circleId: string) {
+  const { error } = await client()
+    .from("circles")
+    .update({ terms_accepted_at: new Date().toISOString() })
+    .eq("id", circleId);
   if (error) throw error;
 }
 

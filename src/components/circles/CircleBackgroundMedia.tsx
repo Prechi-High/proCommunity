@@ -9,9 +9,11 @@ type Props = {
   circleId: string;
   mode: "discover" | "circle-home";
   className?: string;
+  /** Shown when the circle has no background image of its own. */
+  fallbackImage?: string;
 };
 
-export function CircleBackgroundMedia({ circleId, mode, className }: Props) {
+export function CircleBackgroundMedia({ circleId, mode, className, fallbackImage }: Props) {
   const reducedMotion = useUnmaskStore((s) => s.settings.reducedMotion);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
@@ -52,7 +54,15 @@ export function CircleBackgroundMedia({ circleId, mode, className }: Props) {
   useEffect(() => {
     const video = videoRef.current;
     if (!video || reducedMotion || failed) return;
-    video.muted = mode === "discover" ? true : muted;
+    if (mode === "discover") {
+      const observer = new IntersectionObserver(([entry]) => {
+        if (entry.isIntersecting) void video.play().catch(() => undefined);
+        else video.pause();
+      });
+      observer.observe(video);
+      return () => observer.disconnect();
+    }
+    video.muted = muted;
     const play = video.play();
     if (play) {
       play.catch(() => {
@@ -76,12 +86,12 @@ export function CircleBackgroundMedia({ circleId, mode, className }: Props) {
           loop
           playsInline
           muted={mode === "discover" || muted}
-          autoPlay
-          preload={mode === "discover" ? "metadata" : "auto"}
+          autoPlay={mode === "circle-home"}
+          preload={mode === "discover" ? "none" : "auto"}
           onError={() => setFailed(true)}
         />
-      ) : imageUrl ? (
-        <img src={imageUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+      ) : imageUrl || fallbackImage ? (
+        <img src={imageUrl || fallbackImage} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
       ) : (
         <div className="absolute inset-0 bg-gradient-to-br from-[#4A1020] to-[#1A060A]" />
       )}

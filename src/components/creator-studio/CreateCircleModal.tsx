@@ -3,6 +3,8 @@ import { Check, Plus, X } from "lucide-react";
 import { SafeImage } from "@/components/ui/Primitives";
 import { supabase } from "@/services/authClient";
 import { createCircle as createCircleRemote, getCircle } from "@/services/circleService";
+import { acceptCircleTerms, updateCircleIdentity } from "@/services/circleProgramService";
+import { routineErrorMessage } from "@/services/routineLifecycleService";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 
 interface CreateCircleModalProps {
@@ -31,6 +33,9 @@ export function CreateCircleModal({
   const [tagline, setTagline] = useState("");
   const [selectedCover, setSelectedCover] = useState(COVER_OPTIONS[0]);
   const [submitting, setSubmitting] = useState(false);
+  const [visibility, setVisibility] = useState<"public" | "private">("public");
+  const [agreed, setAgreed] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     if (!open) return;
@@ -45,19 +50,21 @@ export function CreateCircleModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || submitting) return;
+    if (!name.trim() || !topic.trim() || !description.trim() || !agreed || submitting) return;
     setSubmitting(true);
+    setError("");
     try {
       if (supabase) {
         const circleId = await createCircleRemote({
           name: name.trim(),
-          topic: topic.trim() || "Skincare routines & barrier care",
-          description:
-            description.trim() || "A community dedicated to steady skin progress.",
-          tagline: tagline.trim() || "Consistency Room",
-          visibility: "public",
+          topic: topic.trim(),
+          description: description.trim(),
+          tagline: tagline.trim() || undefined,
+          visibility,
           coverPath: selectedCover.startsWith("/") ? undefined : selectedCover,
         });
+        await updateCircleIdentity({ circleId, category: topic.trim() });
+        await acceptCircleTerms(circleId);
         const store = useUnmaskStore.getState();
         const created = await getCircle(circleId);
         if (created) {
@@ -80,6 +87,8 @@ export function CreateCircleModal({
         onCreated?.(created.id);
       }
       onClose();
+    } catch (err) {
+      setError(routineErrorMessage(err, "Could not create the Circle."));
     } finally {
       setSubmitting(false);
     }
@@ -126,7 +135,7 @@ export function CreateCircleModal({
           {/* Topic / Focus */}
           <div className="space-y-1.5">
             <label className="text-[13px] font-semibold text-[#22070B] dark:text-[#F5F3F2]">
-              Focus / Topic
+              Category *
             </label>
             <input
               type="text"
@@ -140,7 +149,7 @@ export function CreateCircleModal({
           {/* Description */}
           <div className="space-y-1.5">
             <label className="text-[13px] font-semibold text-[#22070B] dark:text-[#F5F3F2]">
-              Description
+              Description *
             </label>
             <textarea
               rows={3}
@@ -186,11 +195,37 @@ export function CreateCircleModal({
             </div>
           </div>
 
+          <div className="space-y-2">
+            <p className="text-[13px] font-semibold text-[#22070B] dark:text-[#F5F3F2]">Visibility *</p>
+            <div className="flex gap-2">
+              {(["public", "private"] as const).map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  aria-pressed={visibility === item}
+                  onClick={() => setVisibility(item)}
+                  className={`h-10 flex-1 rounded-full text-[13px] font-semibold ${visibility === item ? "bg-[#690719] text-white" : "bg-[#FAF4F4] dark:bg-[#1B1316]"}`}
+                >
+                  {item === "public" ? "Public" : "Private"}
+                </button>
+              ))}
+            </div>
+            <p className="text-[12px] text-[#6B575A]">
+              {visibility === "public" ? "Anyone can find and join." : "You approve every member."} You can add a background video in Circle settings.
+            </p>
+          </div>
+
+          <label className="flex items-start gap-2 text-[13px] text-[#22070B] dark:text-[#F5F3F2]">
+            <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#690719]" />
+            <span>I agree to the Circle creator terms.</span>
+          </label>
+          {error ? <p role="alert" className="text-[13px] font-semibold text-[#8B1E3C]">{error}</p> : null}
+
           {/* Submit */}
           <div className="pt-2">
             <button
               type="submit"
-              disabled={!name.trim() || submitting}
+              disabled={!name.trim() || !topic.trim() || !description.trim() || !agreed || submitting}
               className="w-full min-h-[48px] rounded-[22px] bg-gradient-to-r from-[#800A20] via-[#690719] to-[#500412] text-white font-semibold text-[14px] flex items-center justify-center gap-2 shadow-md cursor-pointer hover:opacity-95 disabled:opacity-50 transition-all"
             >
               <Plus size={17} strokeWidth={2.5} />
