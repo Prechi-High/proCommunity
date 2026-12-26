@@ -140,6 +140,7 @@ export function ProductVessel3D({
   const clamped = clampPercent(remainingPercent);
   const prevPercentRef = useRef(clamped);
   const animRafRef = useRef(0);
+  const [brokenImage, setBrokenImage] = useState<string | null>(null);
   const [displayPercent, setDisplayPercent] = useState(clamped);
   const [pulseMode, setPulseMode] = useState<"idle" | "drain" | "refill">("idle");
   const [dropKey, setDropKey] = useState(0);
@@ -510,7 +511,7 @@ export function ProductVessel3D({
               </m.g>
 
               {/* Soft thumbnail label badge inside vessel when product image exists */}
-              {imageUrl && size !== "sm" && (
+              {imageUrl && imageUrl !== brokenImage && size !== "sm" && (
                 <g opacity="0.92">
                   <rect
                     x="50"
@@ -523,6 +524,7 @@ export function ProductVessel3D({
                   />
                   <image
                     href={imageUrl}
+                    onError={() => setBrokenImage(imageUrl)}
                     x="54"
                     y="92"
                     width="52"

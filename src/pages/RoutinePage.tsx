@@ -5,7 +5,7 @@ import { CreateRoutineFlow } from "@/components/routine/CreateRoutineFlow";
 import { RoutineDetail, type DetailTab } from "@/components/routine/RoutineDetail";
 import { RoutineHome } from "@/components/routine/RoutineHome";
 import { RoutineTracker } from "@/components/routine/RoutineTracker";
-import { refreshStoreRoutines } from "@/components/routine/routineUi";
+import { FlowScreen, Skeleton, refreshStoreRoutines } from "@/components/routine/routineUi";
 import { EmptyState, SafeImage, VerifiedShelfIndicator } from "@/components/ui/Primitives";
 import { replacePath } from "@/navigation/useDeepLinks";
 import { listRoutineMeta, routineErrorMessage, type RoutineMeta } from "@/services/routineLifecycleService";
@@ -42,6 +42,7 @@ export function RoutinePage() {
   const [selectedRoutineId, setSelectedRoutineId] = useState<string | null>(null);
   const [detailTab, setDetailTab] = useState<DetailTab>("overview");
   const [trackingId, setTrackingId] = useState<string | null>(null);
+  const [openingCheckIn, setOpeningCheckIn] = useState(false);
   const [meta, setMeta] = useState<Map<string, RoutineMeta>>(new Map());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -108,11 +109,14 @@ export function RoutinePage() {
 
   const startCheckIn = async (routineId: string) => {
     setError(null);
+    setOpeningCheckIn(true);
     try {
       await refreshStoreRoutines();
       setTrackingId(routineId);
     } catch (err) {
       setError(routineErrorMessage(err, "Could not open today's routine."));
+    } finally {
+      setOpeningCheckIn(false);
     }
   };
 
@@ -121,7 +125,12 @@ export function RoutinePage() {
     navigateContext({ type: "circle", id: circleId });
   };
 
-  const tracker = trackingRoutine ? (
+  const tracker = openingCheckIn ? (
+    <FlowScreen title="Today's routine" onClose={() => setOpeningCheckIn(false)}>
+      <Skeleton />
+      <Skeleton />
+    </FlowScreen>
+  ) : trackingRoutine ? (
     <RoutineTracker
       routine={trackingRoutine}
       meta={meta.get(trackingRoutine.id)}
@@ -400,6 +409,7 @@ export function RoutinePage() {
     return (
       <>
         <RoutineDetail
+          key={selectedRoutine.id}
           routine={selectedRoutine}
           meta={meta.get(selectedRoutine.id)}
           others={myRoutines.map((routine) => ({ routine, meta: meta.get(routine.id) }))}

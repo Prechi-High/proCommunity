@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { BarChart3, Bell, ChevronRight, Plus, Search } from "lucide-react";
+import { BarChart3, ChevronRight, Plus, Search } from "lucide-react";
 import { SafeImage } from "@/components/ui/Primitives";
 import { Chip, Empty, ErrorNote, ProgressBar, Skeleton, card, muted, primaryButton, secondaryButton } from "@/components/routine/routineUi";
 import { routineStateLabel } from "@/components/routine/RoutineDetail";
 import { listCircleUpdates, type CircleUpdate } from "@/services/circleCatalogService";
 import { getRoutineProgress, type RoutineMeta, type RoutineProgress } from "@/services/routineLifecycleService";
-import { useNavigationStore } from "@/store/useNavigationStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import type { Routine } from "@/types/unmask";
 
@@ -41,7 +40,6 @@ export function RoutineHome(props: Props) {
   const { routines, loading, error } = props;
   const shelf = useUnmaskStore((s) => s.shelf);
   const openAddShelfModal = useUnmaskStore((s) => s.openAddShelfModal);
-  const openNotifications = useNavigationStore((s) => s.openNotifications);
   const navigateContext = useUnmaskStore((s) => s.navigateContext);
   const [tab, setTab] = useState<Tab>("all");
   const [query, setQuery] = useState("");
@@ -83,9 +81,6 @@ export function RoutineHome(props: Props) {
         <div className="flex gap-2">
           <button type="button" aria-label="Search routines" aria-pressed={searchOpen} onClick={() => setSearchOpen((v) => !v)} className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F7EFF1] dark:bg-[#1B1316]">
             <Search size={17} />
-          </button>
-          <button type="button" aria-label="Notifications" onClick={openNotifications} className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F7EFF1] dark:bg-[#1B1316]">
-            <Bell size={17} />
           </button>
         </div>
       </header>

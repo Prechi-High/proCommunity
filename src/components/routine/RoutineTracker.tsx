@@ -234,7 +234,7 @@ export function RoutineTracker({ routine, meta, onClose, onOpenCircle }: Props) 
           onRefill={(stepId) => void refillRoutineProduct(stepId)}
         />
         <div className="text-center">
-          <p className="font-editorial text-[26px] font-bold leading-tight">{step.actionTitle || "Apply"}</p>
+          <p className="font-editorial text-[26px] font-bold leading-tight">{step.actionTitle && step.actionTitle !== "Other" ? step.actionTitle : "Apply"}</p>
           <p className={`text-[14px] ${muted}`}>{step.productName}</p>
           <p className={`mt-1 text-[12px] tabular-nums ${muted}`}>{percentLeft}% left</p>
         </div>

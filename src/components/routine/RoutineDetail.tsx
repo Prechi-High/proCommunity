@@ -150,10 +150,10 @@ export function RoutineDetail(props: Props) {
     setError(null);
     try {
       await action();
+      setSheet(null);
       await refreshStoreRoutines();
       await onChanged();
       await load();
-      setSheet(null);
     } catch (err) {
       setError(routineErrorMessage(err, fallback));
     } finally {
@@ -176,7 +176,7 @@ export function RoutineDetail(props: Props) {
     status === "active" ? (
       <button type="button" onClick={onCheckIn} disabled={routine.allDueComplete || todaySteps.length === 0} className={primaryButton}>
         <Play size={16} />
-        {routine.allDueComplete ? "Today's routine complete" : todaySteps.length === 0 ? "Nothing due right now" : "Continue Today's Routine"}
+        {routine.allDueComplete ? "Done for now" : todaySteps.length === 0 ? "Nothing due right now" : "Continue Today's Routine"}
       </button>
     ) : status === "paused" ? (
       <button type="button" disabled={busy} onClick={() => void run(() => setRoutineState(routine.id, "resume"), "Could not resume.")} className={primaryButton}>
@@ -654,6 +654,7 @@ function DayEntry({
             </div>
             <figcaption className={`text-[12px] ${muted}`}>
               {i === 0 ? (photo ? `Day ${photo.routineDay ?? "-"}` : "No earlier photo") : `Day ${day.day}`}
+              {photo?.note ? <span className="block break-words">“{photo.note}”</span> : null}
             </figcaption>
           </figure>
         ))}

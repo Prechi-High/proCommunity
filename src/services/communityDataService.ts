@@ -42,7 +42,7 @@ export async function loadPublicCommunityContent() {
       .limit(100),
   ]);
 
-  if (questionsResult.error) throw questionsResult.error;
+  if (questionsResult.error) console.error("Could not load public questions.", questionsResult.error);
 
   return {
     moments,
