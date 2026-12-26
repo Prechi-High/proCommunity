@@ -12,6 +12,7 @@ import {
 import { useCircleLiveData, type CircleLiveTab } from "@/hooks/useCircleLiveData";
 import { isUuidId } from "@/lib/circleCompat";
 import { CircleActivityDashboard } from "@/components/circles/CircleActivityDashboard";
+import { CircleContentThread } from "@/components/circles/CircleContentThread";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import * as circleService from "@/services/circleService";
 import type { CircleActivityRow } from "@/lib/circleCompat";
@@ -259,6 +260,14 @@ export function CircleLiveHub({
                 >
                   <p className="text-[10px] uppercase font-bold text-[#690719]">{row.type}</p>
                   <p className="text-[13px] mt-1">{row.body}</p>
+                  {row.type === "question" || row.type === "experience" ? (
+                    <CircleContentThread
+                      contentId={row.id}
+                      routineId={row.routine_id}
+                      canSuggest={false}
+                      canReply={isActiveMember}
+                    />
+                  ) : null}
                 </article>
               ))}
             </div>

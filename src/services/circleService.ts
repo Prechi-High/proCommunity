@@ -9,6 +9,7 @@ import {
 } from "@/lib/circleCompat";
 import type { Circle } from "@/types/unmask";
 import { joinCircleJourney } from "@/services/journeyService";
+import { getPublicProfiles } from "@/services/publicProfiles";
 
 function client() {
   if (!supabase) throw new Error("Supabase client is not initialized.");
@@ -413,6 +414,62 @@ export async function saveStoryAsMoment(storyId: string): Promise<string> {
   const { data, error } = await db.rpc("save_story_as_moment", { p_story_id: storyId });
   if (error) throw error;
   return String(data);
+}
+
+export type CircleContentReply = {
+  id: string;
+  contentId: string;
+  authorId: string;
+  authorName: string;
+  body: string;
+  createdAt: string;
+};
+
+export async function listCircleContentReplies(contentIds: string[]): Promise<CircleContentReply[]> {
+  const ids = [...new Set(contentIds.filter(Boolean))];
+  if (!ids.length) return [];
+  const db = client();
+  const { data, error } = await db
+    .from("circle_content_replies")
+    .select("id, content_id, author_id, body, status, created_at")
+    .in("content_id", ids)
+    .eq("status", "published")
+    .order("created_at", { ascending: true });
+  if (error) throw error;
+  const rows = data ?? [];
+  const profiles = await getPublicProfiles(db, rows.map((row) => String(row.author_id)));
+  return rows.map((row) => ({
+    id: String(row.id),
+    contentId: String(row.content_id),
+    authorId: String(row.author_id),
+    authorName: profiles.get(String(row.author_id))?.displayName ?? "Member",
+    body: String(row.body ?? ""),
+    createdAt: String(row.created_at),
+  }));
+}
+
+export async function addCircleContentReply(contentId: string, body: string): Promise<CircleContentReply> {
+  const text = body.trim();
+  if (!text) throw new Error("Write a reply first.");
+  const db = client();
+  const { data: session } = await db.auth.getSession();
+  const uid = session.session?.user?.id;
+  if (!uid) throw new Error("Sign in required.");
+  const { data, error } = await db
+    .from("circle_content_replies")
+    .insert({ content_id: contentId, author_id: uid, body: text, status: "published" })
+    .select("id, content_id, author_id, body, created_at")
+    .single();
+  if (error) throw error;
+  const profiles = await getPublicProfiles(db, [uid]);
+  return {
+    id: String(data.id),
+    contentId: String(data.content_id),
+    authorId: uid,
+    authorName: profiles.get(uid)?.displayName ?? "Member",
+    body: String(data.body ?? text),
+    createdAt: String(data.created_at),
+  };
 }
 
 export async function listCircleQuestionsAndExperiences(
