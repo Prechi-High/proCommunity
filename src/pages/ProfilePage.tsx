@@ -12,6 +12,7 @@ import {
   Grid3x3,
   Heart,
   Image as ImageIcon,
+  LogOut,
   Mail,
   MapPin,
   Maximize2,
@@ -41,6 +42,7 @@ import {
 import { VideoCommentSheet } from "@/components/sheets/VideoCommentSheet";
 import { MomentMediaStage } from "@/components/moments/MomentMediaStage";
 import { MomentThumb } from "@/components/moments/MomentThumb";
+import { formatClock } from "@/components/moments/momentMedia";
 import { loadFollowCounts } from "@/services/momentEngagementService";
 import { CATALOG_PRODUCTS, HOME_VISUALS } from "@/data/runtimeData";
 import { useModerationStore } from "@/store/useModerationStore";
@@ -138,6 +140,7 @@ function ProfileMomentGrid({
           >
             <MomentThumb
               src={moment.media}
+              mediaType={moment.mediaType}
               alt={moment.caption}
               className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
             />
@@ -168,8 +171,9 @@ export function CreatorProfileExperience({
   const [selectedMomentId, setSelectedMomentId] = useState<string | null>(null);
   const [momentMode, setMomentMode] = useState<MomentDetailMode>("moment");
   const [commentDrawerOpen, setCommentDrawerOpen] = useState(false);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [scrubProgress, setScrubProgress] = useState(41);
+  const [isPlaying, setIsPlaying] = useState(true);
+  const [clipTime, setClipTime] = useState({ current: 0, duration: 0 });
+  const momentVideoRef = useRef<HTMLVideoElement | null>(null);
 
   const [menuOpen, setMenuOpen] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
@@ -251,6 +255,7 @@ export function CreatorProfileExperience({
   const setCreateRoutineModalOpen = useUnmaskStore((s) => s.setCreateRoutineModalOpen);
   const openMomentComposer = useUnmaskStore((s) => s.openMomentComposer);
   const navigateContext = useUnmaskStore((s) => s.navigateContext);
+  const logoutUser = useUnmaskStore((s) => s.logoutUser);
   const setRoute = useUnmaskStore((s) => s.setRoute);
   const themeMode = useUnmaskStore((s) => s.themeMode);
   const setThemeMode = useUnmaskStore((s) => s.setThemeMode);
@@ -260,7 +265,6 @@ export function CreatorProfileExperience({
 
   const navActiveTab = useNavigationStore((s) => s.activeTab);
   const profileStack = useNavigationStore((s) => s.profileStack);
-  const setVideoPosition = useNavigationStore((s) => s.setVideoPosition);
   const setTabLocalSubScreen = useNavigationStore((s) => s.setTabLocalSubScreen);
 
   useEffect(() => {
@@ -348,19 +352,9 @@ export function CreatorProfileExperience({
   );
 
   useEffect(() => {
-    if (!selectedMoment || !isPlaying) return;
-    if (mode === "self" && navActiveTab !== "profile") return;
-    if (mode === "creator" && profileStack.length === 0) return;
-
-    const timer = window.setInterval(() => {
-      setScrubProgress((prev) => {
-        const next = prev >= 100 ? 0 : prev + 2;
-        setVideoPosition(selectedMoment.id, Math.round((next / 100) * 58));
-        return next;
-      });
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [selectedMoment, isPlaying, mode, navActiveTab, profileStack.length, setVideoPosition]);
+    setIsPlaying(true);
+    setClipTime({ current: 0, duration: 0 });
+  }, [selectedMomentId]);
 
   const handleSaveProfile = () => {
     updateProfile({
@@ -414,8 +408,8 @@ export function CreatorProfileExperience({
     const linkedProd = CATALOG_PRODUCTS.find(
       (p) => p.id === selectedMoment.productId,
     );
-    const currentSeconds = Math.round((scrubProgress / 100) * 58);
-    const timeFormatted = `0:${String(currentSeconds).padStart(2, "0")} / 0:58`;
+    const timeFormatted = `${formatClock(clipTime.current)} / ${formatClock(clipTime.duration)}`;
+    const scrubProgress = clipTime.duration > 0 ? Math.min(100, (clipTime.current / clipTime.duration) * 100) : 0;
     const totalMomentComments = Math.max(
       selectedMoment.comments ?? 0,
       getTotalCommentsCount(commentsByVideo[selectedMoment.id] ?? []),
@@ -424,7 +418,12 @@ export function CreatorProfileExperience({
     return (
       <div className="max-w-[480px] mx-auto rounded-[28px] overflow-hidden relative bg-[#0E0809] text-white min-h-[640px] sm:min-h-[680px] flex flex-col justify-between shadow-lg border border-[#261C1F]">
         {/* Full-bleed Media Backdrop */}
-        <MomentMediaStage moment={selectedMoment} playing />
+        <MomentMediaStage
+          moment={selectedMoment}
+          playing={isPlaying}
+          videoRef={momentVideoRef}
+          onPlayback={setClipTime}
+        />
         <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/10 to-black/85 pointer-events-none" />
 
         {/* Top Bar: Back, Moment/Experience Pill, Menu */}
@@ -602,9 +601,11 @@ export function CreatorProfileExperience({
                 <span className="px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-sm text-[11px] font-medium">
                   {selectedMoment.skinType ? `${selectedMoment.skinType} Skin` : "—"}
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-sm text-[11px] font-medium">
-                  {selectedMoment.momentBeat ?? "Routine Update"}
-                </span>
+                {selectedMoment.momentBeat ? (
+                  <span className="px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-sm text-[11px] font-medium">
+                    {selectedMoment.momentBeat}
+                  </span>
+                ) : null}
               </div>
 
               <p className="text-[14px] leading-snug text-white">
@@ -711,18 +712,16 @@ export function CreatorProfileExperience({
             </button>
           ) : null}
 
-          {/* View Journey Primary CTA */}
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedMomentId(null);
-              setActiveTab("journeys");
-            }}
-            className="w-full min-h-[46px] rounded-full bg-[#690719] hover:bg-[#7B0B20] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2] text-[14px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer shadow-sm"
-          >
-            <span>View Journey</span>
-            <ArrowRight size={16} />
-          </button>
+          {selectedMoment.journeyId ? (
+            <button
+              type="button"
+              onClick={() => navigateContext({ type: "journey", id: selectedMoment.journeyId as string })}
+              className="w-full min-h-[46px] rounded-full bg-[#690719] hover:bg-[#7B0B20] dark:bg-[#7A0B20] dark:hover:bg-[#8F122A] text-white dark:text-[#F5F3F2] text-[14px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer shadow-sm"
+            >
+              <span>View Journey</span>
+              <ArrowRight size={16} />
+            </button>
+          ) : null}
 
           {/* Bottom Playback Scrubber */}
           <div className="flex items-center gap-2.5 text-[11px] text-white/85 pt-0.5 tabular-nums">
@@ -740,7 +739,14 @@ export function CreatorProfileExperience({
               min={0}
               max={100}
               value={scrubProgress}
-              onChange={(e) => setScrubProgress(Number(e.target.value))}
+              onChange={(e) => {
+                const next = Number(e.target.value);
+                const video = momentVideoRef.current;
+                if (video && clipTime.duration > 0) {
+                  video.currentTime = (next / 100) * clipTime.duration;
+                  setClipTime({ current: video.currentTime, duration: clipTime.duration });
+                }
+              }}
               aria-label="Scrub video timeline"
               className="flex-1 accent-white h-1 cursor-pointer"
             />
@@ -913,6 +919,17 @@ export function CreatorProfileExperience({
                     >
                       <Settings size={14} />
                       <span>Settings</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        void logoutUser();
+                      }}
+                      className="w-full px-4 py-2.5 text-left text-[13px] font-medium inline-flex items-center gap-2 hover:bg-[#F6F3F1] dark:hover:bg-[#1B1316] cursor-pointer"
+                    >
+                      <LogOut size={14} />
+                      <span>Log out</span>
                     </button>
                   </>
                 ) : (

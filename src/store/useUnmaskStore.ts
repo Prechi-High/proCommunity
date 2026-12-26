@@ -1070,7 +1070,7 @@ export const useUnmaskStore = create<UnmaskState>()(
           timeline: input.timeline || "Day 1",
           skinType: input.skinType,
           usageDuration: input.timeline || "Day 1",
-          likes: 1,
+          likes: 0,
           comments: 0,
           thread: [],
           verified: true,

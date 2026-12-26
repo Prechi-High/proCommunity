@@ -80,21 +80,23 @@ export async function createMoment(input: {
   const files = await Promise.all(sources.map((source, index) => toMediaFile(source, index)));
   const uuid = (value?: string) => (value && isUuidId(value) ? value : null);
   const circleId = uuid(input.circleId);
-  const id = await publishMoment({
+  const published = await publishMoment({
     body: input.caption,
     visibility: circleId ? "circle" : "public",
     circleId,
     journeyId: uuid(input.journeyId),
     routineId: uuid(input.routineId),
     productId: uuid(input.productId),
+    styles: input.momentBeat.trim() ? [`beat:${input.momentBeat.trim()}`] : [],
     files,
   });
   return {
-    id,
+    id: published.id,
     name: input.authorName,
     creatorId: input.userId,
     face: input.authorAvatar ?? "",
     media: input.media,
+    mediaType: published.mediaType,
     caption: input.caption,
     kind: input.kind ?? "moment",
     productId: input.productId,
@@ -169,6 +171,12 @@ async function mapMomentRows(
       creatorId: String(row.author_id),
       face: profile?.avatarUrl ?? "",
       media: urls[0] ?? (sound ? urlByPath.get(String(sound.storage_path)) ?? "" : ""),
+      mediaType: visual[0]?.media_type === "video" || visual[0]?.media_type === "image" || visual[0]?.media_type === "audio"
+        ? visual[0].media_type
+        : sound
+          ? "audio"
+          : undefined,
+      momentBeat: Array.isArray(row.styles) ? String(row.styles.find((item) => String(item).startsWith("beat:")) ?? "").slice(5).trim() || undefined : undefined,
       caption: String(row.body ?? ""),
       kind: "moment",
       productId: (row.product_id as string | null) ?? undefined,
@@ -193,7 +201,7 @@ export async function loadMomentById(momentId: string, viewerId?: string | null)
   if (!supabase || !isUuidId(momentId)) return null;
   const { data, error } = await supabase
     .from("moments")
-    .select("id,author_id,circle_id,journey_id,routine_id,product_id,body,created_at,visibility,status")
+    .select("id,author_id,circle_id,journey_id,routine_id,product_id,body,styles,created_at,visibility,status")
     .eq("id", momentId)
     .maybeSingle();
   if (error) throw error;
@@ -206,7 +214,7 @@ async function listPublicMoments(viewerId?: string | null): Promise<PulseMoment[
   if (!supabase) return [];
   const { data, error } = await supabase
     .from("moments")
-    .select("id,author_id,circle_id,journey_id,routine_id,product_id,body,created_at")
+    .select("id,author_id,circle_id,journey_id,routine_id,product_id,body,styles,created_at")
     .eq("visibility", "public")
     .eq("status", "published")
     .order("created_at", { ascending: false })

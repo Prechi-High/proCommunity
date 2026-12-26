@@ -18,6 +18,12 @@ test("circleService includes leave and community content helpers", () => {
   const src = fs.readFileSync(path.join(process.cwd(), "src/services/circleService.ts"), "utf8");
   assert.match(src, /leaveCircle/);
   assert.match(src, /listCircleQuestionsAndExperiences/);
+  assert.match(src, /listCircleContentReplies/);
+  assert.match(src, /addCircleContentReply/);
+  const home = fs.readFileSync(path.join(process.cwd(), "src/components/circles/CircleHome.tsx"), "utf8");
+  assert.match(home, /CircleContentThread/);
+  const thread = fs.readFileSync(path.join(process.cwd(), "src/components/circles/CircleContentThread.tsx"), "utf8");
+  assert.match(thread, /SharedRoutineCard/);
   assert.match(src, /getCircleActivity/);
   assert.match(src, /listMyCircles/);
 });

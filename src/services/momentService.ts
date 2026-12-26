@@ -58,7 +58,7 @@ export async function publishMoment(input: {
   shelfItemId?: string | null;
   styles?: string[];
   files?: File[];
-}) {
+}): Promise<{ id: string; mediaType?: "image" | "video" | "audio" }> {
   const db = client();
   const { data: session } = await db.auth.getSession();
   const uid = session.session?.user?.id;
@@ -131,7 +131,11 @@ export async function publishMoment(input: {
       throw mediaError;
     }
   }
-  return momentId;
+  const firstVisual = files.find((file) => mediaKind(file.type || guessMediaType(file.name)) !== "audio");
+  return {
+    id: momentId,
+    mediaType: firstVisual ? mediaKind(firstVisual.type || guessMediaType(firstVisual.name)) : files[0] ? "audio" : undefined,
+  };
 }
 
 /** Reads the catalog table only; it never starts a product research request. */

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Bell, MoreHorizontal } from "lucide-react";
 import { CircleBackgroundMedia } from "@/components/circles/CircleBackgroundMedia";
-import { SharedRoutineCard } from "@/components/circles/SharedRoutineCard";
+import { CircleContentThread } from "@/components/circles/CircleContentThread";
 import { CircleActivityDetail } from "@/components/circles/CircleActivityDetail";
 import { CircleJourneyDetail } from "@/components/circles/CircleJourneyDetail";
 import { CircleLiveHub } from "@/components/circles/CircleLiveHub";
@@ -496,7 +496,12 @@ export function CircleHome({ circleId }: { circleId: string }) {
                 <article key={entry.id} className="rounded-[22px] border border-[#EFE2E2] p-3 dark:border-[#261C1F]">
                   <p className={`text-[11px] font-semibold uppercase ${muted}`}>{entry.item.type}</p>
                   <p className="mt-1 text-[14px]">{entry.item.body}</p>
-                  {entry.item.routineId ? <SharedRoutineCard contentId={entry.item.id} canSuggest={canManage} /> : null}
+                  <CircleContentThread
+                    contentId={entry.item.id}
+                    routineId={entry.item.routineId}
+                    canSuggest={canManage}
+                    canReply={isMember}
+                  />
                 </article>
               ),
             )

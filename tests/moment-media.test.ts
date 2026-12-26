@@ -1,0 +1,40 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  beatFromStyles,
+  formatClock,
+  isVideoSource,
+  stylesForBeat,
+} from "../src/components/moments/momentMedia.ts";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const read = (rel: string) => readFileSync(join(root, rel), "utf8");
+
+test("A blob video URL is treated as video when the stored media type is video", () => {
+  assert.equal(isVideoSource("blob:https://unmaskers.live/abc", "video"), true);
+  assert.equal(isVideoSource("blob:https://unmaskers.live/abc"), false);
+  assert.equal(isVideoSource("https://cdn.example/clip.mp4?token=1"), true);
+});
+
+test("Just Post beats round-trip through moment styles", () => {
+  assert.deepEqual(stylesForBeat("Just post"), ["beat:Just post"]);
+  assert.equal(beatFromStyles(["beat:Just post"]), "Just post");
+  assert.equal(beatFromStyles([]), undefined);
+});
+
+test("Clip clocks use the real duration instead of a fixed 58 second bar", () => {
+  assert.equal(formatClock(24), "0:24");
+  assert.equal(formatClock(72), "1:12");
+  assert.equal(formatClock(Number.NaN), "0:00");
+});
+
+test("Profile moment player no longer hardcodes the fake scrubber or routine chip", () => {
+  const profile = read("src/pages/ProfilePage.tsx");
+  assert.doesNotMatch(profile, /0:58/);
+  assert.doesNotMatch(profile, /Routine Update/);
+  assert.match(profile, /Log out/);
+  assert.match(read("src/components/views/ContextViews.tsx"), /Log out/);
+});
