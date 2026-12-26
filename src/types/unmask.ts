@@ -63,8 +63,10 @@ export interface PulseMoment {
   location?: string;
   taggedPeople?: string[];
   slides?: string[];
+  soundUrl?: string;
   likes: number;
   comments: number;
+  reposts?: number;
   viewsCount?: number;
   thread: PulseComment[];
   verified?: boolean;

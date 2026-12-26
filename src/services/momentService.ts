@@ -7,7 +7,44 @@ function client() {
 
 export type MomentVisibility = "public" | "circle" | "private";
 
-const MEDIA_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "video/mp4", "video/quicktime", "video/webm"];
+const MEDIA_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "video/mp4",
+  "video/quicktime",
+  "video/webm",
+  "audio/mpeg",
+  "audio/mp3",
+  "audio/mp4",
+  "audio/wav",
+  "audio/x-wav",
+  "audio/webm",
+  "audio/ogg",
+];
+
+function guessMediaType(name: string): string {
+  const ext = name.split(".").pop()?.toLowerCase() ?? "";
+  if (ext === "mp4" || ext === "m4v") return "video/mp4";
+  if (ext === "mov") return "video/quicktime";
+  if (ext === "webm") return "video/webm";
+  if (ext === "jpg" || ext === "jpeg") return "image/jpeg";
+  if (ext === "png") return "image/png";
+  if (ext === "webp") return "image/webp";
+  if (ext === "gif") return "image/gif";
+  if (ext === "mp3") return "audio/mpeg";
+  if (ext === "m4a") return "audio/mp4";
+  if (ext === "wav") return "audio/wav";
+  if (ext === "ogg") return "audio/ogg";
+  return "";
+}
+
+function mediaKind(type: string): "image" | "video" | "audio" {
+  if (type.startsWith("video")) return "video";
+  if (type.startsWith("audio")) return "audio";
+  return "image";
+}
 
 export async function publishMoment(input: {
   body: string;
@@ -30,7 +67,8 @@ export async function publishMoment(input: {
   if (!input.body.trim() && files.length === 0) throw new Error("Add text or media before publishing.");
   if (input.visibility === "circle" && !input.circleId) throw new Error("Circle visibility needs a circle.");
   for (const file of files) {
-    if (!MEDIA_TYPES.includes(file.type)) throw new Error("Use a JPEG, PNG, WebP, GIF, MP4, MOV or WebM file.");
+    const type = file.type || guessMediaType(file.name);
+    if (!MEDIA_TYPES.includes(type)) throw new Error("Use a photo, video, or sound file.");
     if (file.size > 50 * 1024 * 1024) throw new Error("Each file must be smaller than 50 MB.");
   }
 
@@ -45,7 +83,8 @@ export async function publishMoment(input: {
     const file = files[index];
     const ext = file.name.split(".").pop()?.replace(/[^a-zA-Z0-9]/g, "") || "bin";
     const path = `${folder}/moment-${Date.now()}-${index}.${ext}`;
-    const { error } = await db.storage.from("circle-media").upload(path, file, { contentType: file.type, upsert: false });
+    const contentType = file.type === "audio/mp3" ? "audio/mpeg" : file.type || guessMediaType(file.name);
+    const { error } = await db.storage.from("circle-media").upload(path, file, { contentType, upsert: false });
     if (error) {
       await discardUploads();
       throw error;
@@ -82,7 +121,7 @@ export async function publishMoment(input: {
       paths.map((storage_path, index) => ({
         moment_id: momentId,
         storage_path,
-        media_type: files[index].type.startsWith("video") ? "video" : "image",
+        media_type: mediaKind(files[index].type || guessMediaType(files[index].name)),
         sort_order: index,
       })),
     );

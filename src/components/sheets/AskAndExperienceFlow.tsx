@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { ComposeBodyEditor } from "@/components/posts/ComposeBodyEditor";
 import { PostTagStack, TagThumb } from "@/components/posts/TagVisuals";
+import { mirrorToCircleContent } from "@/services/circleContentSync";
 import {
   fetchCommunityPost,
   fetchMyDrafts,
@@ -516,6 +517,20 @@ export function AskAndExperienceFlow({
       clearPendingPublish();
       if (post.warning) setWarning(post.warning);
       if (publish) {
+        const circleTag = attached.find((tag) => tag.type === "circle");
+        const routineTag = attached.find((tag) => tag.type === "routine");
+        const journeyTag = attached.find((tag) => tag.type === "journey");
+        const productTag = attached.find((tag) => tag.type === "product");
+        if (circleTag) {
+          void mirrorToCircleContent({
+            circleId: circleTag.targetId,
+            type: mode === "experience" ? "experience" : "question",
+            body: plainTextFromBody(body),
+            routineId: routineTag?.targetId,
+            journeyId: journeyTag?.targetId,
+            productId: productTag?.targetId,
+          });
+        }
         publishedClosed.current = true;
         setBody("");
         setAttached([]);

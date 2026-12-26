@@ -39,6 +39,8 @@ import {
   formatCompactCount,
 } from "@/components/ui/Primitives";
 import { VideoCommentSheet } from "@/components/sheets/VideoCommentSheet";
+import { MomentMediaStage } from "@/components/moments/MomentMediaStage";
+import { loadFollowCounts } from "@/services/momentEngagementService";
 import { CATALOG_PRODUCTS, HOME_VISUALS } from "@/data/runtimeData";
 import { useModerationStore } from "@/store/useModerationStore";
 import { useNavigationStore } from "@/store/useNavigationStore";
@@ -324,13 +326,15 @@ export function CreatorProfileExperience({
   const pastRoutines = profileRoutines.filter((r) => r.status !== "active");
 
   const isFollowingCreator = creator ? !!followedCreators[creator.id] : false;
-  const followingCount = mode === "creator"
-    ? Object.values(followedCreators).filter(Boolean).length
-    : 0;
-  const followersDisplay =
-    mode === "creator"
-      ? formatCompactCount(creator?.insights.engagedPeople ?? 0)
-      : "0";
+  const [followCounts, setFollowCounts] = useState({ followers: 0, following: 0 });
+  useEffect(() => {
+    if (!targetId) return;
+    void loadFollowCounts(targetId)
+      .then(setFollowCounts)
+      .catch(() => setFollowCounts({ followers: 0, following: 0 }));
+  }, [targetId, followedCreators]);
+  const followingCount = followCounts.following;
+  const followersDisplay = formatCompactCount(followCounts.followers);
 
   const selectedMoment: PulseMoment | undefined = useMemo(
     () =>
@@ -416,11 +420,7 @@ export function CreatorProfileExperience({
     return (
       <div className="max-w-[480px] mx-auto rounded-[28px] overflow-hidden relative bg-[#0E0809] text-white min-h-[640px] sm:min-h-[680px] flex flex-col justify-between shadow-lg border border-[#261C1F]">
         {/* Full-bleed Media Backdrop */}
-        <SafeImage
-          src={selectedMoment.media}
-          alt={selectedMoment.caption}
-          className="absolute inset-0 w-full h-full object-cover"
-        />
+        <MomentMediaStage moment={selectedMoment} playing />
         <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/10 to-black/85 pointer-events-none" />
 
         {/* Top Bar: Back, Moment/Experience Pill, Menu */}
@@ -650,7 +650,7 @@ export function CreatorProfileExperience({
                   className={reposted ? "text-[#D1687A]" : "text-white"}
                 />
                 <span className="text-[11px] font-semibold tabular-nums">
-                  {reposted ? "Reposted" : "142"}
+                  {reposted ? "Reposted" : String(selectedMoment.reposts ?? 0)}
                 </span>
               </button>
 

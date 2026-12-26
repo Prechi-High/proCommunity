@@ -37,6 +37,7 @@ import {
 } from "@/components/sheets/RoutineMomentFlow";
 import { SafeImage } from "@/components/ui/Primitives";
 import { CATALOG_PRODUCTS, MOMENT_RECENT_MEDIA } from "@/data/runtimeData";
+import { findCatalogProducts } from "@/services/momentService";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import type { MomentDraft, MomentFormatId, PulseMoment } from "@/types/unmask";
 
@@ -194,6 +195,10 @@ export function MomentSelectionFlow() {
   const [selectedMedia, setSelectedMedia] = useState<string>("");
   const [selectedMediaLabel, setSelectedMediaLabel] = useState<string>("");
   const [selectedIsVideo, setSelectedIsVideo] = useState(false);
+  const [selectedSlides, setSelectedSlides] = useState<string[]>([]);
+  const [selectedSound, setSelectedSound] = useState<string>("");
+  const [catalogHits, setCatalogHits] = useState<Array<{ id: string; label: string }>>([]);
+  const [productQuery, setProductQuery] = useState("");
 
   const [uploadSheetOpen, setUploadSheetOpen] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -254,6 +259,9 @@ export function MomentSelectionFlow() {
     setSelectedMedia("");
     setSelectedMediaLabel("");
     setSelectedIsVideo(false);
+    setSelectedSlides([]);
+    setSelectedSound("");
+    setProductQuery("");
     setUploadSheetOpen(false);
     setCameraOpen(false);
     setDraftsOpen(false);
@@ -330,49 +338,23 @@ export function MomentSelectionFlow() {
   };
 
   const handleFilePicked = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const isVideo = file.type.startsWith("video/");
-    if (isVideo) {
-      const objectUrl = URL.createObjectURL(file);
-      completeMediaSelection(objectUrl, file.name, true);
-    } else {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === "string") {
-          completeMediaSelection(reader.result, file.name, false);
-        }
-      };
-      reader.readAsDataURL(file);
-    }
+    const picked = Array.from(e.target.files ?? []);
     e.target.value = "";
+    if (!picked.length) return;
+    const sound = picked.find((file) => file.type.startsWith("audio/"));
+    const visual = picked.filter((file) => !file.type.startsWith("audio/"));
+    if (sound) setSelectedSound(URL.createObjectURL(sound));
+    if (!visual.length) {
+      if (sound) completeMediaSelection(URL.createObjectURL(sound), sound.name, false);
+      return;
+    }
+    const urls = visual.map((file) => URL.createObjectURL(file));
+    setSelectedSlides(urls.slice(1));
+    completeMediaSelection(urls[0], visual[0].name, visual[0].type.startsWith("video/"));
   };
 
   const handleCameraShutter = () => {
-    const previewFrames = [imgMomentMorning, imgMomentGrwm, imgMomentStudio];
-    const captured = previewFrames[cameraIndex % previewFrames.length];
-
-    if (cameraMode === "photo") {
-      completeMediaSelection(captured, "Captured photo", false);
-      return;
-    }
-
-    if (cameraRecording) {
-      if (recTimerRef.current !== null) {
-        window.clearTimeout(recTimerRef.current);
-        recTimerRef.current = null;
-      }
-      setCameraRecording(false);
-      completeMediaSelection(captured, "Recorded video clip (0:14)", true);
-      return;
-    }
-
-    setCameraRecording(true);
-    recTimerRef.current = window.setTimeout(() => {
-      setCameraRecording(false);
-      recTimerRef.current = null;
-      completeMediaSelection(captured, "Recorded video clip (0:15)", true);
-    }, 1300);
+    cameraFileInputRef.current?.click();
   };
 
   const handleSelectFormat = (fmt: MomentFormatConfig) => {
@@ -433,10 +415,13 @@ export function MomentSelectionFlow() {
     e.preventDefault();
     if (!caption.trim()) return;
     const fmt = selectedFormat ?? MOMENT_FORMATS[0];
+    if (!selectedMedia && !selectedSound) return;
     publishMoment({
       caption: caption.trim(),
       momentBeat: fmt.beat,
-      media: selectedMedia || fmt.image,
+      media: selectedMedia || selectedSound,
+      slides: selectedSlides,
+      sound: selectedSound || undefined,
       productId: productId || undefined,
       routineId: routineId || undefined,
       journeyId: journeyId || undefined,
@@ -462,7 +447,8 @@ export function MomentSelectionFlow() {
       <input
         ref={galleryInputRef}
         type="file"
-        accept="image/*,video/*"
+        accept="image/*,video/mp4,video/quicktime,video/webm,audio/*"
+        multiple
         onChange={handleFilePicked}
         className="sr-only"
       />
@@ -1093,8 +1079,20 @@ export function MomentSelectionFlow() {
                 <div className="mx-4 mb-3 p-3 rounded-[14px] border border-white/15 bg-[#171717] space-y-2">
                   <p className="text-[11px] font-semibold text-white/55 uppercase tracking-wide">Post context</p>
                   <div className="grid grid-cols-2 gap-2">
+                    <input
+                      value={productQuery}
+                      onChange={(e) => {
+                        const next = e.target.value;
+                        setProductQuery(next);
+                        void findCatalogProducts(next).then(setCatalogHits).catch(() => setCatalogHits([]));
+                      }}
+                      placeholder="Search product"
+                      aria-label="Search product"
+                      className="min-h-[38px] px-2 rounded-lg bg-white/10 text-white text-xs border border-white/10 placeholder:text-white/40"
+                    />
                     <select value={productId} onChange={(e) => setProductId(e.target.value)} aria-label="Tag product" className="min-h-[38px] px-2 rounded-lg bg-white/10 text-white text-xs border border-white/10">
                       <option value="" className="text-black">Product</option>
+                      {catalogHits.map((p) => <option key={p.id} value={p.id} className="text-black">{p.label}</option>)}
                       {CATALOG_PRODUCTS.map((p) => <option key={p.id} value={p.id} className="text-black">{p.brand} · {p.name}</option>)}
                     </select>
                     <select value={circleId} onChange={(e) => setCircleId(e.target.value)} aria-label="Link Circle" className="min-h-[38px] px-2 rounded-lg bg-white/10 text-white text-xs border border-white/10">

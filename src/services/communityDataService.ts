@@ -4,6 +4,8 @@ import { supabase } from "@/services/authClient";
 import { publishMoment } from "@/services/momentService";
 import type { CommunityQuestion, PulseMoment } from "@/types/unmask";
 
+type MediaRow = { moment_id: string; storage_path: string; media_type?: string; sort_order?: number };
+
 function mapQuestion(row: Record<string, any>): CommunityQuestion {
   return {
     id: String(row.id),
@@ -27,11 +29,11 @@ function mapQuestion(row: Record<string, any>): CommunityQuestion {
   };
 }
 
-export async function loadPublicCommunityContent() {
+export async function loadPublicCommunityContent(viewerId?: string | null) {
   if (!supabase) return { moments: [] as PulseMoment[], questions: [] as CommunityQuestion[] };
 
   const [moments, questionsResult] = await Promise.all([
-    listPublicMoments().catch((error) => {
+    listPublicMoments(viewerId).catch((error) => {
       console.error("Could not load public moments.", error);
       return [] as PulseMoment[];
     }),
@@ -69,10 +71,13 @@ export async function createMoment(input: {
   location?: string;
   taggedPeople?: string[];
   slides?: string[];
+  sound?: string;
   kind?: PulseMoment["kind"];
 }): Promise<PulseMoment> {
-  const sources = [input.media, ...(input.slides ?? []).filter((slide) => slide !== input.media)].filter(Boolean);
-  const files = await Promise.all(sources.map(toMediaFile));
+  const sources = [input.media, ...(input.slides ?? []).filter((slide) => slide !== input.media), input.sound].filter(
+    (source): source is string => Boolean(source),
+  );
+  const files = await Promise.all(sources.map((source, index) => toMediaFile(source, index)));
   const uuid = (value?: string) => (value && isUuidId(value) ? value : null);
   const circleId = uuid(input.circleId);
   const id = await publishMoment({
@@ -103,6 +108,7 @@ export async function createMoment(input: {
     location: input.location,
     taggedPeople: input.taggedPeople ?? [],
     slides: input.slides ?? [],
+    soundUrl: input.sound,
     likes: 0,
     comments: 0,
     thread: [],
@@ -118,7 +124,85 @@ async function toMediaFile(source: string, index: number): Promise<File> {
   return new File([blob], `moment-${index}.${extension}`, { type: blob.type });
 }
 
-async function listPublicMoments(): Promise<PulseMoment[]> {
+async function signMedia(paths: string[]) {
+  if (!supabase || paths.length === 0) return new Map<string, string>();
+  const { data: signed } = await supabase.storage.from("circle-media").createSignedUrls(paths, 60 * 60);
+  return new Map((signed ?? []).filter((item) => item.path && item.signedUrl).map((item) => [String(item.path), String(item.signedUrl)]));
+}
+
+async function mapMomentRows(
+  rows: Array<Record<string, unknown>>,
+  viewerId?: string | null,
+): Promise<PulseMoment[]> {
+  if (!supabase || rows.length === 0) return [];
+  const ids = rows.map((row) => String(row.id));
+  const [profileById, mediaResult, reactionResult, commentResult] = await Promise.all([
+    getPublicProfiles(supabase, rows.map((row) => String(row.author_id))),
+    supabase.from("moment_media").select("moment_id,storage_path,media_type,sort_order").in("moment_id", ids).order("sort_order"),
+    supabase.from("moment_reactions").select("moment_id, kind").in("moment_id", ids),
+    supabase.from("moment_comments").select("moment_id").in("moment_id", ids).eq("status", "published"),
+  ]);
+  const media = (mediaResult.data ?? []) as MediaRow[];
+  const urlByPath = await signMedia(media.map((item) => String(item.storage_path)));
+  const likes = new Map<string, number>();
+  const reposts = new Map<string, number>();
+  for (const row of reactionResult.data ?? []) {
+    const id = String(row.moment_id);
+    if (row.kind === "like") likes.set(id, (likes.get(id) ?? 0) + 1);
+    if (row.kind === "repost") reposts.set(id, (reposts.get(id) ?? 0) + 1);
+  }
+  const comments = new Map<string, number>();
+  for (const row of commentResult.data ?? []) {
+    const id = String(row.moment_id);
+    comments.set(id, (comments.get(id) ?? 0) + 1);
+  }
+  return rows.map((row) => {
+    const id = String(row.id);
+    const items = media.filter((item) => item.moment_id === id);
+    const visual = items.filter((item) => item.media_type !== "audio");
+    const sound = items.find((item) => item.media_type === "audio");
+    const urls = visual.map((item) => urlByPath.get(String(item.storage_path)) ?? "").filter(Boolean);
+    const profile = profileById.get(String(row.author_id));
+    return {
+      id,
+      name: profile?.displayName ?? "Member",
+      creatorId: String(row.author_id),
+      face: profile?.avatarUrl ?? "",
+      media: urls[0] ?? (sound ? urlByPath.get(String(sound.storage_path)) ?? "" : ""),
+      caption: String(row.body ?? ""),
+      kind: "moment",
+      productId: (row.product_id as string | null) ?? undefined,
+      routineId: (row.routine_id as string | null) ?? undefined,
+      journeyId: (row.journey_id as string | null) ?? undefined,
+      circleId: (row.circle_id as string | null) ?? undefined,
+      taggedPeople: [],
+      slides: urls.slice(1),
+      soundUrl: sound ? urlByPath.get(String(sound.storage_path)) : undefined,
+      likes: likes.get(id) ?? 0,
+      comments: comments.get(id) ?? 0,
+      reposts: reposts.get(id) ?? 0,
+      thread: [],
+      verified: true,
+      timeLabel: row.created_at ? new Date(String(row.created_at)).toLocaleDateString() : "",
+      isYours: Boolean(viewerId && viewerId === row.author_id),
+    } satisfies PulseMoment;
+  });
+}
+
+export async function loadMomentById(momentId: string, viewerId?: string | null): Promise<PulseMoment | null> {
+  if (!supabase || !isUuidId(momentId)) return null;
+  const { data, error } = await supabase
+    .from("moments")
+    .select("id,author_id,circle_id,journey_id,routine_id,product_id,body,created_at,visibility,status")
+    .eq("id", momentId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const [moment] = await mapMomentRows([data as Record<string, unknown>], viewerId);
+  return moment ?? null;
+}
+
+async function listPublicMoments(viewerId?: string | null): Promise<PulseMoment[]> {
   if (!supabase) return [];
   const { data, error } = await supabase
     .from("moments")
@@ -126,47 +210,9 @@ async function listPublicMoments(): Promise<PulseMoment[]> {
     .eq("visibility", "public")
     .eq("status", "published")
     .order("created_at", { ascending: false })
-    .limit(50);
+    .limit(100);
   if (error) throw error;
-  const rows = data ?? [];
-  if (rows.length === 0) return [];
-  const [profileById, { data: media }] = await Promise.all([
-    getPublicProfiles(supabase, rows.map((row) => String(row.author_id))),
-    supabase.from("moment_media").select("moment_id,storage_path,sort_order").in("moment_id", rows.map((row) => row.id)).order("sort_order"),
-  ]);
-  const paths = (media ?? []).map((item) => String(item.storage_path));
-  const { data: signed } = paths.length
-    ? await supabase.storage.from("circle-media").createSignedUrls(paths, 60 * 60)
-    : { data: [] as Array<{ path: string | null; signedUrl: string }> };
-  const urlByPath = new Map((signed ?? []).map((item) => [item.path, item.signedUrl]));
-  return rows.map((row) => {
-    const urls = (media ?? [])
-      .filter((item) => item.moment_id === row.id)
-      .map((item) => urlByPath.get(String(item.storage_path)) ?? "")
-      .filter(Boolean);
-    const profile = profileById.get(String(row.author_id));
-    return {
-      id: String(row.id),
-      name: profile?.displayName ?? "Member",
-      creatorId: String(row.author_id),
-      face: profile?.avatarUrl ?? "",
-      media: urls[0] ?? "",
-      caption: row.body ?? "",
-      kind: "moment",
-      productId: row.product_id ?? undefined,
-      routineId: row.routine_id ?? undefined,
-      journeyId: row.journey_id ?? undefined,
-      circleId: row.circle_id ?? undefined,
-      taggedPeople: [],
-      slides: urls.slice(1),
-      likes: 0,
-      comments: 0,
-      thread: [],
-      verified: true,
-      timeLabel: new Date(row.created_at).toLocaleDateString(),
-      isYours: false,
-    } satisfies PulseMoment;
-  });
+  return mapMomentRows((data ?? []) as Array<Record<string, unknown>>, viewerId);
 }
 
 export async function createQuestion(input: {
