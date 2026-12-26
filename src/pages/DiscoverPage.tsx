@@ -733,7 +733,7 @@ export function DiscoverPage() {
 
   useEffect(() => {
     const q = query.trim();
-    if (!q || stage !== "search") {
+    if (!q) {
       setSearchedPeople([]);
       return;
     }
@@ -771,7 +771,7 @@ export function DiscoverPage() {
 
   const orderedCreators = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q || stage !== "search") return creators;
+    if (!q) return creators;
     const local = creators.filter((creator) =>
       `${creator.name} ${creator.handle} ${creator.headline} ${creator.skinContext}`
         .toLowerCase()
@@ -1833,6 +1833,7 @@ export function DiscoverPage() {
           creators={orderedCreators}
           circles={searchMatchedCircles}
           routines={searchMatchedRoutines}
+          moments={filteredSearchMoments}
           query={query}
           onSelectProduct={(id) => {
             addSearchHistory(query.trim());
@@ -1849,6 +1850,10 @@ export function DiscoverPage() {
           onSelectRoutine={() => {
             addSearchHistory(query.trim());
             useNavigationStore.getState().selectTab("routine");
+          }}
+          onSelectMoment={(id) => {
+            addSearchHistory(query.trim());
+            navigateContext({ type: "moment", id });
           }}
           onResetSearch={() => setQuery("")}
         />

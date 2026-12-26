@@ -31,6 +31,13 @@ test("Clip clocks use the real duration instead of a fixed 58 second bar", () =>
   assert.equal(formatClock(Number.NaN), "0:00");
 });
 
+test("Discover search loads people while typing and lists matching moments", () => {
+  const discover = read("src/pages/DiscoverPage.tsx");
+  assert.doesNotMatch(discover, /stage !== "search"/);
+  assert.match(discover, /moments=\{filteredSearchMoments\}/);
+  assert.match(read("src/components/discover/DiscoverSearchResults.tsx"), /onSelectMoment/);
+});
+
 test("Notification loads use GET, collage dots stay tappable, and profiles open", () => {
   assert.match(read("src/services/inAppNotifications.ts"), /method: "GET"/);
   assert.match(read("src/components/moments/MomentMediaStage.tsx"), /bottom-52/);
