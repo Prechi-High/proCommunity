@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { CircleManage } from "@/components/circles/CircleManage";
 import { isUuidId } from "@/lib/circleCompat";
 import { AudienceInsightsScreen } from "@/components/creator-studio/AudienceInsightsScreen";
 import { CircleManagementScreen } from "@/components/creator-studio/CircleManagementScreen";
@@ -14,6 +13,8 @@ import { CreatorStudioOverview } from "@/components/creator-studio/CreatorStudio
 import { CircleActivityScreen } from "@/components/circles/CircleActivityScreen";
 import { CreateCircleActivityWizard } from "@/components/circles/CreateCircleActivityWizard";
 import { PostToCircleScreen } from "@/components/creator-studio/PostToCircleScreen";
+import { useCircleViewStore } from "@/store/useCircleViewStore";
+import { useNavigationStore } from "@/store/useNavigationStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import type { CreatorStudioScreen } from "@/types/unmask";
 
@@ -29,7 +30,14 @@ export function CreatorStudioPage() {
 
   const [createCircleModalOpen, setCreateCircleModalOpen] = useState(false);
   const [circleSettingsModalOpen, setCircleSettingsModalOpen] = useState(false);
-  const [manageOpen, setManageOpen] = useState(false);
+  const setAppMode = useUnmaskStore((s) => s.setAppMode);
+
+  const openFullManagement = (circleId: string) => {
+    useCircleViewStore.getState().reset();
+    useCircleViewStore.getState().open(circleId, { kind: "manage", tab: "overview" });
+    useNavigationStore.getState().pushTabContext({ type: "circle", id: circleId });
+    setAppMode("user");
+  };
 
   const handleSelectCircle = (circleId: string) => {
     setActiveManageCircleId(circleId);
@@ -59,13 +67,12 @@ export function CreatorStudioPage() {
           {isUuidId(activeManageCircleId) ? (
             <button
               type="button"
-              onClick={() => setManageOpen(true)}
+              onClick={() => openFullManagement(activeManageCircleId)}
               className="mb-3 h-11 w-full rounded-full bg-[#690719] text-[14px] font-semibold text-white"
             >
               Programs, members, insights &amp; media
             </button>
           ) : null}
-          {manageOpen ? <CircleManage circleId={activeManageCircleId} onClose={() => setManageOpen(false)} /> : null}
           <CircleManagementScreen
             circleId={activeManageCircleId}
             onBack={popScreen}

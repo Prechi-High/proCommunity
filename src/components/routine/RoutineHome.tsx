@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { BarChart3, ChevronRight, Plus, Search } from "lucide-react";
+import { BarChart3, Bell, ChevronRight, Plus, Search } from "lucide-react";
 import { SafeImage } from "@/components/ui/Primitives";
 import { Chip, Empty, ErrorNote, ProgressBar, Skeleton, card, muted, primaryButton, secondaryButton } from "@/components/routine/routineUi";
 import { routineStateLabel } from "@/components/routine/RoutineDetail";
 import { listCircleUpdates, type CircleUpdate } from "@/services/circleCatalogService";
 import { getRoutineProgress, type RoutineMeta, type RoutineProgress } from "@/services/routineLifecycleService";
+import { useNavigationStore } from "@/store/useNavigationStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import type { Routine } from "@/types/unmask";
 
@@ -42,6 +43,7 @@ export function RoutineHome(props: Props) {
   const hydrating = useUnmaskStore((s) => s.isAuthenticated && s.hydratedUserId !== s.profile.id);
   const openAddShelfModal = useUnmaskStore((s) => s.openAddShelfModal);
   const navigateContext = useUnmaskStore((s) => s.navigateContext);
+  const openNotifications = useNavigationStore((s) => s.openNotifications);
   const [tab, setTab] = useState<Tab>("all");
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
@@ -82,6 +84,9 @@ export function RoutineHome(props: Props) {
         <div className="flex gap-2">
           <button type="button" aria-label="Search routines" aria-pressed={searchOpen} onClick={() => setSearchOpen((v) => !v)} className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F7EFF1] dark:bg-[#1B1316]">
             <Search size={17} />
+          </button>
+          <button type="button" aria-label="Notifications" onClick={openNotifications} className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F7EFF1] dark:bg-[#1B1316]">
+            <Bell size={17} />
           </button>
         </div>
       </header>
@@ -242,7 +247,16 @@ function UpdateRow({ update, onOpen }: { update: CircleUpdate; onOpen: (circleId
       <span className={`block text-[12px] ${muted}`}>
         {update.authorName} · {update.circleName} · {new Date(update.createdAt).toLocaleDateString()}
       </span>
-      <span className="mt-1 line-clamp-2 block text-[14px]">{update.body}</span>
+      <span className="mt-1 flex items-center gap-3">
+        <span className="line-clamp-2 min-w-0 flex-1 text-[14px]">{update.body}</span>
+        {update.mediaUrl ? (
+          update.mediaIsVideo ? (
+            <video src={update.mediaUrl} muted playsInline preload="metadata" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
+          ) : (
+            <img src={update.mediaUrl} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
+          )
+        ) : null}
+      </span>
     </button>
   );
 }

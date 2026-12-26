@@ -1,7 +1,14 @@
-import { useState, type ChangeEvent } from "react";
+import { useEffect, useState, type ChangeEvent } from "react";
 import { CircleBackgroundMedia } from "@/components/circles/CircleBackgroundMedia";
 import { Chip, ErrorNote, card, field, muted, primaryButton, secondaryButton } from "@/components/routine/routineUi";
-import { updateCircleIdentity, uploadCircleMedia, type CircleIdentity } from "@/services/circleProgramService";
+import {
+  getCircleContentSettings,
+  saveCircleContentSettings,
+  updateCircleIdentity,
+  uploadCircleMedia,
+  type CircleIdentity,
+  type ContentSettings,
+} from "@/services/circleProgramService";
 import { routineErrorMessage } from "@/services/routineLifecycleService";
 
 type Props = { circle: CircleIdentity; isOwner: boolean; onSaved: () => Promise<void> | void };
@@ -16,6 +23,13 @@ export function CircleSettings({ circle, isOwner, onSaved }: Props) {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [previewVersion, setPreviewVersion] = useState(0);
+  const [content, setContent] = useState<ContentSettings | null>(null);
+
+  useEffect(() => {
+    getCircleContentSettings(circle.id)
+      .then(setContent)
+      .catch(() => setContent(null));
+  }, [circle.id]);
 
   const run = async (action: () => Promise<void>, done: string) => {
     setBusy(true);
@@ -52,7 +66,19 @@ export function CircleSettings({ circle, isOwner, onSaved }: Props) {
 
       <section className={`${card} space-y-3`}>
         <h3 className="text-[15px] font-bold">Background</h3>
-        <CircleBackgroundMedia key={previewVersion} circleId={circle.id} mode="circle-home" className="h-44 rounded-2xl" />
+        <p className={`text-[12px] ${muted}`}>Preview, exactly as people will see it.</p>
+        <div className="relative">
+          <CircleBackgroundMedia key={previewVersion} circleId={circle.id} mode="circle-home" className="h-52 rounded-2xl" />
+          <div className="pointer-events-none absolute bottom-3 left-3 right-24 text-white">
+            <p className="font-editorial truncate text-[20px] font-bold">{name || "Circle name"}</p>
+            <p className="line-clamp-2 text-[12px] text-white/80">{description}</p>
+            <p className="text-[11px] text-white/70">
+              {[category, `${circle.member_count} member${circle.member_count === 1 ? "" : "s"}`, visibility === "public" ? "Public" : "Private"]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          </div>
+        </div>
         <div className="grid grid-cols-2 gap-2">
           <label className={`${secondaryButton} cursor-pointer`}>
             Upload video
@@ -129,6 +155,30 @@ export function CircleSettings({ circle, isOwner, onSaved }: Props) {
           {busy ? "Saving…" : "Save changes"}
         </button>
       </section>
+
+      {content ? (
+        <section className={`${card} space-y-3`}>
+          <h3 className="text-[15px] font-bold">What members can post</h3>
+          <div className="flex flex-wrap gap-2">
+            {(["moments", "questions", "experiences"] as const).map((item) => (
+              <Chip
+                key={item}
+                selected={content[item]}
+                onClick={() => {
+                  if (busy) return;
+                  const next = { ...content, [item]: !content[item] };
+                  void run(async () => {
+                    await saveCircleContentSettings(circle.id, next);
+                    setContent(next);
+                  }, `${item[0].toUpperCase() + item.slice(1)} turned ${next[item] ? "on" : "off"}.`);
+                }}
+              >
+                {item[0].toUpperCase() + item.slice(1)} {content[item] ? "on" : "off"}
+              </Chip>
+            ))}
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

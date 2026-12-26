@@ -29,7 +29,7 @@ export function Chip({ selected, onClick, children }: { selected?: boolean; onCl
       type="button"
       aria-pressed={selected}
       onClick={onClick}
-      className={`min-h-[38px] rounded-full px-4 text-[13px] font-semibold transition-colors ${
+      className={`min-h-[38px] shrink-0 whitespace-nowrap rounded-full px-4 text-[13px] font-semibold transition-colors ${
         selected
           ? "bg-[#690719] text-white dark:bg-[#8F122A]"
           : "bg-[#F7EFF1] text-[#6B575A] dark:bg-[#1B1316] dark:text-[#A8A1A2]"

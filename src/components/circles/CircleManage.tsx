@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ActivityForm, JourneyForm, RoutineProgramForm } from "@/components/circles/CircleProgramForms";
 import { CircleMomentComposer } from "@/components/circles/CircleMomentComposer";
 import { CircleSettings } from "@/components/circles/CircleSettings";
+import { dateRange } from "@/components/circles/circleDetailUi";
 import {
   Chip,
   Empty,
@@ -18,20 +19,24 @@ import {
   getCircleAudience,
   getCircleIdentity,
   getCircleMembers,
+  getCircleProgramSummaries,
   listCircleJourneys,
   listCircleRoutines,
+  setCircleMemberRole,
   setCircleMemberStatus,
   setProgramStatus,
   type CircleIdentity,
   type CircleJourneyProgram,
   type CircleRoutineProgram,
+  type ProgramSummaries,
+  type ProgramSummary,
 } from "@/services/circleProgramService";
 import { approveCircleJoinRequest, getCircleActivities, setCircleActivityStatus } from "@/services/circleService";
 import { routineErrorMessage } from "@/services/routineLifecycleService";
 import type { CircleActivityRow } from "@/lib/circleCompat";
+import { useCircleViewStore, type ManageTab as Tab } from "@/store/useCircleViewStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 
-type Tab = "overview" | "activities" | "members" | "insights" | "settings";
 type Form = "journey" | "routine" | "activity" | "moment" | null;
 type Filter = "all" | "journeys" | "routines" | "products" | "events";
 
@@ -63,6 +68,9 @@ type Item = {
   title: string;
   kind: Exclude<Filter, "all">;
   status: string;
+  dates: string | null;
+  summary?: ProgramSummary;
+  detail?: { kind: "journey" | "activity"; id: string };
   setStatus: (status: "active" | "paused" | "ended" | "archived") => Promise<void>;
   actions: Array<{ label: string; status: "active" | "paused" | "ended" | "archived" }>;
 };
@@ -82,9 +90,13 @@ function activityActions(status: string): Item["actions"] {
   return [];
 }
 
-export function CircleManage({ circleId, onClose }: { circleId: string; onClose: () => void }) {
+export function CircleManage({ circleId, tab, onClose }: { circleId: string; tab: Tab; onClose: () => void }) {
   const profileId = useUnmaskStore((s) => s.profile.id);
-  const [tab, setTab] = useState<Tab>("overview");
+  const openView = useCircleViewStore((s) => s.open);
+  const replaceView = useCircleViewStore((s) => s.replace);
+  const setTab = (next: Tab) => replaceView({ kind: "manage", tab: next });
+  const [summaries, setSummaries] = useState<ProgramSummaries | null>(null);
+  const [confirmRole, setConfirmRole] = useState<string | null>(null);
   const [form, setForm] = useState<Form>(null);
   const [circle, setCircle] = useState<CircleIdentity | null>(null);
   const [range, setRange] = useState(30);
@@ -104,13 +116,15 @@ export function CircleManage({ circleId, onClose }: { circleId: string; onClose:
   const load = useCallback(async () => {
     setError(null);
     try {
-      const [identity, journeyRows, routineRows, activityRows, audienceRow] = await Promise.all([
+      const [identity, journeyRows, routineRows, activityRows, audienceRow, summaryRow] = await Promise.all([
         getCircleIdentity(circleId),
         listCircleJourneys(circleId),
         listCircleRoutines(circleId),
         getCircleActivities(circleId),
         getCircleAudience(circleId),
+        getCircleProgramSummaries(circleId),
       ]);
+      setSummaries(summaryRow);
       setCircle(identity);
       setJourneys(journeyRows);
       setRoutines(routineRows);
@@ -187,6 +201,9 @@ export function CircleManage({ circleId, onClose }: { circleId: string; onClose:
       title: journey.title,
       kind: "journeys" as const,
       status: journey.status,
+      dates: dateRange(journey.start_at, journey.end_at),
+      summary: summaries?.journeys[journey.id],
+      detail: { kind: "journey" as const, id: journey.id },
       setStatus: (status: Item["actions"][number]["status"]) => setProgramStatus("circle_journeys", journey.id, status),
       actions: programActions(journey.status),
     })),
@@ -195,6 +212,8 @@ export function CircleManage({ circleId, onClose }: { circleId: string; onClose:
       title: routine.name,
       kind: "routines" as const,
       status: routine.status,
+      dates: routine.duration_days ? `${routine.duration_days} days` : null,
+      summary: summaries?.routines[routine.id],
       setStatus: (status: Item["actions"][number]["status"]) => setProgramStatus("circle_routines", routine.id, status),
       actions: programActions(routine.status),
     })),
@@ -203,6 +222,9 @@ export function CircleManage({ circleId, onClose }: { circleId: string; onClose:
       title: activity.title,
       kind: (activity.type === "product" ? "products" : activity.type === "event" ? "events" : activity.type === "routine" ? "routines" : "journeys") as Item["kind"],
       status: activity.status,
+      dates: dateRange(activity.start_at ?? null, activity.end_at ?? null),
+      summary: summaries?.activities[activity.id],
+      detail: { kind: "activity" as const, id: activity.id },
       setStatus: (status: Item["actions"][number]["status"]) =>
         setCircleActivityStatus(activity.id, status === "ended" ? "completed" : status === "paused" ? "closed" : status),
       actions: activityActions(activity.status),
@@ -293,7 +315,21 @@ export function CircleManage({ circleId, onClose }: { circleId: string; onClose:
                   {item.status}
                 </span>
               </div>
-              <div className="flex gap-2">
+              <p className={`text-[12px] ${muted}`}>
+                {[
+                  item.summary ? `${item.summary.participants} participating` : null,
+                  item.summary ? `${item.summary.checkedInToday} checked in today` : null,
+                  item.dates,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {item.detail ? (
+                  <Chip selected onClick={() => openView(circleId, item.detail!)}>
+                    Open
+                  </Chip>
+                ) : null}
                 {item.actions.map((action) => (
                   <Chip key={action.label} selected={false} onClick={() => !busy && void run(() => item.setStatus(action.status), load)}>
                     {action.label}
@@ -326,8 +362,11 @@ export function CircleManage({ circleId, onClose }: { circleId: string; onClose:
                   </p>
                 </div>
               </div>
+              {confirmRole === member.user_id ? (
+                <p className={`text-[12px] ${muted}`}>Moderators can manage journeys, activities, members and settings. They cannot rename the Circle or change who sees it.</p>
+              ) : null}
               {member.role !== "owner" && member.user_id !== profileId ? (
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   {member.status === "pending" ? (
                     <>
                       <Chip selected onClick={() => !busy && void run(() => approveCircleJoinRequest(circleId, member.user_id, true), loadMembers)}>
@@ -339,6 +378,22 @@ export function CircleManage({ circleId, onClose }: { circleId: string; onClose:
                     </>
                   ) : (
                     <>
+                      {isOwner && member.status === "active" ? (
+                        <Chip
+                          selected={confirmRole === member.user_id}
+                          onClick={() => {
+                            if (busy) return;
+                            if (member.role === "member" && confirmRole !== member.user_id) {
+                              setConfirmRole(member.user_id);
+                              return;
+                            }
+                            setConfirmRole(null);
+                            void run(() => setCircleMemberRole(circleId, member.user_id, member.role === "moderator" ? "member" : "moderator"), loadMembers);
+                          }}
+                        >
+                          {member.role === "moderator" ? "Remove moderator" : confirmRole === member.user_id ? "Confirm moderator" : "Make moderator"}
+                        </Chip>
+                      ) : null}
                       <Chip selected={false} onClick={() => !busy && void run(() => setCircleMemberStatus(circleId, member.user_id, "removed"), loadMembers)}>
                         Remove
                       </Chip>

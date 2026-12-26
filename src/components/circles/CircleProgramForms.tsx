@@ -1,6 +1,14 @@
 import { useState, type ReactNode } from "react";
-import { Chip, ErrorNote, FlowScreen, card, field, muted, primaryButton } from "@/components/routine/routineUi";
-import { createCircleJourney, createCircleRoutineProgram, type CircleRoutineProgram } from "@/services/circleProgramService";
+import { Chip, ErrorNote, FlowScreen, field, muted, primaryButton } from "@/components/routine/routineUi";
+import { ScheduleEditor, scheduleProblem, type ScheduleRow } from "@/components/routine/ScheduleEditor";
+import {
+  createCircleJourney,
+  createCircleRoutineProgram,
+  updateCircleJourney,
+  uploadCircleMedia,
+  type CircleJourneyProgram,
+  type CircleRoutineProgram,
+} from "@/services/circleProgramService";
 import { createCircleActivity } from "@/services/circleService";
 import { routineErrorMessage } from "@/services/routineLifecycleService";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
@@ -39,48 +47,82 @@ function positiveDays(value: string): number | null {
   return days > 0 ? days : null;
 }
 
-export function JourneyForm({ circleId, routines, onClose, onSaved }: FormProps & { routines: CircleRoutineProgram[] }) {
-  const [title, setTitle] = useState("");
-  const [goal, setGoal] = useState("");
-  const [description, setDescription] = useState("");
-  const [duration, setDuration] = useState("30");
-  const [start, setStart] = useState("");
-  const [policy, setPolicy] = useState<"required" | "recommended" | "open">("open");
-  const [routineIds, setRoutineIds] = useState<string[]>([]);
-  const { busy, error, submit } = useSubmit(onSaved, "Could not create the journey.");
+function dateInput(value: string | null | undefined): string {
+  if (!value) return "";
+  const date = new Date(value);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function CoverPicker({ file, hasCover, onPick }: { file: File | null; hasCover?: boolean; onPick: (file: File | null) => void }) {
+  return (
+    <label className="flex h-12 cursor-pointer items-center justify-center rounded-2xl border border-dashed border-[#D9B8BF] px-3 text-[13px] font-semibold">
+      <span className="truncate">{file ? file.name : hasCover ? "Change cover image" : "Add cover image (optional)"}</span>
+      <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => onPick(e.target.files?.[0] ?? null)} />
+    </label>
+  );
+}
+
+export function JourneyForm({
+  circleId,
+  routines,
+  journey,
+  linkedRoutineIds,
+  onClose,
+  onSaved,
+}: FormProps & { routines: CircleRoutineProgram[]; journey?: CircleJourneyProgram; linkedRoutineIds?: string[] }) {
+  const [title, setTitle] = useState(journey?.title ?? "");
+  const [goal, setGoal] = useState(journey?.goal ?? "");
+  const [description, setDescription] = useState(journey?.description ?? "");
+  const [duration, setDuration] = useState(journey ? String(journey.target_value ?? "") : "30");
+  const [start, setStart] = useState(dateInput(journey?.start_at));
+  const [end, setEnd] = useState(dateInput(journey?.end_at));
+  const [cover, setCover] = useState<File | null>(null);
+  const [policy, setPolicy] = useState<"required" | "recommended" | "open">(journey?.routine_policy ?? "open");
+  const [routineIds, setRoutineIds] = useState<string[]>(linkedRoutineIds ?? []);
+  const { busy, error, submit } = useSubmit(onSaved, journey ? "Could not save the journey." : "Could not create the journey.");
   const needsRoutine = policy === "required" && routineIds.length === 0;
+  const badDates = Boolean(start && end && end < start);
+  const unpublished = !journey || journey.status === "draft" || journey.status === "scheduled";
 
   const save = (publish: boolean) => {
-    const startAt = start ? new Date(`${start}T00:00:00`) : new Date();
-    void submit(() =>
-      createCircleJourney({
-        circleId,
-        title,
-        goal,
-        description,
-        durationDays: positiveDays(duration),
-        startAt: startAt.toISOString(),
-        routinePolicy: policy,
-        status: !publish ? "draft" : startAt.getTime() > Date.now() ? "scheduled" : "active",
-        routineIds,
-      }),
-    );
+    const startAt = start ? new Date(`${start}T00:00:00`) : new Date(journey?.start_at ?? Date.now());
+    const durationDays = positiveDays(duration);
+    const endAt = end
+      ? new Date(`${end}T23:59:59`).toISOString()
+      : durationDays
+        ? new Date(startAt.getTime() + durationDays * 86400000).toISOString()
+        : null;
+    const published = startAt.getTime() > Date.now() ? ("scheduled" as const) : ("active" as const);
+    void submit(async () => {
+      const coverPath = cover ? await uploadCircleMedia(circleId, cover, "image") : undefined;
+      const shared = { title, goal, description, durationDays, startAt: startAt.toISOString(), endAt, routinePolicy: policy, routineIds, coverPath };
+      if (journey) {
+        await updateCircleJourney(journey.id, { ...shared, status: publish && unpublished ? published : undefined });
+      } else {
+        await createCircleJourney({ ...shared, circleId, status: publish ? published : "draft" });
+      }
+    });
   };
+
+  const invalid = busy || title.trim().length < 2 || badDates;
 
   return (
     <FlowScreen
-      title="Create Journey"
+      title={journey ? "Edit Journey" : "Create Journey"}
       onClose={onClose}
       footer={
         <>
           {error ? <ErrorNote message={error} /> : null}
+          {badDates ? <ErrorNote message="The end date is before the start date." /> : null}
           {needsRoutine ? <p className={`text-[12px] ${muted}`}>Attach a Circle routine, or change the routine mode.</p> : null}
-          <button type="button" disabled={busy || title.trim().length < 2 || needsRoutine} onClick={() => save(true)} className={primaryButton}>
-            {busy ? "Saving…" : "Publish journey"}
+          <button type="button" disabled={invalid || needsRoutine} onClick={() => save(true)} className={primaryButton}>
+            {busy ? "Saving…" : unpublished ? (start && start > dateInput(new Date().toISOString()) ? "Schedule journey" : "Publish journey") : "Save changes"}
           </button>
-          <button type="button" disabled={busy || title.trim().length < 2} onClick={() => save(false)} className="h-10 w-full text-[13px] font-semibold">
-            Save as draft
-          </button>
+          {!journey || journey.status === "draft" ? (
+            <button type="button" disabled={invalid} onClick={() => save(false)} className="h-10 w-full text-[13px] font-semibold">
+              Save as draft
+            </button>
+          ) : null}
         </>
       }
     >
@@ -101,6 +143,10 @@ export function JourneyForm({ circleId, routines, onClose, onSaved }: FormProps 
           <input type="date" value={start} onChange={(e) => setStart(e.target.value)} className={field} />
         </Label>
       </div>
+      <Label text="End date (optional, otherwise start plus duration)">
+        <input type="date" value={end} onChange={(e) => setEnd(e.target.value)} className={field} />
+      </Label>
+      <CoverPicker file={cover} hasCover={Boolean(journey?.cover_path)} onPick={setCover} />
       <div className="space-y-2">
         <p className="text-[13px] font-semibold">Routine mode</p>
         <div className="flex gap-2">
@@ -132,51 +178,51 @@ export function JourneyForm({ circleId, routines, onClose, onSaved }: FormProps 
   );
 }
 
-type Pick = { time: "morning" | "night" | "both"; frequency: "daily" | "every_other_day" };
-
 export function RoutineProgramForm({ circleId, onClose, onSaved }: FormProps) {
   const shelf = useUnmaskStore((s) => s.shelf);
   const openAddShelfModal = useUnmaskStore((s) => s.openAddShelfModal);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [duration, setDuration] = useState("30");
+  const [cover, setCover] = useState<File | null>(null);
   const [mode, setMode] = useState<"required" | "recommended" | "open">("open");
-  const [picks, setPicks] = useState<Array<{ id: string } & Pick>>([]);
+  const [rows, setRows] = useState<ScheduleRow[]>([]);
   const { busy, error, submit } = useSubmit(onSaved, "Could not create the routine.");
-  const invalid = name.trim().length < 2 || picks.length === 0;
-
-  const update = (id: string, patch: Partial<Pick>) =>
-    setPicks((items) => items.map((item) => (item.id === id ? { ...item, ...patch } : item)));
+  const problem = scheduleProblem(rows);
+  const invalid = name.trim().length < 2 || Boolean(problem);
+  const unused = shelf.filter((item) => !rows.some((row) => row.shelfItemId === item.id));
 
   const save = (publish: boolean) =>
-    void submit(() =>
-      createCircleRoutineProgram({
+    void submit(async () => {
+      const coverPath = cover ? await uploadCircleMedia(circleId, cover, "image") : null;
+      await createCircleRoutineProgram({
         circleId,
         name,
         description,
         durationDays: positiveDays(duration),
         participationMode: mode,
         status: publish ? "active" : "draft",
-        products: picks.flatMap((pick, index) => {
-          const item = shelf.find((entry) => entry.id === pick.id);
-          if (!item) return [];
-          return [
-            {
-              name: item.productName,
-              brand: item.brand,
-              image: item.image,
-              productId: item.productId,
-              variantId: item.variantId,
-              times: pick.time === "both" ? (["morning", "night"] as Array<"morning" | "night">) : [pick.time],
-              frequency: pick.frequency,
-              sectionKey: pick.time,
-              frequencyType: pick.frequency === "every_other_day" ? "interval" : "daily",
-              sortOrder: index,
-            },
-          ];
+        coverPath,
+        products: rows.map((row, index) => {
+          const item = shelf.find((entry) => entry.id === row.shelfItemId);
+          return {
+            name: row.name,
+            brand: row.brand,
+            image: row.image,
+            productId: item?.productId,
+            variantId: item?.variantId,
+            times: row.times,
+            frequency: row.frequency,
+            weekdays: row.frequency === "specific_days" ? row.weekdays : undefined,
+            intervalDays: row.frequency === "custom" ? row.intervalDays : undefined,
+            note: row.note || undefined,
+            sectionKey: row.times.length === 2 ? "both" : row.times[0],
+            frequencyType: row.frequency === "specific_days" ? "weekly" : row.frequency === "daily" ? "daily" : "interval",
+            sortOrder: index,
+          };
         }),
-      }),
-    );
+      });
+    });
 
   return (
     <FlowScreen
@@ -185,6 +231,7 @@ export function RoutineProgramForm({ circleId, onClose, onSaved }: FormProps) {
       footer={
         <>
           {error ? <ErrorNote message={error} /> : null}
+          {problem ? <p className={`text-center text-[12px] ${muted}`}>{problem}</p> : null}
           <button type="button" disabled={busy || invalid} onClick={() => save(true)} className={primaryButton}>
             {busy ? "Saving…" : "Publish routine"}
           </button>
@@ -203,6 +250,7 @@ export function RoutineProgramForm({ circleId, onClose, onSaved }: FormProps) {
       <Label text="Duration (days)">
         <input type="number" min={1} max={365} value={duration} onChange={(e) => setDuration(e.target.value)} className={field} />
       </Label>
+      <CoverPicker file={cover} onPick={setCover} />
       <div className="space-y-2">
         <p className="text-[13px] font-semibold">Participation</p>
         <div className="flex gap-2">
@@ -215,45 +263,33 @@ export function RoutineProgramForm({ circleId, onClose, onSaved }: FormProps) {
       </div>
       <div className="space-y-2">
         <p className="text-[13px] font-semibold">Products from your Shelf, in order of use</p>
-        {shelf.map((item) => {
-          const order = picks.findIndex((pick) => pick.id === item.id);
-          const pick = picks[order];
-          return (
-            <div key={item.id} className={`${card} space-y-2`}>
-              <button
-                type="button"
-                aria-pressed={order >= 0}
-                onClick={() =>
-                  setPicks((items) =>
-                    order >= 0 ? items.filter((entry) => entry.id !== item.id) : [...items, { id: item.id, time: "morning", frequency: "daily" }],
-                  )
-                }
-                className="flex w-full items-center justify-between gap-3 text-left"
-              >
-                <span className="min-w-0">
-                  <span className="block truncate text-[14px] font-semibold">{item.productName}</span>
-                  <span className={`block text-[12px] ${muted}`}>{item.brand}</span>
-                </span>
-                <span className="shrink-0 text-[12px] font-bold text-[#B0194A]">{order >= 0 ? `Step ${order + 1}` : "Add"}</span>
-              </button>
-              {pick ? (
-                <div className="flex flex-wrap gap-2">
-                  {(["morning", "night", "both"] as const).map((time) => (
-                    <Chip key={time} selected={pick.time === time} onClick={() => update(item.id, { time })}>
-                      {time === "morning" ? "AM" : time === "night" ? "PM" : "AM & PM"}
-                    </Chip>
-                  ))}
-                  <Chip
-                    selected={pick.frequency === "every_other_day"}
-                    onClick={() => update(item.id, { frequency: pick.frequency === "daily" ? "every_other_day" : "daily" })}
-                  >
-                    Every other day
-                  </Chip>
-                </div>
-              ) : null}
-            </div>
-          );
-        })}
+        <ScheduleEditor rows={rows} onChange={setRows} />
+        <div className="flex flex-wrap gap-2">
+          {unused.map((item) => (
+            <Chip
+              key={item.id}
+              selected={false}
+              onClick={() =>
+                setRows((current) => [
+                  ...current,
+                  {
+                    shelfItemId: item.id,
+                    name: item.productName,
+                    brand: item.brand,
+                    image: item.image,
+                    times: ["morning"],
+                    frequency: "daily",
+                    weekdays: [],
+                    intervalDays: 3,
+                    note: "",
+                  },
+                ])
+              }
+            >
+              + {item.productName}
+            </Chip>
+          ))}
+        </div>
         <button type="button" onClick={() => openAddShelfModal()} className="text-[13px] font-semibold text-[#B0194A]">
           + Add a product to your Shelf
         </button>

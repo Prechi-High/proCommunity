@@ -287,12 +287,9 @@ export function CircleLiveHub({
                 <button
                   type="button"
                   className="text-[12px] font-semibold text-[#690719]"
-                  onClick={() => {
-                    setSelectedActivity(act);
-                    onOpenActivity?.(act.id);
-                  }}
+                  onClick={() => (onOpenActivity ? onOpenActivity(act.id) : setSelectedActivity(act))}
                 >
-                  Open dashboard
+                  {onOpenActivity ? "View activity" : "Open dashboard"}
                 </button>
               </div>
             ))
