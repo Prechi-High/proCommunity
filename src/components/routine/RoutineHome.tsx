@@ -39,6 +39,7 @@ const TAB_FILTERS: Record<Tab, (status: string) => boolean> = {
 export function RoutineHome(props: Props) {
   const { routines, loading, error } = props;
   const shelf = useUnmaskStore((s) => s.shelf);
+  const hydrating = useUnmaskStore((s) => s.isAuthenticated && s.hydratedUserId !== s.profile.id);
   const openAddShelfModal = useUnmaskStore((s) => s.openAddShelfModal);
   const navigateContext = useUnmaskStore((s) => s.navigateContext);
   const [tab, setTab] = useState<Tab>("all");
@@ -112,10 +113,10 @@ export function RoutineHome(props: Props) {
         <div className="flex items-center justify-between">
           <h2 className="text-[17px] font-bold">My Shelf</h2>
           <button type="button" onClick={props.onOpenShelf} className="text-[13px] font-semibold text-[#B0194A]">
-            See all ({shelf.length})
+            {hydrating ? "See all" : `See all (${shelf.length})`}
           </button>
         </div>
-        {shelf.length === 0 ? <p className={`text-[13px] ${muted}`}>Your shelf is empty. Add products to start building your routine.</p> : null}
+        {!hydrating && shelf.length === 0 ? <p className={`text-[13px] ${muted}`}>Your shelf is empty. Add products to start building your routine.</p> : null}
         <div className="flex gap-3 overflow-x-auto pb-1">
           <button type="button" onClick={() => openAddShelfModal()} className="flex h-[118px] w-[92px] shrink-0 flex-col items-center justify-center gap-1 rounded-[20px] border border-dashed border-[#D9B8BF] text-[12px] font-semibold text-[#690719] dark:border-[#3A2B30] dark:text-[#F0A6B8]">
             <Plus size={20} />
@@ -146,7 +147,7 @@ export function RoutineHome(props: Props) {
         </div>
 
         {error ? <ErrorNote message={error} onRetry={props.onRetry} /> : null}
-        {loading && routines.length === 0 ? (
+        {(loading || hydrating) && routines.length === 0 ? (
           <>
             <Skeleton />
             <Skeleton />

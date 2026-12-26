@@ -452,6 +452,7 @@ interface UnmaskState {
   refreshNotifications: () => number;
   resetUnreadCount: () => void;
   hydrateFromDatabase: () => Promise<void>;
+  hydratedUserId: string | null;
   refreshCommunityFeed: (page?: number) => Promise<void>;
 }
 
@@ -534,6 +535,7 @@ export const useUnmaskStore = create<UnmaskState>()(
         }
       },
 
+      hydratedUserId: null,
       hydrateFromDatabase: async () => {
         try {
           const session = await getCurrentSession();
@@ -587,6 +589,7 @@ export const useUnmaskStore = create<UnmaskState>()(
               joinedCircles,
               updates: inApp.updates,
               unreadCount: inApp.unread,
+              hydratedUserId: session.user.id,
             });
           } else {
             set({
@@ -614,6 +617,7 @@ export const useUnmaskStore = create<UnmaskState>()(
           }
         } catch (error) {
           console.error("Failed to hydrate Unmask data", error);
+          set({ hydratedUserId: get().profile.id });
         }
       },
 

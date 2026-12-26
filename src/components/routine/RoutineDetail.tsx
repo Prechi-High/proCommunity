@@ -140,8 +140,6 @@ export function RoutineDetail(props: Props) {
   }, [routine.id]);
 
   useEffect(() => {
-    setProgress(null);
-    setWeek(null);
     void load();
   }, [load, status, routine.currentSessionId, routine.allDueComplete]);
 
@@ -151,8 +149,9 @@ export function RoutineDetail(props: Props) {
     try {
       await action();
       setSheet(null);
-      await refreshStoreRoutines();
+      // Status comes from the lightweight meta query, so show it before the slower full refresh.
       await onChanged();
+      await refreshStoreRoutines();
       await load();
     } catch (err) {
       setError(routineErrorMessage(err, fallback));
