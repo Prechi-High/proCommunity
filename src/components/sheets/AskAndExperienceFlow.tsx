@@ -188,6 +188,7 @@ export function AskAndExperienceFlow({
   const cameraRef = useRef<HTMLInputElement | null>(null);
   const publishedClosed = useRef(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const selectedHitsRef = useRef<Map<string, TagSearchHit>>(new Map());
 
   const placeholder =
     mode === "question" ? "What's happening?" : "Document how a product behaves over time.";
@@ -369,6 +370,20 @@ export function AskAndExperienceFlow({
     setSearchType(type);
     setQuery("");
     setSelectedIds(attached.filter((tag) => tag.type === type).map((tag) => tag.targetId));
+    selectedHitsRef.current = new Map(
+      attached
+        .filter((tag) => tag.type === type)
+        .map((tag) => [
+          tag.targetId,
+          {
+            id: tag.targetId,
+            name: tag.searchName || tag.name || tag.label,
+            subtitle: tag.subtitle || "",
+            handle: tag.handle,
+            thumbnailUrl: tag.thumbnailUrl,
+          },
+        ]),
+    );
     setLimitMessage(null);
     setBody((value) => {
       const next = value.slice(0, caret).endsWith("@")
@@ -382,12 +397,16 @@ export function AskAndExperienceFlow({
   const toggleHit = (hit: TagSearchHit) => {
     setSelectedIds((current) => {
       const exists = current.includes(hit.id);
-      if (exists) return current.filter((id) => id !== hit.id);
+      if (exists) {
+        selectedHitsRef.current.delete(hit.id);
+        return current.filter((id) => id !== hit.id);
+      }
       if (searchType === "product" && current.length >= PRODUCT_TAG_LIMIT) {
         setLimitMessage(PRODUCT_TAG_LIMIT_MESSAGE);
         return current;
       }
       setLimitMessage(null);
+      selectedHitsRef.current.set(hit.id, hit);
       return [...current, hit.id];
     });
   };
@@ -397,7 +416,7 @@ export function AskAndExperienceFlow({
     const type = searchType;
     const chosen = keepConfirmedSearchHits(
       selectedIds,
-      hits,
+      [...hits, ...selectedHitsRef.current.values()],
       attached.filter((tag) => tag.type === type),
     );
     if (type === "product" && chosen.length > PRODUCT_TAG_LIMIT) {
