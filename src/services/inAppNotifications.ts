@@ -72,6 +72,7 @@ export async function fetchInAppNotifications(): Promise<{
   if (!token) return { updates: [], unread: 0 };
 
   const { data, error } = await supabase.functions.invoke("in-app-notifications", {
+    method: "GET",
     headers: { Authorization: `Bearer ${token}` },
   });
   if (error) {

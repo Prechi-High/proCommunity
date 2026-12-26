@@ -1681,6 +1681,10 @@ function MomentDetailView({ id }: { id: string }) {
   const joinedCircles = useUnmaskStore((s) => s.joinedCircles);
   const followedCreators = useUnmaskStore((s) => s.followedCreators);
   const toggleLikeMoment = useUnmaskStore((s) => s.toggleLikeMoment);
+  const toggleSaveMoment = useUnmaskStore((s) => s.toggleSaveMoment);
+  const toggleRepostMoment = useUnmaskStore((s) => s.toggleRepostMoment);
+  const savedMoments = useUnmaskStore((s) => s.savedMoments);
+  const repostedMoments = useUnmaskStore((s) => s.repostedMoments);
   const toggleJoinCircle = useUnmaskStore((s) => s.toggleJoinCircle);
   const joinCircle = useUnmaskStore((s) => s.joinCircle);
   const toggleFollowCreator = useUnmaskStore((s) => s.toggleFollowCreator);
@@ -1818,6 +1822,8 @@ function MomentDetailView({ id }: { id: string }) {
     ? shelf.some((s) => s.productId === linkedProduct.id)
     : false;
   const liked = !!likedMoments[activeMoment.id];
+  const saved = !!savedMoments[activeMoment.id];
+  const reposted = !!repostedMoments[activeMoment.id];
   const momentVideoComments = commentsByVideo[activeMoment.id] ?? [];
   const totalCommentCount = Math.max(
     activeMoment.comments ?? 0,
@@ -1825,15 +1831,17 @@ function MomentDetailView({ id }: { id: string }) {
   );
 
   const handleShareMoment = () => {
+    const url = `${window.location.origin}/moment/${activeMoment.id}`;
     if (navigator.share) {
       void navigator
         .share({
           title: `${activeMoment.name} on Unmask`,
           text: activeMoment.caption,
+          url,
         })
         .catch(() => {});
     } else if (navigator.clipboard) {
-      void navigator.clipboard.writeText(window.location.href).catch(() => {});
+      void navigator.clipboard.writeText(url).catch(() => {});
     }
     setShareCopied(true);
     window.setTimeout(() => setShareCopied(false), 1800);
@@ -2190,6 +2198,33 @@ function MomentDetailView({ id }: { id: string }) {
                 <MessageCircle size={22} className="text-white" />
                 <span className="text-[11px] font-semibold tabular-nums text-white">
                   {formatCompactCount(totalCommentCount)}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => toggleSaveMoment(activeMoment.id)}
+                aria-label={saved ? "Remove saved moment" : "Save moment"}
+                className="flex flex-col items-center gap-0.5 cursor-pointer"
+              >
+                <Bookmark
+                  size={22}
+                  className={saved ? "fill-[#FF8EA4] text-[#FF8EA4]" : "text-white"}
+                />
+                <span className="text-[11px] font-semibold text-white">
+                  {saved ? "Saved" : "Save"}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => toggleRepostMoment(activeMoment.id)}
+                aria-label={reposted ? "Undo repost" : "Repost moment"}
+                className="flex flex-col items-center gap-0.5 cursor-pointer"
+              >
+                <Send size={21} className={reposted ? "text-[#FF8EA4]" : "text-white"} />
+                <span className="text-[11px] font-semibold tabular-nums text-white">
+                  {reposted ? "Reposted" : formatCompactCount(activeMoment.reposts ?? 0)}
                 </span>
               </button>
 

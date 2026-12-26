@@ -118,6 +118,10 @@ export function NotificationsPage() {
     };
   }, []);
 
+  useEffect(() => {
+    if (notificationsOpen) refreshNotifications();
+  }, [notificationsOpen, refreshNotifications]);
+
   const handleClose = useCallback(() => {
     setIsVisible(false);
     setDragX(0);

@@ -22,6 +22,11 @@ function openPath(pathname: string) {
     if (circle.view) useCircleViewStore.getState().open(circle.circleId, circle.view);
     return;
   }
+  const moment = pathname.match(new RegExp(`^/moment/${ID}/?$`));
+  if (moment) {
+    navigation.pushTabContext({ type: "moment", id: moment[1] });
+    return;
+  }
   if (!pathname.startsWith("/my-routine")) return;
   navigation.selectTab("routine");
   if ((match = pathname.match(new RegExp(`^/my-routine/journey/${ID}/?$`)))) {
@@ -63,6 +68,7 @@ export function useDeepLinks() {
       replacePath(circlePath(top.id, topCircleView(useCircleViewStore.getState(), top.id)));
     }
     else if (top?.type === "journey" && activeTab === "routine") replacePath(`/my-routine/journey/${top.id}`);
+    else if (top?.type === "moment" && /^[0-9a-f-]{36}$/i.test(top.id)) replacePath(`/moment/${top.id}`);
     else if (activeTab !== "routine" || top) replacePath("/");
   }, [activeTab, context, circleStack, circleViewId]);
 }
