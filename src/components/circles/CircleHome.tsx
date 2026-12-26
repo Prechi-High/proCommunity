@@ -419,7 +419,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
               <article key={program.id} className={`${card} space-y-2`}>
                 <p className="text-[15px] font-bold">{program.name}</p>
                 <p className={`text-[12px] ${muted}`}>
-                  {(program.definition.products ?? []).length} products
+                  {(program.definition.products ?? []).length} {(program.definition.products ?? []).length === 1 ? "product" : "products"}
                   {program.duration_days ? ` · ${program.duration_days} days` : ""} · {counts.routines[program.id] ?? 0} tracking
                 </p>
                 {tracked ? (
