@@ -23,6 +23,8 @@ type Props = {
   onOpenActivity?: (activityId: string) => void;
   /** Inside Circle Home, which already shows membership and the feed. */
   embedded?: boolean;
+  /** Bump to re-check the viewer's activity membership. */
+  revision?: number;
 };
 
 function EdgeBanner(props: {
@@ -117,6 +119,7 @@ export function CircleLiveHub({
   onCreateActivity,
   onOpenActivity,
   embedded = false,
+  revision,
 }: Props) {
   const data = useCircleLiveData(circleId);
   const openCircleComposer = useUnmaskStore((s) => s.openCircleComposer);
@@ -282,6 +285,7 @@ export function CircleLiveHub({
                 <CircleActivityDashboard
                   activity={act}
                   isCreator={isCreator}
+                  revision={revision}
                   onRefresh={() => void data.refresh()}
                 />
                 <button

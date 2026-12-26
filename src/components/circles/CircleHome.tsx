@@ -436,7 +436,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
 
       <section className="mt-6 space-y-3">
         <h2 className="text-[16px] font-bold">Activities &amp; stories</h2>
-        <CircleLiveHub circleId={circleId} embedded onOpenActivity={(id) => openView(circleId, { kind: "activity", id })} />
+        <CircleLiveHub circleId={circleId} embedded revision={refreshKey} onOpenActivity={(id) => openView(circleId, { kind: "activity", id })} />
       </section>
 
       <section className="mt-6">
@@ -540,6 +540,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
           refreshKey={refreshKey}
           onClose={() => {
             closeView();
+            setRefreshKey((key) => key + 1);
             void load();
           }}
           onMoment={(activityId) => openMoment({ activityId })}
