@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { loadableProductImage } from "@/services/productImageUrl";
 import {
   BadgeCheck,
   Bookmark,
@@ -84,12 +85,13 @@ export function SafeImage({
   fallbackLabel?: string;
 }) {
   const [failed, setFailed] = useState(false);
+  const imageSrc = loadableProductImage(src) ?? undefined;
 
   useEffect(() => {
     setFailed(false);
-  }, [src]);
+  }, [imageSrc]);
 
-  if (!src || failed) {
+  if (!imageSrc || failed) {
     return (
       <div
         role="img"
@@ -108,7 +110,7 @@ export function SafeImage({
 
   return (
     <img
-      src={src}
+      src={imageSrc}
       alt={alt}
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}

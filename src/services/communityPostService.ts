@@ -4,6 +4,7 @@
  */
 
 import { supabase } from "@/services/authClient";
+import { loadableProductImage } from "@/services/productImageUrl";
 import {
   POST_BODY_LIMIT_MESSAGE,
   POST_BODY_MAX,
@@ -135,15 +136,18 @@ function mapTag(row: Record<string, unknown>): ResolvedTag {
     name: (row.name as string | null) ?? null,
     handle: (row.handle as string | null) ?? null,
     subtitle: (row.subtitle as string | null) ?? null,
-    thumbnailUrl: (row.thumbnailUrl as string | null) ?? (row.thumbnail_url as string | null) ?? null,
+    thumbnailUrl: loadableProductImage((row.thumbnailUrl as string | null) ?? (row.thumbnail_url as string | null) ?? null),
     usageDuration: (row.usageDuration as string | null) ?? (row.usage_duration as string | null) ?? null,
     stepCount: row.stepCount != null ? Number(row.stepCount) : row.step_count != null ? Number(row.step_count) : null,
     periods: Array.isArray(row.periods) ? (row.periods as string[]) : [],
-    productThumbs: Array.isArray(row.productThumbs)
+    productThumbs: (Array.isArray(row.productThumbs)
       ? (row.productThumbs as string[])
       : Array.isArray(row.product_thumbs)
         ? (row.product_thumbs as string[])
-        : [],
+        : []
+    )
+      .map((url) => loadableProductImage(url))
+      .filter((url): url is string => !!url),
     weekCurrent: row.weekCurrent != null ? Number(row.weekCurrent) : row.week_current != null ? Number(row.week_current) : null,
     weekTotal: row.weekTotal != null ? Number(row.weekTotal) : row.week_total != null ? Number(row.week_total) : null,
     memberCount: row.memberCount != null ? Number(row.memberCount) : row.member_count != null ? Number(row.member_count) : null,
@@ -305,7 +309,7 @@ export async function searchTagTargets(
     id: String(row.id),
     name: String(row.name ?? ""),
     subtitle: String(row.subtitle ?? ""),
-    thumbnailUrl: (row.thumbnailUrl as string | null) ?? (row.thumbnail_url as string | null) ?? null,
+    thumbnailUrl: loadableProductImage((row.thumbnailUrl as string | null) ?? (row.thumbnail_url as string | null) ?? null),
     handle: (row.handle as string | null) ?? null,
   }));
 }

@@ -8,6 +8,7 @@ import { CircleLiveHub } from "@/components/circles/CircleLiveHub";
 import { dateRange, programDay, useSignedMedia } from "@/components/circles/circleDetailUi";
 import { CircleManage } from "@/components/circles/CircleManage";
 import { CircleMomentComposer } from "@/components/circles/CircleMomentComposer";
+import { MomentThumb } from "@/components/moments/MomentThumb";
 import { RoutineTracker } from "@/components/routine/RoutineTracker";
 import {
   ErrorNote,
@@ -376,8 +377,13 @@ export function CircleHome({ circleId }: { circleId: string }) {
           {moments.slice(0, 8).map((moment) => (
             <div key={moment.id} className="flex w-16 shrink-0 flex-col items-center gap-1">
               <span className="h-14 w-14 overflow-hidden rounded-full border-2 border-[#D6336C] bg-[#FBE9EE] dark:bg-[#211216]">
-                {moment.media[0]?.media_type === "image" ? (
-                  <img src={moment.media[0].url} alt="" className="h-full w-full object-cover" />
+                {moment.media[0] ? (
+                  <MomentThumb
+                    src={moment.media[0].url}
+                    mediaType={moment.media[0].media_type}
+                    alt=""
+                    className="h-full w-full object-cover"
+                  />
                 ) : (
                   <span aria-hidden className="flex h-full w-full items-center justify-center text-[18px] font-bold text-[#B0194A]">
                     {moment.authorName.charAt(0).toUpperCase()}
