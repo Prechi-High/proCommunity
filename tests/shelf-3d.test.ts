@@ -23,8 +23,10 @@ test("Routine page uses 2D LiveRoutineShelf without R3F entrance hook", () => {
   assert.doesNotMatch(routinePage, /shelf3d/);
   assert.match(routinePage, /LiveRoutineShelf/);
   const tracker = fs.readFileSync(path.resolve("src/components/routine/RoutineTracker.tsx"), "utf8");
-  assert.match(tracker, /variant="cabinet"/);
-  assert.match(tracker, /filterProductIds/);
+  assert.doesNotMatch(tracker, /shelf3d/);
+  assert.doesNotMatch(tracker, /@react-three/);
+  assert.match(tracker, /dueNow/);
+  assert.match(tracker, /remainingPercent/);
 });
 
 test("ritual player still uses ProductVessel3D (not removed with shelf)", () => {

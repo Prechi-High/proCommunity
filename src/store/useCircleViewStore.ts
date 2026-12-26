@@ -6,7 +6,8 @@ export type CircleView =
   | { kind: "manage"; tab: ManageTab }
   | { kind: "journey"; id: string }
   | { kind: "activity"; id: string }
-  | { kind: "moment" };
+  | { kind: "moment" }
+  | { kind: "watch"; id: string };
 
 type State = {
   circleId: string | null;
@@ -31,15 +32,18 @@ export const useCircleViewStore = create<State>((set) => ({
 export const topCircleView = (state: State, circleId: string): CircleView | null =>
   state.circleId === circleId ? (state.stack[state.stack.length - 1] ?? null) : null;
 
-/** The screen to keep mounted; the Moment composer sits over it. */
+/** The screen to keep mounted; the Moment composer and video viewer sit over it. */
 export const circleScreen = (state: State, circleId: string): CircleView | null =>
-  state.circleId === circleId ? (state.stack.filter((view) => view.kind !== "moment").pop() ?? null) : null;
+  state.circleId === circleId
+    ? (state.stack.filter((view) => view.kind !== "moment" && view.kind !== "watch").pop() ?? null)
+    : null;
 
 export function circlePath(circleId: string, view: CircleView | null): string {
   const base = `/circles/${circleId}`;
   if (!view) return base;
   if (view.kind === "manage") return view.tab === "overview" ? `${base}/manage` : `${base}/manage/${view.tab}`;
   if (view.kind === "moment") return `${base}/moment/new`;
+  if (view.kind === "watch") return `${base}/moments/${view.id}`;
   return `${base}/${view.kind === "journey" ? "journeys" : "activities"}/${view.id}`;
 }
 
@@ -55,6 +59,9 @@ export function parseCirclePath(pathname: string): { circleId: string; view: Cir
   }
   if ((part = rest.match(new RegExp(`^(journeys|activities)/${id}$`)))) {
     return { circleId, view: { kind: part[1] === "journeys" ? "journey" : "activity", id: part[2] } };
+  }
+  if ((part = rest.match(new RegExp(`^moments/${id}$`)))) {
+    return { circleId, view: { kind: "watch", id: part[1] } };
   }
   return { circleId, view: rest === "moment/new" ? { kind: "moment" } : null };
 }

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Chip, ErrorNote, FlowScreen, field, muted, primaryButton } from "@/components/routine/routineUi";
+import { Chip, ErrorNote, FlowScreen, circleMuted, circlePrimary, field, muted, primaryButton } from "@/components/routine/routineUi";
 import { ScheduleEditor, scheduleProblem, type ScheduleRow } from "@/components/routine/ScheduleEditor";
 import {
   createCircleJourney,
@@ -56,8 +56,8 @@ function dateInput(value: string | null | undefined): string {
 function CoverPicker({ file, hasCover, onPick }: { file: File | null; hasCover?: boolean; onPick: (file: File | null) => void }) {
   return (
     <label className="flex h-12 cursor-pointer items-center justify-center rounded-2xl border border-dashed border-[#D9B8BF] px-3 text-[13px] font-semibold">
-      <span className="truncate">{file ? file.name : hasCover ? "Change cover image" : "Add cover image (optional)"}</span>
-      <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => onPick(e.target.files?.[0] ?? null)} />
+      <span className="truncate">{file ? file.name : hasCover ? "Change Media" : "Cover (Video or Image)"}</span>
+      <input type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" className="sr-only" onChange={(e) => onPick(e.target.files?.[0] ?? null)} />
     </label>
   );
 }
@@ -79,6 +79,7 @@ export function JourneyForm({
   const [cover, setCover] = useState<File | null>(null);
   const [policy, setPolicy] = useState<"required" | "recommended" | "open">(journey?.routine_policy ?? "open");
   const [routineIds, setRoutineIds] = useState<string[]>(linkedRoutineIds ?? []);
+  const [step, setStep] = useState(1);
   const { busy, error, submit } = useSubmit(onSaved, journey ? "Could not save the journey." : "Could not create the journey.");
   const needsRoutine = policy === "required" && routineIds.length === 0;
   const badDates = Boolean(start && end && end < start);
@@ -94,7 +95,7 @@ export function JourneyForm({
         : null;
     const published = startAt.getTime() > Date.now() ? ("scheduled" as const) : ("active" as const);
     void submit(async () => {
-      const coverPath = cover ? await uploadCircleMedia(circleId, cover, "image") : undefined;
+      const coverPath = cover ? await uploadCircleMedia(circleId, cover, cover.type.startsWith("video/") ? "video" : "image") : undefined;
       const shared = { title, goal, description, durationDays, startAt: startAt.toISOString(), endAt, routinePolicy: policy, routineIds, coverPath };
       if (journey) {
         await updateCircleJourney(journey.id, { ...shared, status: publish && unpublished ? published : undefined });
@@ -108,45 +109,64 @@ export function JourneyForm({
 
   return (
     <FlowScreen
+      tone="circle"
       title={journey ? "Edit Journey" : "Create Journey"}
       onClose={onClose}
+      onBack={step > 1 ? () => setStep(step - 1) : undefined}
       footer={
         <>
           {error ? <ErrorNote message={error} /> : null}
           {badDates ? <ErrorNote message="The end date is before the start date." /> : null}
-          {needsRoutine ? <p className={`text-[12px] ${muted}`}>Attach a Circle routine, or change the routine mode.</p> : null}
-          <button type="button" disabled={invalid || needsRoutine} onClick={() => save(true)} className={primaryButton}>
-            {busy ? "Saving…" : unpublished ? (start && start > dateInput(new Date().toISOString()) ? "Schedule journey" : "Publish journey") : "Save changes"}
-          </button>
-          {!journey || journey.status === "draft" ? (
-            <button type="button" disabled={invalid} onClick={() => save(false)} className="h-10 w-full text-[13px] font-semibold">
-              Save as draft
+          {step < 3 ? (
+            <button type="button" disabled={step === 1 && invalid} onClick={() => setStep(step + 1)} className={circlePrimary}>
+              Next
             </button>
-          ) : null}
+          ) : (
+            <>
+              {needsRoutine ? <p className={`text-[12px] ${circleMuted}`}>Attach a Circle routine, or change the routine mode.</p> : null}
+              <button type="button" disabled={invalid || needsRoutine} onClick={() => save(true)} className={circlePrimary}>
+                {busy ? "Saving…" : unpublished ? (start && start > dateInput(new Date().toISOString()) ? "Schedule journey" : "Publish journey") : "Save changes"}
+              </button>
+              {!journey || journey.status === "draft" ? (
+                <button type="button" disabled={invalid} onClick={() => save(false)} className="h-10 w-full text-[13px] font-semibold">
+                  Save as draft
+                </button>
+              ) : null}
+            </>
+          )}
         </>
       }
     >
-      <Label text="Name">
-        <input value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} className={field} placeholder="30 Day Glow Journey" />
+      <p className={`text-[12px] ${circleMuted}`}>{step} of 3: {step === 1 ? "Journey Details" : step === 2 ? "Schedule" : "Routines"}</p>
+      {step === 1 ? (
+        <>
+      <Label text="Journey Name *">
+        <input value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} className={field} placeholder="Journey name" />
       </Label>
-      <Label text="Goal">
+      <Label text="Goal *">
         <input value={goal} maxLength={160} onChange={(e) => setGoal(e.target.value)} className={field} />
       </Label>
+      <Label text="Duration *">
+        <input type="number" min={1} max={365} value={duration} onChange={(e) => setDuration(e.target.value)} className={field} />
+      </Label>
+      <CoverPicker file={cover} hasCover={Boolean(journey?.cover_path)} onPick={setCover} />
+        </>
+      ) : null}
+      {step === 2 ? (
+        <>
       <Label text="Description">
         <textarea value={description} maxLength={600} rows={3} onChange={(e) => setDescription(e.target.value)} className={`${field} py-2`} />
       </Label>
-      <div className="grid grid-cols-2 gap-3">
-        <Label text="Duration (days)">
-          <input type="number" min={1} max={365} value={duration} onChange={(e) => setDuration(e.target.value)} className={field} />
-        </Label>
-        <Label text="Start date">
-          <input type="date" value={start} onChange={(e) => setStart(e.target.value)} className={field} />
-        </Label>
-      </div>
+      <Label text="Start date">
+        <input type="date" value={start} onChange={(e) => setStart(e.target.value)} className={field} />
+      </Label>
       <Label text="End date (optional, otherwise start plus duration)">
         <input type="date" value={end} onChange={(e) => setEnd(e.target.value)} className={field} />
       </Label>
-      <CoverPicker file={cover} hasCover={Boolean(journey?.cover_path)} onPick={setCover} />
+        </>
+      ) : null}
+      {step === 3 ? (
+        <>
       <div className="space-y-2">
         <p className="text-[13px] font-semibold">Routine mode</p>
         <div className="flex gap-2">
@@ -174,6 +194,8 @@ export function JourneyForm({
           ))}
         </div>
       </div>
+        </>
+      ) : null}
     </FlowScreen>
   );
 }
@@ -187,6 +209,7 @@ export function RoutineProgramForm({ circleId, onClose, onSaved }: FormProps) {
   const [cover, setCover] = useState<File | null>(null);
   const [mode, setMode] = useState<"required" | "recommended" | "open">("open");
   const [rows, setRows] = useState<ScheduleRow[]>([]);
+  const [step, setStep] = useState(1);
   const { busy, error, submit } = useSubmit(onSaved, "Could not create the routine.");
   const problem = scheduleProblem(rows);
   const invalid = name.trim().length < 2 || Boolean(problem);
@@ -226,24 +249,37 @@ export function RoutineProgramForm({ circleId, onClose, onSaved }: FormProps) {
 
   return (
     <FlowScreen
-      title="Create Circle Routine"
+      tone="circle"
+      title="Create Routine"
       onClose={onClose}
+      onBack={step > 1 ? () => setStep(1) : undefined}
       footer={
         <>
           {error ? <ErrorNote message={error} /> : null}
-          {problem ? <p className={`text-center text-[12px] ${muted}`}>{problem}</p> : null}
-          <button type="button" disabled={busy || invalid} onClick={() => save(true)} className={primaryButton}>
-            {busy ? "Saving…" : "Publish routine"}
-          </button>
-          <button type="button" disabled={busy || invalid} onClick={() => save(false)} className="h-10 w-full text-[13px] font-semibold">
-            Save as draft
-          </button>
+          {problem ? <p className={`text-center text-[12px] ${circleMuted}`}>{problem}</p> : null}
+          {step === 1 ? (
+            <button type="button" disabled={invalid} onClick={() => setStep(2)} className={circlePrimary}>
+              Next
+            </button>
+          ) : (
+            <>
+              <button type="button" disabled={busy || invalid} onClick={() => save(true)} className={circlePrimary}>
+                {busy ? "Saving…" : "Publish routine"}
+              </button>
+              <button type="button" disabled={busy || invalid} onClick={() => save(false)} className="h-10 w-full text-[13px] font-semibold">
+                Save as draft
+              </button>
+            </>
+          )}
         </>
       }
     >
-      <Label text="Name">
-        <input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} className={field} placeholder="Barrier Repair AM/PM" />
+      <p className={`text-[12px] ${circleMuted}`}>{step} of 2: {step === 1 ? "Routine Setup" : "Review"}</p>
+      <Label text="Routine Name *">
+        <input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} className={field} placeholder="Routine name" />
       </Label>
+      {step === 2 ? (
+        <>
       <Label text="Description">
         <textarea value={description} maxLength={600} rows={2} onChange={(e) => setDescription(e.target.value)} className={`${field} py-2`} />
       </Label>
@@ -261,9 +297,12 @@ export function RoutineProgramForm({ circleId, onClose, onSaved }: FormProps) {
           ))}
         </div>
       </div>
+        </>
+      ) : null}
       <div className="space-y-2">
-        <p className="text-[13px] font-semibold">Products from your Shelf, in order of use</p>
-        <ScheduleEditor rows={rows} onChange={setRows} />
+        <p className="text-[13px] font-semibold">Add Products *</p>
+        <p className={`text-[12px] ${circleMuted}`}>Usage and frequency, per product.</p>
+        <ScheduleEditor rows={rows} onChange={setRows} tone="circle" />
         <div className="flex flex-wrap gap-2">
           {unused.map((item) => (
             <Chip

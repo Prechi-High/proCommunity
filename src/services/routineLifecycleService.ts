@@ -345,7 +345,13 @@ export async function saveDayNote(userId: string, routineId: string, date: strin
   if (error) throw error;
 }
 
-/** Records a circle activity check-in once the personal session is complete. */
+/** Awards check-in points for a finished routine session. Returns the stored total. */
+export async function awardCheckinPoints(sessionId: string): Promise<number> {
+  const { data, error } = await client().rpc("award_routine_checkin_points", { p_session_id: sessionId });
+  if (error) throw error;
+  return Number(data ?? 0);
+}
+
 export async function recordActivityCheckin(activityId: string) {
   const { error } = await client().rpc("check_in_activity", {
     p_activity_id: activityId,

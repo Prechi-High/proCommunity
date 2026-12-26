@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { JourneyForm } from "@/components/circles/CircleProgramForms";
-import { ContentList, Stats, dateRange, programDay, useProfiles, useSignedMedia } from "@/components/circles/circleDetailUi";
+import { ContentList, Stats, programDay, useProfiles, useSignedMedia } from "@/components/circles/circleDetailUi";
 import {
   Chip,
   ErrorNote,
   FlowScreen,
   ProgressBar,
   Skeleton,
-  card,
-  muted,
-  primaryButton,
-  secondaryButton,
+  circleCard,
+  circleMuted,
+  circlePrimary,
+  circleSecondary,
 } from "@/components/routine/routineUi";
 import {
   getCircleJourney,
@@ -29,7 +29,7 @@ import {
 import { getRoutineProgress, routineErrorMessage, type RoutineProgress } from "@/services/routineLifecycleService";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 
-type Tab = "overview" | "progress" | "community" | "participants";
+type Tab = "journey" | "routines" | "progress" | "community";
 
 type Props = {
   circleId: string;
@@ -42,7 +42,7 @@ type Props = {
   /** Changes when the member posts, so the lists reload. */
   refreshKey: number;
   onClose: () => void;
-  onSetup: (circleJourneyId: string) => void;
+  onSetup: (circleJourneyId: string, programRoutineId?: string) => void;
   onCheckIn: (routineId: string) => void;
   onViewRoutine: (routineId: string) => void;
   onMoment: (circleJourneyId: string, personalJourneyId: string | null) => void;
@@ -51,7 +51,11 @@ type Props = {
 
 export function CircleJourneyDetail(props: Props) {
   const { circleId, journeyId, isMember, canManage, trackedRoutineId, trackedStatus } = props;
-  const [tab, setTab] = useState<Tab>("overview");
+  const [tab, setTab] = useState<Tab>("journey");
+  const [chosenRoutine, setChosenRoutine] = useState<string | null>(null);
+  const [pickingRoutine, setPickingRoutine] = useState(false);
+  const [reviewingRoutine, setReviewingRoutine] = useState(false);
+  const [trackingCounts, setTrackingCounts] = useState<Record<string, number>>({});
   const [journey, setJourney] = useState<CircleJourneyProgram | null>(null);
   const [detail, setDetail] = useState<CircleJourneyDetailData | null>(null);
   const [routines, setRoutines] = useState<CircleRoutineProgram[]>([]);
@@ -83,6 +87,11 @@ export function CircleJourneyDetail(props: Props) {
       setRoutines(linked);
       setMoments(momentRows.filter((moment) => moment.circle_journey_id === journeyId));
       setParticipation(joined);
+      if (isAuthenticated) {
+        const { supabase } = await import("@/services/authClient");
+        const counts = supabase ? await supabase.rpc("get_circle_program_counts", { p_circle_id: circleId }) : null;
+        setTrackingCounts((counts?.data as { routines?: Record<string, number> } | null)?.routines ?? {});
+      }
     } catch (err) {
       setError(routineErrorMessage(err, "Could not load this Journey."));
     }
@@ -138,22 +147,96 @@ export function CircleJourneyDetail(props: Props) {
   const open = journey?.status === "active" || journey?.status === "scheduled";
 
   return (
-    <FlowScreen title={journey?.title ?? "Journey"} onClose={props.onClose}>
+    <FlowScreen tone="circle" title={journey?.title ?? "Journey"} onClose={props.onClose}>
       {error ? <ErrorNote message={error} onRetry={() => void load()} /> : null}
       {!journey ? (
         error ? null : <Skeleton className="h-40" />
+      ) : pickingRoutine && reviewingRoutine ? (
+        <div className="space-y-3">
+          <button type="button" onClick={() => setReviewingRoutine(false)} className="text-[13px] font-semibold text-[#B0194A]">
+            Back
+          </button>
+          {(() => {
+            const program = routines.find((item) => item.id === chosenRoutine);
+            const products = program?.definition.products ?? [];
+            return (
+              <>
+                <h2 className="text-[22px] font-bold">{program?.name ?? "Your routine"}</h2>
+                <p className={`text-[13px] ${circleMuted}`}>
+                  {products.length} {products.length === 1 ? "product" : "products"}
+                  {program?.duration_days ? ` · ${program.duration_days} days` : ""}
+                </p>
+                <p className="text-[15px] font-bold">Routine Products ({products.length})</p>
+                {products.map((product) => (
+                  <div key={`${product.name}-${product.sortOrder ?? 0}`} className="flex items-center gap-3 rounded-[18px] border border-white/10 bg-white/8 px-3 py-3">
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[12px] font-semibold text-[#FFC7DC]">{product.sectionKey || "Step"}</span>
+                      <span className="block text-[14px] font-bold">{product.name}</span>
+                      {product.brand ? <span className={`block text-[12px] ${circleMuted}`}>{product.brand}</span> : null}
+                    </span>
+                  </div>
+                ))}
+                <button type="button" onClick={() => props.onSetup(journey.id, chosenRoutine ?? undefined)} className="inline-flex h-12 w-full items-center justify-center rounded-full bg-[#E22C69] text-[14px] font-semibold text-white">
+                  Set Up My Routine
+                </button>
+              </>
+            );
+          })()}
+        </div>
+      ) : pickingRoutine ? (
+        <div className="space-y-3">
+          <p className="text-[12px] font-semibold uppercase tracking-wide text-[#B0194A]">Journey · {journey.status === "ended" ? "Ended" : "Ongoing"}</p>
+          <h2 className="font-editorial text-[28px] font-bold leading-tight">{journey.title}</h2>
+          <p className="text-[16px] font-bold">Choose Your Routine</p>
+          <p className={`text-[13px] ${circleMuted}`}>Select the best routine for your skin and goals.</p>
+          {routines.length === 0 ? <p className={`text-[13px] ${circleMuted}`}>No Circle routine is linked. You can set up your own products.</p> : null}
+          {routines.map((program) => {
+            const products = program.definition.products ?? [];
+            const sections = new Set(products.map((product) => (product.sectionKey ?? "").toLowerCase()));
+            const when = [...sections].some((key) => key.includes("morning") || key === "am" || key === "both") && [...sections].some((key) => key.includes("night") || key.includes("evening") || key === "pm" || key === "both")
+              ? "AM & PM"
+              : [...sections].some((key) => key.includes("night") || key.includes("evening") || key === "pm")
+                ? "PM"
+                : [...sections].some((key) => key.includes("morning") || key === "am")
+                  ? "AM"
+                  : "AM & PM";
+            return (
+              <button
+                key={program.id}
+                type="button"
+                onClick={() => setChosenRoutine(program.id)}
+                className={`w-full rounded-[20px] border p-4 text-left ${chosenRoutine === program.id ? "border-[#FF4FA0] bg-[#FF4FA0]/15" : "border-white/10 bg-white/8"}`}
+              >
+                <p className="text-[15px] font-bold">{program.name}</p>
+                <p className={`mt-1 text-[12px] ${circleMuted}`}>
+                  {products.length} {products.length === 1 ? "product" : "products"} · {when}
+                  {program.duration_days ? ` · ${program.duration_days} days` : ""}
+                </p>
+                <p className={`mt-1 text-[12px] ${circleMuted}`}>{trackingCounts[program.id] ?? 0} tracking</p>
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            disabled={routines.length > 0 && !chosenRoutine}
+            onClick={() => (chosenRoutine ? setReviewingRoutine(true) : props.onSetup(journey.id))}
+            className="inline-flex h-12 w-full items-center justify-center rounded-full bg-[#E22C69] text-[14px] font-semibold text-white disabled:opacity-45"
+          >
+            Continue
+          </button>
+        </div>
       ) : (
         <>
           <div className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#2A060D] to-[#8B1347] p-4 text-white">
             {cover ? <img src={cover} alt="" className="absolute inset-0 h-full w-full object-cover opacity-50" /> : null}
             <div className="relative pt-16">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-white/75">{journey.status}</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-white/75">Journey · {journey.status === "active" ? "Ongoing" : journey.status}</p>
               <h2 className="font-editorial text-[24px] font-bold leading-tight">{journey.title}</h2>
               <p className="mt-1 text-[12px] text-white/80">
                 {[
                   day ? (journey.target_value ? `Day ${day} of ${journey.target_value}` : `Day ${day}`) : journey.target_value ? `${journey.target_value} days` : "Ongoing",
-                  dateRange(journey.start_at, journey.end_at),
                   detail ? `${detail.participants} participating` : null,
+                  detail ? `${detail.checkedInToday} tracking today` : null,
                 ]
                   .filter(Boolean)
                   .join(" · ")}
@@ -162,49 +245,59 @@ export function CircleJourneyDetail(props: Props) {
           </div>
 
           <div className="flex gap-2 overflow-x-auto" role="tablist">
-            {(["overview", "progress", "community", "participants"] as Tab[]).map((item) => (
+            {(
+              [
+                ["journey", "Overview"],
+                ["progress", "Progress"],
+                ["community", "Participants"],
+              ] as Array<[Tab, string]>
+            ).map(([item, label]) => (
               <Chip key={item} selected={tab === item} onClick={() => setTab(item)}>
-                {item[0].toUpperCase() + item.slice(1)}
+                {label}
               </Chip>
             ))}
           </div>
 
-          {tab === "overview" ? (
+          {tab === "journey" ? (
             <>
               <p className="text-[14px]">{journey.goal || journey.description || "Community journey"}</p>
-              {journey.goal && journey.description ? <p className={`text-[13px] ${muted}`}>{journey.description}</p> : null}
-              <p className={`text-[12px] ${muted}`}>
-                Routine: {journey.routine_policy === "required" ? "required" : journey.routine_policy === "recommended" ? "recommended" : "your choice"}
-              </p>
-              {routines.length ? (
-                routines.map((program) => (
-                  <div key={program.id} className={card}>
-                    <p className="text-[14px] font-semibold">{program.name}</p>
-                    <p className={`text-[12px] ${muted}`}>
-                      {(program.definition.products ?? []).length} {(program.definition.products ?? []).length === 1 ? "product" : "products"}{program.duration_days ? ` · ${program.duration_days} days` : ""}
-                    </p>
-                  </div>
-                ))
-              ) : (
-                <p className={`text-[12px] ${muted}`}>No Circle routine is attached. Members can use their own products.</p>
-              )}
+              {journey.goal && journey.description ? <p className={`text-[13px] ${circleMuted}`}>{journey.description}</p> : null}
+              {detail?.people.length ? (
+                <p className={`text-[12px] ${circleMuted}`}>
+                  Joined by {detail.people.slice(0, 3).map((person) => nameOf(person.userId)).join(", ")}
+                  {detail.people.length > 3 ? ` and ${detail.people.length - 3} others` : ""}
+                </p>
+              ) : null}
+              <button type="button" onClick={() => setTab("routines")} className={`${circleCard} flex w-full items-center justify-between text-left`}>
+                <span className="text-[14px] font-semibold">Routines ({routines.length})</span>
+                <span aria-hidden>›</span>
+              </button>
+              <button type="button" onClick={() => setTab("community")} className={`${circleCard} flex w-full items-center justify-between text-left`}>
+                <span className="text-[14px] font-semibold">Updates ({moments.length})</span>
+                <span aria-hidden>›</span>
+              </button>
+              <button type="button" onClick={() => setTab("community")} className={`${circleCard} flex w-full items-center justify-between text-left`}>
+                <span className="text-[14px] font-semibold">Questions</span>
+                <span aria-hidden>›</span>
+              </button>
               {trackedRoutineId ? (
                 <div className="flex gap-2">
                   {trackedStatus === "active" ? (
-                    <button type="button" onClick={() => props.onCheckIn(trackedRoutineId)} className={primaryButton}>
+                    <button type="button" onClick={() => props.onCheckIn(trackedRoutineId)} className={circlePrimary}>
                       Check in
                     </button>
                   ) : null}
-                  <button type="button" onClick={() => props.onViewRoutine(trackedRoutineId)} className={`${secondaryButton} w-full`}>
+                  <button type="button" onClick={() => props.onViewRoutine(trackedRoutineId)} className={`${circleSecondary} w-full`}>
                     View my routine
                   </button>
                 </div>
               ) : isMember && open ? (
                 <div className="space-y-2">
-                  <button type="button" onClick={() => props.onSetup(journey.id)} className={primaryButton}>
-                    {participation ? "Set up my routine" : "Join Journey"}
-                  </button>
-                  {!participation && journey.routine_policy !== "required" ? (
+                  {participation ? (
+                    <button type="button" onClick={() => setPickingRoutine(true)} className={circlePrimary}>
+                      Choose a routine
+                    </button>
+                  ) : (
                     <button
                       type="button"
                       disabled={busy}
@@ -212,16 +305,17 @@ export function CircleJourneyDetail(props: Props) {
                         void run(async () => {
                           await joinCircleJourneyProgram(journey.id);
                           void useUnmaskStore.getState().refreshJourneysFromServer();
+                          setPickingRoutine(true);
                         }, "Could not join this journey.")
                       }
-                      className={`${secondaryButton} w-full`}
+                      className={circlePrimary}
                     >
-                      Join without a routine
+                      Join Journey
                     </button>
-                  ) : null}
+                  )}
                 </div>
               ) : !isMember ? (
-                <p className={`text-[12px] ${muted}`}>Join the Circle to take part.</p>
+                <p className={`text-[12px] ${circleMuted}`}>Join the Circle to take part.</p>
               ) : null}
               {canManage ? (
                 <div className="flex flex-wrap gap-2 border-t border-[#F0E2E5] pt-3 dark:border-[#1F1619]">
@@ -269,18 +363,18 @@ export function CircleJourneyDetail(props: Props) {
           {tab === "progress" ? (
             <>
               {mine ? (
-                <div className={`${card} space-y-2`}>
+                <div className={`${circleCard} space-y-2`}>
                   <p className="text-[14px] font-semibold">
                     Your progress · Day {mine.currentDay}
                     {mine.totalDays ? ` of ${mine.totalDays}` : ""} · {mine.percent}%
                   </p>
                   <ProgressBar percent={mine.percent} />
-                  <p className={`text-[12px] ${muted}`}>
+                  <p className={`text-[12px] ${circleMuted}`}>
                     {mine.completedSessions} of {mine.expectedSessions} scheduled sessions complete
                   </p>
                 </div>
               ) : (
-                <p className={`text-[13px] ${muted}`}>Your progress appears here once you set up a routine for this journey.</p>
+                <p className={`text-[13px] ${circleMuted}`}>Your progress appears here once you set up a routine for this journey.</p>
               )}
               {detail ? (
                 <>
@@ -293,33 +387,58 @@ export function CircleJourneyDetail(props: Props) {
                     ]}
                   />
                   {detail.averagePercent === null ? (
-                    <p className={`text-[12px] ${muted}`}>The average appears once five members follow a routine, so no one can be picked out.</p>
+                    <p className={`text-[12px] ${circleMuted}`}>The average appears once five members follow a routine, so no one can be picked out.</p>
                   ) : null}
                 </>
               ) : null}
             </>
           ) : null}
 
+          {tab === "routines" ? (
+            <>
+              {routines.length === 0 ? <p className={`text-[13px] ${circleMuted}`}>No Circle routine is attached. Members can use their own products.</p> : null}
+              {routines.map((program) => (
+                <div key={program.id} className={circleCard}>
+                  <p className="text-[14px] font-semibold">{program.name}</p>
+                  <p className={`text-[12px] ${circleMuted}`}>
+                    {(program.definition.products ?? []).length} {(program.definition.products ?? []).length === 1 ? "product" : "products"}
+                    {program.duration_days ? ` · ${program.duration_days} days` : ""}
+                  </p>
+                </div>
+              ))}
+              {participation && !trackedRoutineId && isMember && open ? (
+                <button type="button" onClick={() => setPickingRoutine(true)} className={circlePrimary}>
+                  Set Up My Routine
+                </button>
+              ) : null}
+            </>
+          ) : null}
+
           {tab === "community" ? (
             <>
+              {(detail?.people ?? []).map((person) => (
+                <p key={person.userId} className={`${circleCard} text-[14px] font-semibold`}>
+                  {nameOf(person.userId)}
+                </p>
+              ))}
               {isMember ? (
                 <div className="grid grid-cols-3 gap-2">
-                  <button type="button" onClick={() => props.onMoment(journey.id, participation)} className={secondaryButton}>
+                  <button type="button" onClick={() => props.onMoment(journey.id, participation)} className={circleSecondary}>
                     Moment
                   </button>
-                  <button type="button" disabled={!participation} onClick={() => participation && props.onPost("question", participation)} className={secondaryButton}>
+                  <button type="button" disabled={!participation} onClick={() => participation && props.onPost("question", participation)} className={circleSecondary}>
                     Ask
                   </button>
-                  <button type="button" disabled={!participation} onClick={() => participation && props.onPost("experience", participation)} className={secondaryButton}>
+                  <button type="button" disabled={!participation} onClick={() => participation && props.onPost("experience", participation)} className={circleSecondary}>
                     Experience
                   </button>
                 </div>
               ) : null}
-              {isMember && !participation ? <p className={`text-[12px] ${muted}`}>Join the journey to ask questions and share experiences in it.</p> : null}
+              {isMember && !participation ? <p className={`text-[12px] ${circleMuted}`}>Join the journey to ask questions and share experiences in it.</p> : null}
               <h3 className="text-[15px] font-bold">Moments</h3>
-              {moments.length === 0 ? <p className={`text-[13px] ${muted}`}>No Moments yet. Be the first to share what&apos;s happening.</p> : null}
+              {moments.length === 0 ? <p className={`text-[13px] ${circleMuted}`}>No Moments yet. Be the first to share what&apos;s happening.</p> : null}
               {moments.map((moment) => (
-                <article key={moment.id} className={`${card} space-y-2`}>
+                <article key={moment.id} className={`${circleCard} space-y-2`}>
                   {moment.media[0] ? (
                     moment.media[0].media_type === "video" ? (
                       <video src={moment.media[0].url} controls preload="metadata" playsInline className="max-h-56 w-full rounded-xl object-cover" />
@@ -336,20 +455,6 @@ export function CircleJourneyDetail(props: Props) {
             </>
           ) : null}
 
-          {tab === "participants" ? (
-            detail?.people.length ? (
-              <ul className="space-y-2">
-                {detail.people.map((person) => (
-                  <li key={person.userId} className={`${card} flex items-center justify-between gap-3 py-3`}>
-                    <span className="truncate text-[14px] font-semibold">{nameOf(person.userId)}</span>
-                    <span className={`shrink-0 text-[12px] ${muted}`}>Joined {new Date(person.joinedAt).toLocaleDateString()}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className={`text-[13px] ${muted}`}>{isMember ? "No one has joined yet." : "Only Circle members can see who is taking part."}</p>
-            )
-          ) : null}
         </>
       )}
     </FlowScreen>

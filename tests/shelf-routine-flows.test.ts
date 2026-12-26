@@ -245,10 +245,10 @@ test("Shelf and Routine screens mount the builder and due-step player", () => {
   assert.match(routinePage, /LiveRoutineShelf/);
 
   const tracker = fs.readFileSync(path.resolve("src/components/routine/RoutineTracker.tsx"), "utf8");
-  assert.match(tracker, /RitualStepCard/);
   assert.match(tracker, /dueNow/);
   assert.match(tracker, /decrementPercent/);
-  assert.match(tracker, /onQuantityConfirm/);
+  assert.match(tracker, /Adjust level/);
+  assert.match(tracker, /I've Used This|I&apos;ve Used This/);
   assert.doesNotMatch(tracker, /Mark as Done & Finish/);
 
   const ritualCard = fs.readFileSync(
@@ -264,8 +264,9 @@ test("Shelf and Routine screens mount the builder and due-step player", () => {
   );
   assert.doesNotMatch(vessel, /stiffness: 120/);
 
-  assert.match(tracker, /SessionFinaleCard/);
-  assert.match(tracker, /refillRoutineProduct\(stepId\)/);
+  assert.match(tracker, /Routine Completed!/);
+  assert.match(tracker, /awardCheckinPoints/);
+  assert.match(tracker, /Share My Check-in/);
   const detail = fs.readFileSync(path.resolve("src/components/routine/RoutineDetail.tsx"), "utf8");
   assert.match(detail, /plannedEndPlusDays/);
   assert.doesNotMatch(detail, /extendRoutine\(routine\.id,\s*14\)/);

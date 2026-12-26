@@ -7,12 +7,12 @@ import {
   ErrorNote,
   FlowScreen,
   Skeleton,
-  card,
+  circleCard,
+  circleMuted,
+  circlePrimary,
+  circleSecondary,
   field,
-  muted,
-  primaryButton,
   refreshStoreRoutines,
-  secondaryButton,
 } from "@/components/routine/routineUi";
 import { ScheduleEditor, scheduleProblem, scheduleRowSummary, type ScheduleRow } from "@/components/routine/ScheduleEditor";
 import {
@@ -172,7 +172,11 @@ export function CreateRoutineFlow({ entry, onClose, onView, onTrack }: Props) {
     if (!catalog || appliedEntry.current) return;
     if (entry?.circleJourneyId) {
       const journey = catalog.journeys.find((item) => item.id === entry.circleJourneyId);
-      if (journey) {
+      const routine = entry.programRoutineId ? catalog.routines.find((item) => item.id === entry.programRoutineId) : null;
+      if (journey && routine) {
+        appliedEntry.current = true;
+        chooseRoutine(routine, journey);
+      } else if (journey) {
         appliedEntry.current = true;
         chooseJourney(journey);
       }
@@ -301,7 +305,7 @@ export function CreateRoutineFlow({ entry, onClose, onView, onTrack }: Props) {
     <button
       type="button"
       onClick={() => openAddShelfModal()}
-      className="flex aspect-[3/4] flex-col items-center justify-center gap-1 rounded-2xl border border-dashed border-[#D9B8BF] text-[12px] font-semibold text-[#690719] dark:border-[#3A2B30] dark:text-[#F0A6B8]"
+      className="flex aspect-[3/4] flex-col items-center justify-center gap-1 rounded-2xl border border-dashed border-[#FFC7DC]/50 text-[12px] font-semibold text-[#FFC7DC]"
     >
       <Plus size={20} />
       Add product
@@ -310,7 +314,7 @@ export function CreateRoutineFlow({ entry, onClose, onView, onTrack }: Props) {
 
   if (step === "start") {
     return (
-      <FlowScreen title="Create Routine" onClose={onClose}>
+      <FlowScreen tone="circle" title="Create Routine" onClose={onClose}>
         <p className="font-editorial pt-4 text-center text-[26px] font-bold leading-tight">How do you want to get started?</p>
         <button type="button" onClick={() => go("circles")} className="flex w-full items-center gap-3 rounded-[24px] bg-gradient-to-br from-[#2A060D] to-[#690719] p-5 text-left text-white shadow-[0_12px_28px_rgba(105,7,25,0.3)]">
           <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/15">
@@ -322,13 +326,13 @@ export function CreateRoutineFlow({ entry, onClose, onView, onTrack }: Props) {
           </span>
           <ChevronRight size={18} />
         </button>
-        <button type="button" onClick={() => go("goal")} className={`${card} flex w-full items-center gap-3 p-5 text-left`}>
+        <button type="button" onClick={() => go("goal")} className={`${circleCard} flex w-full items-center gap-3 p-5 text-left`}>
           <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#FBE9EE] text-[#B0194A] dark:bg-[#211216]">
             <Sparkles size={22} />
           </span>
           <span className="flex-1">
             <span className="block text-[17px] font-bold">Create a Custom Routine</span>
-            <span className={`block text-[13px] ${muted}`}>Build your own from your Shelf.</span>
+            <span className={`block text-[13px] ${circleMuted}`}>Build your own from your Shelf.</span>
           </span>
           <ChevronRight size={18} />
         </button>
@@ -338,7 +342,7 @@ export function CreateRoutineFlow({ entry, onClose, onView, onTrack }: Props) {
 
   if (step === "circles") {
     return (
-      <FlowScreen title="Choose from Your Circles" onBack={back} onClose={onClose}>
+      <FlowScreen tone="circle" title="Choose from Your Circles" onBack={back} onClose={onClose}>
         {loadError ? <ErrorNote message={loadError} onRetry={() => setReloadKey((key) => key + 1)} /> : null}
         {circles === null && !loadError ? (
           <>
@@ -358,14 +362,14 @@ export function CreateRoutineFlow({ entry, onClose, onView, onTrack }: Props) {
                 setMode("journeys");
                 go("programs");
               }}
-              className={`${card} flex w-full items-center gap-3 text-left`}
+              className={`${circleCard} flex w-full items-center gap-3 text-left`}
             >
               <span className="h-14 w-14 shrink-0 overflow-hidden rounded-2xl bg-[#FBE9EE] dark:bg-[#211216]">
                 {circleImages[item.id] ? <img src={circleImages[item.id]} alt="" className="h-full w-full object-cover" /> : null}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[15px] font-bold">{item.name}</span>
-                <span className={`block truncate text-[12px] ${muted}`}>{item.memberCount} members · {item.description}</span>
+                <span className={`block truncate text-[12px] ${circleMuted}`}>{item.memberCount} members · {item.description}</span>
               </span>
               <ChevronRight size={18} />
             </button>
@@ -378,7 +382,7 @@ export function CreateRoutineFlow({ entry, onClose, onView, onTrack }: Props) {
   if (step === "programs") {
     const circleName = circle?.name || circles?.find((item) => item.id === circle?.id)?.name || "Circle";
     return (
-      <FlowScreen title={circleName} onBack={back} onClose={onClose}>
+      <FlowScreen tone="circle" title={circleName} onBack={back} onClose={onClose}>
         <div className="grid grid-cols-2 gap-1 rounded-full bg-[#F7EFF1] p-1 dark:bg-[#1B1316]">
           {(["journeys", "routines"] as const).map((item) => (
             <Chip key={item} selected={mode === item} onClick={() => setMode(item)}>
@@ -396,33 +400,33 @@ export function CreateRoutineFlow({ entry, onClose, onView, onTrack }: Props) {
           <Empty title="No routines or journeys are available here yet." />
         ) : mode === "journeys" ? (
           catalog?.journeys.map((journey) => (
-            <div key={journey.id} className={`${card} space-y-2`}>
+            <div key={journey.id} className={`${circleCard} space-y-2`}>
               <p className="text-[16px] font-bold">{journey.title}</p>
-              {journey.description ? <p className={`text-[13px] ${muted}`}>{journey.description}</p> : null}
-              <p className={`text-[12px] ${muted}`}>
+              {journey.description ? <p className={`text-[13px] ${circleMuted}`}>{journey.description}</p> : null}
+              <p className={`text-[12px] ${circleMuted}`}>
                 {journey.durationDays ? `${journey.durationDays} days` : "Ongoing"} · {journey.tracking} tracking
               </p>
-              <button type="button" onClick={() => chooseJourney(journey)} className={primaryButton}>
+              <button type="button" onClick={() => chooseJourney(journey)} className={circlePrimary}>
                 Use This Journey
               </button>
             </div>
           ))
         ) : (
           catalog?.routines.map((routine) => (
-            <div key={routine.id} className={`${card} space-y-2`}>
+            <div key={routine.id} className={`${circleCard} space-y-2`}>
               <p className="text-[16px] font-bold">{routine.name}</p>
-              {routine.description ? <p className={`text-[13px] ${muted}`}>{routine.description}</p> : null}
-              <p className={`text-[12px] ${muted}`}>
+              {routine.description ? <p className={`text-[13px] ${circleMuted}`}>{routine.description}</p> : null}
+              <p className={`text-[12px] ${circleMuted}`}>
                 {routine.products.length} {routine.products.length === 1 ? "product" : "products"}{routine.durationDays ? ` · ${routine.durationDays} days` : ""}
                 {routine.source === "program" ? ` · ${routine.tracking} tracking` : ""}
               </p>
-              <button type="button" disabled={routine.products.length === 0} onClick={() => chooseRoutine(routine, null)} className={primaryButton}>
+              <button type="button" disabled={routine.products.length === 0} onClick={() => chooseRoutine(routine, null)} className={circlePrimary}>
                 Use This Routine
               </button>
             </div>
           ))
         )}
-        <p className={`text-center text-[12px] ${muted}`}>It will be added to your Routines and you can start tracking immediately.</p>
+        <p className={`text-center text-[12px] ${circleMuted}`}>It will be added to your Routines and you can start tracking immediately.</p>
       </FlowScreen>
     );
   }
@@ -430,17 +434,17 @@ export function CreateRoutineFlow({ entry, onClose, onView, onTrack }: Props) {
   if (step === "journeyRoutine" && programJourney) {
     const available = catalog?.routines.filter((routine) => programJourney.routineIds.includes(routine.id)) ?? [];
     return (
-      <FlowScreen title={programJourney.title} onBack={back} onClose={onClose}>
-        <p className={`text-[13px] ${muted}`}>
+      <FlowScreen tone="circle" title={programJourney.title} onBack={back} onClose={onClose}>
+        <p className={`text-[13px] ${circleMuted}`}>
           Created by {circle?.name || circles?.find((item) => item.id === circle?.id)?.name || "your Circle"} ·{" "}
           {programJourney.durationDays ? `${programJourney.durationDays} days` : "Ongoing"} · {programJourney.tracking} tracking
         </p>
         <p className="text-[14px] font-semibold">Choose your routine</p>
         {available.map((routine) => (
-          <button key={routine.id} type="button" onClick={() => chooseRoutine(routine, programJourney)} className={`${card} flex w-full items-center gap-3 text-left`}>
+          <button key={routine.id} type="button" onClick={() => chooseRoutine(routine, programJourney)} className={`${circleCard} flex w-full items-center gap-3 text-left`}>
             <span className="min-w-0 flex-1">
               <span className="block text-[15px] font-bold">{routine.name}</span>
-              <span className={`block text-[12px] ${muted}`}>{routine.products.map((p) => p.name).join(" · ")}</span>
+              <span className={`block text-[12px] ${circleMuted}`}>{routine.products.map((p) => p.name).join(" · ")}</span>
             </span>
             <ChevronRight size={18} />
           </button>
@@ -452,12 +456,12 @@ export function CreateRoutineFlow({ entry, onClose, onView, onTrack }: Props) {
               setProgramRoutine(null);
               go("products");
             }}
-            className={`${secondaryButton} w-full`}
+            className={`${circleSecondary} w-full`}
           >
             Use my own products
           </button>
         ) : (
-          <p className={`text-[12px] ${muted}`}>This journey asks members to follow one of its routines.</p>
+          <p className={`text-[12px] ${circleMuted}`}>This journey asks members to follow one of its routines.</p>
         )}
       </FlowScreen>
     );
@@ -467,41 +471,51 @@ export function CreateRoutineFlow({ entry, onClose, onView, onTrack }: Props) {
     const usable = resolvedMatches.filter((m) => m.item).length;
     return (
       <FlowScreen
-        title="Match your Shelf"
+        tone="circle"
+        title="Set Up Your Routine"
         onBack={back}
         onClose={onClose}
         footer={
-          <button type="button" disabled={usable === 0} onClick={continueFromMatch} className={primaryButton}>
-            Continue with {usable} product{usable === 1 ? "" : "s"}
+          <button type="button" disabled={usable === 0} onClick={continueFromMatch} className={circlePrimary}>
+            Continue
           </button>
         }
       >
-        <p className={`text-[13px] ${muted}`}>Your copy of {programRoutine.name} uses products from your own Shelf. The Circle routine is never changed.</p>
+        <p className="text-[15px] font-bold">Use My Shelf Products</p>
+        <p className={`text-[13px] ${circleMuted}`}>Set up {programRoutine.name} with products from your shelf. The Circle routine is never changed.</p>
+        <p className="text-[14px] font-semibold">Match With Your Shelf</p>
         {resolvedMatches.map(({ product, item, ignored }) => (
-          <div key={product.key} className={`${card} space-y-3`}>
+          <div key={product.key} className={`${circleCard} space-y-3`}>
             <div className="flex items-center gap-3">
               <SafeImage src={item?.image || product.image} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[14px] font-semibold">{product.name}</p>
-                <p className={`truncate text-[12px] ${muted}`}>{product.brand}</p>
+                <p className={`truncate text-[12px] ${circleMuted}`}>{product.brand}</p>
               </div>
               <span
                 className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${
                   item ? "bg-[#E7F6EC] text-[#1F6B3A]" : ignored ? "bg-[#F1EDEE] text-[#6B575A]" : "bg-[#FFF1E3] text-[#8A4B12]"
                 }`}
               >
-                {item ? "In Shelf" : ignored ? "Skipped" : "Not in Shelf"}
+                {item ? "In Your Shelf" : ignored ? "Skipped" : "Not in Your Shelf"}
               </span>
             </div>
             {!item ? (
               <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => openAddShelfModal(product.productId)} className={secondaryButton}>
-                  Get it / add it
+                <button type="button" onClick={() => openAddShelfModal(product.productId)} className={circleSecondary}>
+                  Get it Now
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openAddShelfModal(product.productId)}
+                  className={circleSecondary}
+                >
+                  I Have It, Add to Shelf
                 </button>
                 <button
                   type="button"
                   onClick={() => setMatches((current) => ({ ...current, [product.key]: "ignore" }))}
-                  className={secondaryButton}
+                  className={circleSecondary}
                 >
                   Ignore
                 </button>
@@ -521,7 +535,7 @@ export function CreateRoutineFlow({ entry, onClose, onView, onTrack }: Props) {
                 }
                 className={field}
               >
-                <option value="">{item ? "Matched automatically" : "I have it: choose from Shelf"}</option>
+                <option value="">{item ? "In Your Shelf" : "Choose from Shelf"}</option>
                 {shelf.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.brand} {s.productName}
@@ -532,6 +546,16 @@ export function CreateRoutineFlow({ entry, onClose, onView, onTrack }: Props) {
             ) : null}
           </div>
         ))}
+        <button
+          type="button"
+          onClick={() => {
+            setProgramRoutine(null);
+            go("products");
+          }}
+          className={`${circleSecondary} w-full`}
+        >
+          Create My Own Routine Instead
+        </button>
       </FlowScreen>
     );
   }
@@ -539,11 +563,12 @@ export function CreateRoutineFlow({ entry, onClose, onView, onTrack }: Props) {
   if (step === "goal") {
     return (
       <FlowScreen
+        tone="circle"
         title="What's your goal?"
         onBack={back}
         onClose={onClose}
         footer={
-          <button type="button" disabled={!goal || (goal === "other" && !goalLabel.trim())} onClick={() => go("journey")} className={primaryButton}>
+          <button type="button" disabled={!goal || (goal === "other" && !goalLabel.trim())} onClick={() => go("journey")} className={circlePrimary}>
             Continue
           </button>
         }
@@ -573,25 +598,26 @@ export function CreateRoutineFlow({ entry, onClose, onView, onTrack }: Props) {
   if (step === "journey") {
     return (
       <FlowScreen
+        tone="circle"
         title="Add to a Journey?"
         onBack={back}
         onClose={onClose}
         footer={
-          <button type="button" onClick={() => go("products")} className={primaryButton}>
+          <button type="button" onClick={() => go("products")} className={circlePrimary}>
             Continue
           </button>
         }
       >
-        <button type="button" aria-pressed={journeyId === null} onClick={() => setJourneyId(null)} className={`${card} flex w-full items-center justify-between text-left`}>
+        <button type="button" aria-pressed={journeyId === null} onClick={() => setJourneyId(null)} className={`${circleCard} flex w-full items-center justify-between text-left`}>
           <span className="text-[14px] font-semibold">No journey, just the routine</span>
           {journeyId === null ? <Check size={18} className="text-[#B0194A]" /> : null}
         </button>
         {journeys === null ? <Skeleton className="h-16" /> : null}
         {journeys?.map((journey) => (
-          <button key={journey.id} type="button" aria-pressed={journeyId === journey.id} onClick={() => setJourneyId(journey.id)} className={`${card} flex w-full items-center justify-between gap-3 text-left`}>
+          <button key={journey.id} type="button" aria-pressed={journeyId === journey.id} onClick={() => setJourneyId(journey.id)} className={`${circleCard} flex w-full items-center justify-between gap-3 text-left`}>
             <span>
               <span className="block text-[14px] font-semibold">{journey.title}</span>
-              {journey.hasRoutine ? <span className={`block text-[12px] ${muted}`}>Already has a routine</span> : null}
+              {journey.hasRoutine ? <span className={`block text-[12px] ${circleMuted}`}>Already has a routine</span> : null}
             </span>
             {journeyId === journey.id ? <Check size={18} className="text-[#B0194A]" /> : null}
           </button>
@@ -603,16 +629,17 @@ export function CreateRoutineFlow({ entry, onClose, onView, onTrack }: Props) {
   if (step === "products") {
     return (
       <FlowScreen
+        tone="circle"
         title="Choose products"
         onBack={back}
         onClose={onClose}
         footer={
-          <button type="button" disabled={selected.length === 0} onClick={continueFromProducts} className={primaryButton}>
+          <button type="button" disabled={selected.length === 0} onClick={continueFromProducts} className={circlePrimary}>
             Continue with {selected.length} product{selected.length === 1 ? "" : "s"}
           </button>
         }
       >
-        {shelf.length === 0 ? <p className={`text-[13px] ${muted}`}>Your shelf is empty. Add products to start building your routine.</p> : null}
+        {shelf.length === 0 ? <p className={`text-[13px] ${circleMuted}`}>Your shelf is empty. Add products to start building your routine.</p> : null}
         <div className="grid grid-cols-3 gap-2">
           {shelf.map((item) => {
             const active = selected.includes(item.id);
@@ -622,11 +649,11 @@ export function CreateRoutineFlow({ entry, onClose, onView, onTrack }: Props) {
                 type="button"
                 aria-pressed={active}
                 onClick={() => setSelected((ids) => (active ? ids.filter((id) => id !== item.id) : [...ids, item.id]))}
-                className={`relative rounded-2xl border p-2 text-left ${active ? "border-[#B0194A] bg-[#FBE9EE] dark:bg-[#211216]" : "border-[#EFE2E2] bg-white dark:border-[#261C1F] dark:bg-[#120C0E]"}`}
+                className={`relative rounded-2xl border p-2 text-left ${active ? "border-[#FF4FA0] bg-[#FF4FA0]/20" : "border-white/10 bg-white/8"}`}
               >
                 <SafeImage src={item.image} alt="" className="aspect-square w-full rounded-xl object-cover" />
                 <span className="mt-1 line-clamp-2 block text-[12px] font-semibold">{item.productName}</span>
-                <span className={`block truncate text-[11px] ${muted}`}>{item.brand}</span>
+                <span className={`block truncate text-[11px] ${circleMuted}`}>{item.brand}</span>
                 {active ? (
                   <span className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-[#B0194A] text-white">
                     <Check size={13} />
@@ -645,19 +672,31 @@ export function CreateRoutineFlow({ entry, onClose, onView, onTrack }: Props) {
     const problem = scheduleProblem(rows);
     return (
       <FlowScreen
-        title="Set your schedule"
+        tone="circle"
+        title="Set Routine Schedule"
         onBack={back}
         onClose={onClose}
         footer={
           <>
             {problem ? <p className="text-center text-[12px] text-[#8B1E3C]">{problem}</p> : null}
-            <button type="button" disabled={Boolean(problem)} onClick={() => go("review")} className={primaryButton}>
-              Review routine
+            <button
+              type="button"
+              disabled={Boolean(problem) || busy}
+              onClick={() => {
+                if (programRoutine || programJourney) void create();
+                else go("review");
+              }}
+              className={circlePrimary}
+            >
+              {programRoutine || programJourney ? (busy ? "Creating…" : "Create Routine") : "Review routine"}
             </button>
           </>
         }
       >
-        <ScheduleEditor rows={rows} onChange={setRows} />
+        <p className={`text-[13px] ${circleMuted}`}>
+          Choose when and how often to use each product{programRoutine ? ` for ${programRoutine.name}` : ""}. A product appears in check-in only for its time and day.
+        </p>
+        <ScheduleEditor rows={rows} onChange={setRows} tone="circle" />
       </FlowScreen>
     );
   }
@@ -671,6 +710,7 @@ export function CreateRoutineFlow({ entry, onClose, onView, onTrack }: Props) {
       (journeyBusy && !replaceJourneyRoutine ? "Confirm replacing the journey's current routine." : null);
     return (
       <FlowScreen
+        tone="circle"
         title="Review"
         onBack={back}
         onClose={onClose}
@@ -678,7 +718,7 @@ export function CreateRoutineFlow({ entry, onClose, onView, onTrack }: Props) {
           <>
             {error ? <ErrorNote message={error} /> : null}
             {problem ? <p className="text-center text-[12px] text-[#8B1E3C]">{problem}</p> : null}
-            <button type="button" disabled={busy || Boolean(problem)} onClick={() => void create()} className={primaryButton}>
+            <button type="button" disabled={busy || Boolean(problem)} onClick={() => void create()} className={circlePrimary}>
               {busy ? "Creating…" : "Create Routine"}
             </button>
           </>
@@ -712,7 +752,7 @@ export function CreateRoutineFlow({ entry, onClose, onView, onTrack }: Props) {
           <span className="text-[13px] font-semibold">Start date</span>
           <input type="date" min={localDateString()} value={startDate} onChange={(e) => setStartDate(e.target.value || localDateString())} className={field} />
         </label>
-        <div className={`${card} space-y-2 text-[13px]`}>
+        <div className={`${circleCard} space-y-2 text-[13px]`}>
           <p className="font-semibold">
             {rows.length} product{rows.length === 1 ? "" : "s"}
             {journeyName ? ` · Part of ${journeyName}` : ""}
@@ -724,7 +764,7 @@ export function CreateRoutineFlow({ entry, onClose, onView, onTrack }: Props) {
                 <span className="truncate">
                   {index + 1}. {row.name}
                 </span>
-                <span className={`shrink-0 ${muted}`}>{scheduleRowSummary(row)}</span>
+                <span className={`shrink-0 ${circleMuted}`}>{scheduleRowSummary(row)}</span>
               </li>
             ))}
           </ul>
@@ -740,21 +780,31 @@ export function CreateRoutineFlow({ entry, onClose, onView, onTrack }: Props) {
   }
 
   return (
-    <FlowScreen title="Routine Created" onClose={onClose}>
+    <FlowScreen tone="circle" title="Routine Created" onClose={onClose}>
       <div className="flex flex-col items-center gap-3 pt-10 text-center">
         <span className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-[#690719] to-[#D6336C] text-white shadow-[0_14px_34px_rgba(214,51,108,0.35)]">
           <Check size={36} />
         </span>
-        <p className="font-editorial text-[28px] font-bold">Routine Created! 🎉</p>
-        <p className={`max-w-[300px] text-[14px] ${muted}`}>
-          {name} {startDate > localDateString() ? `is planned to start on ${startDate}.` : "is ready. Day 1 starts today."}
+        <p className="font-editorial text-[28px] font-bold">Your Routine is Ready!</p>
+        <p className={`max-w-[300px] text-[14px] ${circleMuted}`}>
+          {name} has been created and saved to your routines.
+          {startDate > localDateString() ? ` It starts on ${startDate}.` : ""}
+        </p>
+        <p className="text-[13px] font-semibold">
+          {name} · {rows.length} product{rows.length === 1 ? "" : "s"}
+          {rows.some((row) => row.times.includes("morning")) && rows.some((row) => row.times.includes("night"))
+            ? " · AM & PM"
+            : rows.some((row) => row.times.includes("night"))
+              ? " · PM"
+              : " · AM"}
+          {duration ? ` · ${duration} days` : " · Ongoing"}
         </p>
         {error ? <ErrorNote message={error} /> : null}
-        <button type="button" disabled={busy} onClick={() => void trackNow()} className={`${primaryButton} mt-4`}>
-          Start Tracking Now
+        <button type="button" onClick={() => createdId && onView(createdId)} className={`${circleSecondary} mt-4 w-full`}>
+          View Routine Details
         </button>
-        <button type="button" onClick={() => createdId && onView(createdId)} className={`${secondaryButton} w-full`}>
-          View My Routine
+        <button type="button" disabled={busy} onClick={() => void trackNow()} className={circlePrimary}>
+          Start My Routine
         </button>
       </div>
     </FlowScreen>

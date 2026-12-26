@@ -11,9 +11,10 @@ import {
 } from "@/services/circleProgramService";
 import { routineErrorMessage } from "@/services/routineLifecycleService";
 
-type Props = { circle: CircleIdentity; onSaved: () => Promise<void> | void };
+type Props = { circle: CircleIdentity; onSaved: () => Promise<void> | void; onManageRoles?: () => void };
 
-export function CircleSettings({ circle, onSaved }: Props) {
+export function CircleSettings({ circle, onSaved, onManageRoles }: Props) {
+  const [section, setSection] = useState<"menu" | "details" | "cover" | "rules" | "visibility" | "notifications">("menu");
   const [name, setName] = useState(circle.name);
   const [description, setDescription] = useState(circle.description ?? "");
   const [category, setCategory] = useState(circle.category ?? circle.topic ?? "");
@@ -59,11 +60,45 @@ export function CircleSettings({ circle, onSaved }: Props) {
     }, kind === "video" ? "Background video updated." : "Fallback image updated.");
   };
 
+  if (section === "menu") {
+    return (
+      <div className="space-y-2">
+        {(
+          [
+            ["details", "Edit Circle Details", "Name, description, category"],
+            ["roles", "Manage Roles", "Add co-creators and moderators"],
+            ["cover", "Circle Cover Media", "Change your Circle's video or image"],
+            ["rules", "Community Rules", "Set guidelines for members"],
+            ["visibility", "Visibility", "Public or Private"],
+            ["notifications", "Notifications", "Control Circle alerts"],
+          ] as Array<[typeof section | "roles", string, string]>
+        ).map(([key, label, copy]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => (key === "roles" ? onManageRoles?.() : setSection(key))}
+            className="flex w-full items-center justify-between rounded-[18px] border border-white/10 bg-white/8 px-4 py-3 text-left"
+          >
+            <span>
+              <span className="block text-[14px] font-semibold">{label}</span>
+              <span className="block text-[12px] text-white/70">{copy}</span>
+            </span>
+            <span aria-hidden>›</span>
+          </button>
+        ))}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
+      <button type="button" onClick={() => setSection("menu")} className="text-[13px] font-semibold text-[#FFC7DC]">
+        Back to settings
+      </button>
       {error ? <ErrorNote message={error} /> : null}
-      {message ? <p role="status" className="text-[13px] font-semibold text-[#B0194A]">{message}</p> : null}
+      {message ? <p role="status" className="text-[13px] font-semibold text-[#FFC7DC]">{message}</p> : null}
 
+      {section === "cover" ? (
       <section className={`${card} space-y-3`}>
         <h3 className="text-[15px] font-bold">Background</h3>
         <p className={`text-[12px] ${muted}`}>Preview, exactly as people will see it.</p>
@@ -111,7 +146,9 @@ export function CircleSettings({ circle, onSaved }: Props) {
         </div>
         <p className={`text-[12px] ${muted}`}>Files up to 50 MB. Visitors see the image when video cannot play or motion is reduced.</p>
       </section>
+      ) : null}
 
+      {section === "details" || section === "rules" || section === "visibility" ? (
       <section className={`${card} space-y-3`}>
         <h3 className="text-[15px] font-bold">Details</h3>
         <label className="block space-y-1.5 text-[13px] font-semibold">
@@ -154,8 +191,9 @@ export function CircleSettings({ circle, onSaved }: Props) {
           {busy ? "Saving…" : "Save changes"}
         </button>
       </section>
+      ) : null}
 
-      {content ? (
+      {section === "notifications" && content ? (
         <section className={`${card} space-y-3`}>
           <h3 className="text-[15px] font-bold">What members can post</h3>
           <div className="flex flex-wrap gap-2">

@@ -29,6 +29,7 @@ export function CircleMomentComposer({
   onPublished,
 }: Props) {
   const [body, setBody] = useState("");
+  const [kind, setKind] = useState<"photo" | "video" | "text">("photo");
   const [files, setFiles] = useState<File[]>([]);
   const [sound, setSound] = useState<File | null>(null);
   const [visibility, setVisibility] = useState<MomentVisibility>(circleId ? "circle" : "private");
@@ -123,11 +124,24 @@ export function CircleMomentComposer({
             ? `This Moment belongs to the Circle${activityId ? " and the current activity" : ""}.`
             : "Share your check-in. Your routine history and photos stay private."}
         </p>
+        <div className="mt-4 grid grid-cols-3 gap-2">
+          {(["photo", "video", "text"] as const).map((item) => (
+            <button
+              key={item}
+              type="button"
+              onClick={() => setKind(item)}
+              className={`h-10 rounded-full text-[13px] font-semibold capitalize ${kind === item ? "bg-[#690719] text-white" : "bg-[#F7EFF1] text-[#6B575A]"}`}
+            >
+              {item}
+            </button>
+          ))}
+        </div>
+        {kind === "text" ? null : (
         <label className="mt-4 flex h-12 cursor-pointer items-center justify-center rounded-2xl border border-dashed border-[#E8D8DA] text-[13px] font-semibold">
-          Add photo or video
+          {kind === "video" ? "Add video" : "Add photo"}
           <input
             type="file"
-            accept="image/*,video/mp4,video/quicktime,video/webm"
+            accept={kind === "video" ? "video/mp4,video/quicktime,video/webm" : "image/*"}
             multiple
             className="hidden"
             onChange={(event) => {
@@ -137,6 +151,7 @@ export function CircleMomentComposer({
             }}
           />
         </label>
+        )}
         <label className="mt-2 flex h-11 cursor-pointer items-center justify-center rounded-2xl border border-dashed border-[#E8D8DA] text-[13px] font-semibold">
           {sound ? `Sound: ${sound.name}` : "Add sound"}
           <input

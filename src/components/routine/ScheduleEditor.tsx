@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { SafeImage } from "@/components/ui/Primitives";
 import type { RoutineFrequencyChoice, RoutineTime } from "@/services/routineLifecycleService";
-import { Chip, card, field, muted } from "@/components/routine/routineUi";
+import { Chip, card, circleCard, circleMuted, field, muted } from "@/components/routine/routineUi";
 
 export type ScheduleRow = {
   shelfItemId: string;
@@ -39,7 +39,18 @@ export function scheduleProblem(rows: ScheduleRow[]): string | null {
   return null;
 }
 
-export function ScheduleEditor({ rows, onChange }: { rows: ScheduleRow[]; onChange: (rows: ScheduleRow[]) => void }) {
+export function ScheduleEditor({
+  rows,
+  onChange,
+  tone = "default",
+}: {
+  rows: ScheduleRow[];
+  onChange: (rows: ScheduleRow[]) => void;
+  tone?: "default" | "circle";
+}) {
+  const circle = tone === "circle";
+  const surface = circle ? circleCard : card;
+  const quiet = circle ? circleMuted : muted;
   const update = (index: number, patch: Partial<ScheduleRow>) =>
     onChange(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
 
@@ -59,13 +70,13 @@ export function ScheduleEditor({ rows, onChange }: { rows: ScheduleRow[]; onChan
   return (
     <ol className="space-y-3">
       {rows.map((row, index) => (
-        <li key={row.shelfItemId} className={`${card} space-y-3`}>
+        <li key={row.shelfItemId} className={`${surface} space-y-3`}>
           <div className="flex items-center gap-3">
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#690719] text-[12px] font-bold text-white">{index + 1}</span>
             <SafeImage src={row.image} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-[14px] font-semibold">{row.name}</p>
-              <p className={`truncate text-[12px] ${muted}`}>{row.brand}</p>
+              <p className={`truncate text-[12px] ${quiet}`}>{row.brand}</p>
             </div>
             <div className="flex shrink-0">
               <button type="button" aria-label={`Move ${row.name} up`} disabled={index === 0} onClick={() => move(index, -1)} className="flex h-9 w-8 items-center justify-center disabled:opacity-25">

@@ -82,25 +82,35 @@ export function Empty({ title, action, onAction }: { title: string; action?: str
 }
 
 /** Full-screen flow surface; sits above navigation but below global sheets. */
+export const circleCard = "rounded-[22px] border border-white/10 bg-white/8 p-4 text-white";
+export const circleMuted = "text-white/70";
+export const circlePrimary =
+  "inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#E22C69] text-[14px] font-semibold text-white disabled:opacity-45";
+export const circleSecondary =
+  "inline-flex h-11 items-center justify-center gap-1.5 rounded-full border border-white/20 bg-white/5 px-4 text-[13px] font-semibold text-white disabled:opacity-45";
+
 export function FlowScreen({
   title,
   onBack,
   onClose,
   footer,
   children,
+  tone = "default",
 }: {
   title: string;
   onBack?: () => void;
   onClose?: () => void;
   footer?: ReactNode;
   children: ReactNode;
+  tone?: "default" | "circle";
 }) {
+  const circle = tone === "circle";
   return (
-    <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-[45] flex justify-center bg-[#2A060D]/40 backdrop-blur-sm">
-      <div className="flex h-full w-full max-w-[520px] flex-col bg-[#FFFAFB] text-[#22070B] dark:bg-[#0A0607] dark:text-[#F5F3F2] sm:my-4 sm:h-[calc(100%-2rem)] sm:overflow-hidden sm:rounded-[28px]">
+    <div role="dialog" aria-modal="true" aria-label={title} className={`fixed inset-0 z-[45] flex justify-center ${circle ? "bg-[#1C080E]" : "bg-[#2A060D]/40 backdrop-blur-sm"}`}>
+      <div className={`flex h-full w-full max-w-[520px] flex-col sm:my-4 sm:h-[calc(100%-2rem)] sm:overflow-hidden sm:rounded-[28px] ${circle ? "bg-gradient-to-b from-[#1C080E] via-[#2C0B14] to-[#4E1524] text-white" : "bg-[#FFFAFB] text-[#22070B] dark:bg-[#0A0607] dark:text-[#F5F3F2]"}`}>
         <header className="flex items-center gap-2 px-4 pb-2 pt-4">
           {onBack ? (
-            <button type="button" aria-label="Back" onClick={onBack} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F7EFF1] dark:bg-[#1B1316]">
+            <button type="button" aria-label="Back" onClick={onBack} className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${circle ? "bg-white/10" : "bg-[#F7EFF1] dark:bg-[#1B1316]"}`}>
               <ArrowLeft size={18} />
             </button>
           ) : (
@@ -108,7 +118,7 @@ export function FlowScreen({
           )}
           <h1 className="flex-1 text-center text-[16px] font-bold">{title}</h1>
           {onClose ? (
-            <button type="button" aria-label="Close" onClick={onClose} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F7EFF1] dark:bg-[#1B1316]">
+            <button type="button" aria-label="Close" onClick={onClose} className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${circle ? "bg-white/10" : "bg-[#F7EFF1] dark:bg-[#1B1316]"}`}>
               <X size={18} />
             </button>
           ) : (
@@ -116,7 +126,7 @@ export function FlowScreen({
           )}
         </header>
         <div className="flex-1 space-y-4 overflow-y-auto px-4 pb-6 pt-2">{children}</div>
-        {footer ? <footer className="space-y-2 border-t border-[#F0E2E5] px-4 pb-5 pt-3 dark:border-[#1F1619]">{footer}</footer> : null}
+        {footer ? <footer className={`space-y-2 border-t px-4 pb-5 pt-3 ${circle ? "border-white/10" : "border-[#F0E2E5] dark:border-[#1F1619]"}`}>{footer}</footer> : null}
       </div>
     </div>
   );
