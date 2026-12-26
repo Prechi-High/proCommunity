@@ -140,6 +140,7 @@ export function ComposeBodyEditor({
       ref={ref}
       role="textbox"
       aria-multiline="true"
+      aria-label={placeholder}
       aria-placeholder={placeholder}
       contentEditable
       suppressContentEditableWarning

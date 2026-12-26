@@ -301,6 +301,30 @@ export function isPubliclyVisible(status: PostStatus): boolean {
   return status === "published";
 }
 
+export function formatComposeCount(count: number): string {
+  return Math.max(0, count).toLocaleString("en-US");
+}
+
+export function keepConfirmedSearchHits<T extends { id: string; name: string; subtitle: string; handle?: string | null; thumbnailUrl?: string | null }>(
+  selectedIds: string[],
+  hits: T[],
+  previous: Array<{ targetId: string; name?: string | null; handle?: string | null; subtitle?: string | null; thumbnailUrl?: string | null; searchName?: string | null; label?: string | null }>,
+): T[] {
+  return selectedIds.flatMap((id) => {
+    const hit = hits.find((row) => row.id === id);
+    if (hit) return [hit];
+    const prior = previous.find((row) => row.targetId === id);
+    if (!prior) return [];
+    return [{
+      id,
+      name: prior.searchName || prior.name || prior.label || "Attachment",
+      handle: prior.handle,
+      subtitle: prior.subtitle || "",
+      thumbnailUrl: prior.thumbnailUrl,
+    } as T];
+  });
+}
+
 export function paginateFeed<T>(items: T[], page: number, pageSize: number): { items: T[]; hasMore: boolean } {
   if (!items.length) return { items: [], hasMore: false };
   const safePage = Math.max(1, page);

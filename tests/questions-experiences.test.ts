@@ -10,7 +10,9 @@ import {
   productHandle,
   publicPostProjection,
   resolveUnavailable,
+  formatComposeCount,
   insertTagTokens,
+  keepConfirmedSearchHits,
   removeTagToken,
   searchByName,
   tagDisplayLabel,
@@ -298,6 +300,36 @@ test("Owners can publish a routine so it can be attached to a question", () => {
   const answers = read("src/components/posts/CommunityPostViews.tsx");
   assert.match(answers, /type="submit"/);
   assert.match(answers, />\s*Send\s*</);
+});
+
+test("Confirming a later product search keeps products selected before the query changed", () => {
+  const kept = keepConfirmedSearchHits(
+    ["carowhite", "qaimage"],
+    [{ id: "qaimage", name: "QA Image Cream", subtitle: "@qaimage" }],
+    [{ targetId: "carowhite", name: "Caro White", handle: "@carowhite" }],
+  );
+  assert.deepEqual(
+    kept.map((row) => row.id),
+    ["carowhite", "qaimage"],
+  );
+  const compose = read("src/components/sheets/AskAndExperienceFlow.tsx");
+  assert.match(compose, /keepConfirmedSearchHits/);
+  assert.match(compose, /Ask a Question/);
+  assert.match(compose, /formatComposeCount\(visibleCount\)/);
+  assert.match(compose, /under_review/);
+  assert.equal(formatComposeCount(1000), "1,000");
+});
+
+test("Logged-out readers cannot open under_review posts, and experiences reject answers", () => {
+  const sql = read("supabase/migrations/20251227010000_community_post_review_privacy.sql");
+  assert.match(sql, /coalesce\(/);
+  assert.match(sql, /status = 'under_review'/);
+  assert.match(sql, /Experiences use reactions, not answers/);
+  const views = read("src/components/posts/CommunityPostViews.tsx");
+  assert.match(views, /post\.type === "question"/);
+  assert.match(views, /Add an answer/);
+  const editor = read("src/components/posts/ComposeBodyEditor.tsx");
+  assert.match(editor, /aria-label=\{placeholder\}/);
 });
 
 test("Migration enables RLS on every community post table", () => {

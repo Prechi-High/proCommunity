@@ -35,7 +35,9 @@ import {
   SEARCH_PLACEHOLDERS,
   sharedSkinChip,
   TAG_MENU_OPTIONS,
+  formatComposeCount,
   insertTagTokens,
+  keepConfirmedSearchHits,
   plainTextFromBody,
   productHandle,
   removeTagToken,
@@ -393,7 +395,11 @@ export function AskAndExperienceFlow({
   const confirmSearch = () => {
     if (!searchType) return;
     const type = searchType;
-    const chosen = hits.filter((hit) => selectedIds.includes(hit.id));
+    const chosen = keepConfirmedSearchHits(
+      selectedIds,
+      hits,
+      attached.filter((tag) => tag.type === type),
+    );
     if (type === "product" && chosen.length > PRODUCT_TAG_LIMIT) {
       setLimitMessage(PRODUCT_TAG_LIMIT_MESSAGE);
       return;
@@ -516,6 +522,14 @@ export function AskAndExperienceFlow({
       setDraftId(post.id);
       clearPendingPublish();
       if (post.warning) setWarning(post.warning);
+      if (publish && (post.warning || post.status === "under_review")) {
+        setWarning(
+          post.warning ||
+            "Notice: Your post contains language that appears to make medical treatment or diagnosis claims. It has been set to Under Review and is currently visible only to you and administrators.",
+        );
+        await refreshCommunityFeed();
+        return;
+      }
       if (publish) {
         const circleTag = attached.find((tag) => tag.type === "circle");
         const routineTag = attached.find((tag) => tag.type === "routine");
@@ -594,6 +608,14 @@ export function AskAndExperienceFlow({
         .then(async (post) => {
           clearPendingPublish();
           if (!pending.publish) return;
+          if (post.warning || post.status === "under_review") {
+            setWarning(
+              post.warning ||
+                "Notice: Your post contains language that appears to make medical treatment or diagnosis claims. It has been set to Under Review and is currently visible only to you and administrators.",
+            );
+            await refreshCommunityFeed();
+            return;
+          }
           publishedClosed.current = true;
           setBody("");
           setAttached([]);
@@ -619,18 +641,21 @@ export function AskAndExperienceFlow({
       style={{ top: viewport.top, height: viewport.height || "100dvh" }}
     >
       <header className="h-[56px] shrink-0 px-3 flex items-center justify-between border-b border-[#E8E7E5] dark:border-[#261C1F]">
-        <button
-          type="button"
-          onClick={() => {
-            if (body.trim() || attached.length) setClosePrompt(true);
-            else onClose();
-          }}
-          aria-label="Close"
-          className="w-11 h-11 rounded-full flex items-center justify-center"
-        >
-          <X size={22} />
-        </button>
-        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              if (body.trim() || attached.length) setClosePrompt(true);
+              else onClose();
+            }}
+            aria-label="Close"
+            className="w-11 h-11 rounded-full flex items-center justify-center"
+          >
+            <X size={22} />
+          </button>
+          <h1 className="text-[15px] font-bold truncate px-2">
+            {mode === "question" ? "Ask a Question" : "Share Experience"}
+          </h1>
+          <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => {
@@ -909,7 +934,7 @@ export function AskAndExperienceFlow({
                 </button>
               </div>
               <div className="text-right">
-                <span className="block text-[12.5px] tabular-nums text-[#6B6B6B]">{visibleCount} / 1,000</span>
+                <span className="block text-[12.5px] tabular-nums text-[#6B6B6B]">{formatComposeCount(visibleCount)} / 1,000</span>
                 {plainLength < POST_BODY_MIN ? (
                   <span className="block text-[12px] text-[#6B6B6B]">{POST_BODY_MIN_HINT}</span>
                 ) : null}
