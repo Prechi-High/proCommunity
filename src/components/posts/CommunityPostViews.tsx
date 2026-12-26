@@ -42,7 +42,11 @@ export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
           <PostTagStack tags={post.tags} />
         </div>
       ) : null}
-      <CountRow answers={post.answerCount} likes={post.likeCount} shares={post.shareCount} />
+      <CountRow
+        answers={post.type === "question" ? post.answerCount : null}
+        likes={post.likeCount}
+        shares={post.shareCount}
+      />
     </article>
   );
 }
@@ -195,13 +199,14 @@ export function CommunityPostDetail({ id }: { id: string }) {
         />
       ) : null}
       <CountRow
-        answers={post.answerCount}
+        answers={post.type === "question" ? post.answerCount : null}
         likes={post.likeCount}
         shares={post.shareCount}
         onLike={() => void reactToCommunityPost(post.id, "like").then(setPost)}
         onShare={() => void reactToCommunityPost(post.id, "share").then(setPost)}
       />
 
+      {post.type === "question" ? (
       <section className="space-y-3">
         {post.answers.map((answer) => (
           <article key={answer.id} className="border-b border-[#EFEAEA] pb-3 space-y-1">
@@ -221,7 +226,9 @@ export function CommunityPostDetail({ id }: { id: string }) {
           </article>
         ))}
       </section>
+      ) : null}
 
+      {post.type === "question" ? (
       <form
         className="fixed bottom-0 left-0 right-0 bg-white dark:bg-[#0A0607] border-t border-[#E8E7E5] p-3 space-y-2"
         onSubmit={(event) => {
@@ -268,6 +275,7 @@ export function CommunityPostDetail({ id }: { id: string }) {
           className="w-full h-11 px-3 rounded-full bg-[#F4F1F1] text-[12px] outline-none"
         />
       </form>
+      ) : null}
     </div>
   );
 }
