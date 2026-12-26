@@ -1,26 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Bell, MoreHorizontal } from "lucide-react";
-import { CircleBackgroundMedia } from "@/components/circles/CircleBackgroundMedia";
+import { ArrowLeft, BadgeCheck, Bell, ChevronRight, MoreHorizontal, Play, Users } from "lucide-react";
 import { CircleContentThread } from "@/components/circles/CircleContentThread";
 import { CircleActivityDetail } from "@/components/circles/CircleActivityDetail";
+import { CircleEnter } from "@/components/circles/CircleEnter";
 import { CircleJourneyDetail } from "@/components/circles/CircleJourneyDetail";
 import { CircleLiveHub } from "@/components/circles/CircleLiveHub";
+import { CircleMomentStage } from "@/components/circles/CircleMomentStage";
 import { dateRange, programDay, useSignedMedia } from "@/components/circles/circleDetailUi";
 import { CircleManage } from "@/components/circles/CircleManage";
 import { CircleMomentComposer } from "@/components/circles/CircleMomentComposer";
 import { MomentThumb } from "@/components/moments/MomentThumb";
 import { RoutineTracker } from "@/components/routine/RoutineTracker";
-import {
-  ErrorNote,
-  Skeleton,
-  card,
-  muted,
-  primaryButton,
-  refreshStoreRoutines,
-  secondaryButton,
-} from "@/components/routine/routineUi";
+import { ErrorNote, Skeleton, refreshStoreRoutines, secondaryButton } from "@/components/routine/routineUi";
 import * as circleService from "@/services/circleService";
+import { circleOwnerVerified } from "@/services/circleMomentThreadService";
 import {
+  getCircleAnalytics,
   getCircleContentSettings,
   getCircleIdentity,
   getCirclePreview,
@@ -54,6 +49,22 @@ async function programCounts(circleId: string) {
   return data as Record<"journeys" | "routines", Record<string, number>>;
 }
 
+function ago(iso: string) {
+  const ms = Date.now() - new Date(iso).getTime();
+  const mins = Math.max(1, Math.round(ms / 60000));
+  if (mins < 60) return `${mins}m`;
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return `${hours}h`;
+  return `${Math.round(hours / 24)}d`;
+}
+
+function momentLabel(moment: CircleMoment, ownerId: string) {
+  if (moment.author_id === ownerId) return "Creator";
+  const words = (moment.body ?? "").trim().split(/\s+/).filter(Boolean);
+  if (words[0]) return words[0].slice(0, 10);
+  return moment.authorName.split(" ")[0] || "Moment";
+}
+
 export function CircleHome({ circleId }: { circleId: string }) {
   const popContext = useNavigationStore((s) => s.popTabContext);
   const navigateContext = useUnmaskStore((s) => s.navigateContext);
@@ -85,6 +96,17 @@ export function CircleHome({ circleId }: { circleId: string }) {
   const [momentContext, setMomentContext] = useState<{ activityId?: string; circleJourneyId?: string; journeyId?: string }>({});
   const [settings, setSettings] = useState<ContentSettings>({ questions: true, experiences: true, moments: true });
   const [refreshKey, setRefreshKey] = useState(0);
+  const [verified, setVerified] = useState(false);
+  const [entered, setEntered] = useState(() => {
+    try {
+      return sessionStorage.getItem(`circle-entered:${circleId}`) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const [journeyPage, setJourneyPage] = useState(0);
+  const [showAllJourneys, setShowAllJourneys] = useState(false);
+  const [showActivities, setShowActivities] = useState(false);
   const view = useCircleViewStore((s) => topCircleView(s, circleId));
   const screen = useCircleViewStore((s) => circleScreen(s, circleId));
   const openView = useCircleViewStore((s) => s.open);
@@ -95,6 +117,9 @@ export function CircleHome({ circleId }: { circleId: string }) {
   const avatar = useSignedMedia(circle?.avatar_path || circle?.cover_path);
   const [trackingId, setTrackingId] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [ownerTab, setOwnerTab] = useState<"overview" | "manage" | "community">("overview");
+  const [ownerStats, setOwnerStats] = useState<Record<string, number> | null>(null);
+  const [manageStart, setManageStart] = useState<"journey" | "routine" | "moment" | null>(null);
 
   const loadSeq = useRef(0);
   const load = useCallback(async () => {
@@ -105,7 +130,6 @@ export function CircleHome({ circleId }: { circleId: string }) {
       const identity = await getCircleIdentity(circleId);
       if (stale()) return;
       if (!identity) {
-        // Signed-out callers are refused, which leaves the unavailable message.
         const preview = await getCirclePreview(circleId).catch(() => null);
         if (stale()) return;
         setCircle(preview);
@@ -117,13 +141,14 @@ export function CircleHome({ circleId }: { circleId: string }) {
       }
       setPreviewOnly(false);
       setCircle(identity);
-      const [member, journeyRows, programRows, momentRows, contentRows, programTotals] = await Promise.all([
+      const [member, journeyRows, programRows, momentRows, contentRows, programTotals, ownerVerified] = await Promise.all([
         isAuthenticated ? circleService.getMyCircleMembership(circleId) : Promise.resolve(null),
         listCircleJourneys(circleId),
         listCircleRoutines(circleId),
         listCircleMoments(circleId, feedLimit).catch(() => [] as CircleMoment[]),
         circleService.listCircleQuestionsAndExperiences(circleId, feedLimit).catch(() => []),
         isAuthenticated ? programCounts(circleId) : Promise.resolve({ journeys: {}, routines: {} }),
+        isAuthenticated ? circleOwnerVerified(circleId).catch(() => false) : Promise.resolve(false),
       ]);
       if (stale()) return;
       setMembership(member?.status ?? null);
@@ -133,6 +158,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
       setMoments(momentRows);
       setContent(contentRows.map((row) => ({ id: row.id, body: row.body ?? null, type: row.type, createdAt: row.created_at, routineId: row.routine_id ?? null })));
       setCounts(programTotals);
+      setVerified(ownerVerified);
       if (member?.status === "active") {
         const next = await getCircleContentSettings(circleId).catch(() => null);
         if (next && !stale()) setSettings(next);
@@ -155,7 +181,6 @@ export function CircleHome({ circleId }: { circleId: string }) {
       .catch(() => setMeta(new Map()));
   }, [profileId, routines]);
 
-  // Posting from a detail screen happens in a sheet; refresh once it closes.
   const wasPosting = useRef(false);
   useEffect(() => {
     if (wasPosting.current && !contentComposerOpen) {
@@ -216,24 +241,6 @@ export function CircleHome({ circleId }: { circleId: string }) {
       setTrackingId(routineId);
     }, "Could not open today's routine.");
 
-  const trackedActions = (routineId: string) => {
-    const status = meta.get(routineId)?.status;
-    return (
-      <div className="flex gap-2">
-        {status === "active" ? (
-          <button type="button" disabled={busy} onClick={() => checkIn(routineId)} className={primaryButton}>
-            Check in
-          </button>
-        ) : null}
-        <button type="button" onClick={() => viewRoutine(routineId)} className={`${secondaryButton} shrink-0`}>
-          View my routine
-        </button>
-      </div>
-    );
-  };
-
-  // Each source returns its newest `feedLimit` rows, so only the newest
-  // `feedLimit` of the merged list is guaranteed to have no gaps.
   const merged = [
     ...moments.map((moment) => ({ kind: "moment" as const, id: moment.id, at: moment.created_at, moment })),
     ...content.map((item) => ({ kind: "content" as const, id: item.id, at: item.createdAt, item })),
@@ -244,18 +251,31 @@ export function CircleHome({ circleId }: { circleId: string }) {
     .filter((entry) => {
       if (filter === "all") return true;
       if (filter === "questions") return entry.kind === "content" && entry.item.type === "question";
-      if (filter === "progress") return entry.kind === "moment" && Boolean(entry.moment.routine_id || entry.moment.journey_id);
+      if (filter === "progress") return entry.kind === "moment" && Boolean(entry.moment.routine_id || entry.moment.journey_id || entry.moment.circle_journey_id);
       return entry.kind === "moment" || entry.item.type === "experience";
     });
 
   const tracking = routines.find((routine) => routine.id === trackingId);
   const isMember = membership === "active";
   const canManage = role === "owner" || role === "moderator";
+  useEffect(() => {
+    if (!canManage) {
+      setOwnerStats(null);
+      return;
+    }
+    getCircleAnalytics(circleId, 30)
+      .then(setOwnerStats)
+      .catch(() => setOwnerStats(null));
+  }, [canManage, circleId, refreshKey]);
   const trackedInJourney = screen?.kind === "journey" ? trackedRoutine((item) => item.circleJourneyId === screen.id) : undefined;
+  const currentJourneys = journeys.filter((journey) => journey.status === "active" || journey.status === "scheduled" || journey.status === "paused");
+  const pastJourneys = journeys.filter((journey) => journey.status === "ended");
+  const journeySlides = [...currentJourneys, ...pastJourneys];
+  const watching = view?.kind === "watch" ? moments.find((moment) => moment.id === view.id) : null;
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-[480px] space-y-3 p-4">
+      <div className="mx-auto min-h-[100dvh] max-w-[480px] space-y-3 bg-[#2A0A1A] p-4">
         <Skeleton className="h-64" />
         <Skeleton />
         <Skeleton />
@@ -264,7 +284,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
   }
   if (error || !circle) {
     return (
-      <div className="mx-auto max-w-[480px] space-y-3 px-4 py-10">
+      <div className="mx-auto min-h-[100dvh] max-w-[480px] space-y-3 bg-[#2A0A1A] px-4 py-10 text-white">
         <ErrorNote message={error || "Circle unavailable"} onRetry={() => void load()} />
         <button type="button" onClick={popContext} className={`${secondaryButton} w-full`}>
           Back
@@ -273,44 +293,66 @@ export function CircleHome({ circleId }: { circleId: string }) {
     );
   }
 
+  if (!entered && !view) {
+    return (
+      <CircleEnter
+        circle={circle}
+        onBack={popContext}
+        onEnter={() => {
+          try {
+            sessionStorage.setItem(`circle-entered:${circleId}`, "1");
+          } catch {
+            /* ignore */
+          }
+          setEntered(true);
+        }}
+      />
+    );
+  }
+
   return (
-    <div className="mx-auto min-h-screen max-w-[480px] pb-24 text-[#22070B] dark:text-[#F5F3F2]">
-      <div className="relative h-[300px] overflow-hidden rounded-[28px]">
-        <div className="absolute inset-0">
-          <CircleBackgroundMedia circleId={circleId} mode="circle-home" className="h-full w-full" suspended={Boolean(view) || Boolean(tracking)} />
-        </div>
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/30" />
-        <div className="relative z-10 flex items-start justify-between p-4 text-white">
-          <button type="button" aria-label="Back" onClick={popContext} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/35">
-            <ArrowLeft size={18} />
+    <div className="relative mx-auto min-h-[100dvh] max-w-[480px] bg-gradient-to-b from-[#2A0A1A] via-[#3A1228] to-[#4A1530] pb-16 text-white">
+      <header className="px-3 pb-2 pt-3">
+        <div className="flex items-center gap-2">
+          <button type="button" aria-label="Back" onClick={popContext} className="flex h-10 w-10 items-center justify-center">
+            <ArrowLeft size={20} />
           </button>
-          <div className="flex gap-2">
-            <button type="button" aria-label="Notifications" onClick={openNotifications} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/35">
-              <Bell size={17} />
-            </button>
-            <button type="button" aria-label="Circle menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/35">
-              <MoreHorizontal size={18} />
-            </button>
-          </div>
-        </div>
-        <div className="pointer-events-none absolute bottom-16 left-4 right-4 z-10 text-white">
-          <div className="flex items-center gap-3">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white/70 bg-[#690719] text-[18px] font-bold">
-              {avatar ? <img src={avatar} alt="" className="h-full w-full object-cover" /> : circle.name.charAt(0).toUpperCase()}
-            </span>
-            <div className="min-w-0">
-              <h1 className="font-editorial truncate text-[26px] font-bold leading-tight">{circle.name}</h1>
-              <p className="text-[13px] text-white/80">
-                {circle.member_count} member{circle.member_count === 1 ? "" : "s"} · {circle.visibility === "public" ? "Public" : "Private"}
-                {circle.category || circle.topic ? ` · ${circle.category || circle.topic}` : ""}
-              </p>
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#FF4FA0] bg-[#690719] text-[16px] font-bold shadow-[0_0_16px_rgba(255,79,160,0.45)]">
+            {avatar ? <img src={avatar} alt="" className="h-full w-full object-cover" /> : circle.name.charAt(0).toUpperCase()}
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1">
+              <h1 className="truncate text-[16px] font-bold">{circle.name}</h1>
+              {verified ? <BadgeCheck size={16} className="shrink-0 fill-[#FF4FA0] text-[#2A0A1A]" aria-label="Verified" /> : null}
             </div>
+            <p className="truncate text-[12px] text-white/70">
+              {circle.member_count} member{circle.member_count === 1 ? "" : "s"} · {circle.visibility === "public" ? "Public" : "Private"}
+            </p>
           </div>
+          <button type="button" aria-label="Notifications" onClick={openNotifications} className="flex h-10 w-10 items-center justify-center">
+            <Bell size={18} />
+          </button>
+          <button type="button" aria-label="Circle menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} className="flex h-10 w-10 items-center justify-center">
+            <MoreHorizontal size={18} />
+          </button>
         </div>
-      </div>
+      </header>
 
       {menuOpen ? (
-        <div className={`${card} mt-3 text-[13px]`}>
+        <div className="absolute right-3 top-14 z-20 w-52 rounded-[18px] border border-[#FFC7DC]/25 bg-[#2A0A1A]/95 p-3 text-[13px] shadow-xl">
+          {canManage ? (
+            <button type="button" className="block w-full py-2 text-left font-semibold" onClick={() => { setMenuOpen(false); openView(circleId, { kind: "manage", tab: "overview" }); }}>
+              Manage Circle
+            </button>
+          ) : null}
+          <button type="button" className="block w-full py-2 text-left font-semibold" onClick={() => { setShowActivities(true); setMenuOpen(false); }}>
+            Activities
+          </button>
+          {programs.length ? (
+            <button type="button" className="block w-full py-2 text-left font-semibold" onClick={() => { setShowAllJourneys(true); setMenuOpen(false); }}>
+              Circle routines
+            </button>
+          ) : null}
           <button
             type="button"
             className="block w-full py-2 text-left font-semibold"
@@ -324,7 +366,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
           {isMember && circle.owner_id !== profileId ? (
             <button
               type="button"
-              className="block w-full py-2 text-left font-semibold text-[#8B1E3C]"
+              className="block w-full py-2 text-left font-semibold text-[#FFC7DC]"
               onClick={() => {
                 setMenuOpen(false);
                 void run(async () => {
@@ -339,188 +381,265 @@ export function CircleHome({ circleId }: { circleId: string }) {
         </div>
       ) : null}
 
-      {circle.description ? <p className={`mt-3 text-[13px] ${muted}`}>{circle.description}</p> : null}
-      {canManage ? (
-        <button type="button" onClick={() => openView(circleId, { kind: "manage", tab: "overview" })} className={`${secondaryButton} mt-3 w-full`}>
-          Manage Circle
-        </button>
-      ) : null}
-      {actionError ? <div className="mt-3"><ErrorNote message={actionError} /></div> : null}
+      <div className="px-4">
+        {actionError ? <div className="mt-3"><ErrorNote message={actionError} /></div> : null}
 
-      {!isMember ? (
-        <div className={`${card} mt-4`}>
-          <p className="text-[14px] font-semibold">{membership === "pending" ? "Request pending" : "Join to participate"}</p>
-          <p className={`mt-1 text-[12px] ${muted}`}>
-            {circle.visibility === "private"
-              ? "Private Circles need the creator to approve your request."
-              : "Members can join Journeys, use routines, check in and post Moments."}
-          </p>
-          {membership !== "pending" ? (
-            <button type="button" disabled={busy} onClick={join} className={`${primaryButton} mt-3`}>
-              {circle.visibility === "private" ? "Request to join" : "Join Circle"}
-            </button>
-          ) : null}
-        </div>
-      ) : null}
+        {!isMember ? (
+          <div className="mt-4 rounded-[18px] border border-[#FFC7DC]/20 bg-white/5 p-4">
+            <p className="text-[14px] font-semibold">{membership === "pending" ? "Request pending" : "Join to participate"}</p>
+            <p className="mt-1 text-[12px] text-white/70">
+              {circle.visibility === "private" ? "Private Circles need the creator to approve your request." : "Members can join Journeys, use routines, check in and post Moments."}
+            </p>
+            {membership !== "pending" ? (
+              <button type="button" disabled={busy} onClick={join} className="mt-3 h-11 w-full rounded-full bg-[#FFC7DC] text-[13px] font-semibold text-[#2A0A1A]">
+                {circle.visibility === "private" ? "Request to join" : "Join Circle"}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
 
-      {previewOnly ? null : (
-      <>
-      <section className="mt-5">
-        <h2 className="text-[16px] font-bold">Moments</h2>
-        <div className="mt-3 flex gap-3 overflow-x-auto pb-1">
-          {isMember && (settings.moments || canManage) ? (
-            <button type="button" onClick={() => openMoment()} className="flex w-16 shrink-0 flex-col items-center gap-1">
-              <span className="flex h-14 w-14 items-center justify-center rounded-full border border-dashed border-[#C9A0A8] text-[22px]">+</span>
-              <span className="text-[11px]">Add</span>
-            </button>
-          ) : null}
-          {moments.slice(0, 8).map((moment) => (
-            <div key={moment.id} className="flex w-16 shrink-0 flex-col items-center gap-1">
-              <span className="h-14 w-14 overflow-hidden rounded-full border-2 border-[#D6336C] bg-[#FBE9EE] dark:bg-[#211216]">
-                {moment.media[0] ? (
-                  <MomentThumb
-                    src={moment.media[0].url}
-                    mediaType={moment.media[0].media_type}
-                    alt=""
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <span aria-hidden className="flex h-full w-full items-center justify-center text-[18px] font-bold text-[#B0194A]">
-                    {moment.authorName.charAt(0).toUpperCase()}
-                  </span>
-                )}
-              </span>
-              <span className="w-full truncate text-center text-[11px]">{moment.authorName}</span>
-            </div>
-          ))}
-        </div>
-        {moments.length === 0 ? <p className={`mt-2 text-[12px] ${muted}`}>No Moments yet. Be the first to share what&apos;s happening.</p> : null}
-      </section>
-
-      <section className="mt-6">
-        <h2 className="text-[16px] font-bold">Journeys in this Circle</h2>
-        {journeys.length === 0 ? (
-          <p className={`mt-2 text-[13px] ${muted}`}>No journeys yet.</p>
-        ) : (
-          <div className="mt-3 flex gap-3 overflow-x-auto">
-            {journeys.map((journey) => (
-              <JourneyCard
-                key={journey.id}
-                journey={journey}
-                participants={counts.journeys[journey.id] ?? 0}
-                joined={Boolean(trackedRoutine((item) => item.circleJourneyId === journey.id))}
-                onOpen={() => openView(circleId, { kind: "journey", id: journey.id })}
-              />
+        {canManage ? (
+          <div className="mt-3 grid grid-cols-3 gap-1 rounded-full bg-white/10 p-1">
+            {(["overview", "manage", "community"] as const).map((item) => (
+              <button
+                key={item}
+                type="button"
+                onClick={() => {
+                  setOwnerTab(item);
+                  if (item === "manage") openView(circleId, { kind: "manage", tab: "overview" });
+                }}
+                className={`h-9 rounded-full text-[13px] font-semibold capitalize ${ownerTab === item ? "bg-[#FFC7DC] text-[#2A0A1A]" : "text-white/80"}`}
+              >
+                {item}
+              </button>
             ))}
           </div>
-        )}
-      </section>
+        ) : null}
 
-      {programs.length ? (
-        <section className="mt-6 space-y-3">
-          <h2 className="text-[16px] font-bold">Circle routines</h2>
-          {programs.map((program) => {
-            const tracked = trackedRoutine((item) => item.sourceCircleRoutineId === program.id);
-            return (
-              <article key={program.id} className={`${card} space-y-2`}>
-                <p className="text-[15px] font-bold">{program.name}</p>
-                <p className={`text-[12px] ${muted}`}>
-                  {(program.definition.products ?? []).length} {(program.definition.products ?? []).length === 1 ? "product" : "products"}
-                  {program.duration_days ? ` · ${program.duration_days} days` : ""} · {counts.routines[program.id] ?? 0} tracking
+        {canManage && ownerTab === "overview" ? (
+          <section className="mt-4 space-y-4">
+            <div className="grid grid-cols-3 gap-2">
+              <div className="rounded-[18px] border border-white/10 bg-white/8 px-2 py-3 text-center">
+                <p className="text-[20px] font-bold tabular-nums">{circle.member_count}</p>
+                <p className="text-[11px] text-white/70">Members</p>
+              </div>
+              <div className="rounded-[18px] border border-white/10 bg-white/8 px-2 py-3 text-center">
+                <p className="text-[20px] font-bold tabular-nums">{ownerStats?.journeyParticipants ?? 0}</p>
+                <p className="text-[11px] text-white/70">Active</p>
+              </div>
+              <div className="rounded-[18px] border border-white/10 bg-white/8 px-2 py-3 text-center">
+                <p className="text-[20px] font-bold tabular-nums">
+                  {circle.member_count > 0 ? Math.round(((ownerStats?.journeyParticipants ?? 0) / circle.member_count) * 100) : 0}%
                 </p>
-                {tracked ? (
-                  trackedActions(tracked.id)
-                ) : isMember ? (
-                  <button type="button" onClick={() => startSetup({ programRoutineId: program.id })} className={primaryButton}>
-                    Use This Routine
+                <p className="text-[11px] text-white/70">Participation</p>
+              </div>
+            </div>
+            <div>
+              <h2 className="text-[16px] font-bold">Quick Actions</h2>
+              <div className="mt-2 space-y-2">
+                {(
+                  [
+                    ["journey", "Create Journey"],
+                    ["routine", "Create Routine"],
+                    ["moment", "Create Moment"],
+                  ] as Array<["journey" | "routine" | "moment", string]>
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => {
+                      setManageStart(key);
+                      openView(circleId, { kind: "manage", tab: "overview" });
+                    }}
+                    className="flex h-12 w-full items-center justify-between rounded-[16px] border border-white/10 bg-white/8 px-4 text-[14px] font-semibold"
+                  >
+                    {label}
+                    <span aria-hidden>›</span>
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => openView(circleId, { kind: "manage", tab: "settings" })}
+                  className="flex h-12 w-full items-center justify-between rounded-[16px] border border-white/10 bg-white/8 px-4 text-[14px] font-semibold"
+                >
+                  Circle Settings
+                  <span aria-hidden>›</span>
+                </button>
+              </div>
+            </div>
+          </section>
+        ) : null}
+
+        {previewOnly || (canManage && ownerTab === "overview") ? null : (
+          <>
+            <section className="mt-4">
+              <h2 className="text-[16px] font-bold">Moments</h2>
+              <div className="mt-3 flex gap-3 overflow-x-auto pb-1">
+                {isMember && (settings.moments || canManage) ? (
+                  <button type="button" onClick={() => openMoment()} className="flex w-[74px] shrink-0 flex-col items-center gap-1">
+                    <span className="flex h-[68px] w-[68px] items-center justify-center rounded-full border-2 border-[#FF4FA0] text-[28px] text-[#FFC7DC] shadow-[0_0_14px_rgba(255,79,160,0.45)]">+</span>
+                    <span className="text-[12px] text-white/90">Add</span>
                   </button>
                 ) : null}
-              </article>
-            );
-          })}
-        </section>
-      ) : null}
+                {moments.slice(0, 12).map((moment) => (
+                  <button key={moment.id} type="button" onClick={() => openView(circleId, { kind: "watch", id: moment.id })} className="flex w-[74px] shrink-0 flex-col items-center gap-1">
+                    <span className="h-[68px] w-[68px] rounded-full border-2 border-[#FF4FA0] p-[3px] shadow-[0_0_14px_rgba(255,79,160,0.4)]">
+                      <span className="block h-full w-full overflow-hidden rounded-full bg-[#3A1228]">
+                        {moment.media[0] ? (
+                          <MomentThumb
+                            src={moment.media[0].url}
+                            mediaType={moment.media[0].media_type}
+                            alt=""
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <span className="flex h-full w-full items-center justify-center text-[18px] font-bold text-[#FFC7DC]">{moment.authorName.charAt(0).toUpperCase()}</span>
+                        )}
+                      </span>
+                    </span>
+                    <span className="w-full truncate text-center text-[12px] text-white/90">{momentLabel(moment, circle.owner_id)}</span>
+                  </button>
+                ))}
+              </div>
+              {moments.length === 0 ? <p className="mt-2 text-[12px] text-white/65">No Moments yet.</p> : null}
+            </section>
 
-      <section className="mt-6 space-y-3">
-        <h2 className="text-[16px] font-bold">Activities &amp; stories</h2>
-        <CircleLiveHub circleId={circleId} embedded revision={refreshKey} onOpenActivity={(id) => openView(circleId, { kind: "activity", id })} />
-      </section>
-
-      <section className="mt-6">
-        <h2 className="text-[16px] font-bold">What&apos;s happening</h2>
-        <div className="mt-3 flex gap-2 overflow-x-auto">
-          {(["all", "updates", "questions", "progress"] as FeedFilter[]).map((item) => (
-            <button
-              key={item}
-              type="button"
-              aria-pressed={filter === item}
-              onClick={() => setFilter(item)}
-              className={`h-9 rounded-full px-3 text-[12px] font-semibold ${filter === item ? "bg-[#690719] text-white" : "bg-[#F4EEEE] dark:bg-[#1A1012]"}`}
-            >
-              {item[0].toUpperCase() + item.slice(1)}
-            </button>
-          ))}
-        </div>
-        <div className="mt-3 space-y-3">
-          {feed.length === 0 ? (
-            <p className={`text-[13px] ${muted}`}>Nothing happening yet.</p>
-          ) : (
-            feed.map((entry) =>
-              entry.kind === "moment" ? (
-                <article key={entry.id} className="overflow-hidden rounded-[22px] border border-[#EFE2E2] dark:border-[#261C1F]">
-                  {entry.moment.media[0] ? (
-                    entry.moment.media[0].media_type === "video" ? (
-                      <video src={entry.moment.media[0].url} controls preload="metadata" playsInline className="max-h-72 w-full object-cover" />
-                    ) : (
-                      <img src={entry.moment.media[0].url} alt="" loading="lazy" className="max-h-72 w-full object-cover" />
-                    )
+            <section className="mt-6">
+              <div className="flex items-center justify-between">
+                <h2 className="text-[16px] font-bold">Journeys in This Circle</h2>
+                <button type="button" onClick={() => setShowAllJourneys((open) => !open)} className="flex items-center text-[13px] font-semibold text-white">
+                  View All <ChevronRight size={16} />
+                </button>
+              </div>
+              {journeySlides.length === 0 ? (
+                <p className="mt-2 text-[13px] text-white/65">No journeys yet.</p>
+              ) : (
+                <>
+                  <div
+                    className="mt-3 flex gap-3 overflow-x-auto pb-2"
+                    onScroll={(event) => {
+                      const width = event.currentTarget.clientWidth || 1;
+                      setJourneyPage(Math.round(event.currentTarget.scrollLeft / width));
+                    }}
+                  >
+                    {currentJourneys.map((journey) => (
+                      <CurrentJourneyCard
+                        key={journey.id}
+                        journey={journey}
+                        participants={counts.journeys[journey.id] ?? 0}
+                        onOpen={() => openView(circleId, { kind: "journey", id: journey.id })}
+                      />
+                    ))}
+                    {pastJourneys.map((journey) => (
+                      <PastJourneyCard
+                        key={journey.id}
+                        journey={journey}
+                        participants={counts.journeys[journey.id] ?? 0}
+                        onOpen={() => openView(circleId, { kind: "journey", id: journey.id })}
+                      />
+                    ))}
+                  </div>
+                  {journeySlides.length > 1 ? (
+                    <div className="mt-1 flex justify-center gap-1.5">
+                      {journeySlides.map((journey, index) => (
+                        <span key={journey.id} className={`rounded-full ${index === journeyPage ? "h-2 w-2 bg-[#FF4FA0]" : "h-1.5 w-1.5 bg-white/30"}`} />
+                      ))}
+                    </div>
                   ) : null}
-                  <div className="p-3">
-                    <p className="text-[12px] font-semibold">{entry.moment.authorName}</p>
-                    <p className="mt-1 text-[14px]">{entry.moment.body}</p>
-                    {entry.moment.circle_journey_id || entry.moment.product_id ? (
-                      <div className="mt-2 flex flex-wrap gap-2 text-[11px] font-semibold text-[#B0194A]">
-                        {entry.moment.circle_journey_id ? (
-                          <span className="rounded-full bg-[#FBE9EE] px-2.5 py-1 dark:bg-[#211216]">
-                            {journeys.find((journey) => journey.id === entry.moment.circle_journey_id)?.title ?? "Journey"}
-                          </span>
-                        ) : null}
-                        {entry.moment.product_id ? (
-                          <button
-                            type="button"
-                            onClick={() => navigateContext({ type: "product", id: entry.moment.product_id as string })}
-                            className="rounded-full bg-[#FBE9EE] px-2.5 py-1 dark:bg-[#211216]"
-                          >
-                            View product
+                </>
+              )}
+              {showAllJourneys ? (
+                <div className="mt-3 space-y-2">
+                  {journeys.map((journey) => (
+                    <button key={journey.id} type="button" onClick={() => openView(circleId, { kind: "journey", id: journey.id })} className="flex w-full items-center justify-between rounded-[16px] border border-[#FFC7DC]/20 bg-white/5 px-3 py-3 text-left">
+                      <span>
+                        <span className="block text-[14px] font-semibold">{journey.title}</span>
+                        <span className="block text-[12px] text-white/65">{journey.status === "ended" ? "Past journey" : "Current journey"} · {counts.journeys[journey.id] ?? 0} participating</span>
+                      </span>
+                      <ChevronRight size={16} />
+                    </button>
+                  ))}
+                  {programs.map((program) => {
+                    const tracked = trackedRoutine((item) => item.sourceCircleRoutineId === program.id);
+                    return (
+                      <div key={program.id} className="rounded-[16px] border border-[#FFC7DC]/20 bg-white/5 px-3 py-3">
+                        <p className="text-[14px] font-semibold">{program.name}</p>
+                        <p className="text-[12px] text-white/65">
+                          {(program.definition.products ?? []).length} products · {counts.routines[program.id] ?? 0} tracking
+                        </p>
+                        {tracked ? (
+                          <button type="button" onClick={() => viewRoutine(tracked.id)} className="mt-2 text-[12px] font-semibold text-[#FFC7DC]">
+                            View my routine
+                          </button>
+                        ) : isMember ? (
+                          <button type="button" onClick={() => startSetup({ programRoutineId: program.id })} className="mt-2 text-[12px] font-semibold text-[#FFC7DC]">
+                            Use This Routine
                           </button>
                         ) : null}
                       </div>
-                    ) : null}
-                  </div>
-                </article>
-              ) : (
-                <article key={entry.id} className="rounded-[22px] border border-[#EFE2E2] p-3 dark:border-[#261C1F]">
-                  <p className={`text-[11px] font-semibold uppercase ${muted}`}>{entry.item.type}</p>
-                  <p className="mt-1 text-[14px]">{entry.item.body}</p>
-                  <CircleContentThread
-                    contentId={entry.item.id}
-                    routineId={entry.item.routineId}
-                    canSuggest={canManage}
-                    canReply={isMember}
-                  />
-                </article>
-              ),
-            )
-          )}
-          {hasOlder ? (
-            <button type="button" onClick={() => setFeedLimit((limit) => limit + FEED_PAGE)} className={`${secondaryButton} w-full`}>
-              Show older
-            </button>
-          ) : null}
-        </div>
-      </section>
-      </>
-      )}
+                    );
+                  })}
+                </div>
+              ) : null}
+            </section>
+
+            {showActivities ? (
+              <section className="mt-6 space-y-3">
+                <h2 className="text-[16px] font-bold">Activities</h2>
+                <CircleLiveHub circleId={circleId} embedded revision={refreshKey} onOpenActivity={(id) => openView(circleId, { kind: "activity", id })} />
+              </section>
+            ) : null}
+
+            <section className="mt-6">
+              <h2 className="text-[16px] font-bold">What&apos;s Happening</h2>
+              <div className="mt-3 flex gap-2">
+                {(["all", "updates", "questions", "progress"] as FeedFilter[]).map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    aria-pressed={filter === item}
+                    onClick={() => setFilter(item)}
+                    className={`h-9 shrink-0 rounded-full px-3 text-[12px] font-semibold ${filter === item ? "bg-[#FFC7DC] text-[#2A0A1A]" : "border border-white/15 bg-white/5 text-white"}`}
+                  >
+                    {item[0].toUpperCase() + item.slice(1)}
+                  </button>
+                ))}
+              </div>
+              <div className="mt-3 space-y-4">
+                {feed.length === 0 ? (
+                  <p className="text-[13px] text-white/65">Nothing happening yet.</p>
+                ) : (
+                  feed.map((entry) =>
+                    entry.kind === "moment" ? (
+                      <FeedMomentCard
+                        key={entry.id}
+                        moment={entry.moment}
+                        ownerId={circle.owner_id}
+                        journey={journeys.find((journey) => journey.id === entry.moment.circle_journey_id) ?? null}
+                        participants={entry.moment.circle_journey_id ? (counts.journeys[entry.moment.circle_journey_id] ?? 0) : 0}
+                        onOpen={() => openView(circleId, { kind: "watch", id: entry.moment.id })}
+                        onOpenJourney={(id) => openView(circleId, { kind: "journey", id })}
+                        onOpenProduct={(id) => navigateContext({ type: "product", id })}
+                      />
+                    ) : (
+                      <article key={entry.id} className="rounded-[22px] border border-[#FFC7DC]/20 bg-[#2A0A1A]/70 p-3 text-white">
+                        <p className="text-[11px] font-semibold uppercase text-white/60">{entry.item.type}</p>
+                        <p className="mt-1 text-[14px]">{entry.item.body}</p>
+                        <CircleContentThread contentId={entry.item.id} routineId={entry.item.routineId} canSuggest={canManage} canReply={isMember} />
+                      </article>
+                    ),
+                  )
+                )}
+                {hasOlder ? (
+                  <button type="button" onClick={() => setFeedLimit((limit) => limit + FEED_PAGE)} className={`${secondaryButton} w-full`}>
+                    Show older
+                  </button>
+                ) : null}
+              </div>
+            </section>
+          </>
+        )}
+      </div>
 
       {screen?.kind === "journey" ? (
         <CircleJourneyDetail
@@ -536,7 +655,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
             closeView();
             void load();
           }}
-          onSetup={(circleJourneyId) => startSetup({ circleJourneyId })}
+          onSetup={(circleJourneyId, programRoutineId) => startSetup({ circleJourneyId, programRoutineId })}
           onCheckIn={checkIn}
           onViewRoutine={viewRoutine}
           onMoment={(circleJourneyId, journeyId) => openMoment({ circleJourneyId, journeyId: journeyId ?? undefined })}
@@ -565,7 +684,9 @@ export function CircleHome({ circleId }: { circleId: string }) {
         <CircleManage
           circleId={circleId}
           tab={screen.tab}
+          startForm={manageStart}
           onClose={() => {
+            setManageStart(null);
             closeView();
             void load();
           }}
@@ -584,22 +705,41 @@ export function CircleHome({ circleId }: { circleId: string }) {
         />
       ) : null}
 
+      {watching ? (
+        <CircleMomentStage
+          circleId={circleId}
+          moment={watching}
+          ownerId={circle.owner_id}
+          canManage={canManage}
+          isMember={isMember}
+          journeys={journeys}
+          onClose={closeView}
+          onOpenJourney={(id) => {
+            closeView();
+            openView(circleId, { kind: "journey", id });
+          }}
+        />
+      ) : null}
+
       {tracking ? (
-        <RoutineTracker routine={tracking} meta={meta.get(tracking.id)} onClose={() => setTrackingId(null)} />
+        <RoutineTracker
+          routine={tracking}
+          meta={meta.get(tracking.id)}
+          onClose={() => setTrackingId(null)}
+          onOpenCircle={() => setTrackingId(null)}
+        />
       ) : null}
     </div>
   );
 }
 
-function JourneyCard({
+function CurrentJourneyCard({
   journey,
   participants,
-  joined,
   onOpen,
 }: {
   journey: CircleJourneyProgram;
   participants: number;
-  joined: boolean;
   onOpen: () => void;
 }) {
   const cover = useSignedMedia(journey.cover_path);
@@ -608,25 +748,132 @@ function JourneyCard({
     <button
       type="button"
       onClick={onOpen}
-      className="relative min-w-[230px] overflow-hidden rounded-[22px] bg-gradient-to-br from-[#2A060D] to-[#690719] p-4 text-left text-white"
+      className="relative h-[168px] min-w-[72%] overflow-hidden rounded-[24px] border border-[#FF4FA0] bg-[#3A1228] p-4 text-left text-white shadow-[0_0_22px_rgba(255,79,160,0.45)]"
     >
-      {cover ? <img src={cover} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-45" /> : null}
-      <span className="relative block">
-        <span className="block text-[11px] uppercase tracking-wide text-white/70">{journey.status === "ended" ? "Past" : journey.status}</span>
-        <span className="mt-2 block text-[18px] font-bold">{journey.title}</span>
-        <span className="mt-1 block text-[12px] text-white/80">
-          {day && journey.status !== "ended"
-            ? `Day ${day}${journey.target_value ? ` of ${journey.target_value}` : ""}`
-            : journey.target_value
-              ? `${journey.target_value} days`
-              : "Ongoing"}{" "}
-          · {participants} participating
+      {cover ? <img src={cover} alt="" className="absolute inset-0 h-full w-full object-cover opacity-45" /> : null}
+      <span className="absolute inset-0 bg-gradient-to-t from-[#2A0A1A]/80 via-[#2A0A1A]/25 to-transparent" />
+      <span className="relative flex h-full flex-col">
+        <span className="inline-flex w-fit rounded-full bg-[#FFC7DC] px-2.5 py-1 text-[11px] font-semibold text-[#2A0A1A]">Current Journey</span>
+        <span className="mt-2 text-[22px] font-bold leading-tight">{journey.title}</span>
+        <span className="mt-1 text-[13px] text-white">
+          {day ? `Day ${day}${journey.target_value ? ` of ${journey.target_value}` : ""}` : journey.target_value ? `${journey.target_value} days` : "Ongoing"}
         </span>
-        <span className="block text-[11px] text-white/65">{dateRange(journey.start_at, journey.end_at)}</span>
-        <span className="mt-3 inline-block rounded-full bg-white/20 px-3 py-1 text-[12px] font-bold">
-          {journey.status === "ended" ? "View" : joined ? "Continue" : "View and join"}
+        <span className="mt-auto flex items-center justify-between text-[12px] text-white">
+          <span className="inline-flex items-center gap-1">
+            <Users size={14} />
+            {participants} participating
+          </span>
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FFC7DC] text-[#2A0A1A]">
+            <ChevronRight size={16} />
+          </span>
         </span>
       </span>
     </button>
+  );
+}
+
+function PastJourneyCard({
+  journey,
+  participants,
+  onOpen,
+}: {
+  journey: CircleJourneyProgram;
+  participants: number;
+  onOpen: () => void;
+}) {
+  const cover = useSignedMedia(journey.cover_path);
+  return (
+    <button type="button" onClick={onOpen} className="relative h-[148px] min-w-[58%] self-end overflow-hidden rounded-[20px] border border-[#FFC7DC]/50 bg-[#3A1228] p-3 text-left text-white">
+      {cover ? <img src={cover} alt="" className="absolute inset-0 h-full w-full object-cover opacity-40" /> : null}
+      <span className="absolute inset-0 bg-[#2A0A1A]/45" />
+      <span className="relative flex h-full flex-col">
+        <span className="inline-flex w-fit rounded-full bg-[#FFC7DC]/90 px-2 py-0.5 text-[10px] font-semibold text-[#2A0A1A]">Past Journey</span>
+        <span className="mt-2 text-[15px] font-bold leading-tight">{journey.title}</span>
+        <span className="mt-auto text-[11px] text-white/90">
+          {journey.target_value ? `${journey.target_value} days` : dateRange(journey.start_at, journey.end_at)} · {participants} joined
+        </span>
+      </span>
+    </button>
+  );
+}
+
+function FeedMomentCard({
+  moment,
+  ownerId,
+  journey,
+  participants,
+  onOpen,
+  onOpenJourney,
+  onOpenProduct,
+}: {
+  moment: CircleMoment;
+  ownerId: string;
+  journey: CircleJourneyProgram | null;
+  participants: number;
+  onOpen: () => void;
+  onOpenJourney: (id: string) => void;
+  onOpenProduct: (id: string) => void;
+}) {
+  const media = moment.media[0];
+  const [duration, setDuration] = useState<string | null>(null);
+  const day = journey ? programDay(journey.start_at, journey.target_value) : null;
+  const title = (moment.body ?? "").split("\n")[0] || moment.authorName;
+  const caption = (moment.body ?? "").includes("\n") ? (moment.body ?? "").split("\n").slice(1).join(" ") : moment.body;
+  return (
+    <article className="overflow-hidden rounded-[22px] border border-[#FF4FA0]/70 bg-[#2A0A1A]/80">
+      <button type="button" onClick={onOpen} className="relative block w-full bg-[#1A0610]">
+        {media?.media_type === "video" ? (
+          <video
+            src={media.url}
+            muted
+            playsInline
+            preload="auto"
+            className="h-[240px] w-full object-cover"
+            onLoadedMetadata={(event) => {
+              const seconds = Math.round(event.currentTarget.duration || 0);
+              setDuration(`${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`);
+              try {
+                event.currentTarget.currentTime = 0.1;
+              } catch {
+                /* poster frame is optional */
+              }
+            }}
+          />
+        ) : media ? (
+          <img src={media.url} alt="" className="h-[240px] w-full object-cover" />
+        ) : (
+          <div className="flex h-[180px] items-center justify-center bg-[#2A060D] px-6 text-center text-white">{moment.body}</div>
+        )}
+        {media ? (
+          <span className="absolute left-1/2 top-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/80 bg-[#3A1228]/55 text-white">
+            <Play size={22} fill="currentColor" />
+          </span>
+        ) : null}
+        <span className="absolute bottom-3 left-3 rounded-full bg-[#FFC7DC] px-3 py-1 text-[11px] font-semibold text-[#2A0A1A]">
+          {moment.author_id === ownerId ? "Creator Post" : "Member Post"} · {ago(moment.created_at)}
+        </span>
+        {duration ? <span className="absolute bottom-3 right-3 rounded-full bg-black/55 px-2 py-1 text-[11px] text-white">{duration}</span> : null}
+      </button>
+      <div className="p-3">
+        <p className="text-[18px] font-bold text-white">{title}</p>
+        {caption && caption !== title ? <p className="mt-1 text-[13px] text-white/80">{caption}</p> : null}
+        {journey ? (
+          <button type="button" onClick={() => onOpenJourney(journey.id)} className="mt-3 flex w-full items-center gap-2 rounded-[16px] bg-[#FFC7DC] px-3 py-3 text-left">
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[13px] font-bold text-[#2A0A1A]">{journey.title}</span>
+              <span className="block text-[12px] text-[#2A0A1A]/70">
+                {day ? `Day ${day}${journey.target_value ? ` of ${journey.target_value}` : ""}` : journey.target_value ? `${journey.target_value} days` : "Ongoing"} · {participants} participating
+              </span>
+            </span>
+            <ChevronRight size={16} className="text-[#2A0A1A]" />
+          </button>
+        ) : null}
+        {moment.product_id ? (
+          <button type="button" onClick={() => onOpenProduct(moment.product_id as string)} className="mt-2 text-[12px] font-semibold text-[#FFC7DC]">
+            View product
+          </button>
+        ) : null}
+      </div>
+    </article>
   );
 }

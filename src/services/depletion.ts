@@ -71,6 +71,97 @@ export function isNearFinish(estimatedFinishAt: string | Date | null | undefined
   return ms >= 0 && ms <= withinDays * 86_400_000;
 }
 
+export type UsageKind =
+  | "cleanser"
+  | "toner"
+  | "serum"
+  | "moisturizer"
+  | "sunscreen"
+  | "eye"
+  | "body_lotion"
+  | "body_wash"
+  | "shampoo"
+  | "conditioner"
+  | "lip"
+  | "mask"
+  | "other";
+
+const USE_ML: Record<UsageKind, number> = {
+  cleanser: 2,
+  toner: 1.5,
+  serum: 0.3,
+  moisturizer: 0.84,
+  sunscreen: 1.25,
+  eye: 0.05,
+  body_lotion: 3.45,
+  body_wash: 9.5,
+  shampoo: 9.56,
+  conditioner: 8,
+  lip: 0.01,
+  mask: 5,
+  other: 0.5,
+};
+
+const TYPICAL_SIZE_ML: Record<UsageKind, number> = {
+  cleanser: 150,
+  toner: 150,
+  serum: 30,
+  moisturizer: 50,
+  sunscreen: 50,
+  eye: 15,
+  body_lotion: 250,
+  body_wash: 250,
+  shampoo: 250,
+  conditioner: 200,
+  lip: 4,
+  mask: 50,
+  other: 50,
+};
+
+export function usageKindFromLabel(label: string | null | undefined): UsageKind {
+  const text = (label ?? "").toLowerCase();
+  if (/sun|spf/.test(text)) return "sunscreen";
+  if (/eye/.test(text)) return "eye";
+  if (/lip/.test(text)) return "lip";
+  if (/shampoo/.test(text)) return "shampoo";
+  if (/condition|hair mask/.test(text)) return "conditioner";
+  if (/body wash|shower|body cleanser/.test(text)) return "body_wash";
+  if (/body (lotion|cream|butter)|body care/.test(text)) return "body_lotion";
+  if (/mask/.test(text)) return "mask";
+  if (/cleanse|cleanser|face wash|foam/.test(text)) return "cleanser";
+  if (/toner|essence/.test(text)) return "toner";
+  if (/serum|ampoule|treatment|niacinamide|retin/.test(text)) return "serum";
+  if (/moistur|cream|lotion|balm/.test(text)) return "moisturizer";
+  return "other";
+}
+
+export function sizeToMl(sizeValue: number | null | undefined, sizeUnit: string | null | undefined): number | null {
+  if (sizeValue == null || !sizeUnit) return null;
+  const value = Number(sizeValue);
+  if (!Number.isFinite(value) || value <= 0) return null;
+  const unit = normalizeSizeUnit(sizeUnit);
+  if (unit === "ml" || unit === "g") return value;
+  if (unit === "l" || unit === "kg") return value * 1000;
+  if (unit === "cl") return value * 10;
+  if (unit === "oz" || unit === "fl oz") return value * 29.5735;
+  if (unit === "lb" || unit === "lbs") return value * 453.592;
+  return null;
+}
+
+/** Percent of the container used by one application. See docs/product-usage-estimates.md. */
+export function decreasePercentPerUse(input: {
+  kindLabel?: string | null;
+  sizeValue?: number | null;
+  sizeUnit?: string | null;
+  productName?: string | null;
+}): number {
+  const kind = usageKindFromLabel([input.kindLabel, input.productName].filter(Boolean).join(" "));
+  const sizeMl = sizeToMl(input.sizeValue ?? null, input.sizeUnit ?? null) ?? TYPICAL_SIZE_ML[kind];
+  const raw = (USE_ML[kind] / sizeMl) * 100;
+  const rounded = Math.round(raw * 10) / 10;
+  return Math.min(25, Math.max(0.2, rounded));
+}
+
 export function defaultDailyUsageFromFrequency(frequencyType?: string): number {
   switch (frequencyType) {
     case "twice_daily":

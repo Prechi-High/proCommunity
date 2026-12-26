@@ -6,6 +6,79 @@ const cors = {
   "Access-Control-Allow-Methods": "POST,OPTIONS",
 };
 
+const USE_ML: Record<string, number> = {
+  cleanser: 2,
+  toner: 1.5,
+  serum: 0.3,
+  moisturizer: 0.84,
+  sunscreen: 1.25,
+  eye: 0.05,
+  body_lotion: 3.45,
+  body_wash: 9.5,
+  shampoo: 9.56,
+  conditioner: 8,
+  lip: 0.01,
+  mask: 5,
+  other: 0.5,
+};
+const TYPICAL_ML: Record<string, number> = {
+  cleanser: 150,
+  toner: 150,
+  serum: 30,
+  moisturizer: 50,
+  sunscreen: 50,
+  eye: 15,
+  body_lotion: 250,
+  body_wash: 250,
+  shampoo: 250,
+  conditioner: 200,
+  lip: 4,
+  mask: 50,
+  other: 50,
+};
+
+function usageKind(label: string) {
+  const text = label.toLowerCase();
+  if (/sun|spf/.test(text)) return "sunscreen";
+  if (/eye/.test(text)) return "eye";
+  if (/lip/.test(text)) return "lip";
+  if (/shampoo/.test(text)) return "shampoo";
+  if (/condition|hair mask/.test(text)) return "conditioner";
+  if (/body wash|shower|body cleanser/.test(text)) return "body_wash";
+  if (/body (lotion|cream|butter)|body care/.test(text)) return "body_lotion";
+  if (/mask/.test(text)) return "mask";
+  if (/cleanse|cleanser|face wash|foam/.test(text)) return "cleanser";
+  if (/toner|essence/.test(text)) return "toner";
+  if (/serum|ampoule|treatment|niacinamide|retin/.test(text)) return "serum";
+  if (/moistur|cream|lotion|balm/.test(text)) return "moisturizer";
+  return "other";
+}
+
+function sizeToMl(value: number | null, unit: string | null) {
+  if (value == null || !unit || !Number.isFinite(value) || value <= 0) return null;
+  const u = unit.toLowerCase().trim();
+  if (u === "ml" || u === "g") return value;
+  if (u === "l" || u === "kg") return value * 1000;
+  if (u === "cl") return value * 10;
+  if (u === "oz" || u === "fl oz" || u === "fl. oz") return value * 29.5735;
+  return null;
+}
+
+async function estimateUseDecrement(db: ReturnType<typeof createClient>, routineProductId: string) {
+  const { data } = await db
+    .from("routine_products")
+    .select("variant_id, product_variants(size_value, size_unit, products(canonical_name, product_categories(name)))")
+    .eq("id", routineProductId)
+    .maybeSingle();
+  const variant: any = data?.product_variants;
+  const product: any = Array.isArray(variant?.products) ? variant.products[0] : variant?.products;
+  const category: any = Array.isArray(product?.product_categories) ? product.product_categories[0] : product?.product_categories;
+  const kind = usageKind(`${category?.name ?? ""} ${product?.canonical_name ?? ""}`);
+  const sizeMl = sizeToMl(variant?.size_value == null ? null : Number(variant.size_value), variant?.size_unit ?? null) ?? TYPICAL_ML[kind];
+  const raw = (USE_ML[kind] / sizeMl) * 100;
+  return Math.min(25, Math.max(0.2, Math.round(raw * 10) / 10));
+}
+
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -114,17 +187,17 @@ Deno.serve(async (req) => {
       if (typeof b.percent !== "number" || Number.isNaN(b.percent)) {
         return json({ error: "Numeric percent (0-100) is required for adjust." }, 400);
       }
-      afterPercent = Math.max(0, Math.min(100, Math.round(b.percent)));
+      afterPercent = Math.max(0, Math.min(100, Math.round(b.percent * 10) / 10));
     } else if (action === "used") {
-      const defaultUseDecrement = 4;
+      const defaultUseDecrement = await estimateUseDecrement(db, routineProductId);
       const decrement =
         typeof b.decrementPercent === "number" && b.decrementPercent > 0
           ? b.decrementPercent
           : defaultUseDecrement;
       if (typeof b.percent === "number") {
-        afterPercent = Math.max(0, Math.min(100, Math.round(b.percent)));
+        afterPercent = Math.max(0, Math.min(100, Math.round(b.percent * 10) / 10));
       } else {
-        afterPercent = Math.max(0, Math.min(100, Math.round(beforePercent - decrement)));
+        afterPercent = Math.max(0, Math.min(100, Math.round((beforePercent - decrement) * 10) / 10));
       }
     }
 

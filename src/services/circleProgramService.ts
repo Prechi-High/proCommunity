@@ -71,6 +71,8 @@ export type CircleMoment = {
   circle_journey_id: string | null;
   routine_id: string | null;
   product_id: string | null;
+  shelf_item_id: string | null;
+  pinned_at: string | null;
   body: string | null;
   visibility: string;
   created_at: string;
@@ -292,10 +294,11 @@ export async function listCircleMoments(circleId: string, limit = 40): Promise<C
   const { data, error } = await db
     .from("moments")
     .select(
-      "id, author_id, circle_id, activity_id, journey_id, circle_journey_id, routine_id, product_id, body, visibility, created_at",
+      "id, author_id, circle_id, activity_id, journey_id, circle_journey_id, routine_id, product_id, shelf_item_id, pinned_at, body, visibility, created_at",
     )
     .eq("circle_id", circleId)
     .eq("status", "published")
+    .order("pinned_at", { ascending: false, nullsFirst: false })
     .order("created_at", { ascending: false })
     .limit(limit);
   if (error) throw error;
@@ -330,6 +333,14 @@ export async function getCircleAnalytics(circleId: string, days: number) {
   const { data, error } = await client().rpc("get_circle_analytics", { p_circle_id: circleId, p_days: days });
   if (error) throw error;
   return data as Record<string, number>;
+}
+
+export type CircleAnalyticsPoint = { day: string; members: number; checkins: number };
+
+export async function getCircleAnalyticsSeries(circleId: string, days: number) {
+  const { data, error } = await client().rpc("get_circle_analytics_series", { p_circle_id: circleId, p_days: days });
+  if (error) throw error;
+  return (data ?? []) as CircleAnalyticsPoint[];
 }
 
 export async function getCircleAudience(circleId: string) {

@@ -78,6 +78,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const activeTabContext = tabContextStacks[activeTab];
   const activeRoute = activeTabContext.length === 0 ? activeTab : null;
+  const circleOpen = activeTabContext[activeTabContext.length - 1]?.type === "circle";
 
   return (
     <div className="min-h-screen bg-[#FFFFFF] dark:bg-[#0A0607] text-[#111111] dark:text-[#F5F3F2] flex flex-col lg:flex-row">
@@ -204,7 +205,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Main Column */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Quiet Mobile/Tablet Header (<= 52px high) */}
-        <header className="lg:hidden sticky top-0 z-30 h-[52px] px-4 flex items-center justify-between gap-4 bg-[#FFFFFF]/95 dark:bg-[#0A0607]/95 backdrop-blur-md border-b border-[#E8E7E5]/80 dark:border-[#261C1F]">
+        <header className={`${circleOpen ? "hidden" : "lg:hidden"} sticky top-0 z-30 h-[52px] px-4 flex items-center justify-between gap-4 bg-[#FFFFFF]/95 dark:bg-[#0A0607]/95 backdrop-blur-md border-b border-[#E8E7E5]/80 dark:border-[#261C1F]`}>
           <button
             type="button"
             aria-label="Go to Unmask Home"
@@ -270,11 +271,13 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         {/* Scrollable Content */}
         <main
-          className={`flex-1 w-full max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-10 pt-4 ${
-            activeTab === "profile" || activeTab === "home"
-              ? "pb-4"
-              : "pb-[112px]"
-          } lg:pb-12`}
+          className={`flex-1 w-full mx-auto ${
+            circleOpen
+              ? "max-w-none px-0 pt-0 pb-0"
+              : `max-w-[1160px] px-4 sm:px-6 lg:px-10 pt-4 ${
+                  activeTab === "profile" || activeTab === "home" ? "pb-4" : "pb-[112px]"
+                } lg:pb-12`
+          }`}
         >
           {children}
         </main>

@@ -13,9 +13,11 @@ type Props = {
   fallbackImage?: string;
   /** Another screen is covering the media. */
   suspended?: boolean;
+  /** Pause and mute buttons. The Circle entry screen leaves these off. */
+  chrome?: boolean;
 };
 
-export function CircleBackgroundMedia({ circleId, mode, className, fallbackImage, suspended = false }: Props) {
+export function CircleBackgroundMedia({ circleId, mode, className, fallbackImage, suspended = false, chrome = true }: Props) {
   const reducedMotion = useUnmaskStore((s) => s.settings.reducedMotion);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
@@ -111,7 +113,7 @@ export function CircleBackgroundMedia({ circleId, mode, className, fallbackImage
         <div className="absolute inset-0 bg-gradient-to-br from-[#4A1020] to-[#1A060A]" />
       )}
       <div className="absolute inset-0 bg-gradient-to-t from-[#14060A]/80 via-transparent to-[#14060A]/30" />
-      {mode === "circle-home" && showVideo ? (
+      {chrome && mode === "circle-home" && showVideo ? (
         <div className="absolute bottom-3 right-3 z-10 flex gap-2">
           <button
             type="button"
