@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BadgeCheck, BarChart3, Bell, Camera, CheckCircle2, ChevronRight, Clock, Flag, Layers, MessageCircle, MoreHorizontal, Pencil, Play, Settings, Users, Zap } from "lucide-react";
+import { BadgeCheck, BarChart3, Bell, Camera, CheckCircle2, ChevronRight, Clock, Flag, Layers, Bookmark, Heart, MessageCircle, MoreHorizontal, Pencil, Play, Repeat2, Settings, Users, Zap } from "lucide-react";
 import { CircleActivityDetail } from "@/components/circles/CircleActivityDetail";
 import { CircleBackgroundMedia } from "@/components/circles/CircleBackgroundMedia";
 import { CircleEnter } from "@/components/circles/CircleEnter";
@@ -909,22 +909,23 @@ function FeedPost({
   const journeyCover = useSignedMedia(journey?.cover_path || fallbackCover);
   const day = journey ? programDay(journey.start_at, journey.target_value) : null;
   return (
-    <article className="border-b border-white/10 py-4 text-white">
-      <div className="flex items-center gap-2">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#690719] text-[13px] font-bold">
+    <article className="border-b border-white/10 px-1 py-4 text-white">
+      <div className="flex items-center gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#690719] text-[14px] font-bold">
           {avatar ? <img src={avatar} alt="" className="h-full w-full object-cover" /> : name.charAt(0).toUpperCase()}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[14px] font-semibold">{name}</span>
-          <span className="block text-[12px] text-white/55">{time}</span>
+          <span className="block truncate text-[15px] font-semibold">{name}</span>
+          <span className="block text-[12px] text-white/50">{time}</span>
         </span>
+        <MoreHorizontal size={18} className="text-white/40" />
       </div>
       {type ? (
-        <span className="mt-2 inline-flex items-center rounded-full bg-[#FF4FA0] px-2 py-0.5 text-[11px] font-semibold text-white">
+        <span className="mt-2.5 inline-flex items-center rounded-full bg-[#FF4FA0] px-2.5 py-0.5 text-[11px] font-semibold text-white">
           {typeLabel(type)}
         </span>
       ) : null}
-      {body ? <p className="mt-2 whitespace-pre-wrap text-[15px] leading-snug">{body}</p> : null}
+      {body ? <p className="mt-2 whitespace-pre-wrap text-[15px] leading-relaxed">{body}</p> : null}
       {first ? (
         <button type="button" onClick={onOpen} className="relative mt-3 block w-full overflow-hidden rounded-[18px] bg-black">
           {first.media_type === "video" ? (
@@ -951,6 +952,12 @@ function FeedPost({
           <ChevronRight size={16} className="text-[#2A0A1A]" />
         </button>
       ) : null}
+      <div className="mt-3 flex items-center gap-5 text-white/55">
+        <span className="flex items-center gap-1"><MessageCircle size={16} /></span>
+        <span className="flex items-center gap-1"><Repeat2 size={16} /></span>
+        <span className="flex items-center gap-1"><Heart size={16} /></span>
+        <span className="ml-auto"><Bookmark size={16} /></span>
+      </div>
     </article>
   );
 }
