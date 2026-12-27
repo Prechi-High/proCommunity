@@ -13,6 +13,9 @@ import { MomentThumb } from "@/components/moments/MomentThumb";
 import { RoutineTracker } from "@/components/routine/RoutineTracker";
 import { ErrorNote, Skeleton, refreshStoreRoutines, secondaryButton } from "@/components/routine/routineUi";
 import * as circleService from "@/services/circleService";
+import { cachedMediaUrl } from "@/lib/mediaCache";
+import { ContextAttachmentPicker } from "@/components/circles/ContextAttachmentPicker";
+import { uploadCircleMedia } from "@/services/circleProgramService";
 import { getPublicProfiles } from "@/services/publicProfiles";
 import { circleOwnerVerified } from "@/services/circleMomentThreadService";
 import {
@@ -971,14 +974,7 @@ function FeedPost({
       {first ? (
         <div className="relative mt-3 w-full overflow-hidden rounded-[18px] bg-black">
           {first.media_type === "video" ? (
-            <video
-              src={first.url}
-              playsInline
-              controls
-              preload="metadata"
-              className="max-h-[420px] w-full object-contain"
-              onClick={(event) => event.stopPropagation()}
-            />
+            <CachedVideo src={first.url} cacheKey={first.url} className="max-h-[420px] w-full object-contain" />
           ) : (
             <img src={first.url} alt="" className="max-h-[420px] w-full object-contain" />
           )}
@@ -1002,6 +998,17 @@ function FeedPost({
 }
 
 
+
+function CachedVideo({ src, cacheKey, className }: { src: string; cacheKey: string; className?: string }) {
+  const [url, setUrl] = useState(src);
+  useEffect(() => {
+    let live = true;
+    void cachedMediaUrl(cacheKey, src).then((next) => { if (live) setUrl(next); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [src, cacheKey]);
+  return <video src={url} controls playsInline preload="metadata" className={className} onClick={(event) => event.stopPropagation()} />;
+}
+
 function PostActions({ contentId, onOpen }: { contentId?: string; onOpen: () => void }) {
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [mine, setMine] = useState<Set<string>>(new Set());
@@ -1014,6 +1021,9 @@ function PostActions({ contentId, onOpen }: { contentId?: string; onOpen: () => 
     void circleService.listCircleReactions([contentId]).then(({ counts: c, mine: m }) => {
       setCounts(c.get(contentId) ?? {});
       setMine(m.get(contentId) ?? new Set());
+    }).catch(() => undefined);
+    void circleService.listCircleContentReplies([contentId]).then((rows) => {
+      setReplies(rows.map((row) => ({ id: row.id, authorName: row.authorName, body: row.body })));
     }).catch(() => undefined);
   }, [contentId]);
 
@@ -1037,10 +1047,10 @@ function PostActions({ contentId, onOpen }: { contentId?: string; onOpen: () => 
   return (
     <div className="mt-3">
       <div className="flex items-center gap-5 text-white/70">
-        <button type="button" onClick={onOpen} className="flex items-center gap-1"><MessageCircle size={16} /> {counts.comment || replies.length || ""}</button>
-        <button type="button" onClick={() => void react("reshare")} className={`flex items-center gap-1 ${mine.has("reshare") ? "text-[#FF4FA0]" : ""}`}><Repeat2 size={16} /> {counts.reshare || ""}</button>
-        <button type="button" onClick={() => void react("like")} className={`flex items-center gap-1 ${mine.has("like") ? "text-[#FF4FA0]" : ""}`}><Heart size={16} fill={mine.has("like") ? "currentColor" : "none"} /> {counts.like || ""}</button>
-        <button type="button" onClick={() => void react("save")} className={`ml-auto ${mine.has("save") ? "text-[#FF4FA0]" : ""}`}><Bookmark size={16} fill={mine.has("save") ? "currentColor" : "none"} /></button>
+        <button type="button" onClick={onOpen} className="flex items-center gap-1"><MessageCircle size={24} /> {counts.comment || replies.length || ""}</button>
+        <button type="button" onClick={() => void react("reshare")} className={`flex items-center gap-1 ${mine.has("reshare") ? "text-[#FF4FA0]" : ""}`}><Repeat2 size={24} /> {counts.reshare || ""}</button>
+        <button type="button" onClick={() => void react("like")} className={`flex items-center gap-1 ${mine.has("like") ? "text-[#FF4FA0]" : ""}`}><Heart size={24} fill={mine.has("like") ? "currentColor" : "none"} /> {counts.like || ""}</button>
+        <button type="button" onClick={() => void react("save")} className={`ml-auto ${mine.has("save") ? "text-[#FF4FA0]" : ""}`}><Bookmark size={24} fill={mine.has("save") ? "currentColor" : "none"} /></button>
       </div>
 
     </div>
@@ -1048,20 +1058,26 @@ function PostActions({ contentId, onOpen }: { contentId?: string; onOpen: () => 
 }
 
 function PostFocus({ post, onClose }: { post: { id: string; name: string; avatar: string | null; body: string; media: Array<{ url: string; media_type: string }> }; onClose: () => void }) {
-  const [replies, setReplies] = useState<Array<{ id: string; authorName: string; authorAvatar: string | null; body: string; createdAt: string }>>([]);
+  const [replies, setReplies] = useState<Array<{ id: string; authorName: string; authorAvatar: string | null; body: string; createdAt: string; attach?: string }>>([]);
+  const [attach, setAttach] = useState<string | null>(null);
+  const [attachLabel, setAttachLabel] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [err, setErr] = useState<string | null>(null);
 
   const load = async () => {
     const rows = await circleService.listCircleContentReplies([post.id]);
     const profiles = await getPublicProfiles(supabase, rows.map((row) => row.authorId));
-    setReplies(rows.map((row) => ({
-      id: row.id,
-      authorName: profiles.get(row.authorId)?.displayName || row.authorName,
-      authorAvatar: profiles.get(row.authorId)?.avatarUrl ?? null,
-      body: row.body,
-      createdAt: row.createdAt,
-    })));
+    setReplies(rows.map((row) => {
+      const match = row.body.match(/\[\[attach:([^\]]+)\]\]/);
+      return {
+        id: row.id,
+        authorName: profiles.get(row.authorId)?.displayName || row.authorName,
+        authorAvatar: profiles.get(row.authorId)?.avatarUrl ?? null,
+        body: row.body.replace(/\n?\[\[attach:[^\]]+\]\]/, ""),
+        createdAt: row.createdAt,
+        attach: match?.[1],
+      };
+    }));
   };
 
   useEffect(() => { void load().catch((e) => setErr(e instanceof Error ? e.message : "Could not load comments")); }, [post.id]);
@@ -1081,7 +1097,7 @@ function PostFocus({ post, onClose }: { post: { id: string; name: string; avatar
         {post.body ? <p className="mt-3 text-[15px]">{post.body}</p> : null}
         {post.media[0] ? (
           post.media[0].media_type === "video" ? (
-            <video src={post.media[0].url} controls playsInline className="mt-3 max-h-[420px] w-full rounded-2xl bg-black object-contain" />
+            <CachedVideo src={post.media[0].url} cacheKey={post.media[0].url} className="mt-3 max-h-[420px] w-full rounded-2xl bg-black object-contain" />
           ) : (
             <img src={post.media[0].url} alt="" className="mt-3 max-h-[420px] w-full rounded-2xl object-contain" />
           )
@@ -1095,26 +1111,46 @@ function PostFocus({ post, onClose }: { post: { id: string; name: string; avatar
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#690719] text-[12px]">{reply.authorAvatar ? <img src={reply.authorAvatar} alt="" className="h-full w-full object-cover" /> : reply.authorName.charAt(0)}</span>
                 <div>
                   <p className="text-[13px] font-semibold">{reply.authorName}</p>
-                  <p className="text-[14px]">{reply.body}</p>
+                  <p className="text-[14px]">{reply.body}</p>{reply.attach ? <p className="mt-1 text-[12px] text-[#FFC7DC]">Attached · {reply.attach.split(":").slice(1).join(":")}</p> : null}
                 </div>
               </div>
             ))}
             {replies.length === 0 ? <p className="text-[13px] text-white/50">No comments yet.</p> : null}
           </div>
-          <form className="mt-4 flex gap-2" onSubmit={async (event) => {
+          <form className="mt-4 space-y-2" onSubmit={async (event) => {
             event.preventDefault();
-            if (!draft.trim()) return;
+            if (!draft.trim() && !attach) return;
             setErr(null);
             try {
-              await circleService.addCircleContentReply(post.id, draft);
+              const body = `${draft.trim()}${attach ? `\n[[attach:${attach}]]` : ""}`;
+              await circleService.addCircleContentReply(post.id, body);
               setDraft("");
+              setAttach(null);
+              setAttachLabel(null);
               await load();
             } catch (e) {
               setErr(e instanceof Error ? e.message : "Could not save comment");
             }
           }}>
-            <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Join the conversation" className="h-11 flex-1 rounded-full border border-white/15 bg-transparent px-4 text-[14px] outline-none" />
-            <button type="submit" className="rounded-full bg-[#FF4FA0] px-4 text-[13px] font-semibold">Send</button>
+            {attachLabel ? <p className="text-[12px] text-[#FFC7DC]">Attached: {attachLabel}</p> : null}
+            <div className="flex gap-2">
+              <label className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 text-[18px]">
+                +
+                <input type="file" accept="image/*" className="hidden" onChange={async (event) => {
+                  const file = event.target.files?.[0];
+                  if (!file) return;
+                  const uploaded = await uploadCircleMedia(post.id, file, "image");
+                  setAttach(`image:${uploaded.path}`);
+                  setAttachLabel(file.name);
+                }} />
+              </label>
+              <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Join the conversation" className="h-11 flex-1 rounded-full border border-white/15 bg-transparent px-4 text-[14px] outline-none" />
+              <button type="submit" className="rounded-full bg-[#FF4FA0] px-4 text-[13px] font-semibold">Send</button>
+            </div>
+            <ContextAttachmentPicker value={{}} onChange={(value) => {
+              if (value.journeyId) { setAttach(`journey:${value.journeyId}`); setAttachLabel("Journey"); }
+              if (value.routineId) { setAttach(`routine:${value.routineId}`); setAttachLabel("Routine"); }
+            }} kinds={["journey", "routine"]} />
           </form>
         </div>
       </div>
