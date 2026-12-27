@@ -41,8 +41,10 @@ import type {
 } from "@/types/unmask";
 
 export function formatCompactCount(n: number): string {
-  if (n >= 1000) return `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k`;
-  return String(n);
+  const safe = Number.isFinite(n) && n > 0 ? n : 0;
+  if (safe >= 1_000_000) return `${(safe / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
+  if (safe >= 1000) return `${(safe / 1000).toFixed(1).replace(/\.0$/, "")}K`;
+  return String(safe);
 }
 
 export function getMomentHashtags(moment: PulseMoment): string[] {
@@ -138,17 +140,25 @@ export function AuthorAvatar({
   name: string;
   className?: string;
 }) {
+  const [failed, setFailed] = useState(false);
   const initials = authorInitials(name || "?");
   const imageSrc = loadableProductImage(src ?? undefined) ?? undefined;
-  const base = `w-10 h-10 rounded-full shrink-0 border border-black/[0.08] dark:border-white/[0.08] object-cover ${className}`;
+  const sizeClass = className || "w-11 h-11";
+  const base = `${sizeClass} rounded-full shrink-0 border border-black/[0.06] dark:border-white/[0.08] object-cover`;
 
-  if (imageSrc) {
+  useEffect(() => {
+    setFailed(false);
+  }, [imageSrc]);
+
+  if (imageSrc && !failed) {
     return (
       <img
         src={imageSrc}
         alt={name}
+        loading="lazy"
         referrerPolicy="no-referrer"
-        className={`${base} bg-[#F4F1F1] dark:bg-[#1B1316]`}
+        onError={() => setFailed(true)}
+        className={`${base} bg-[#F2EEEE] dark:bg-[#262628]`}
       />
     );
   }
@@ -157,7 +167,7 @@ export function AuthorAvatar({
     <span
       role="img"
       aria-label={name}
-      className={`${base} inline-flex items-center justify-center bg-[#F4F1F1] dark:bg-[#1B1316] text-[#6B6B6B] dark:text-[#A8A1A2] text-[13px] font-semibold`}
+      className={`${base} inline-flex items-center justify-center bg-[#F1ECEC] dark:bg-[#2A2627] text-[#7D1A24] dark:text-[#C4949B] text-[14px] font-semibold tracking-[0.02em] select-none`}
       data-author-avatar="initials"
     >
       {initials || "?"}
@@ -227,17 +237,17 @@ export function UnmaskMark({ compact = false }: { compact?: boolean }) {
   const dark = useUnmaskStore((s) => s.themeMode === "dark");
   return (
     <span className="inline-flex items-center gap-2 whitespace-nowrap shrink-0 select-none">
-      <span className="w-7 h-7 rounded-[8px] bg-[#690719] dark:bg-[#7A0B20] flex items-center justify-center overflow-hidden shrink-0 shadow-xs">
+      <span className="w-7 h-7 rounded-[8px] bg-[#8B1E2B] flex items-center justify-center overflow-hidden shrink-0">
         <img
           src="/assets/brand/symbol-white.png"
           alt="Unmask mark"
-          className="w-4.5 h-4.5 object-contain"
+          className="w-[18px] h-[18px] object-contain"
         />
       </span>
       {!compact ? (
         <span
-          className={`text-[18px] font-bold tracking-[0.02em] leading-none uppercase ${
-            dark ? "text-[#F5F3F2]" : "text-[#690719]"
+          className={`text-[17px] font-bold tracking-[0.04em] leading-none uppercase ${
+            dark ? "text-[#F5F3F2]" : "text-[#8B1E2B]"
           }`}
         >
           UNMASK

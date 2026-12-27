@@ -25,20 +25,20 @@ import {
 } from "@/services/communityPostRules";
 import type { CommunityPostRecord, ResolvedTag } from "@/services/communityPostService";
 
-const ACCENT = "text-[#690719] dark:text-[#F0B4BE]";
+const ACCENT = "text-[#7D1A24] dark:text-[#C4949B]";
 const INLINE_ACCENT = "text-[#7D1A24] dark:text-[#C4949B]";
-const MUTED = "text-[#6B6B6B] dark:text-[#A8A1A2]";
-const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#690719] focus-visible:ring-offset-2";
+const MUTED = "text-[#66666B] dark:text-[#8E8E93]";
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B] focus-visible:ring-offset-2";
 const FRAME = "border-[#7D1A24] dark:border-[#C4949B]";
 
-function TypeIcon({ type, size = 16 }: { type: TagType | "unavailable"; size?: number }) {
-  if (type === "product") return <Package size={size} />;
-  if (type === "routine") return <Layers size={size} />;
-  if (type === "journey") return <TrendingUp size={size} />;
-  if (type === "circle") return <Circle size={size} />;
-  if (type === "user") return <UserRound size={size} />;
-  if (type === "skin_type") return <Calendar size={size} />;
-  return <Package size={size} />;
+function TypeIcon({ type, size = 15 }: { type: TagType | "unavailable"; size?: number }) {
+  if (type === "product") return <Package size={size} strokeWidth={1.75} />;
+  if (type === "routine") return <Layers size={size} strokeWidth={1.75} />;
+  if (type === "journey") return <TrendingUp size={size} strokeWidth={1.75} />;
+  if (type === "circle") return <Circle size={size} strokeWidth={1.75} />;
+  if (type === "user") return <UserRound size={size} strokeWidth={1.75} />;
+  if (type === "skin_type") return <Droplets size={size} strokeWidth={1.75} />;
+  return <Package size={size} strokeWidth={1.75} />;
 }
 
 function itemName(tag: ResolvedTag) {
@@ -62,13 +62,18 @@ export function tagAccessibleLabel(tag: ResolvedTag) {
 }
 
 function TagThumbBracket({ size, children }: { size: number; children: ReactNode }) {
-  const corner = `absolute w-[5px] h-[5px] ${FRAME}`;
+  const cornerLen = size <= INLINE_TAG_THUMB_PX ? "w-[4px] h-[4px]" : "w-[5px] h-[5px]";
+  const corner = `absolute ${cornerLen} ${FRAME} pointer-events-none`;
   return (
-    <span className="relative inline-flex shrink-0" style={{ width: size, height: size }} data-tag-bracket="true">
-      <span className={`${corner} top-0 left-0 border-t border-l`} aria-hidden="true" />
-      <span className={`${corner} top-0 right-0 border-t border-r`} aria-hidden="true" />
-      <span className={`${corner} bottom-0 left-0 border-b border-l`} aria-hidden="true" />
-      <span className={`${corner} bottom-0 right-0 border-b border-r`} aria-hidden="true" />
+    <span
+      className="relative inline-flex items-center justify-center shrink-0 align-middle"
+      style={{ width: size + 2, height: size + 2 }}
+      data-tag-bracket="true"
+    >
+      <span className={`${corner} top-0 left-0 border-t-[1.25px] border-l-[1.25px]`} aria-hidden="true" />
+      <span className={`${corner} top-0 right-0 border-t-[1.25px] border-r-[1.25px]`} aria-hidden="true" />
+      <span className={`${corner} bottom-0 left-0 border-b-[1.25px] border-l-[1.25px]`} aria-hidden="true" />
+      <span className={`${corner} bottom-0 right-0 border-b-[1.25px] border-r-[1.25px]`} aria-hidden="true" />
       {children}
     </span>
   );
@@ -86,18 +91,26 @@ export function TagThumb({
   const unavailable = tag.available === false;
   const showImage = !unavailable && !!tag.thumbnailUrl;
   const alt = unavailable ? "Unavailable" : tag.name || tag.label || "Attachment";
-  const radius = size <= INLINE_TAG_THUMB_PX ? "rounded-[4px]" : "rounded-[6px]";
+  const isSmall = size <= INLINE_TAG_THUMB_PX;
+  const radius = isSmall ? "rounded-[3px]" : "rounded-[8px]";
+  const imgFit = tag.type === "product" ? "w-full h-full object-contain p-[1px]" : "w-full h-full object-cover";
+  const bg = showImage
+    ? tag.type === "product"
+      ? "bg-white border border-black/[0.06] dark:border-white/[0.08]"
+      : "bg-[#F2EEEE] dark:bg-[#262628]"
+    : "bg-[#8B1E2B]/[0.08] dark:bg-[#C4949B]/[0.14]";
+
   const thumb = (
     <span
-      className={`inline-flex items-center justify-center overflow-hidden ${radius} bg-[#EFEAEA] dark:bg-[#2A1E22] text-[#7D1A24] dark:text-[#C4949B] shrink-0`}
+      className={`inline-flex items-center justify-center overflow-hidden ${radius} ${bg} text-[#7D1A24] dark:text-[#C4949B] shrink-0`}
       style={{ width: size, height: size }}
       data-tag-thumb={unavailable ? "unavailable" : showImage ? "image" : "placeholder"}
     >
       {showImage ? (
-        <SafeImage src={tag.thumbnailUrl!} alt={alt} className="w-full h-full object-cover" />
+        <SafeImage src={tag.thumbnailUrl!} alt={alt} className={imgFit} />
       ) : (
-        <span role="img" aria-label={alt}>
-          <TypeIcon type={unavailable ? "unavailable" : tag.type} size={Math.max(12, Math.round(size * 0.5))} />
+        <span role="img" aria-label={alt} className="inline-flex items-center justify-center">
+          <TypeIcon type={unavailable ? "unavailable" : tag.type} size={Math.max(10, Math.round(size * 0.56))} />
         </span>
       )}
     </span>
@@ -107,6 +120,8 @@ export function TagThumb({
 
 function inlineTagLabel(tag: ResolvedTag): string {
   if (tag.available === false) return "Unavailable";
+  if (tag.type === "routine") return "@myroutines";
+  if (tag.type === "journey") return "@myjourneys";
   if (tag.type === "product") {
     const handle = tag.handle ? (tag.handle.startsWith("@") ? tag.handle : `@${tag.handle}`) : productHandle(tag.name || "");
     return handle;
@@ -138,7 +153,7 @@ export function InlineTag({
   const content = (
     <>
       <TagThumb tag={tag} size={INLINE_TAG_THUMB_PX} bracket />
-      <span className={`font-semibold ${INLINE_ACCENT}`}>{label}</span>
+      <span className={`font-semibold ${INLINE_ACCENT} leading-[1.2]`}>{label}</span>
     </>
   );
   if (interactive && onClick) {
@@ -148,17 +163,14 @@ export function InlineTag({
         onClick={onClick}
         aria-label={tagAccessibleLabel(tag)}
         title={itemName(tag)}
-        className={`inline-flex items-center gap-1 align-middle mx-0.5 min-h-[44px] cursor-pointer ${FOCUS}`}
+        className={`inline-flex items-center gap-1 align-middle mx-0.5 py-0.5 rounded-[4px] hover:bg-[#8B1E2B]/[0.06] dark:hover:bg-[#C4949B]/[0.1] cursor-pointer whitespace-nowrap transition-colors ${FOCUS}`}
       >
         {content}
       </button>
     );
   }
   return (
-    <span
-      className="inline-flex items-center gap-1 align-middle mx-0.5 min-h-[44px]"
-      onClick={(event) => event.stopPropagation()}
-    >
+    <span className="inline-flex items-center gap-1 align-middle mx-0.5 whitespace-nowrap">
       {content}
     </span>
   );
@@ -169,16 +181,22 @@ export function PostBodyText({
   tags,
   interactive,
   onTagClick,
+  clampLines,
 }: {
   body: string;
   tags: ResolvedTag[];
   interactive?: boolean;
   onTagClick?: (tag: ResolvedTag) => void;
+  clampLines?: boolean;
 }) {
   const segments = parseComposeBody(body);
   const hasTokens = segments.some((segment) => segment.kind === "tag");
+  const clampClass = clampLines ? "line-clamp-4" : "";
+
   return (
-    <div className="text-[15px] font-normal leading-[1.5] text-[#111111] dark:text-[#F5F3F2] whitespace-pre-wrap">
+    <div
+      className={`text-[15px] font-normal leading-[1.5] text-[#141213] dark:text-[#F5F3F2] whitespace-pre-wrap break-words ${clampClass}`}
+    >
       {hasTokens
         ? segments.map((segment, index) => {
             if (segment.kind === "text") return <span key={`t-${index}`}>{segment.value}</span>;
@@ -198,12 +216,14 @@ export function PostBodyText({
         ? tags
             .filter((tag) => tag.type !== "skin_type")
             .map((tag) => (
-              <InlineTag
-                key={`${tag.type}-${tag.targetId}`}
-                tag={tag}
-                interactive={interactive}
-                onClick={onTagClick ? () => onTagClick(tag) : undefined}
-              />
+              <span key={`${tag.type}-${tag.targetId}`}>
+                {" "}
+                <InlineTag
+                  tag={tag}
+                  interactive={interactive}
+                  onClick={onTagClick ? () => onTagClick(tag) : undefined}
+                />
+              </span>
             ))
         : null}
     </div>
@@ -230,14 +250,22 @@ function ChipButton({
       aria-label={tagAccessibleLabel(tag)}
       title={itemName(tag)}
       onClick={() => interactive && onTagClick?.(tag)}
-      className={`min-h-[44px] max-w-full px-2.5 rounded-[12px] border border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#161012] inline-flex items-center gap-2 text-left w-full sm:w-auto ${FOCUS}`}
+      className={`min-h-[44px] max-w-full px-2.5 pr-3 rounded-[14px] border border-black/[0.07] dark:border-white/[0.08] bg-[#FAF7F7] dark:bg-[#242426] inline-flex items-center gap-2.5 text-left w-auto transition-colors ${
+        interactive ? "cursor-pointer hover:bg-[#F3EEEE] dark:hover:bg-[#2C2C2E]" : "cursor-default"
+      } ${FOCUS}`}
     >
-      <TagThumb tag={tag} />
-      <span className="min-w-0 flex-1">
-        <span className={`block truncate text-[13px] font-semibold ${ACCENT}`}>{label}</span>
-        {subtitle ? <span className={`block truncate text-[12px] ${MUTED}`}>{subtitle}</span> : null}
+      <TagThumb tag={tag} size={30} />
+      <span className="min-w-0">
+        <span className="block truncate text-[13px] font-semibold text-[#141213] dark:text-[#F5F3F2] leading-tight">
+          {label}
+        </span>
+        {subtitle ? (
+          <span className={`block truncate text-[12px] leading-tight mt-0.5 ${MUTED}`}>
+            {subtitle}
+          </span>
+        ) : null}
       </span>
-      {interactive ? <ChevronRight size={16} className={`${MUTED} shrink-0`} /> : null}
+      <ChevronRight size={14} strokeWidth={2} className={`${MUTED} shrink-0 ml-0.5`} aria-hidden="true" />
     </button>
   );
 }
@@ -264,15 +292,17 @@ function AttachmentCard({
       aria-label={tagAccessibleLabel(tag)}
       title={itemName(tag)}
       onClick={() => interactive && onTagClick?.(tag)}
-      className={`w-full min-h-[44px] p-3 rounded-[12px] border border-black/[0.08] dark:border-white/[0.08] bg-[#FAF8F8] dark:bg-[#161012] text-left ${FOCUS}`}
+      className={`w-full min-h-[48px] p-3 rounded-[14px] border border-black/[0.07] dark:border-white/[0.08] bg-[#FAF7F7] dark:bg-[#242426] text-left transition-colors ${
+        interactive ? "cursor-pointer hover:bg-[#F3EEEE] dark:hover:bg-[#2C2C2E]" : "cursor-default"
+      } ${FOCUS}`}
     >
-      <span className="flex items-center gap-2">
-        <TagThumb tag={tag} />
+      <span className="flex items-center gap-2.5">
+        <TagThumb tag={tag} size={32} />
         <span className="flex-1 min-w-0">
-          <span className={`block text-[13px] font-bold truncate ${ACCENT}`}>{title}</span>
+          <span className={`block text-[13px] font-semibold truncate ${ACCENT}`}>{title}</span>
           <span className={`block text-[12px] truncate ${MUTED}`}>{subtitle}</span>
         </span>
-        <ChevronRight size={16} className={`${MUTED} shrink-0`} />
+        <ChevronRight size={15} strokeWidth={2} className={`${MUTED} shrink-0`} aria-hidden="true" />
       </span>
       {children}
     </button>
@@ -344,7 +374,12 @@ export function PostTagStack({
       {cards.length ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
           {cards.map((tag) => {
-            const title = tag.label || tagDisplayLabel(tag);
+            const title =
+              tag.type === "routine"
+                ? "@myroutines"
+                : tag.type === "journey"
+                  ? "@myjourneys"
+                  : tag.label || tagDisplayLabel(tag);
             const subtitle =
               tag.type === "routine"
                 ? tag.subtitle || routineCardSummary(tag.stepCount || 0, tag.periods || [])

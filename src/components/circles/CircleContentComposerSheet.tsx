@@ -18,8 +18,6 @@ const TAGS: Array<{ id: string; label: string; type: CircleComposerContentType }
   { id: "question", label: "#Question", type: "question" },
   { id: "update", label: "#Update", type: "experience" },
   { id: "progress", label: "#Progress", type: "experience" },
-  { id: "routine", label: "#Routine", type: "experience" },
-  { id: "experience", label: "#Experience", type: "experience" },
   { id: "tips", label: "#Tips", type: "experience" },
 ];
 

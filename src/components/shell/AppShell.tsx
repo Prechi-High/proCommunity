@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   Bell,
   Compass,
@@ -78,10 +78,24 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const activeTabContext = tabContextStacks[activeTab];
   const activeRoute = activeTabContext.length === 0 ? activeTab : null;
-  const circleOpen = activeTabContext[activeTabContext.length - 1]?.type === "circle";
+  const topContextType = activeTabContext[activeTabContext.length - 1]?.type;
+  const hideMobileHeader =
+    topContextType === "circle" ||
+    topContextType === "post" ||
+    topContextType === "question" ||
+    activeRoute === "profile";
+
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 4);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   return (
-    <div className="min-h-screen bg-[#FFFFFF] dark:bg-[#0A0607] text-[#111111] dark:text-[#F5F3F2] flex flex-col lg:flex-row">
+    <div className="min-h-screen bg-[#FAF7F7] dark:bg-[#121212] text-[#141213] dark:text-[#F5F3F2] flex flex-col lg:flex-row">
       {/* Desktop Persistent Left Rail */}
       <aside className="hidden lg:flex lg:flex-col lg:w-64 xl:w-72 shrink-0 sticky top-0 h-screen border-r border-[#E8E7E5] dark:border-[#261C1F] bg-[#FFFFFF] dark:bg-[#0A0607] px-5 py-6 justify-between">
         <div className="space-y-8">
@@ -204,25 +218,33 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Main Column */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Quiet Mobile/Tablet Header (<= 52px high) */}
-        <header className={`${circleOpen ? "hidden" : "lg:hidden"} sticky top-0 z-30 h-[52px] px-4 flex items-center justify-between gap-4 bg-[#FFFFFF]/95 dark:bg-[#0A0607]/95 backdrop-blur-md border-b border-[#E8E7E5]/80 dark:border-[#261C1F]`}>
+        {/* Single Quiet Mobile/Tablet Top App Bar */}
+        <header
+          className={`${hideMobileHeader ? "hidden" : "lg:hidden"} sticky top-0 z-30 h-[56px] px-4 flex items-center justify-between gap-4 bg-[#FAF7F7]/92 dark:bg-[#121212]/92 backdrop-blur-md transition-colors duration-150 ${
+            scrolled
+              ? "border-b border-black/[0.08] dark:border-white/[0.08]"
+              : "border-b border-transparent"
+          }`}
+        >
           <button
             type="button"
             aria-label="Go to Unmask Home"
             onClick={() => selectTab("home")}
-            className="min-h-[44px] min-w-[44px] flex items-center cursor-pointer"
+            className="min-h-[44px] flex items-center cursor-pointer"
           >
             <UnmaskMark />
           </button>
 
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-0.5 -mr-1">
             <button
               type="button"
-              aria-label="Open messages"
+              aria-label="Messages"
               onClick={() => setMessagesOpen(true)}
-              className="w-11 h-11 rounded-full flex items-center justify-center text-[#111111] dark:text-[#F5F3F2] hover:bg-[#F9F8F7] dark:hover:bg-[#1B1316] cursor-pointer"
+              className="w-11 h-11 rounded-full flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B]"
             >
-              <MessageSquare size={20} strokeWidth={1.9} />
+              <span className="w-9 h-9 rounded-full bg-white dark:bg-[#1C1C1C] border border-black/[0.08] dark:border-white/[0.08] shadow-[0_1px_4px_rgba(0,0,0,0.04)] dark:shadow-none flex items-center justify-center text-[#141213] dark:text-[#F5F3F2]">
+                <MessageSquare size={17} strokeWidth={1.85} />
+              </span>
             </button>
 
             <button
@@ -233,48 +255,29 @@ export function AppShell({ children }: { children: ReactNode }) {
                   : "Notifications"
               }
               onClick={openNotifications}
-              className="relative w-11 h-11 rounded-full flex items-center justify-center text-[#111111] dark:text-[#F5F3F2] hover:bg-[#F9F8F7] dark:hover:bg-[#1B1316] cursor-pointer"
+              className="w-11 h-11 rounded-full flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B]"
             >
-              <Bell size={20} strokeWidth={1.9} />
-              {unreadCount > 0 ? (
-                <span
-                  aria-hidden="true"
-                  className="absolute top-1.5 right-1.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#B31D38] dark:bg-[#B22E46] text-white text-[10px] font-bold leading-none flex items-center justify-center ring-2 ring-[#FFFFFF] dark:ring-[#0A0607] tabular-nums"
-                >
-                  {unreadCount > 99 ? "99+" : unreadCount}
-                </span>
-              ) : null}
+              <span className="relative w-9 h-9 rounded-full bg-white dark:bg-[#1C1C1C] border border-black/[0.08] dark:border-white/[0.08] shadow-[0_1px_4px_rgba(0,0,0,0.04)] dark:shadow-none flex items-center justify-center text-[#141213] dark:text-[#F5F3F2]">
+                <Bell size={17} strokeWidth={1.85} />
+                {unreadCount > 0 ? (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#8B1E2B] ring-[1.5px] ring-white dark:ring-[#1C1C1C]"
+                  />
+                ) : null}
+              </span>
             </button>
-
-            {activeRoute === "discover" ? (
-              <button
-                type="button"
-                aria-label="Open profile"
-                onClick={() => {
-                  if (!isAuthenticated) {
-                    setAuthModalOpen(true, "gateway", null);
-                    return;
-                  }
-                  selectTab("profile");
-                }}
-                className="w-11 h-11 rounded-full flex items-center justify-center cursor-pointer"
-              >
-                <SafeImage
-                  src={profile.avatarUrl}
-                  alt={profile.displayName}
-                  className="w-8 h-8 rounded-full object-cover border border-[#690719]/40 dark:border-[#322528]"
-                />
-              </button>
-            ) : null}
           </div>
         </header>
 
         {/* Scrollable Content */}
         <main
           className={`flex-1 w-full mx-auto ${
-            circleOpen
+            topContextType === "circle"
               ? "max-w-none px-0 pt-0 pb-0"
-              : `max-w-[1160px] px-4 sm:px-6 lg:px-10 pt-4 ${
+              : `max-w-[1160px] px-4 sm:px-6 lg:px-10 ${
+                  hideMobileHeader ? "pt-2 lg:pt-5" : "pt-2 lg:pt-5"
+                } ${
                   activeTab === "profile" || activeTab === "home" ? "pb-4" : "pb-[112px]"
                 } lg:pb-12`
           }`}

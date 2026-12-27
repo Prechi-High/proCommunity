@@ -123,7 +123,6 @@ export function CircleBackgroundMedia({ circleId, mode, className, fallbackImage
           }}
           loop
           playsInline
-          // @ts-expect-error webkit prefix
           webkit-playsinline="true"
           autoPlay
           muted

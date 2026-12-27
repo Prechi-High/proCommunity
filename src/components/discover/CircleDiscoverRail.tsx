@@ -108,10 +108,10 @@ export function CircleDiscoverRail({ onSelectCircle, onJoinCircle }: Props) {
             id="discover-circles-heading"
             className="text-[20px] font-bold tracking-[-0.02em] text-[#2A060D] dark:text-[#F5F3F2]"
           >
-            Circles for you
+            Circles to join
           </h2>
           <p className="text-[13px] text-[#6B575A] dark:text-[#B9A8AC] mt-0.5">
-            Join like-minded skincare lovers, follow journeys, and get real support.
+            Live communities around routines, journeys, and product tests.
           </p>
         </div>
         <button
@@ -145,25 +145,47 @@ export function CircleDiscoverRail({ onSelectCircle, onJoinCircle }: Props) {
             const joined = joinedIds.has(c.id);
             const pending = pendingIds.has(c.id);
             return (
-              <article key={c.id} className="relative min-w-[280px] max-w-[280px] h-[220px] shrink-0 overflow-hidden rounded-[22px] bg-[#2A0A1A] text-white">
-                <CircleBackgroundMedia circleId={c.id} mode="discover" fallbackImage={c.coverImage} className="absolute inset-0 h-full w-full" />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/10" />
-                <button type="button" onClick={() => onSelectCircle(c.id)} className="absolute inset-0 text-left">
-                  <span className="absolute left-3 top-3 rounded-full bg-black/40 px-2 py-0.5 text-[11px]">▶</span>
-                  <span className="absolute inset-x-3 bottom-14">
-                    <span className="block text-[16px] font-bold leading-tight">{c.name}</span>
-                    <span className="mt-1 block line-clamp-2 text-[12px] text-white/85">{c.description || c.tagline}</span>
-                    <span className="mt-1 flex items-center gap-1 text-[11px] text-white/80"><Users size={12} /> {c.memberCount} members</span>
-                  </span>
+              <article
+                key={c.id}
+                className="min-w-[260px] max-w-[260px] rounded-[22px] overflow-hidden border border-[#EFE2E2] dark:border-[#261C1F] bg-white dark:bg-[#120C0E] shadow-sm"
+              >
+                <button
+                  type="button"
+                  className="w-full text-left"
+                  onClick={() => onSelectCircle(c.id)}
+                >
+                  <CircleBackgroundMedia
+                    circleId={c.id}
+                    mode="discover"
+                    fallbackImage={c.coverImage}
+                    className="h-[100px] w-full"
+                  />
+                  <div className="p-3.5 space-y-1.5">
+                    <p className="font-semibold text-[15px] text-[#22070B] dark:text-[#F5F3F2] line-clamp-1">
+                      {c.name}
+                    </p>
+                    <p className="text-[12px] text-[#6B575A] dark:text-[#B9A8AC] line-clamp-2">
+                      {c.description || c.tagline}
+                    </p>
+                    <div className="flex items-center gap-1 text-[11px] text-[#6B575A] pt-1">
+                      <Users size={12} />
+                      <span>{c.memberCount} members</span>
+                    </div>
+                  </div>
                 </button>
-                <div className="absolute bottom-3 right-3">
+                <div className="px-3.5 pb-3.5">
                   {joined ? (
-                    <span className="rounded-full bg-white/90 px-3 py-1 text-[12px] font-semibold text-[#2A0A1A]">Joined</span>
+                    <InputButton label="Joined" disabled onSelect={() => onSelectCircle(c.id)} />
                   ) : pending ? (
-                    <span className="rounded-full bg-white/80 px-3 py-1 text-[12px] font-semibold text-[#2A0A1A]">Pending</span>
+                    <InputButton label="Request pending" disabled />
                   ) : (
-                    <button type="button" disabled={joiningId === c.id} onClick={() => void handleJoin(c.id)} className="rounded-full bg-[#FEABC5] px-4 py-1.5 text-[12px] font-bold text-[#2A0A1A]">
-                      {joiningId === c.id ? "…" : "Join"}
+                    <button
+                      type="button"
+                      disabled={joiningId === c.id}
+                      onClick={() => void handleJoin(c.id)}
+                      className="w-full h-10 rounded-full bg-[#2A060D] dark:bg-[#F5F3F2] text-[#F5F3F2] dark:text-[#2A060D] text-[13px] font-semibold disabled:opacity-60"
+                    >
+                      {joiningId === c.id ? "Joining…" : "Join Circle"}
                     </button>
                   )}
                 </div>

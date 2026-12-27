@@ -3,17 +3,16 @@ import {
   ArrowLeft,
   ArrowRight,
   BadgeCheck,
-  BarChart3,
   Bookmark,
   Calendar,
   Check,
   ChevronRight,
+  Droplets,
   Flag,
   Grid3x3,
   Heart,
   Image as ImageIcon,
   LogOut,
-  Mail,
   MapPin,
   Maximize2,
   MessageCircle,
@@ -27,10 +26,8 @@ import {
   Route,
   Send,
   Settings,
-  SlidersHorizontal,
   Sparkles,
   Sun,
-  TrendingUp,
   User,
   X,
 } from "lucide-react";
@@ -100,19 +97,19 @@ function ProfileEmpty({
 }) {
   return (
     <div className="px-6 py-14 text-center">
-      <div className="mx-auto mb-4 w-14 h-14 rounded-full border border-[#E8E7E5] dark:border-[#2C2023] flex items-center justify-center text-[#690719] dark:text-[#D1687A]">
+      <div className="mx-auto mb-4 w-14 h-14 rounded-full bg-white dark:bg-[#1C1C1C] border border-black/[0.08] dark:border-white/[0.08] flex items-center justify-center text-[#7D1A24] dark:text-[#C4949B]">
         <Grid3x3 size={22} strokeWidth={1.7} />
       </div>
-      <h3 className="text-[18px] font-semibold tracking-tight text-[#111111] dark:text-[#F5F3F2]">
+      <h3 className="text-[17px] font-semibold tracking-tight text-[#141213] dark:text-[#F5F3F2]">
         {title}
       </h3>
-      <p className="mt-2 mx-auto max-w-[280px] text-[14px] leading-relaxed text-[#6B6B6B] dark:text-[#A8A1A2]">
+      <p className="mt-2 mx-auto max-w-[280px] text-[14px] leading-relaxed text-[#66666B] dark:text-[#8E8E93]">
         {reason}
       </p>
       <button
         type="button"
         onClick={onAction}
-        className="mt-5 min-h-[40px] px-5 rounded-full bg-[#690719] dark:bg-[#7A0B20] text-white text-[14px] font-semibold cursor-pointer hover:opacity-95 transition-opacity"
+        className="mt-5 min-h-[44px] px-5 rounded-full bg-[#8B1E2B] text-white text-[14px] font-semibold cursor-pointer hover:opacity-95 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B] focus-visible:ring-offset-2"
       >
         {actionLabel}
       </button>
@@ -128,7 +125,7 @@ function ProfileMomentGrid({
   onOpen: (id: string) => void;
 }) {
   return (
-    <div className="-mx-4 sm:-mx-6 lg:mx-0 grid grid-cols-3 gap-[2px] lg:gap-1 lg:rounded-[4px] lg:overflow-hidden">
+    <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
       {items.map((moment) => {
         const viewsLabel = formatCompactCount(moment.likes);
         return (
@@ -136,7 +133,8 @@ function ProfileMomentGrid({
             key={moment.id}
             type="button"
             onClick={() => onOpen(moment.id)}
-            className="relative w-full aspect-[3/4] overflow-hidden bg-[#F3F0EE] dark:bg-[#120C0E] group cursor-pointer"
+            aria-label={`Open ${moment.caption || "moment"}`}
+            className="relative w-full aspect-[3/4] rounded-[12px] overflow-hidden bg-[#EFEAE9] dark:bg-[#1C1C1C] border border-black/[0.06] dark:border-white/[0.06] group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B]"
           >
             <MomentThumb
               src={moment.media}
@@ -144,9 +142,9 @@ function ProfileMomentGrid({
               alt={moment.caption}
               className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent pointer-events-none" />
-            <span className="absolute left-2 bottom-2 inline-flex items-center gap-1 text-white text-[12px] font-semibold leading-none tabular-nums drop-shadow">
-              <Play size={11} className="fill-white shrink-0" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent pointer-events-none" />
+            <span className="absolute left-1.5 bottom-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/45 backdrop-blur-sm text-white text-[12px] font-semibold leading-none tabular-nums">
+              <Play size={10} className="fill-white shrink-0" />
               <span>{viewsLabel}</span>
             </span>
           </button>
@@ -186,6 +184,8 @@ export function CreatorProfileExperience({
   const [messageDraft, setMessageDraft] = useState("");
   const [messageSent, setMessageSent] = useState(false);
   const [avatarViewerOpen, setAvatarViewerOpen] = useState(false);
+  const [bioExpanded, setBioExpanded] = useState(false);
+  const [profileNotice, setProfileNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (!momentOverlayMenuOpen) return;
@@ -343,6 +343,15 @@ export function CreatorProfileExperience({
   }, [targetId, followedCreators]);
   const followingCount = followCounts.following;
   const followersDisplay = formatCompactCount(followCounts.followers);
+  const helpfulTotal = useMemo(
+    () => profileMoments.reduce((sum, m) => sum + (m.likes || 0), 0),
+    [profileMoments],
+  );
+  const helpfulDisplay = formatCompactCount(helpfulTotal);
+  const isVerifiedAccount = useMemo(
+    () => profileMoments.some((m) => Boolean(m.verified)),
+    [profileMoments],
+  );
 
   const selectedMoment: PulseMoment | undefined = useMemo(
     () =>
@@ -777,201 +786,218 @@ export function CreatorProfileExperience({
     ];
 
   return (
-    <div
-      className={`max-w-[640px] mx-auto ${
-        mode === "self"
-          ? "pb-[calc(140px+env(safe-area-inset-bottom,0px))] lg:pb-8"
-          : "pb-8"
-      }`}
-    >
-      <section className="pt-0.5">
-        <div className="flex items-center gap-5 sm:gap-8">
-          {avatar ? (
-            <button
-              type="button"
-              onClick={() => setAvatarViewerOpen(true)}
-              aria-label={`View ${displayName}'s profile picture`}
-              className="relative w-[86px] h-[86px] sm:w-[96px] sm:h-[96px] rounded-full shrink-0 p-[2px] bg-gradient-to-br from-[#690719] via-[#C45A6C] to-[#E8C4C8] dark:from-[#7A0B20] dark:via-[#8C0D24] dark:to-[#3A2428] cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#690719]"
-            >
-              <span className="block w-full h-full rounded-full overflow-hidden bg-white dark:bg-[#0A0607] p-[2px]">
-                <SafeImage
-                  src={avatar}
-                  alt={displayName}
-                  className="w-full h-full rounded-full object-cover"
-                />
-              </span>
-            </button>
-          ) : (
+    <div className="max-w-[640px] mx-auto pb-[calc(96px+env(safe-area-inset-bottom,0px))] lg:pb-12 px-4 sm:px-6 space-y-4">
+      {/* Top Bar: Back arrow left, ... right */}
+      <header className="flex items-center justify-between pt-2">
+        <button
+          type="button"
+          onClick={() => (onBack ? onBack() : useNavigationStore.getState().selectTab("home"))}
+          aria-label="Go back"
+          className="w-11 h-11 -ml-1.5 rounded-full flex items-center justify-center text-[#141213] dark:text-[#F5F3F2] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B]"
+        >
+          <span className="w-9 h-9 rounded-full bg-white dark:bg-[#1C1C1C] border border-black/[0.08] dark:border-white/[0.08] flex items-center justify-center">
+            <ArrowLeft size={18} strokeWidth={1.9} />
+          </span>
+        </button>
+
+        <div ref={profileMenuRef} className="relative">
+          <button
+            type="button"
+            onClick={() => setMenuOpen((v) => !v)}
+            aria-label="Profile options"
+            aria-expanded={menuOpen}
+            className="w-11 h-11 -mr-1.5 rounded-full flex items-center justify-center text-[#141213] dark:text-[#F5F3F2] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B]"
+          >
+            <span className="w-9 h-9 rounded-full bg-white dark:bg-[#1C1C1C] border border-black/[0.08] dark:border-white/[0.08] flex items-center justify-center">
+              <MoreHorizontal size={18} strokeWidth={1.9} />
+            </span>
+          </button>
+
+          {menuOpen ? (
             <div
-              aria-label={`${displayName} has no profile picture`}
-              className="w-[86px] h-[86px] sm:w-[96px] sm:h-[96px] rounded-full shrink-0 flex items-center justify-center bg-[#F6EEEE] dark:bg-[#1B1316] text-[#690719] dark:text-[#D1687A] text-[28px] font-semibold tracking-tight ring-1 ring-[#E8D5D8] dark:ring-[#2C2023]"
+              role="menu"
+              aria-label="Profile menu"
+              className="absolute right-0 top-[calc(100%+4px)] w-52 rounded-[16px] bg-white dark:bg-[#1C1C1C] border border-black/[0.08] dark:border-white/[0.08] shadow-[0_8px_24px_rgba(0,0,0,0.08)] dark:shadow-none py-1.5 z-30"
             >
-              {initials}
-            </div>
-          )}
-
-          <div className="flex-1 min-w-0 grid grid-cols-3 text-center sm:flex sm:justify-start sm:gap-9">
-            <button
-              type="button"
-              onClick={() => setActiveTab("moments")}
-              className="min-h-[44px] cursor-pointer"
-            >
-              <p className="text-[18px] font-bold leading-none tabular-nums text-[#111111] dark:text-[#F5F3F2]">
-                {profileMoments.length}
-              </p>
-              <p className="mt-1 text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2]">
-                Moments
-              </p>
-            </button>
-            <div className="min-h-[44px]">
-              <p className="text-[18px] font-bold leading-none tabular-nums text-[#111111] dark:text-[#F5F3F2]">
-                {followersDisplay}
-              </p>
-              <p className="mt-1 text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2]">
-                Followers
-              </p>
-            </div>
-            <div className="min-h-[44px]">
-              <p className="text-[18px] font-bold leading-none tabular-nums text-[#111111] dark:text-[#F5F3F2]">
-                {followingCount}
-              </p>
-              <p className="mt-1 text-[12px] text-[#6B6B6B] dark:text-[#A8A1A2]">
-                Following
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-3.5 flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <h1 className="text-[16px] font-semibold tracking-tight text-[#111111] dark:text-[#F5F3F2] leading-tight truncate">
-                {displayName}
-              </h1>
-              <BadgeCheck
-                size={16}
-                className="text-white fill-[#690719] dark:fill-[#7A0B20] shrink-0"
-              />
-            </div>
-            <p className="mt-0.5 text-[13px] text-[#6B6B6B] dark:text-[#A8A1A2] truncate">
-              @{handle}
-            </p>
-          </div>
-
-          <div ref={profileMenuRef} className="relative shrink-0 -mr-2">
-            <button
-              type="button"
-              onClick={() => setMenuOpen((v) => !v)}
-              aria-label="Profile options"
-              aria-expanded={menuOpen}
-              className="w-10 h-10 rounded-full hover:bg-[#F6F3F1] dark:hover:bg-[#1B1316] flex items-center justify-center text-[#111111] dark:text-[#F5F3F2] cursor-pointer"
-            >
-              <MoreHorizontal size={20} />
-            </button>
-
-            {menuOpen ? (
-              <div className="absolute right-0 mt-1 w-52 rounded-[16px] bg-white dark:bg-[#120C0E] border border-[#E8E7E5] dark:border-[#261C1F] shadow-[0_12px_32px_rgba(20,8,10,0.12)] py-1.5 z-30">
-                {mode === "self" ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setNameDraft(profile.displayName);
-                        setHandleDraft(profile.handle);
-                        setBioDraft(profile.bio);
-                        setSkinDraft(profile.skinType);
-                        setEditing((v) => !v);
-                        setMenuOpen(false);
-                      }}
-                      className="w-full px-4 py-2.5 text-left text-[13px] font-medium hover:bg-[#F6F3F1] dark:hover:bg-[#1B1316] cursor-pointer"
-                    >
-                      {editing ? "Close editor" : "Edit profile"}
-                    </button>
-                    {profile.isCreator && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setMenuOpen(false);
-                          setAppMode("creator");
-                        }}
-                        className="w-full px-4 py-2.5 text-left text-[13px] font-medium inline-flex items-center gap-2 hover:bg-[#F6F3F1] dark:hover:bg-[#1B1316] cursor-pointer text-[#690719] dark:text-[#D1687A]"
-                      >
-                        <Sparkles size={14} />
-                        <span>Creator Studio</span>
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setThemeMode(themeMode === "dark" ? "light" : "dark");
-                        setMenuOpen(false);
-                      }}
-                      className="w-full px-4 py-2.5 text-left text-[13px] font-medium inline-flex items-center gap-2 hover:bg-[#F6F3F1] dark:hover:bg-[#1B1316] cursor-pointer"
-                    >
-                      {themeMode === "dark" ? <Sun size={14} /> : <Moon size={14} />}
-                      <span>{themeMode === "dark" ? "Light Mode" : "Dark Mode"}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        navigateContext({ type: "settings" });
-                      }}
-                      className="w-full px-4 py-2.5 text-left text-[13px] font-medium inline-flex items-center gap-2 hover:bg-[#F6F3F1] dark:hover:bg-[#1B1316] cursor-pointer"
-                    >
-                      <Settings size={14} />
-                      <span>Settings</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        void logoutUser();
-                      }}
-                      className="w-full px-4 py-2.5 text-left text-[13px] font-medium inline-flex items-center gap-2 hover:bg-[#F6F3F1] dark:hover:bg-[#1B1316] cursor-pointer"
-                    >
-                      <LogOut size={14} />
-                      <span>Log out</span>
-                    </button>
-                  </>
-                ) : (
+              {mode === "self" ? (
+                <>
                   <button
                     type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setNameDraft(profile.displayName);
+                      setHandleDraft(profile.handle);
+                      setBioDraft(profile.bio);
+                      setSkinDraft(profile.skinType);
+                      setEditing((v) => !v);
+                      setMenuOpen(false);
+                    }}
+                    className="w-full min-h-[44px] px-4 text-left text-[14px] font-medium text-[#141213] dark:text-[#F5F3F2] hover:bg-[#FAF7F7] dark:hover:bg-[#262628] cursor-pointer"
+                  >
+                    {editing ? "Close editor" : "Edit profile"}
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
                     onClick={() => {
                       setMenuOpen(false);
-                      setMessageModalOpen(true);
+                      navigateContext({ type: "studio" });
                     }}
-                    className="w-full px-4 py-2.5 text-left text-[13px] font-medium inline-flex items-center gap-2 hover:bg-[#F6F3F1] dark:hover:bg-[#1B1316] cursor-pointer"
+                    className="w-full min-h-[44px] px-4 text-left text-[14px] font-medium text-[#141213] dark:text-[#F5F3F2] hover:bg-[#FAF7F7] dark:hover:bg-[#262628] cursor-pointer"
                   >
-                    <Mail size={14} />
-                    <span>Send Note</span>
+                    Creator analytics
                   </button>
-                )}
-              </div>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      navigateContext({ type: "settings" });
+                    }}
+                    className="w-full min-h-[44px] px-4 text-left text-[14px] font-medium text-[#141213] dark:text-[#F5F3F2] hover:bg-[#FAF7F7] dark:hover:bg-[#262628] flex items-center gap-2 cursor-pointer"
+                  >
+                    <Settings size={15} className="text-[#66666B] dark:text-[#8E8E93]" />
+                    <span>Settings</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setThemeMode(themeMode === "dark" ? "light" : "dark");
+                      setMenuOpen(false);
+                    }}
+                    className="w-full min-h-[44px] px-4 text-left text-[14px] font-medium text-[#141213] dark:text-[#F5F3F2] hover:bg-[#FAF7F7] dark:hover:bg-[#262628] cursor-pointer"
+                  >
+                    {themeMode === "dark" ? "Light mode" : "Dark mode"}
+                  </button>
+                  <div className="my-1 border-t border-black/[0.08] dark:border-white/[0.08]" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      void logoutUser();
+                    }}
+                    className="w-full min-h-[44px] px-4 text-left text-[14px] font-medium text-[#8B1E2B] dark:text-[#C4949B] hover:bg-[#FAF7F7] dark:hover:bg-[#262628] flex items-center gap-2 cursor-pointer"
+                  >
+                    <LogOut size={15} />
+                    <span>Log out</span>
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setMessageSent(false);
+                    setMessageModalOpen(true);
+                  }}
+                  className="w-full min-h-[44px] px-4 text-left text-[14px] font-medium text-[#141213] dark:text-[#F5F3F2] hover:bg-[#FAF7F7] dark:hover:bg-[#262628] cursor-pointer"
+                >
+                  Send note
+                </button>
+              )}
+            </div>
+          ) : null}
+        </div>
+      </header>
+
+      {profileNotice ? (
+        <div
+          role="status"
+          className="rounded-full bg-white dark:bg-[#1C1C1C] border border-black/[0.08] dark:border-white/[0.08] px-4 py-2 text-center text-[13px] font-medium text-[#141213] dark:text-[#F5F3F2] shadow-[0_4px_16px_rgba(0,0,0,0.06)] dark:shadow-none"
+        >
+          {profileNotice}
+        </div>
+      ) : null}
+
+      {/* Centered Identity Header */}
+      <section className="flex flex-col items-center text-center">
+        {avatar ? (
+          <button
+            type="button"
+            onClick={() => setAvatarViewerOpen(true)}
+            aria-label={`View ${displayName}'s profile picture`}
+            className="relative w-24 h-24 rounded-full p-[3px] border border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#1C1C1C] shrink-0 cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B]"
+          >
+            <span className="relative block w-full h-full rounded-full overflow-hidden">
+              <SafeImage
+                src={avatar}
+                alt={displayName}
+                className="w-full h-full rounded-full object-cover"
+              />
+            </span>
+          </button>
+        ) : (
+          <div
+            aria-label={`${displayName} has no profile picture`}
+            className="relative w-24 h-24 rounded-full flex items-center justify-center bg-[#F1ECEC] dark:bg-[#262628] text-[#7D1A24] dark:text-[#C4949B] text-[28px] font-semibold border border-black/[0.08] dark:border-white/[0.08]"
+          >
+            {initials}
+          </div>
+        )}
+
+        <div className="mt-3 space-y-0.5">
+          <div className="flex items-center justify-center gap-1.5">
+            <h1 className="text-[20px] font-semibold tracking-[-0.015em] text-[#141213] dark:text-[#F5F3F2]">
+              {displayName}
+            </h1>
+            {isVerifiedAccount ? (
+              <BadgeCheck
+                size={17}
+                aria-label="Verified"
+                className="text-white fill-[#8B1E2B] shrink-0"
+              />
             ) : null}
           </div>
+          <p className="text-[13px] text-[#66666B] dark:text-[#8E8E93]">
+            @{handle}
+          </p>
         </div>
 
+        {/* Bio (centered, max 3 lines with more toggle) */}
         {bioText ? (
-          <p className="mt-2.5 text-[14px] leading-relaxed text-[#222222] dark:text-[#E8E2E3] whitespace-pre-wrap">
-            {bioText}
-          </p>
+          <div className="mt-2.5 max-w-[340px]">
+            <p
+              className={`text-[15px] leading-[1.48] text-[#141213] dark:text-[#E8E5E5] whitespace-pre-wrap ${
+                bioExpanded ? "" : "line-clamp-3"
+              }`}
+            >
+              {bioText}
+            </p>
+            {bioText.length > 110 ? (
+              <button
+                type="button"
+                onClick={() => setBioExpanded((v) => !v)}
+                className="mt-0.5 text-[13px] font-semibold text-[#7D1A24] dark:text-[#C4949B] hover:underline cursor-pointer"
+              >
+                {bioExpanded ? "less" : "more"}
+              </button>
+            ) : null}
+          </div>
         ) : null}
 
-        {(skinLine || locationLine) ? (
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[#6B6B6B] dark:text-[#A8A1A2]">
-            {skinLine ? <span>{skinLine}</span> : null}
+        {/* Opt-in skin type & location chips */}
+        {skinLine || locationLine ? (
+          <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2 text-[12px] font-medium text-[#66666B] dark:text-[#8E8E93]">
+            {skinLine ? (
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white dark:bg-[#1C1C1C] border border-black/[0.08] dark:border-white/[0.08] text-[#141213] dark:text-[#F5F3F2]">
+                <Droplets size={12} className="text-[#7D1A24] dark:text-[#C4949B]" />
+                <span>{skinLine}</span>
+              </span>
+            ) : null}
             {locationLine ? (
-              <span className="inline-flex items-center gap-1">
-                <MapPin size={13} />
-                {locationLine}
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white dark:bg-[#1C1C1C] border border-black/[0.08] dark:border-white/[0.08]">
+                <MapPin size={12} />
+                <span>{locationLine}</span>
               </span>
             ) : null}
           </div>
         ) : null}
 
         {brandMuse ? (
-          <div className="mt-2 space-y-0.5 min-w-0">
+          <div className="mt-2 flex flex-col items-center gap-0.5 min-w-0">
             <BrandMuseBadge
               brandName={brandMuse.brandName}
               roleTitle={brandMuse.roleTitle}
@@ -985,7 +1011,7 @@ export function CreatorProfileExperience({
               }}
             />
             {brandMuseExpanded && brandMuse.roleTitle ? (
-              <div className="flex items-center gap-2 flex-wrap text-[12px] font-medium text-[#690719] dark:text-[#D1687A] leading-snug">
+              <div className="flex items-center justify-center gap-2 flex-wrap text-[12px] font-medium text-[#7D1A24] dark:text-[#C4949B] leading-snug">
                 <span>
                   Brand Muse · {brandMuse.brandName} ({brandMuse.roleTitle})
                 </span>
@@ -1003,7 +1029,40 @@ export function CreatorProfileExperience({
           </div>
         ) : null}
 
-        <div className="mt-4 flex items-center gap-2">
+        {/* Stats Row: 4 columns with thin dividers */}
+        <div className="w-full mt-5 grid grid-cols-4 items-center border-y border-black/[0.08] dark:border-white/[0.08] py-3">
+          <button
+            type="button"
+            onClick={() => setActiveTab("moments")}
+            className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B] rounded-md"
+          >
+            <p className="text-[17px] font-semibold text-[#141213] dark:text-[#F5F3F2] tabular-nums">
+              {formatCompactCount(profileMoments.length)}
+            </p>
+            <p className="text-[12px] text-[#66666B] dark:text-[#8E8E93]">Posts</p>
+          </button>
+          <div className="border-l border-black/[0.08] dark:border-white/[0.08]">
+            <p className="text-[17px] font-semibold text-[#141213] dark:text-[#F5F3F2] tabular-nums">
+              {followersDisplay}
+            </p>
+            <p className="text-[12px] text-[#66666B] dark:text-[#8E8E93]">Followers</p>
+          </div>
+          <div className="border-l border-black/[0.08] dark:border-white/[0.08]">
+            <p className="text-[17px] font-semibold text-[#141213] dark:text-[#F5F3F2] tabular-nums">
+              {formatCompactCount(followingCount)}
+            </p>
+            <p className="text-[12px] text-[#66666B] dark:text-[#8E8E93]">Following</p>
+          </div>
+          <div className="border-l border-black/[0.08] dark:border-white/[0.08]">
+            <p className="text-[17px] font-semibold text-[#141213] dark:text-[#F5F3F2] tabular-nums">
+              {helpfulDisplay}
+            </p>
+            <p className="text-[12px] text-[#66666B] dark:text-[#8E8E93]">Helpful</p>
+          </div>
+        </div>
+
+        {/* Single Clean Action Row */}
+        <div className="w-full mt-4 flex items-center gap-2.5">
           {mode === "self" ? (
             <>
               <button
@@ -1015,27 +1074,20 @@ export function CreatorProfileExperience({
                   setSkinDraft(profile.skinType);
                   setEditing((v) => !v);
                 }}
-                className="flex-1 min-h-[40px] rounded-[10px] bg-[#EFECEA] dark:bg-[#1B1316] text-[#111111] dark:text-[#F5F3F2] text-[13px] font-semibold cursor-pointer hover:bg-[#E6E1DE] dark:hover:bg-[#241A1D] transition-colors"
+                className="flex-1 min-h-[44px] rounded-full bg-[#8B1E2B] text-white text-[14px] font-semibold cursor-pointer hover:opacity-95 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B] focus-visible:ring-offset-2"
               >
                 {editing ? "Close editor" : "Edit profile"}
               </button>
               <button
                 type="button"
-                aria-label="Analytics"
-                title="Analytics"
-                onClick={() => navigateContext({ type: "studio" })}
-                className="w-10 h-10 rounded-[10px] bg-[#EFECEA] dark:bg-[#1B1316] flex items-center justify-center text-[#111111] dark:text-[#F5F3F2] cursor-pointer hover:bg-[#E6E1DE] dark:hover:bg-[#241A1D] transition-colors"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(window.location.href);
+                  setProfileNotice("Profile link copied.");
+                  window.setTimeout(() => setProfileNotice(null), 2400);
+                }}
+                className="min-h-[44px] px-6 rounded-full border border-black/[0.08] dark:border-white/[0.08] text-[14px] font-semibold text-[#141213] dark:text-[#F5F3F2] bg-white dark:bg-[#1C1C1C] cursor-pointer hover:bg-[#F3EFEF] dark:hover:bg-[#262628] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B]"
               >
-                <BarChart3 size={18} />
-              </button>
-              <button
-                type="button"
-                aria-label="Profile settings"
-                title="Profile settings"
-                onClick={() => navigateContext({ type: "settings" })}
-                className="w-10 h-10 rounded-[10px] bg-[#EFECEA] dark:bg-[#1B1316] flex items-center justify-center text-[#111111] dark:text-[#F5F3F2] cursor-pointer hover:bg-[#E6E1DE] dark:hover:bg-[#241A1D] transition-colors"
-              >
-                <SlidersHorizontal size={18} />
+                Share
               </button>
             </>
           ) : (
@@ -1043,24 +1095,23 @@ export function CreatorProfileExperience({
               <button
                 type="button"
                 onClick={() => creator && toggleFollowCreator(creator.id)}
-                className={`flex-1 min-h-[40px] rounded-[10px] text-[13px] font-semibold cursor-pointer transition-colors ${
+                className={`flex-1 min-h-[44px] rounded-full text-[14px] font-semibold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B] focus-visible:ring-offset-2 ${
                   isFollowingCreator
-                    ? "bg-[#EFECEA] dark:bg-[#1B1316] text-[#111111] dark:text-[#F5F3F2]"
-                    : "bg-[#690719] dark:bg-[#7A0B20] text-white"
+                    ? "border border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#1C1C1C] text-[#141213] dark:text-[#F5F3F2]"
+                    : "bg-[#8B1E2B] text-white hover:opacity-95"
                 }`}
               >
                 {isFollowingCreator ? "Following" : "Follow"}
               </button>
               <button
                 type="button"
-                aria-label={`Message ${displayName}`}
                 onClick={() => {
                   setMessageSent(false);
                   setMessageModalOpen((v) => !v);
                 }}
-                className="w-10 h-10 rounded-[10px] bg-[#EFECEA] dark:bg-[#1B1316] flex items-center justify-center text-[#111111] dark:text-[#F5F3F2] cursor-pointer"
+                className="min-h-[44px] px-6 rounded-full border border-black/[0.08] dark:border-white/[0.08] text-[14px] font-semibold text-[#141213] dark:text-[#F5F3F2] bg-white dark:bg-[#1C1C1C] cursor-pointer hover:bg-[#F3EFEF] dark:hover:bg-[#262628] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B]"
               >
-                <Mail size={18} />
+                Message
               </button>
             </>
           )}
@@ -1188,7 +1239,7 @@ export function CreatorProfileExperience({
         ) : null}
       </section>
 
-      <div className="sticky top-[52px] lg:top-0 z-20 -mx-4 sm:-mx-6 lg:mx-0 mt-4 bg-white/95 dark:bg-[#0A0607]/95 backdrop-blur-md border-b border-[#E8E7E5] dark:border-[#261C1F]">
+      <div className="sticky top-0 z-20 -mx-4 sm:-mx-6 lg:mx-0 mt-2 bg-[#FAF7F7]/95 dark:bg-[#121212]/95 backdrop-blur-md border-b border-black/[0.08] dark:border-white/[0.08]">
         <nav
           aria-label="Profile content sections"
           className="grid grid-cols-5"
@@ -1202,18 +1253,18 @@ export function CreatorProfileExperience({
                 onClick={() => setActiveTab(id)}
                 aria-label={label}
                 aria-current={active ? "page" : undefined}
-                className={`relative min-h-[46px] flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-colors ${
+                className={`relative min-h-[48px] flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#8B1E2B] ${
                   active
-                    ? "text-[#111111] dark:text-[#F5F3F2]"
-                    : "text-[#8A8485] dark:text-[#8F8587]"
+                    ? "text-[#7D1A24] dark:text-[#C4949B]"
+                    : "text-[#66666B] dark:text-[#8E8E93] hover:text-[#141213] dark:hover:text-[#F5F3F2]"
                 }`}
               >
-                <Icon size={18} strokeWidth={active ? 2.2 : 1.7} />
-                <span className="text-[10px] sm:text-[11px] font-medium leading-none tracking-tight">
+                <Icon size={18} strokeWidth={active ? 2.1 : 1.75} />
+                <span className="text-[12px] font-medium leading-none tracking-[-0.01em]">
                   {label}
                 </span>
                 {active ? (
-                  <span className="absolute inset-x-3 bottom-0 h-[2px] rounded-full bg-[#111111] dark:bg-[#F5F3F2]" />
+                  <span className="absolute inset-x-3 bottom-0 h-[2px] rounded-full bg-[#7D1A24] dark:bg-[#C4949B]" />
                 ) : null}
               </button>
             );
@@ -1221,7 +1272,7 @@ export function CreatorProfileExperience({
         </nav>
       </div>
 
-      <div className="pt-1">
+      <div className="pt-2">
       {activeTab === "moments" ? (
         profileMoments.length === 0 ? (
           <ProfileEmpty
@@ -1770,15 +1821,15 @@ export function ProfilePage() {
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-[calc(100vh-88px)] flex items-center justify-center px-6 py-12 bg-white dark:bg-[#0A0607]">
+      <div className="min-h-[calc(100vh-88px)] flex items-center justify-center px-6 py-12 bg-[#FAF7F7] dark:bg-[#121212]">
         <div className="w-full max-w-sm text-center">
-          <div className="mx-auto mb-5 w-[72px] h-[72px] rounded-full bg-[#F6EEEE] dark:bg-[#1B1316] text-[#690719] dark:text-[#D1687A] flex items-center justify-center ring-1 ring-[#E8D5D8] dark:ring-[#2C2023]">
+          <div className="mx-auto mb-5 w-[72px] h-[72px] rounded-full bg-white dark:bg-[#1C1C1C] text-[#7D1A24] dark:text-[#C4949B] flex items-center justify-center border border-black/[0.08] dark:border-white/[0.08]">
             <User size={28} strokeWidth={1.7} />
           </div>
-          <h1 className="text-[22px] font-semibold tracking-tight text-[#111111] dark:text-[#F5F3F2]">
+          <h1 className="text-[20px] font-semibold tracking-tight text-[#141213] dark:text-[#F5F3F2]">
             Your profile
           </h1>
-          <p className="mt-2 text-[14px] leading-relaxed text-[#6B6B6B] dark:text-[#A8A1A2]">
+          <p className="mt-2 text-[15px] leading-relaxed text-[#66666B] dark:text-[#8E8E93]">
             Log in to keep your Shelf, share Moments, and follow people whose skin matches yours.
           </p>
 
@@ -1786,20 +1837,20 @@ export function ProfilePage() {
             <button
               type="button"
               onClick={() => setAuthModalOpen(true, "signup_identity")}
-              className="w-full min-h-[46px] rounded-full bg-[#690719] hover:bg-[#801126] text-white font-semibold text-[15px] transition-colors"
+              className="w-full min-h-[46px] rounded-full bg-[#8B1E2B] hover:opacity-95 text-white font-semibold text-[15px] transition-opacity cursor-pointer"
             >
               Create account
             </button>
             <button
               type="button"
               onClick={() => setAuthModalOpen(true, "login")}
-              className="w-full min-h-[46px] rounded-full bg-[#EFECEA] dark:bg-[#1B1316] text-[#111111] dark:text-[#F5F3F2] font-semibold text-[15px] transition-colors"
+              className="w-full min-h-[46px] rounded-full bg-white dark:bg-[#1C1C1C] border border-black/[0.08] dark:border-white/[0.08] text-[#141213] dark:text-[#F5F3F2] font-semibold text-[15px] transition-colors cursor-pointer"
             >
               Log in
             </button>
           </div>
 
-          <p className="mt-6 text-[12px] text-[#8A7A7D] dark:text-[#8F8587]">
+          <p className="mt-6 text-[12px] text-[#66666B] dark:text-[#8E8E93]">
             You can continue browsing Unmask without an account.
           </p>
         </div>
