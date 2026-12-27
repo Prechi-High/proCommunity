@@ -217,8 +217,8 @@ test("Feed pagination and the empty feed work", () => {
 
 test("Tags render bold, in the accent color, with a thumbnail, and each has a matching card or chip", () => {
   const visuals = read("src/components/posts/TagVisuals.tsx");
-  assert.match(visuals, /font-bold/);
-  assert.match(visuals, /#690719/);
+  assert.match(visuals, /font-semibold/);
+  assert.match(visuals, /#7D1A24/);
   assert.match(visuals, /data-tag-thumb/);
   assert.match(visuals, /min-h-\[44px\]/);
   assert.match(visuals, /tagDisplayLabel/);
@@ -325,7 +325,7 @@ test("Skin type share chip and saved body keep the inline tag without sending a 
   const views = read("src/components/posts/TagVisuals.tsx");
   assert.match(views, /sharedSkinChip/);
   const feed = read("src/components/posts/CommunityPostViews.tsx");
-  assert.match(feed, /PostFeedMetaChips/);
+  assert.match(feed, /PostTagStack/);
   assert.match(views, /stopPropagation/);
   assert.match(feed, /initialPostId=\{post\.id\}/);
   const productView = read("src/components/views/ContextViews.tsx");

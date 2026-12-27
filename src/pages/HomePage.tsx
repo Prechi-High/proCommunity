@@ -1,4 +1,4 @@
-import { Bell, HelpCircle, Layers, Sparkles, Tag, Trophy, Users } from "lucide-react";
+import { HelpCircle, Layers, Sparkles, Tag, Trophy, Users } from "lucide-react";
 import { EmptyState } from "@/components/ui/Primitives";
 import { CommunityFeedCard } from "@/components/posts/CommunityPostViews";
 import { filterCommunityPostsForHomeTab, type HomeFeedTab } from "@/services/communityPostRules";
@@ -25,7 +25,6 @@ export function HomePage() {
   const navigateContext = useUnmaskStore((s) => s.navigateContext);
   const circles = useUnmaskStore((s) => s.circles);
   const moments = useUnmaskStore((s) => s.moments);
-  const setNotificationsOpen = useUnmaskStore((s) => s.setNotificationsOpen);
   const communityPosts = useUnmaskStore((s) => s.communityPosts);
   const communityFeedReady = useUnmaskStore((s) => s.communityFeedReady);
   const communityFeedHasMore = useUnmaskStore((s) => s.communityFeedHasMore);
@@ -84,20 +83,11 @@ export function HomePage() {
           };
 
   return (
-    <div className="space-y-5 pb-[calc(96px+env(safe-area-inset-bottom,0px))] lg:pb-0">
-      <section className="flex items-start justify-between gap-3">
-        <h1 className="font-sans text-[28px] sm:text-[32px] font-bold tracking-tight">Home</h1>
-        <button
-          type="button"
-          aria-label="Notifications"
-          onClick={() => setNotificationsOpen(true)}
-          className="w-11 h-11 shrink-0 rounded-full border border-[#ECE8E8] dark:border-[#261C1F] inline-flex items-center justify-center text-[#690719] dark:text-[#D1687A]"
-        >
-          <Bell size={18} />
-        </button>
-      </section>
-
-      <section aria-label="Feed tabs" className="flex gap-6 border-b border-[#ECE8E8] dark:border-[#261C1F]">
+    <div
+      data-home-feed="true"
+      className="space-y-4 pb-[calc(58px+2.5rem+env(safe-area-inset-bottom,0px))] lg:pb-8"
+    >
+      <section aria-label="Feed tabs" className="flex gap-6 border-b border-black/[0.08] dark:border-white/[0.08]">
         {HOME_TABS.map(({ id, label }) => {
           const active = homeTab === id;
           return (
@@ -120,30 +110,34 @@ export function HomePage() {
         })}
       </section>
 
-      <section aria-label="Quick categories" className="flex gap-2 overflow-x-auto no-scrollbar">
+      <section
+        aria-label="Quick categories"
+        data-category-row="true"
+        className="flex gap-2 overflow-x-auto overflow-y-visible no-scrollbar -mx-4 px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 scroll-ps-4"
+      >
         {QUICK_CATEGORIES.map(({ id, label, Icon }) => (
           <button
             key={id}
             type="button"
             onClick={() => handleQuickCategory(id)}
-            className="min-h-[58px] min-w-[84px] px-3 rounded-[14px] border border-[#ECE8E8] dark:border-[#261C1F] bg-[#FAF8F8] dark:bg-[#120C0E] flex flex-col items-center justify-center gap-1.5 cursor-pointer"
+            className="min-h-[44px] min-w-[84px] shrink-0 px-3 rounded-[12px] border border-black/[0.08] dark:border-white/[0.08] bg-[#FAF8F8] dark:bg-[#120C0E] flex flex-col items-center justify-center gap-1 cursor-pointer"
           >
             <Icon size={17} className="text-[#690719] dark:text-[#D1687A]" />
-            <span className="text-[11.5px] font-medium whitespace-nowrap">{label}</span>
+            <span className="text-[12px] font-medium whitespace-nowrap">{label}</span>
           </button>
         ))}
       </section>
 
       {publishNotice ? (
-        <p className="rounded-[14px] bg-[#F4F1F1] px-4 py-3 text-[14px] font-semibold text-[#690719]" role="status">
+        <p className="rounded-[12px] bg-[#F4F1F1] px-4 py-3 text-[14px] font-semibold text-[#690719]" role="status">
           {publishNotice}
         </p>
       ) : null}
 
       {!communityFeedReady && communityPosts.length === 0 ? (
         <div className="space-y-3" aria-busy="true" aria-label="Loading posts">
-          <div className="h-28 rounded-[20px] bg-[#EFEAEA] dark:bg-[#2A1E22] animate-pulse" />
-          <div className="h-28 rounded-[20px] bg-[#EFEAEA] dark:bg-[#2A1E22] animate-pulse" />
+          <div className="h-28 rounded-[12px] bg-[#EFEAEA] dark:bg-[#2A1E22] animate-pulse" />
+          <div className="h-28 rounded-[12px] bg-[#EFEAEA] dark:bg-[#2A1E22] animate-pulse" />
         </div>
       ) : visiblePosts.length === 0 ? (
         <EmptyState
@@ -161,7 +155,7 @@ export function HomePage() {
             <button
               type="button"
               onClick={() => void refreshCommunityFeed(communityFeedPage + 1)}
-              className="w-full min-h-[44px] rounded-full border border-[#E8E7E5] text-[14px] font-semibold"
+              className="w-full min-h-[44px] rounded-full border border-black/[0.08] text-[14px] font-semibold"
             >
               Load more
             </button>

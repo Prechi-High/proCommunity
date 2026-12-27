@@ -15,6 +15,7 @@ export const POST_BODY_MAX = 1000;
 export const POST_BODY_LIMIT_MESSAGE = "Posts can be up to 1,000 characters.";
 export const POST_BODY_MIN_HINT = "Add at least 10 characters.";
 export const TAG_THUMB_PX = 32;
+export const INLINE_TAG_THUMB_PX = 16;
 export const TAG_TOKEN_RE = /\{\{tag:(\d+)\}\}/g;
 
 export const ALLOWED_STATUS_TRANSITIONS: Record<PostStatus, PostStatus[]> = {
