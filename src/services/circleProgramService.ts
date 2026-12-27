@@ -448,6 +448,7 @@ export async function uploadCircleMedia(circleId: string, file: File, kind: "vid
   const path = `${uid}/${circleId}/${kind}-${Date.now()}.${ext}`;
   const { error } = await db.storage.from("circle-media").upload(path, file, {
     contentType: file.type || "application/octet-stream",
+    cacheControl: "31536000",
     upsert: false,
   });
   if (error) throw error;
