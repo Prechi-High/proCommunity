@@ -46,7 +46,7 @@ function itemName(tag: ResolvedTag) {
   return tag.name || tag.label || tagDisplayLabel(tag);
 }
 
-export function tagAccessibleLabel(tag: ResolvedTag) {
+function tagAccessibleLabel(tag: ResolvedTag) {
   if (tag.available === false) return "Unavailable";
   const name = itemName(tag);
   if (tag.type === "product") {

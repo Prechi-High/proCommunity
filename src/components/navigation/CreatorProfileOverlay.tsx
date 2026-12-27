@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState, type TouchEvent } from "react";
-import { ArrowLeft, BadgeCheck } from "lucide-react";
 import { CreatorProfileExperience } from "@/pages/ProfilePage";
 import { loadPublicProfileCard } from "@/services/momentEngagementService";
 import { useNavigationStore } from "@/store/useNavigationStore";
@@ -26,6 +25,8 @@ export function CreatorProfileOverlay() {
   const [isDragging, setIsDragging] = useState(false);
   const [loadedCreator, setLoadedCreator] = useState<CreatorProfile | null>(null);
   const [profileLoading, setProfileLoading] = useState(false);
+  const [profileError, setProfileError] = useState(false);
+  const [retryToken, setRetryToken] = useState(0);
 
   const edgeTouchRef = useRef<{
     active: boolean;
@@ -131,19 +132,25 @@ export function CreatorProfileOverlay() {
     if (!renderedCreatorId || renderedCreatorId === profile.id) {
       setLoadedCreator(null);
       setProfileLoading(false);
+      setProfileError(false);
       return;
     }
     if (creators.some((item) => item.id === renderedCreatorId)) {
       setLoadedCreator(null);
       setProfileLoading(false);
+      setProfileError(false);
       return;
     }
     let cancelled = false;
     setProfileLoading(true);
+    setProfileError(false);
     void loadPublicProfileCard(renderedCreatorId).then((card) => {
       if (cancelled) return;
       setProfileLoading(false);
-      if (!card) return;
+      if (!card) {
+        setLoadedCreator(null);
+        return;
+      }
       setLoadedCreator({
         id: card.id,
         name: card.name,
@@ -162,12 +169,15 @@ export function CreatorProfileOverlay() {
         },
       });
     }).catch(() => {
-      if (!cancelled) setProfileLoading(false);
+      if (!cancelled) {
+        setProfileLoading(false);
+        setProfileError(true);
+      }
     });
     return () => {
       cancelled = true;
     };
-  }, [creators, profile.id, renderedCreatorId]);
+  }, [creators, profile.id, renderedCreatorId, retryToken]);
 
   if (!renderedCreatorId) return null;
 
@@ -176,7 +186,6 @@ export function CreatorProfileOverlay() {
   const headerName = isSelf
     ? profile.displayName
     : (creator?.name ?? "Creator Profile");
-  const headerHandle = isSelf ? profile.handle : creator?.handle;
 
   const dragProgress =
     typeof window !== "undefined" && window.innerWidth > 0
@@ -219,7 +228,7 @@ export function CreatorProfileOverlay() {
             : `transform ${TRANSITION_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`,
           willChange: "transform",
         }}
-        className="relative h-full w-full bg-[#FFFFFF] dark:bg-[#0A0607] text-[#111111] dark:text-[#F5F3F2] overflow-y-auto overscroll-y-contain shadow-2xl"
+        className="relative h-full w-full bg-[#FAF7F7] dark:bg-[#121212] text-[#141213] dark:text-[#F5F3F2] overflow-y-auto overscroll-y-contain shadow-2xl"
       >
         {/* Subtle Left-Edge Swipe Indicator Strip (iOS edge-back affordance) */}
         <div
@@ -227,57 +236,19 @@ export function CreatorProfileOverlay() {
           className="fixed left-0 top-0 bottom-0 w-3 z-40 pointer-events-none"
         />
 
-        {/* Clear Sticky Header with Top-Left Back Arrow & Creator Name */}
-        <header className="sticky top-0 z-30 h-[56px] px-3 sm:px-6 flex items-center gap-2.5 bg-[#FFFFFF]/95 dark:bg-[#0A0607]/95 backdrop-blur-md border-b border-[#E8E7E5] dark:border-[#261C1F]">
-          <button
-            type="button"
-            onClick={handleClose}
-            aria-label="Back"
-            className="w-11 h-11 rounded-full flex items-center justify-center text-[#111111] dark:text-[#F5F3F2] hover:bg-[#F9F8F7] dark:hover:bg-[#1B1316] transition-colors cursor-pointer shrink-0"
-          >
-            <ArrowLeft size={21} />
-          </button>
-
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5">
-              <h1 className="text-[16px] font-bold tracking-tight text-[#111111] dark:text-[#F5F3F2] truncate">
-                {headerName}
-              </h1>
-              <BadgeCheck
-                size={15}
-                className="text-white fill-[#690719] dark:fill-[#7A0B20] dark:text-[#F5F3F2] shrink-0"
-              />
-            </div>
-            {headerHandle ? (
-              <p className="text-[11.5px] text-[#6B6B6B] dark:text-[#A8A1A2] truncate leading-tight">
-                @{headerHandle}
-              </p>
-            ) : null}
-          </div>
-        </header>
-
-        <div className="w-full max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-10 pt-5 pb-16">
+        <div className="w-full mx-auto">
           {isSelf ? (
             <CreatorProfileExperience mode="self" onBack={handleClose} />
-          ) : creator ? (
+          ) : (
             <CreatorProfileExperience
               mode="creator"
               creator={creator}
               onBack={handleClose}
+              loading={profileLoading}
+              error={profileError && !creator}
+              unavailable={!profileLoading && !profileError && !creator}
+              onRetry={() => setRetryToken((t) => t + 1)}
             />
-          ) : profileLoading ? (
-            <p className="py-16 text-center text-[14px] text-[#6B6B6B]">Loading profile…</p>
-          ) : (
-            <div className="py-16 text-center space-y-2">
-              <p className="text-[16px] font-semibold">Creator not found</p>
-              <button
-                type="button"
-                onClick={handleClose}
-                className="min-h-[44px] px-5 rounded-full bg-[#690719] text-white text-[13px] font-semibold cursor-pointer"
-              >
-                Go Back
-              </button>
-            </div>
           )}
         </div>
       </div>

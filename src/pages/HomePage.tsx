@@ -82,6 +82,7 @@ export function HomePage() {
   const [sessionBias, setSessionBias] = useState<Record<string, number>>({});
   const rankedPosts = useMemo(() => {
     const base = filterCommunityPostsForHomeTab(communityPosts, homeTab, followedCreators);
+    const authorLocationById = new Map(creators.map((c) => [c.id, c.location || ""]));
     const now = Date.now();
     return [...base].sort((a, b) => {
       const score = (post: typeof a) => {
@@ -90,13 +91,13 @@ export function HomePage() {
         const engagement = (post.likeCount + post.answerCount * 4 + post.shareCount * 3) * 0.15;
         const bias = sessionBias[post.type] ?? 0;
         const loc = (profile.location || "").toLowerCase();
-        const authorLoc = (post.authorLocation || "").toLowerCase();
+        const authorLoc = (authorLocationById.get(post.authorId) || "").toLowerCase();
         const sameCountry = loc && authorLoc && (authorLoc.includes(loc) || loc.includes(authorLoc)) ? 4 : 0;
         return followed + engagement + bias + sameCountry + 12 / (ageHours + 2);
       };
       return score(b) - score(a);
     });
-  }, [communityPosts, homeTab, followedCreators, sessionBias, profile.location]);
+  }, [communityPosts, homeTab, followedCreators, sessionBias, profile.location, creators]);
   const visiblePosts = rankedPosts.slice(0, seen);
 
   // Order followed people by their most recent post timestamp

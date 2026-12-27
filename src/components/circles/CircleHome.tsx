@@ -1140,7 +1140,7 @@ function PostFocus({ post, onClose }: { post: { id: string; name: string; avatar
                   const file = event.target.files?.[0];
                   if (!file) return;
                   const uploaded = await uploadCircleMedia(post.id, file, "image");
-                  setAttach(`image:${uploaded.path}`);
+                  setAttach(`image:${uploaded}`);
                   setAttachLabel(file.name);
                 }} />
               </label>

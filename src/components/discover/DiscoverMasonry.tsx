@@ -59,6 +59,7 @@ export function DiscoverMasonry() {
   const [bias, setBias] = useState<Record<string, number>>({});
   const skinType = useUnmaskStore((s) => s.profile.skinType);
   const myLocation = useUnmaskStore((s) => s.profile.location);
+  const creators = useUnmaskStore((s) => s.creators);
 
   useEffect(() => {
     if (!supabase) return;
@@ -84,6 +85,7 @@ export function DiscoverMasonry() {
       const replyCount = new Map<string, number>();
       for (const reply of replies) replyCount.set(reply.contentId, (replyCount.get(reply.contentId) ?? 0) + 1);
       const now = Date.now();
+      const creatorLocationById = new Map(creators.map((c) => [c.id, c.location || ""]));
       const next = rows.map((row) => {
         const id = String(row.id);
         const profile = profiles.get(String(row.author_id));
@@ -97,7 +99,7 @@ export function DiscoverMasonry() {
         const body = String(row.body ?? "");
         const personal = skinType && body.toLowerCase().includes(skinType.toLowerCase()) ? 2 : 0;
         const loc = (myLocation || "").toLowerCase();
-        const authorLoc = (profile?.location || "").toLowerCase();
+        const authorLoc = (creatorLocationById.get(String(row.author_id)) || "").toLowerCase();
         const sameCountry = loc && authorLoc && (authorLoc.includes(loc) || loc.includes(authorLoc)) ? 3 : 0;
         const score = (likes + comments * 4 + saves * 5 + reshares * 3) * recency + personal + sameCountry;
         return {
@@ -113,7 +115,7 @@ export function DiscoverMasonry() {
       }).sort((a, b) => b.score - a.score);
       setCards(mix(next));
     })();
-  }, [skinType, myLocation]);
+  }, [skinType, myLocation, creators]);
 
   const ordered = [...cards].sort((a, b) => (b.score + (bias[b.type] ?? 0)) - (a.score + (bias[a.type] ?? 0)));
   const visible = ordered.slice(0, shown);
