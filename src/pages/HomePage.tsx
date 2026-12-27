@@ -311,6 +311,7 @@ export function HomePage() {
         </div>
 
         <div
+          ref={categoryRailRef}
           aria-label="Quick categories"
           data-category-row="true"
           className="relative mt-[var(--space-3)] flex items-center gap-[var(--space-2)] overflow-x-auto no-scrollbar pl-[var(--space-4)] pr-[var(--space-4)]"
@@ -326,6 +327,7 @@ export function HomePage() {
               <span>{label}</span>
             </button>
           ))}
+          {!categoryAtEnd ? <span aria-hidden="true" className="pointer-events-none absolute right-0 top-0 h-9 w-6 bg-gradient-to-r from-transparent to-[var(--bg)]" /> : null}
         </div>
       </section>
 
