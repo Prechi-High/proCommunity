@@ -77,10 +77,23 @@ export function HomePage() {
     }
   };
 
-  const visiblePosts = useMemo(
-    () => filterCommunityPostsForHomeTab(communityPosts, homeTab, followedCreators),
-    [communityPosts, homeTab, followedCreators],
-  );
+  const [seen, setSeen] = useState(12);
+  const [sessionBias, setSessionBias] = useState<Record<string, number>>({});
+  const rankedPosts = useMemo(() => {
+    const base = filterCommunityPostsForHomeTab(communityPosts, homeTab, followedCreators);
+    const now = Date.now();
+    return [...base].sort((a, b) => {
+      const score = (post: typeof a) => {
+        const ageHours = Math.max(0, (now - new Date(post.createdAt).getTime()) / 36e5);
+        const followed = followedCreators[post.authorId] ? 8 : 0;
+        const engagement = (post.likeCount + post.answerCount * 4 + post.shareCount * 3) * 0.15;
+        const bias = sessionBias[post.type] ?? 0;
+        return followed + engagement + bias + 12 / (ageHours + 2);
+      };
+      return score(b) - score(a);
+    });
+  }, [communityPosts, homeTab, followedCreators, sessionBias]);
+  const visiblePosts = rankedPosts.slice(0, seen);
 
   // Order followed people by their most recent post timestamp
   const followedPeople = useMemo(() => {
@@ -365,14 +378,21 @@ export function HomePage() {
           {visiblePosts.map((post) => (
             <CommunityFeedCard key={post.id} post={post} />
           ))}
-          {homeTab === "for_you" && communityFeedHasMore ? (
+          {seen < rankedPosts.length || communityFeedHasMore ? (
             <button
               type="button"
               disabled={loadingMore}
-              onClick={() => void handleLoadMore()}
+              onClick={() => {
+                const batch = rankedPosts.slice(Math.max(0, seen - 12), seen);
+                const next: Record<string, number> = { ...sessionBias };
+                for (const post of batch) next[post.type] = (next[post.type] ?? 0) + 1;
+                setSessionBias(next);
+                if (seen >= rankedPosts.length && communityFeedHasMore) void handleLoadMore();
+                setSeen((value) => value + 12);
+              }}
               className="w-full min-h-[44px] rounded-full bg-white dark:bg-[#1C1C1C] border border-black/[0.08] dark:border-white/[0.08] text-[13.5px] font-semibold text-[#141213] dark:text-[#F5F3F2] hover:bg-[#F5F1F1] dark:hover:bg-[#262628] transition-colors cursor-pointer disabled:opacity-50"
             >
-              {loadingMore ? "Loading..." : "Load more"}
+              {loadingMore ? "Loading..." : "Refresh feed"}
             </button>
           ) : null}
         </div>

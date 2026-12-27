@@ -55,6 +55,8 @@ function mix(cards: Card[]) {
 
 export function DiscoverMasonry() {
   const [cards, setCards] = useState<Card[]>([]);
+  const [shown, setShown] = useState(12);
+  const [bias, setBias] = useState<Record<string, number>>({});
   const skinType = useUnmaskStore((s) => s.profile.skinType);
 
   useEffect(() => {
@@ -109,6 +111,9 @@ export function DiscoverMasonry() {
     })();
   }, [skinType]);
 
+  const ordered = [...cards].sort((a, b) => (b.score + (bias[b.type] ?? 0)) - (a.score + (bias[a.type] ?? 0)));
+  const visible = ordered.slice(0, shown);
+
   if (!cards.length) return null;
 
   return (
@@ -118,7 +123,7 @@ export function DiscoverMasonry() {
         <span className="text-[13px] font-semibold text-[#E22C69]">For You</span>
       </div>
       <div className="columns-2 gap-3 [column-fill:_balance]">
-        {cards.map((card) => (
+        {visible.map((card) => (
           <article key={card.id} className="mb-3 break-inside-avoid overflow-hidden rounded-[18px] border border-[#F0E4E6] bg-white text-[#2A0A1A]">
             <div className="flex items-center justify-between px-2.5 pt-2">
               <span className="rounded-full bg-[#2A0A1A] px-2 py-0.5 text-[10px] font-semibold text-white">{LABEL[card.type] ?? card.type}</span>
@@ -140,6 +145,9 @@ export function DiscoverMasonry() {
           </article>
         ))}
       </div>
+      {shown < ordered.length ? (
+        <button type="button" onClick={() => { const batch = visible; const next = { ...bias }; for (const card of batch) next[card.type] = (next[card.type] ?? 0) + 1; setBias(next); setShown((n) => n + 12); }} className="w-full rounded-full border border-[#F0E4E6] py-2 text-[13px] font-semibold">Refresh feed</button>
+      ) : null}
     </section>
   );
 }

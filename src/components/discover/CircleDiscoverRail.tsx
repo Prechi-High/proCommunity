@@ -141,7 +141,17 @@ export function CircleDiscoverRail({ onSelectCircle, onJoinCircle }: Props) {
         </div>
       ) : (
         <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
-          {circles.map((c) => {
+          {[...circles]
+            .filter((c) => !joinedIds.has(c.id))
+            .sort((a, b) => {
+              const score = (c: typeof a) => {
+                const topic = `${c.topic} ${c.tagline ?? ""} ${c.description}`.toLowerCase();
+                const match = topic.includes("glow") || topic.includes("skin") ? 3 : 0;
+                return match + Math.log10((c.memberCount || 1) + 1);
+              };
+              return score(b) - score(a);
+            })
+            .map((c) => {
             const joined = joinedIds.has(c.id);
             const pending = pendingIds.has(c.id);
             return (
