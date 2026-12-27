@@ -283,7 +283,7 @@ export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
             type="button"
             aria-label={`Comment, ${post.answerCount}`}
             onClick={() => navigateContext({ type: "post", id: post.id })}
-            className="min-h-[44px] -my-1 inline-flex items-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B] rounded-full"
+            className="min-h-[44px] -my-1 inline-flex items-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tag)] focus-visible:ring-offset-2 rounded-full"
           >
             <span className="h-9 px-3 rounded-[var(--radius-chip)] bg-[var(--pill-bg)] hover:bg-[var(--pill-bg)] inline-flex items-center gap-[6px] text-[13px] font-semibold tabular-nums text-[var(--text-2)] transition-colors">
               <MessageSquare size={18} strokeWidth={1.85} className="text-[var(--text-2)]" aria-hidden="true" />
@@ -296,11 +296,11 @@ export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
           type="button"
           aria-label={`Share, ${shareCount}`}
           onClick={handleShare}
-          className="min-h-[44px] -my-1 inline-flex items-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B] rounded-full"
+          className="min-h-[44px] -my-1 inline-flex items-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tag)] focus-visible:ring-offset-2 rounded-full"
         >
           <span className="h-9 px-3.5 rounded-full bg-[#F3EFEF] dark:bg-[#262628] hover:bg-[#EAE4E4] dark:hover:bg-[#303033] inline-flex items-center gap-1.5 text-[13px] font-semibold tabular-nums text-[#7D1A24] dark:text-[#FFFFFF] transition-colors">
             {copied ? (
-              <Check size={18} strokeWidth={2.2} className="text-[#8B1E2B] dark:text-[#C4949B]" aria-hidden="true" />
+              <Check size={18} strokeWidth={2.2} className="text-[var(--brand)]" aria-hidden="true" />
             ) : (
               <Share2 size={18} strokeWidth={1.85} className="text-[var(--text-2)]" aria-hidden="true" />
             )}
