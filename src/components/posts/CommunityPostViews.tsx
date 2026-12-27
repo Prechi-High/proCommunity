@@ -65,15 +65,15 @@ export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
         className="rounded-[20px] border border-black/[0.07] dark:border-white/[0.08] bg-white dark:bg-[#1C1C1C] px-4 py-5 text-center"
         data-feed-card="unavailable"
       >
-        <p className="text-[14px] font-semibold text-[#141213] dark:text-[#F5F3F2]">Unavailable</p>
-        <p className="text-[12.5px] text-[#66666B] dark:text-[#8E8E93] mt-0.5">
+        <p className="text-[14px] font-semibold text-[#7D1A24] dark:text-[#FFFFFF]">Unavailable</p>
+        <p className="text-[12.5px] text-[#8E8E93] mt-0.5">
           This item is private, deleted, or hidden.
         </p>
         {hidden ? (
           <button
             type="button"
             onClick={() => setHidden(false)}
-            className="mt-2.5 min-h-[36px] px-4 rounded-full bg-[#F2EEEE] dark:bg-[#262628] text-[12.5px] font-semibold text-[#7D1A24] dark:text-[#C4949B] cursor-pointer"
+            className="mt-2.5 min-h-[36px] px-4 rounded-full bg-[#FAF7F7] dark:bg-[#1C1C1C] text-[12.5px] font-semibold text-[#7D1A24] dark:text-[#C4949B] cursor-pointer"
           >
             Undo
           </button>
@@ -105,7 +105,7 @@ export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
 
   return (
     <article
-      className="rounded-[20px] border border-black/[0.07] dark:border-white/[0.08] bg-white dark:bg-[#1C1C1C] shadow-[0_4px_16px_rgba(0,0,0,0.06)] dark:shadow-none p-4 space-y-3 cursor-pointer relative transition-colors"
+      className="rounded-[12px] border border-black/[0.07] dark:border-white/[0.08] bg-white dark:bg-[#1C1C1C] shadow-[0_4px_16px_rgba(0,0,0,0.06)] dark:shadow-none p-4 space-y-3 cursor-pointer relative transition-colors"
       data-feed-card="true"
       onClick={() => navigateContext({ type: "post", id: post.id })}
     >
@@ -120,7 +120,7 @@ export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
             type="button"
             aria-label="More options"
             aria-expanded={menuOpen}
-            className="w-11 h-11 -my-2.5 rounded-full flex items-center justify-center text-[#66666B] dark:text-[#8E8E93] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] hover:text-[#141213] dark:hover:text-[#F5F3F2] cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B]"
+            className="w-11 h-11 -my-2.5 rounded-full flex items-center justify-center text-[#8E8E93] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] hover:text-[#7D1A24] dark:hover:text-[#F5F3F2] cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B]"
             onClick={() => setMenuOpen((prev) => !prev)}
           >
             <MoreHorizontal size={18} strokeWidth={1.9} />
@@ -130,7 +130,7 @@ export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
             <div
               role="menu"
               aria-label="Post actions"
-              className="absolute right-1 top-[calc(100%+4px)] z-30 w-48 rounded-[16px] bg-white dark:bg-[#242426] border border-black/[0.08] dark:border-white/[0.1] shadow-[0_12px_32px_rgba(0,0,0,0.14)] py-1.5 text-[14px]"
+              className="absolute right-1 top-[calc(100%+4px)] z-30 w-48 rounded-[16px] bg-white dark:bg-[#1C1C1C] border border-black/[0.08] dark:border-white/[0.1] shadow-[0_12px_32px_rgba(0,0,0,0.14)] py-1.5 text-[14px]"
             >
               <button
                 type="button"
@@ -141,7 +141,7 @@ export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
                   setMenuOpen(false);
                   showNotice(next ? "Saved to your profile" : "Removed from saved");
                 }}
-                className="w-full min-h-[42px] px-4 text-left flex items-center gap-2.5 text-[#141213] dark:text-[#F5F3F2] hover:bg-[#FAF7F7] dark:hover:bg-white/[0.06] cursor-pointer"
+                className="w-full min-h-[42px] px-4 text-left flex items-center gap-2.5 text-[#7D1A24] dark:text-[#FFFFFF] hover:bg-[#FAF7F7] dark:hover:bg-white/[0.06] cursor-pointer"
               >
                 <Bookmark size={16} strokeWidth={1.8} className={saved ? "fill-[#8B1E2B] text-[#8B1E2B]" : ""} />
                 <span>{saved ? "Saved" : "Save"}</span>
@@ -155,7 +155,7 @@ export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
                   setMenuOpen(false);
                   showNotice("Link copied");
                 }}
-                className="w-full min-h-[42px] px-4 text-left flex items-center gap-2.5 text-[#141213] dark:text-[#F5F3F2] hover:bg-[#FAF7F7] dark:hover:bg-white/[0.06] cursor-pointer"
+                className="w-full min-h-[42px] px-4 text-left flex items-center gap-2.5 text-[#7D1A24] dark:text-[#FFFFFF] hover:bg-[#FAF7F7] dark:hover:bg-white/[0.06] cursor-pointer"
               >
                 <Share2 size={16} strokeWidth={1.8} />
                 <span>Copy link</span>
@@ -179,7 +179,7 @@ export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
                   setHidden(true);
                   setMenuOpen(false);
                 }}
-                className="w-full min-h-[42px] px-4 text-left flex items-center gap-2.5 text-[#66666B] dark:text-[#8E8E93] hover:bg-[#FAF7F7] dark:hover:bg-white/[0.06] cursor-pointer"
+                className="w-full min-h-[42px] px-4 text-left flex items-center gap-2.5 text-[#8E8E93] hover:bg-[#FAF7F7] dark:hover:bg-white/[0.06] cursor-pointer"
               >
                 <EyeOff size={16} strokeWidth={1.8} />
                 <span>Hide post</span>
@@ -197,10 +197,10 @@ export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
           className="w-11 h-11"
         />
         <div className="min-w-0 flex-1">
-          <p className="text-[16px] font-semibold tracking-[-0.01em] leading-snug truncate text-[#141213] dark:text-[#F5F3F2]">
+          <p className="text-[16px] font-semibold tracking-[-0.01em] leading-snug truncate text-[#7D1A24] dark:text-[#FFFFFF]">
             {post.authorName}
           </p>
-          <p className="text-[12.5px] leading-snug text-[#66666B] dark:text-[#8E8E93] truncate">
+          <p className="text-[12.5px] leading-snug text-[#8E8E93] truncate">
             {post.authorHandle ? `@${post.authorHandle}` : "@member"}
             <span aria-hidden="true"> · </span>
             {formatPostTimeAgo(post.publishedAt || post.createdAt)}
@@ -266,13 +266,13 @@ export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
               className={`h-9 px-3.5 rounded-full inline-flex items-center gap-1.5 text-[13px] font-semibold tabular-nums transition-colors ${
                 liked
                   ? "bg-[#8B1E2B]/[0.1] dark:bg-[#C4949B]/[0.16] text-[#8B1E2B] dark:text-[#C4949B]"
-                  : "bg-[#F3EFEF] dark:bg-[#262628] text-[#141213] dark:text-[#F5F3F2] hover:bg-[#EAE4E4] dark:hover:bg-[#303033]"
+                  : "bg-[#F3EFEF] dark:bg-[#262628] text-[#7D1A24] dark:text-[#FFFFFF] hover:bg-[#EAE4E4] dark:hover:bg-[#303033]"
               }`}
             >
               <Heart
                 size={15.5}
                 strokeWidth={1.85}
-                className={liked ? "fill-[#8B1E2B] text-[#8B1E2B] dark:fill-[#C4949B] dark:text-[#C4949B]" : "text-[#66666B] dark:text-[#8E8E93]"}
+                className={liked ? "fill-[#8B1E2B] text-[#8B1E2B] dark:fill-[#C4949B] dark:text-[#C4949B]" : "text-[#8E8E93]"}
                 aria-hidden="true"
               />
               <span>{likeCount}</span>
@@ -285,8 +285,8 @@ export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
             onClick={() => navigateContext({ type: "post", id: post.id })}
             className="min-h-[44px] -my-1 inline-flex items-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B] rounded-full"
           >
-            <span className="h-9 px-3.5 rounded-full bg-[#F3EFEF] dark:bg-[#262628] hover:bg-[#EAE4E4] dark:hover:bg-[#303033] inline-flex items-center gap-1.5 text-[13px] font-semibold tabular-nums text-[#141213] dark:text-[#F5F3F2] transition-colors">
-              <MessageSquare size={15.5} strokeWidth={1.85} className="text-[#66666B] dark:text-[#8E8E93]" aria-hidden="true" />
+            <span className="h-9 px-3.5 rounded-full bg-[#F3EFEF] dark:bg-[#262628] hover:bg-[#EAE4E4] dark:hover:bg-[#303033] inline-flex items-center gap-1.5 text-[13px] font-semibold tabular-nums text-[#7D1A24] dark:text-[#FFFFFF] transition-colors">
+              <MessageSquare size={15.5} strokeWidth={1.85} className="text-[#8E8E93]" aria-hidden="true" />
               <span>{post.answerCount}</span>
             </span>
           </button>
@@ -298,11 +298,11 @@ export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
           onClick={handleShare}
           className="min-h-[44px] -my-1 inline-flex items-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B] rounded-full"
         >
-          <span className="h-9 px-3.5 rounded-full bg-[#F3EFEF] dark:bg-[#262628] hover:bg-[#EAE4E4] dark:hover:bg-[#303033] inline-flex items-center gap-1.5 text-[13px] font-semibold tabular-nums text-[#141213] dark:text-[#F5F3F2] transition-colors">
+          <span className="h-9 px-3.5 rounded-full bg-[#F3EFEF] dark:bg-[#262628] hover:bg-[#EAE4E4] dark:hover:bg-[#303033] inline-flex items-center gap-1.5 text-[13px] font-semibold tabular-nums text-[#7D1A24] dark:text-[#FFFFFF] transition-colors">
             {copied ? (
               <Check size={15.5} strokeWidth={2.2} className="text-[#8B1E2B] dark:text-[#C4949B]" aria-hidden="true" />
             ) : (
-              <Share2 size={15.5} strokeWidth={1.85} className="text-[#66666B] dark:text-[#8E8E93]" aria-hidden="true" />
+              <Share2 size={15.5} strokeWidth={1.85} className="text-[#8E8E93]" aria-hidden="true" />
             )}
             <span>{shareCount}</span>
           </span>
@@ -318,14 +318,14 @@ function UnavailablePanel({ onBack }: { onBack: () => void }) {
       <button
         type="button"
         onClick={onBack}
-        className="min-h-[44px] inline-flex items-center gap-1.5 text-[14px] font-semibold text-[#141213] dark:text-[#F5F3F2] cursor-pointer"
+        className="min-h-[44px] inline-flex items-center gap-1.5 text-[14px] font-semibold text-[#7D1A24] dark:text-[#FFFFFF] cursor-pointer"
       >
         <ArrowLeft size={18} />
         <span>Back</span>
       </button>
       <div className="min-h-[88px] rounded-[20px] border border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#1C1C1C] p-5">
-        <p className="text-[16px] font-semibold text-[#141213] dark:text-[#F5F3F2]">Unavailable</p>
-        <p className="text-[13.5px] text-[#66666B] dark:text-[#8E8E93] mt-1">
+        <p className="text-[16px] font-semibold text-[#7D1A24] dark:text-[#FFFFFF]">Unavailable</p>
+        <p className="text-[13.5px] text-[#8E8E93] mt-1">
           This item is private, deleted, or hidden.
         </p>
       </div>
@@ -393,9 +393,9 @@ export function CommunityPostDetail({ id }: { id: string }) {
           <span>Back</span>
         </button>
         <div className="rounded-[20px] bg-white dark:bg-[#1C1C1C] border border-black/[0.08] dark:border-white/[0.08] p-5 space-y-3">
-          <h1 className="text-[20px] font-semibold text-[#141213] dark:text-[#F5F3F2]">@myroutines</h1>
+          <h1 className="text-[20px] font-semibold text-[#7D1A24] dark:text-[#FFFFFF]">@myroutines</h1>
           {routineDetail.subtitle ? (
-            <p className="text-[14px] text-[#66666B] dark:text-[#8E8E93]">{routineDetail.subtitle}</p>
+            <p className="text-[14px] text-[#8E8E93]">{routineDetail.subtitle}</p>
           ) : null}
           <div className="flex gap-2 flex-wrap">
             {(routineDetail.productThumbs || []).map((src) => (
@@ -419,7 +419,7 @@ export function CommunityPostDetail({ id }: { id: string }) {
         </button>
         <div className="rounded-[20px] border border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#1C1C1C] p-5">
           <p className="text-[12px] font-semibold text-[#7D1A24] dark:text-[#C4949B]">@skintype</p>
-          <p className="text-[18px] font-semibold mt-1 text-[#141213] dark:text-[#F5F3F2]">{skinCard}</p>
+          <p className="text-[18px] font-semibold mt-1 text-[#7D1A24] dark:text-[#FFFFFF]">{skinCard}</p>
         </div>
       </div>
     );
@@ -452,7 +452,7 @@ export function CommunityPostDetail({ id }: { id: string }) {
           <span>Back</span>
         </button>
         <div className="rounded-[20px] bg-white dark:bg-[#1C1C1C] border border-black/[0.08] dark:border-white/[0.08] p-5 flex items-center justify-between gap-3">
-          <p className="text-[14px] text-[#141213] dark:text-[#F5F3F2]">Could not load this post.</p>
+          <p className="text-[14px] text-[#7D1A24] dark:text-[#FFFFFF]">Could not load this post.</p>
           <button
             type="button"
             onClick={() => void reload()}
@@ -473,7 +473,7 @@ export function CommunityPostDetail({ id }: { id: string }) {
           <span>Back</span>
         </button>
         <div className="rounded-[20px] bg-white dark:bg-[#1C1C1C] border border-black/[0.08] dark:border-white/[0.08] p-5">
-          <p className="text-[14px] text-[#66666B] dark:text-[#8E8E93]">Post not found.</p>
+          <p className="text-[14px] text-[#8E8E93]">Post not found.</p>
         </div>
       </div>
     );
@@ -491,11 +491,11 @@ export function CommunityPostDetail({ id }: { id: string }) {
           type="button"
           onClick={popContext}
           aria-label="Go back"
-          className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 text-[#141213] dark:text-[#F5F3F2] hover:bg-black/[0.05] dark:hover:bg-white/[0.06] cursor-pointer"
+          className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 text-[#7D1A24] dark:text-[#FFFFFF] hover:bg-black/[0.05] dark:hover:bg-white/[0.06] cursor-pointer"
         >
           <ArrowLeft size={20} />
         </button>
-        <h1 className="text-[16px] font-semibold text-[#141213] dark:text-[#F5F3F2]">
+        <h1 className="text-[16px] font-semibold text-[#7D1A24] dark:text-[#FFFFFF]">
           {post.type === "question" ? "Question" : "Experience"}
         </h1>
         <span className="w-11 h-11 shrink-0" aria-hidden="true" />
@@ -506,10 +506,10 @@ export function CommunityPostDetail({ id }: { id: string }) {
           <div className="flex items-center gap-3 min-w-0">
             <AuthorAvatar src={post.authorAvatar} name={post.authorName} className="w-11 h-11" />
             <div className="min-w-0">
-              <p className="text-[17px] font-semibold tracking-[-0.01em] text-[#141213] dark:text-[#F5F3F2] truncate">
+              <p className="text-[17px] font-semibold tracking-[-0.01em] text-[#7D1A24] dark:text-[#FFFFFF] truncate">
                 {post.authorName}
               </p>
-              <p className="text-[13px] text-[#66666B] dark:text-[#8E8E93] truncate">
+              <p className="text-[13px] text-[#8E8E93] truncate">
                 {post.authorHandle ? `@${post.authorHandle}` : "@member"}
                 <span aria-hidden="true"> · </span>
                 {formatPostTimeAgo(post.publishedAt || post.createdAt)}
@@ -541,12 +541,12 @@ export function CommunityPostDetail({ id }: { id: string }) {
             >
               <Heart
                 size={15.5}
-                className={liked ? "fill-[#8B1E2B] text-[#8B1E2B]" : "text-[#66666B] dark:text-[#8E8E93]"}
+                className={liked ? "fill-[#8B1E2B] text-[#8B1E2B]" : "text-[#8E8E93]"}
               />
               <span>{post.likeCount}</span>
             </button>
             <span className="h-9 px-3.5 rounded-full bg-[#F3EFEF] dark:bg-[#262628] inline-flex items-center gap-1.5 text-[13px] font-semibold tabular-nums">
-              <MessageSquare size={15.5} className="text-[#66666B] dark:text-[#8E8E93]" />
+              <MessageSquare size={15.5} className="text-[#8E8E93]" />
               <span>{post.answerCount}</span>
             </span>
           </div>
@@ -559,7 +559,7 @@ export function CommunityPostDetail({ id }: { id: string }) {
             }}
             className="h-9 px-3.5 rounded-full bg-[#F3EFEF] dark:bg-[#262628] inline-flex items-center gap-1.5 text-[13px] font-semibold tabular-nums cursor-pointer"
           >
-            <Share2 size={15.5} className="text-[#66666B] dark:text-[#8E8E93]" />
+            <Share2 size={15.5} className="text-[#8E8E93]" />
             <span>{post.shareCount}</span>
           </button>
         </div>
@@ -589,11 +589,11 @@ export function CommunityPostDetail({ id }: { id: string }) {
 
       {post.type === "question" ? (
         <section className="space-y-2.5">
-          <h2 className="text-[15px] font-semibold text-[#141213] dark:text-[#F5F3F2] px-1">
+          <h2 className="text-[15px] font-semibold text-[#7D1A24] dark:text-[#FFFFFF] px-1">
             Answers · {post.answers.length}
           </h2>
           {post.answers.length === 0 ? (
-            <div className="rounded-[16px] border border-black/[0.06] dark:border-white/[0.08] bg-white/70 dark:bg-[#1C1C1C]/70 p-4 text-[13.5px] text-[#66666B] dark:text-[#8E8E93]">
+            <div className="rounded-[16px] border border-black/[0.06] dark:border-white/[0.08] bg-white/70 dark:bg-[#1C1C1C]/70 p-4 text-[13.5px] text-[#8E8E93]">
               No answers yet. Share your experience below.
             </div>
           ) : (
@@ -606,7 +606,7 @@ export function CommunityPostDetail({ id }: { id: string }) {
                   <AuthorAvatar src={answer.authorAvatar} name={answer.authorName} className="w-9 h-9" />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-[14.5px] font-semibold text-[#141213] dark:text-[#F5F3F2]">
+                      <span className="text-[14.5px] font-semibold text-[#7D1A24] dark:text-[#FFFFFF]">
                         {answer.authorName}
                       </span>
                       {answer.isAuthor ? (
@@ -615,7 +615,7 @@ export function CommunityPostDetail({ id }: { id: string }) {
                         </span>
                       ) : null}
                     </div>
-                    <span className="text-[12px] text-[#66666B] dark:text-[#8E8E93]">
+                    <span className="text-[12px] text-[#8E8E93]">
                       {formatPostTimeAgo(answer.createdAt)}
                     </span>
                   </div>
@@ -625,7 +625,7 @@ export function CommunityPostDetail({ id }: { id: string }) {
                     </span>
                   ) : null}
                 </div>
-                <p className="text-[14.5px] leading-[1.5] text-[#141213] dark:text-[#F5F3F2]">{answer.body}</p>
+                <p className="text-[14.5px] leading-[1.5] text-[#7D1A24] dark:text-[#FFFFFF]">{answer.body}</p>
               </article>
             ))
           )}
@@ -675,7 +675,7 @@ export function CommunityPostDetail({ id }: { id: string }) {
                 value={reply}
                 onChange={(e) => setReply(e.target.value)}
                 placeholder="Add an answer..."
-                className="flex-1 min-w-0 h-11 px-4 rounded-full bg-[#FAF7F7] dark:bg-[#1C1C1C] border border-black/[0.08] dark:border-white/[0.08] text-[14px] text-[#141213] dark:text-[#F5F3F2] placeholder:text-[#66666B] dark:placeholder:text-[#8E8E93] outline-none focus:ring-2 focus:ring-[#8B1E2B]/40"
+                className="flex-1 min-w-0 h-11 px-4 rounded-full bg-[#FAF7F7] dark:bg-[#1C1C1C] border border-black/[0.08] dark:border-white/[0.08] text-[14px] text-[#7D1A24] dark:text-[#FFFFFF] placeholder:text-[#66666B] dark:placeholder:text-[#8E8E93] outline-none focus:ring-2 focus:ring-[#8B1E2B]/40"
               />
               <button
                 type="submit"

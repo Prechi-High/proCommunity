@@ -191,7 +191,7 @@ export function HomePage() {
                   className="w-full h-full rounded-full object-cover"
                 />
               ) : (
-                <span className="w-full h-full rounded-full bg-[#F1ECEC] dark:bg-[#2A2627] text-[#7D1A24] dark:text-[#C4949B] flex items-center justify-center text-[15px] font-semibold tracking-tight select-none">
+                <span className="w-full h-full rounded-full bg-[#FAF7F7] dark:bg-[#1C1C1C] text-[#7D1A24] dark:text-[#C4949B] flex items-center justify-center text-[15px] font-semibold tracking-tight select-none">
                   {userInitials || (
                     <Plus size={18} strokeWidth={1.9} className="text-[#8B1E2B] dark:text-[#C4949B]" />
                   )}
@@ -204,7 +204,7 @@ export function HomePage() {
                 <Plus size={11} strokeWidth={2.75} />
               </span>
             </button>
-            <span className="text-[12px] font-medium leading-none text-[#141213] dark:text-[#F5F3F2] truncate max-w-[60px]">
+            <span className="text-[12px] font-medium leading-none text-[#7D1A24] dark:text-[#FFFFFF] truncate max-w-[60px]">
               Me
             </span>
           </div>
@@ -223,9 +223,9 @@ export function HomePage() {
             <button
               type="button"
               onClick={() => setRoute("discover")}
-              className="flex-1 min-w-[210px] h-14 px-4 rounded-[16px] bg-white dark:bg-[#1C1C1C] border border-black/[0.07] dark:border-white/[0.08] shadow-[0_2px_10px_rgba(0,0,0,0.03)] dark:shadow-none flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-[#F7F3F3] dark:hover:bg-[#232325] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B]"
+              className="flex-1 min-w-[210px] h-14 px-4 rounded-[16px] bg-white dark:bg-[#1C1C1C] border border-black/[0.07] dark:border-white/[0.08] shadow-[0_2px_10px_rgba(0,0,0,0.03)] dark:shadow-none flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-[#FAF7F7] dark:hover:bg-[#1C1C1C] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B]"
             >
-              <span className="text-[13px] text-[#66666B] dark:text-[#8E8E93] leading-snug">
+              <span className="text-[13px] text-[#8E8E93] leading-snug">
                 Follow people to see them here
               </span>
               <span className="shrink-0 inline-flex items-center gap-0.5 text-[13px] font-semibold text-[#7D1A24] dark:text-[#C4949B] whitespace-nowrap">
@@ -254,10 +254,10 @@ export function HomePage() {
                     <SafeImage
                       src={creator.avatar}
                       alt={creator.name}
-                      className="w-full h-full rounded-full object-cover bg-[#F2EEEE] dark:bg-[#262628]"
+                      className="w-full h-full rounded-full object-cover bg-[#FAF7F7] dark:bg-[#1C1C1C]"
                     />
                   </div>
-                  <span className="text-[12px] font-medium leading-none text-[#141213] dark:text-[#F5F3F2] truncate max-w-[60px]">
+                  <span className="text-[12px] font-medium leading-none text-[#7D1A24] dark:text-[#FFFFFF] truncate max-w-[60px]">
                     {creator.name.split(" ")[0]}
                   </span>
                 </button>
@@ -272,7 +272,7 @@ export function HomePage() {
         <div
           role="tablist"
           aria-label="Feed view"
-          className="h-[44px] p-1 rounded-full bg-[#EFEAE9] dark:bg-[#1C1C1C] border border-black/[0.04] dark:border-white/[0.06] grid grid-cols-3 items-center"
+          className="h-[44px] p-1 rounded-full bg-[#FAF7F7] dark:bg-[#1C1C1C] border border-black/[0.04] dark:border-white/[0.06] grid grid-cols-3 items-center"
         >
           {HOME_TABS.map(({ id, label }) => {
             const active = homeTab === id;
@@ -286,7 +286,7 @@ export function HomePage() {
                 className={`h-[36px] rounded-full text-[13.5px] font-semibold whitespace-nowrap transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B] ${
                   active
                     ? "bg-[#8B1E2B] text-white shadow-[0_2px_8px_rgba(139,30,43,0.22)] dark:shadow-none"
-                    : "text-[#66666B] dark:text-[#8E8E93] hover:text-[#141213] dark:hover:text-[#F5F3F2]"
+                    : "text-[#8E8E93] hover:text-[#141213] dark:hover:text-[#F5F3F2]"
                 }`}
               >
                 {label}
@@ -305,7 +305,7 @@ export function HomePage() {
               key={id}
               type="button"
               onClick={() => handleQuickCategory(id)}
-              className="h-8 shrink-0 px-3 rounded-full bg-white dark:bg-[#1C1C1C] border border-black/[0.07] dark:border-white/[0.08] inline-flex items-center gap-1.5 text-[12px] font-medium text-[#141213] dark:text-[#E5E3E2] hover:bg-[#F5F1F1] dark:hover:bg-[#262628] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B]"
+              className="h-8 shrink-0 px-3 rounded-full bg-white dark:bg-[#1C1C1C] border border-black/[0.07] dark:border-white/[0.08] inline-flex items-center gap-1.5 text-[12px] font-medium text-[#141213] dark:text-[#FFFFFF] hover:bg-[#FAF7F7] dark:hover:bg-[#1C1C1C] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B]"
             >
               <Icon size={13.5} strokeWidth={1.85} className="text-[#7D1A24] dark:text-[#C4949B] shrink-0" aria-hidden="true" />
               <span>{label}</span>
@@ -328,7 +328,7 @@ export function HomePage() {
           role="alert"
           className="rounded-[20px] bg-white dark:bg-[#1C1C1C] border border-black/[0.08] dark:border-white/[0.08] p-4 flex items-center justify-between gap-3"
         >
-          <p className="text-[13.5px] text-[#141213] dark:text-[#F5F3F2]">{feedError}</p>
+          <p className="text-[13.5px] text-[#7D1A24] dark:text-[#FFFFFF]">{feedError}</p>
           <button
             type="button"
             onClick={() => void handleRetry()}
@@ -390,7 +390,7 @@ export function HomePage() {
                 if (seen >= rankedPosts.length && communityFeedHasMore) void handleLoadMore();
                 setSeen((value) => value + 12);
               }}
-              className="w-full min-h-[44px] rounded-full bg-white dark:bg-[#1C1C1C] border border-black/[0.08] dark:border-white/[0.08] text-[13.5px] font-semibold text-[#141213] dark:text-[#F5F3F2] hover:bg-[#F5F1F1] dark:hover:bg-[#262628] transition-colors cursor-pointer disabled:opacity-50"
+              className="w-full min-h-[44px] rounded-full bg-white dark:bg-[#1C1C1C] border border-black/[0.08] dark:border-white/[0.08] text-[13.5px] font-semibold text-[#7D1A24] dark:text-[#FFFFFF] hover:bg-[#FAF7F7] dark:hover:bg-[#1C1C1C] transition-colors cursor-pointer disabled:opacity-50"
             >
               {loadingMore ? "Loading..." : "Refresh feed"}
             </button>
