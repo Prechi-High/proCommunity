@@ -188,7 +188,7 @@ export function HomePage() {
               type="button"
               aria-label="Create a post or experience"
               onClick={() => setCreateSheetOpen(true)}
-              className="relative w-14 h-14 rounded-full p-[2px] border border-black/[0.1] dark:border-white/[0.14] bg-white dark:bg-[#1C1C1C] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B] focus-visible:ring-offset-2 active:scale-[0.97] transition-transform"
+              className="relative w-14 h-14 rounded-full border border-[var(--border)] bg-[var(--rose-bg)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tag)] focus-visible:ring-offset-2"
             >
               {profile.avatarUrl ? (
                 <SafeImage
@@ -197,17 +197,17 @@ export function HomePage() {
                   className="w-full h-full rounded-full object-cover"
                 />
               ) : (
-                <span className="w-full h-full rounded-full bg-[#FAF7F7] dark:bg-[#1C1C1C] text-[#7D1A24] dark:text-[#C4949B] flex items-center justify-center text-[15px] font-semibold tracking-tight select-none">
+                <span className="w-full h-full rounded-full bg-[var(--rose-bg)] text-[var(--tag)] flex items-center justify-center text-[18px] font-semibold select-none">
                   {userInitials || (
-                    <Plus size={18} strokeWidth={1.9} className="text-[#8B1E2B] dark:text-[#C4949B]" />
+                    {userInitials || "U"}
                   )}
                 </span>
               )}
               <span
                 aria-hidden="true"
-                className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-[#8B1E2B] text-white flex items-center justify-center ring-2 ring-[#FAF7F7] dark:ring-[#121212]"
+                className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-[var(--brand)] text-white flex items-center justify-center ring-2 ring-[var(--bg)]"
               >
-                <Plus size={11} strokeWidth={2.75} />
+                <Plus size={12} strokeWidth={2.75} />
               </span>
             </button>
             <span className="text-[14px] font-medium leading-4 text-[var(--text-2)] text-center w-16 truncate">
@@ -217,11 +217,11 @@ export function HomePage() {
 
           {/* Followed avatars or calm empty/loading state */}
           {!communityFeedReady && followedPeople.length === 0 ? (
-            <div className="flex items-center gap-3.5" aria-busy="true" aria-label="Loading people">
-              {[0, 1, 2, 3].map((i) => (
+            <div className="flex items-start gap-[var(--space-4)]" aria-busy="true" aria-label="Loading people">
+              {[0, 1, 2].map((i) => (
                 <div key={i} className="flex flex-col items-center gap-[6px] shrink-0">
-                  <div className="w-14 h-14 rounded-full bg-black/[0.06] dark:bg-white/[0.08] animate-pulse" />
-                  <div className="w-9 h-2.5 rounded-full bg-black/[0.06] dark:bg-white/[0.08] animate-pulse" />
+                  <div className="w-14 h-14 rounded-full bg-[var(--pill-bg)] home-people-skeleton" />
+                  <div className="w-10 h-3 rounded-full bg-[var(--pill-bg)] home-people-skeleton" />
                 </div>
               ))}
             </div>
@@ -229,7 +229,7 @@ export function HomePage() {
             <button
               type="button"
               onClick={() => setRoute("discover")}
-              className="flex w-16 flex-col items-center gap-[var(--space-1)]  cursor-pointer hover:bg-[#FAF7F7] dark:hover:bg-[#1C1C1C] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B]"
+              className="flex w-16 flex-col items-center gap-[var(--space-1)] shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tag)] focus-visible:ring-offset-2 rounded-full"
             >
               <span className="text-[13px] text-[#8E8E93] leading-snug">
                 Find people
@@ -248,22 +248,22 @@ export function HomePage() {
                   type="button"
                   aria-label={`View profile of ${creator.name}`}
                   onClick={() => navigateContext({ type: "creator", id: creator.id })}
-                  className="flex flex-col items-center gap-1.5 shrink-0 cursor-pointer group focus-visible:outline-none"
+                  className="flex w-16 flex-col items-center gap-[var(--space-1)] shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tag)] focus-visible:ring-offset-2 rounded-full"
                 >
                   <div
                     className={`w-14 h-14 rounded-full p-[2px] transition-colors ${
                       hasRecentPost
-                        ? "ring-[1.5px] ring-[#7D1A24] dark:ring-[#C4949B]"
-                        : "ring-1 ring-black/[0.08] dark:ring-white/[0.1]"
+                        ? "ring-2 ring-[var(--rose)]"
+                        : "ring-1 ring-[var(--border)]"
                     }`}
                   >
                     <SafeImage
                       src={creator.avatar}
                       alt={creator.name}
-                      className="w-full h-full rounded-full object-cover bg-[#FAF7F7] dark:bg-[#1C1C1C]"
+                      className="w-full h-full rounded-full object-cover bg-[var(--surface)]"
                     />
                   </div>
-                  <span className="text-[12px] font-medium leading-none text-[#7D1A24] dark:text-[#FFFFFF] truncate max-w-[60px]">
+                  <span className="w-16 text-[12px] font-medium leading-4 text-[var(--text-2)] text-center truncate">
                     {creator.name.split(" ")[0]}
                   </span>
                 </button>
@@ -274,7 +274,7 @@ export function HomePage() {
       </section>
 
       {/* Unified Segmented Feed Tabs + Quiet Category Chips */}
-      <section aria-label="Feed filters" className="space-y-2.5">
+      <section aria-label="Feed filters">
         <div
           role="tablist"
           aria-label="Feed view"
@@ -289,10 +289,10 @@ export function HomePage() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setHomeTab(id)}
-                className={`h-9 rounded-[17px] text-[15px] font-semibold whitespace-nowrap transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B] ${
+                className={`h-9 rounded-[17px] text-[15px] whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tag)] focus-visible:ring-offset-2 ${
                   active
-                    ? "bg-[#8B1E2B] text-white shadow-[0_1px_2px_rgba(0,0,0,0.12)]"
-                    : "text-[#8E8E93] hover:text-[#141213] dark:hover:text-[#F5F3F2]"
+                    ? "font-semibold bg-[var(--brand)] text-white shadow-[0_1px_2px_rgba(0,0,0,0.12)]"
+                    : "font-medium bg-transparent text-[var(--text-2)]"
                 }`}
               >
                 {label}
@@ -304,16 +304,16 @@ export function HomePage() {
         <div
           aria-label="Quick categories"
           data-category-row="true"
-          className="relative flex items-center gap-[var(--space-2)] overflow-x-auto no-scrollbar pl-[var(--space-4)] pr-[var(--space-4)]"
+          className="relative mt-[var(--space-3)] flex items-center gap-[var(--space-2)] overflow-x-auto no-scrollbar pl-[var(--space-4)] pr-[var(--space-4)]"
         >
           {QUICK_CATEGORIES.slice(0, 4).map(({ id, label, Icon }) => (
             <button
               key={id}
               type="button"
               onClick={() => handleQuickCategory(id)}
-              className="h-9 shrink-0 px-[14px] rounded-[var(--radius-chip)] bg-white dark:bg-[#1C1C1C] border border-black/[0.07] dark:border-white/[0.08] inline-flex items-center gap-1.5 text-[12px] font-medium text-[#141213] dark:text-[#FFFFFF] hover:bg-[#FAF7F7] dark:hover:bg-[#1C1C1C] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B]"
+              className="h-9 shrink-0 px-[14px] rounded-[var(--radius-chip)] bg-[var(--surface)] border border-[var(--border)] inline-flex items-center gap-[6px] text-[14px] font-medium text-[var(--text)] cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tag)] focus-visible:ring-offset-2"
             >
-              <Icon size={16} strokeWidth={1.85} className="text-[#7D1A24] dark:text-[#C4949B] shrink-0" aria-hidden="true" />
+              <Icon size={16} strokeWidth={1.85} className="text-[var(--text)] shrink-0" aria-hidden="true" />
               <span>{label}</span>
             </button>
           ))}
