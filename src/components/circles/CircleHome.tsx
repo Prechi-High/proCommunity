@@ -488,6 +488,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
         ) : null}
 
         <>
+            {moments.length > 0 ? (
             <section className="mt-4">
               <h2 className="text-[16px] font-bold">Moments</h2>
               <div className="mt-3 flex gap-3 overflow-x-auto pb-1">
@@ -517,9 +518,10 @@ export function CircleHome({ circleId }: { circleId: string }) {
                   </button>
                 ))}
               </div>
-              {moments.length === 0 ? <p className="mt-2 text-[12px] text-white/65">No Moments yet.</p> : null}
             </section>
+            ) : null}
 
+            {journeySlides.length > 0 ? (
             <section className="mt-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-[16px] font-bold">Journeys in This Circle</h2>
@@ -600,6 +602,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
                 </div>
               ) : null}
             </section>
+            ) : null}
 
             {showActivities ? (
               <section className="mt-6 space-y-3">
@@ -611,11 +614,12 @@ export function CircleHome({ circleId }: { circleId: string }) {
             <section className="mt-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-[20px] font-bold">Community</h2>
-                {isMember ? (
-                  <span className="flex items-center gap-2 rounded-full border border-white/15 px-3 py-1.5 text-[12px] text-white/80">
-                    <Bell size={14} /> Get alerts
+                <span className="flex items-center gap-2 rounded-full border border-white/15 px-3 py-1.5 text-[12px] text-white/80">
+                  <Bell size={14} /> Get alerts
+                  <span className="relative h-5 w-9 rounded-full bg-[#FF4FA0]">
+                    <span className="absolute right-0.5 top-0.5 h-4 w-4 rounded-full bg-white" />
                   </span>
-                ) : null}
+                </span>
               </div>
               {feed.length > 0 ? (
               <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
@@ -634,19 +638,18 @@ export function CircleHome({ circleId }: { circleId: string }) {
               ) : null}
               <div className="mt-3">
                 {feed.length === 0 ? (
-                  <div className="flex flex-col items-center px-4 py-10 text-center">
-                    <span className="flex h-16 w-16 items-center justify-center rounded-full border border-[#FF4FA0]/40 text-[#FF4FA0]">
-                      <MessageCircle size={28} />
+                  <div className="flex flex-col items-center px-2 py-12 text-center">
+                    <span className="relative flex h-16 w-16 items-center justify-center text-[#FF4FA0]">
+                      <MessageCircle size={36} strokeWidth={1.5} />
+                      <span className="absolute -right-1 -top-1 text-[10px]">✦</span>
                     </span>
-                    <p className="mt-4 text-[20px] font-bold">No posts yet</p>
-                    <p className="mt-2 max-w-[280px] text-[14px] leading-snug text-white/70">
+                    <p className="mt-5 text-[20px] font-bold">No posts yet</p>
+                    <p className="mt-2 max-w-[300px] text-[15px] leading-snug text-white/70">
                       Be the first to share a question, update, progress, or tip with the Circle.
                     </p>
-                    {isMember ? (
-                      <button type="button" onClick={() => openCircleComposer({ circleId })} className="mt-8 flex w-full items-center justify-center gap-2 rounded-full border border-[#FF4FA0]/50 px-4 py-3 text-[15px] font-semibold text-white">
-                        <Pencil size={16} /> Share something with the Circle...
-                      </button>
-                    ) : null}
+                    <button type="button" onClick={() => (isMember ? openCircleComposer({ circleId }) : join())} className="mt-10 flex w-full items-center justify-center gap-2 rounded-full border border-[#FF4FA0]/60 px-4 py-3.5 text-[15px] font-semibold text-white">
+                      <Pencil size={16} /> Share something with the Circle...
+                    </button>
                   </div>
                 ) : (
                   feed.map((entry) => {
