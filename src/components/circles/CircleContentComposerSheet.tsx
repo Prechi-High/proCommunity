@@ -1,9 +1,11 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Camera, Image as ImageIcon, Link2, Video, Tag, Layers, X, ChevronRight } from "lucide-react";
 import { ContextAttachmentPicker, type Attachments } from "@/components/circles/ContextAttachmentPicker";
 import type { CircleComposerContentType } from "@/types/unmask";
 import { publishCircleContent } from "@/services/circleService";
 import { compressMedia } from "@/lib/mediaCompress";
+import { getCircleIdentity, uploadCircleMedia, signedCircleMediaUrl, type CircleIdentity } from "@/services/circleProgramService";
+import { supabase } from "@/services/authClient";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 
 type Props = {
@@ -30,6 +32,9 @@ export function CircleContentComposerSheet({ open, onClose, onPublished }: Props
   const [added, setAdded] = useState<Attachments>({});
   const [mediaName, setMediaName] = useState<string | null>(null);
   const [mediaPreview, setMediaPreview] = useState<string | null>(null);
+  const [mediaFile, setMediaFile] = useState<File | null>(null);
+  const [circle, setCircle] = useState<CircleIdentity | null>(null);
+  const [avatar, setAvatar] = useState<string | null>(null);
   const [linkOpen, setLinkOpen] = useState(false);
   const [link, setLink] = useState("");
   const [tagOpen, setTagOpen] = useState(false);
@@ -48,6 +53,14 @@ export function CircleContentComposerSheet({ open, onClose, onPublished }: Props
   const canPost = Boolean(title.trim() || body.trim() || mediaName);
   const selectedTag = TAGS.find((item) => item.id === tag);
 
+  useEffect(() => {
+    if (!ctx?.circleId) return;
+    void getCircleIdentity(ctx.circleId).then(async (row) => {
+      setCircle(row);
+      if (row?.avatar_path) setAvatar(await signedCircleMediaUrl(row.avatar_path));
+    }).catch(() => setCircle(null));
+  }, [ctx?.circleId]);
+
   if (!open || !ctx) return null;
 
   const onPick = async (file: File | undefined) => {
@@ -55,11 +68,13 @@ export function CircleContentComposerSheet({ open, onClose, onPublished }: Props
     const compressed = await compressMedia(file).catch(() => null);
     const ready = compressed?.file ?? file;
     setMediaName(ready.name);
+    setMediaFile(ready);
     setMediaPreview(URL.createObjectURL(ready));
   };
 
   const clearMedia = () => {
     setMediaName(null);
+    setMediaFile(null);
     if (mediaPreview) URL.revokeObjectURL(mediaPreview);
     setMediaPreview(null);
   };
@@ -70,7 +85,7 @@ export function CircleContentComposerSheet({ open, onClose, onPublished }: Props
     setBusy(true);
     setErr(null);
     try {
-      await publishCircleContent({
+      const contentId = await publishCircleContent({
         circleId: ctx.circleId,
         type,
         body: text || mediaName || "",
@@ -79,6 +94,16 @@ export function CircleContentComposerSheet({ open, onClose, onPublished }: Props
         routineId: attached.routineId,
         productId: attached.productId,
       });
+      if (mediaFile) {
+        const kind = mediaFile.type.startsWith("video/") ? "video" : "image";
+        const path = await uploadCircleMedia(ctx.circleId, mediaFile, kind);
+        await supabase.from("circle_content_media").insert({
+          content_id: contentId,
+          storage_path: path,
+          media_type: kind,
+          sort_order: 0,
+        });
+      }
       setTitle("");
       setBody("");
       setTag(null);
@@ -108,12 +133,12 @@ export function CircleContentComposerSheet({ open, onClose, onPublished }: Props
         <div className="flex-1 space-y-4 overflow-y-auto px-4 pb-8">
           <div className="flex items-center gap-3">
             <span className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border-2 border-[#FF4FA0] bg-[#690719] text-[16px] font-bold">
-              {profile.avatarUrl ? <img src={profile.avatarUrl} alt="" className="h-full w-full object-cover" /> : (profile.displayName || "U").charAt(0)}
+              {avatar ? <img src={avatar} alt="" className="h-full w-full object-cover" /> : (circle?.name || "C").charAt(0)}
             </span>
             <div>
               <p className="text-[12px] text-white/60">Posting in</p>
-              <p className="text-[15px] font-bold">Glow Lab Lagos</p>
-              <p className="text-[12px] text-white/60">Public</p>
+              <p className="text-[15px] font-bold">{circle?.name ?? "Circle"}</p>
+              <p className="text-[12px] text-white/60">{circle ? `${circle.member_count} members · ${circle.visibility === "public" ? "Public" : "Private"}` : "Public"}</p>
             </div>
           </div>
 
@@ -126,7 +151,7 @@ export function CircleContentComposerSheet({ open, onClose, onPublished }: Props
 
           {mediaPreview ? (
             <div className="relative overflow-hidden rounded-2xl">
-              <img src={mediaPreview} alt="" className="max-h-[220px] w-full object-cover" />
+              {mediaFile?.type.startsWith("video/") ? <video src={mediaPreview} className="max-h-[220px] w-full object-cover" muted playsInline /> : <img src={mediaPreview} alt="" className="max-h-[220px] w-full object-cover" />}
               <button type="button" aria-label="Remove media" onClick={clearMedia} className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/60"><X size={14} /></button>
               <span className="absolute bottom-2 right-2 rounded-full bg-black/60 px-2 py-0.5 text-[11px]">1/1</span>
             </div>

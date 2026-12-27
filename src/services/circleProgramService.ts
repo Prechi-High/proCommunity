@@ -436,14 +436,14 @@ export async function uploadCircleMedia(circleId: string, file: File, kind: "vid
   const { data: session } = await db.auth.getSession();
   const uid = session.session?.user?.id;
   if (!uid) throw new Error("Sign in required.");
-  const allowed =
+  const ok =
     kind === "video"
-      ? ["video/mp4", "video/quicktime", "video/webm"]
-      : ["image/jpeg", "image/png", "image/webp", "image/gif"];
-  if (kind !== "moment" && !allowed.includes(file.type)) {
+      ? file.type.startsWith("video/") || ["video/mp4", "video/quicktime", "video/webm"].includes(file.type)
+      : file.type.startsWith("image/") || ["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type);
+  if (kind !== "moment" && !ok) {
     throw new Error("That file type is not supported.");
   }
-  if (file.size > 50 * 1024 * 1024) throw new Error("File is larger than 50 MB.");
+  if (file.size > 80 * 1024 * 1024) throw new Error("File is larger than 80 MB.");
   const ext = file.name.split(".").pop()?.replace(/[^a-zA-Z0-9]/g, "") || "bin";
   const path = `${uid}/${circleId}/${kind}-${Date.now()}.${ext}`;
   const { error } = await db.storage.from("circle-media").upload(path, file, {

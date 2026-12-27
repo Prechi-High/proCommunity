@@ -89,21 +89,22 @@ export function ContextAttachmentPicker({ value, onChange, kinds = ["journey", "
   const attached = kinds.filter((kind) => value[KEYS[kind]] && !(kind === "product" && value.shelfItemId));
 
   return (
-    <div className="space-y-2">
-      <p className="text-[12px] font-semibold">Add context</p>
+    <div className="space-y-3">
       {attached.length ? (
-        <div className="flex flex-wrap gap-2">
+        <div className="space-y-2">
           {attached.map((kind) => (
-            <span key={kind} className="inline-flex max-w-full items-center gap-1 rounded-full bg-[#FBE9EE] py-1 pl-3 pr-1 text-[12px] font-semibold text-[#8B1E3C] dark:bg-[#211216] dark:text-[#F0A6B8]">
-              <span className="truncate">{nameOf(kind, value[KEYS[kind]]!)}</span>
-              {locked.includes(kind) ? (
-                <span className="w-2" />
-              ) : (
-                <button type="button" aria-label={`Remove ${LABELS[kind]}`} onClick={() => select(kind, undefined)} className="flex h-6 w-6 items-center justify-center">
-                  <X size={13} />
+            <div key={kind} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 p-2.5">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FF4FA0]/20 text-[13px] font-bold text-[#FFC7DC]">{LABELS[kind].charAt(0)}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[14px] font-semibold">{nameOf(kind, value[KEYS[kind]]!)}</span>
+                <span className="block text-[12px] text-white/55">{LABELS[kind]}</span>
+              </span>
+              {locked.includes(kind) ? null : (
+                <button type="button" aria-label={`Remove ${LABELS[kind]}`} onClick={() => select(kind, undefined)} className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10">
+                  <X size={14} />
                 </button>
               )}
-            </span>
+            </div>
           ))}
         </div>
       ) : null}
@@ -116,7 +117,7 @@ export function ContextAttachmentPicker({ value, onChange, kinds = ["journey", "
               type="button"
               aria-expanded={open === kind}
               onClick={() => setOpen(open === kind ? null : kind)}
-              className={`h-9 rounded-full border px-3 text-[12px] font-semibold ${open === kind ? "border-[#B0194A]" : "border-[#EFE2E2] dark:border-[#261C1F]"}`}
+              className={`h-9 rounded-full border px-3 text-[12px] font-semibold ${open === kind ? "border-[#FF4FA0] bg-[#FF4FA0]/15 text-white" : "border-white/15 text-white/80"}`}
             >
               + {LABELS[kind]}
             </button>
@@ -129,22 +130,21 @@ export function ContextAttachmentPicker({ value, onChange, kinds = ["journey", "
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search products"
           aria-label="Search products"
-          className="h-10 w-full rounded-xl border border-[#EFE2E2] bg-transparent px-3 text-[13px] dark:border-[#261C1F]"
+          className="h-11 w-full rounded-2xl border border-white/15 bg-transparent px-3 text-[14px] outline-none"
         />
       ) : null}
       {open ? (
-        <ul className="max-h-40 overflow-y-auto rounded-2xl border border-[#EFE2E2] dark:border-[#261C1F]">
+        <div className="max-h-44 space-y-1 overflow-y-auto rounded-2xl border border-white/10 bg-white/5 p-1">
           {options[open].length === 0 ? (
-            <li className="px-3 py-2 text-[12px] text-[#6B575A]">{open === "product" ? "Type at least two letters." : "Nothing to attach yet."}</li>
+            <p className="px-3 py-2 text-[12px] text-white/55">{open === "product" ? "Type at least two letters." : "Nothing to attach yet."}</p>
           ) : null}
           {options[open].map((option) => (
-            <li key={option.id}>
-              <button type="button" onClick={() => select(open, option.id)} className="block w-full truncate px-3 py-2 text-left text-[13px]">
-                {option.label}
-              </button>
-            </li>
+            <button key={option.id} type="button" onClick={() => select(open, option.id)} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-[14px] hover:bg-white/10">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 text-[12px] font-bold">{option.label.charAt(0)}</span>
+              <span className="truncate">{option.label}</span>
+            </button>
           ))}
-        </ul>
+        </div>
       ) : null}
     </div>
   );

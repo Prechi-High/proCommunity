@@ -6,7 +6,7 @@
 
 const IMAGE_MAX_EDGE = 1600;
 const IMAGE_QUALITY = 0.8;
-const VIDEO_MAX_BYTES = 25 * 1024 * 1024;
+const VIDEO_MAX_BYTES = 80 * 1024 * 1024;
 
 export type CompressedMedia = {
   file: File;

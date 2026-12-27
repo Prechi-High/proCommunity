@@ -37,7 +37,7 @@ import { useUnmaskStore } from "@/store/useUnmaskStore";
 
 type FeedFilter = "all" | "questions" | "updates" | "progress" | "tips";
 
-type FeedContent = { id: string; body: string | null; type: string; createdAt: string; routineId: string | null; journeyId: string | null; authorId: string | null };
+type FeedContent = { id: string; body: string | null; type: string; createdAt: string; routineId: string | null; journeyId: string | null; authorId: string | null; media: Array<{ url: string; media_type: string }> };
 
 const OPEN_STATES = ["active", "paused", "draft"];
 const FEED_PAGE = 20;
@@ -156,7 +156,19 @@ export function CircleHome({ circleId }: { circleId: string }) {
       setJourneys(journeyRows.filter((journey) => journey.status !== "draft" && journey.status !== "archived"));
       setPrograms(programRows.filter((program) => program.status === "active" || program.status === "scheduled"));
       setMoments(momentRows);
-      setContent(contentRows.map((row) => ({ id: row.id, body: row.body ?? null, type: row.type, createdAt: row.created_at, routineId: row.routine_id ?? null, journeyId: row.journey_id ?? null, authorId: row.author_id ?? null })));
+      const ids = contentRows.map((row) => row.id);
+      const mediaRows = ids.length
+        ? (await supabase.from("circle_content_media").select("content_id, storage_path, media_type").in("content_id", ids)).data ?? []
+        : [];
+      const urls = await Promise.all(mediaRows.map(async (row) => ({ ...row, url: await signedCircleMediaUrl(String(row.storage_path)) })));
+      const mediaByContent = new Map<string, Array<{ url: string; media_type: string }>>();
+      for (const row of urls) {
+        if (!row.url) continue;
+        const list = mediaByContent.get(String(row.content_id)) ?? [];
+        list.push({ url: row.url, media_type: String(row.media_type) });
+        mediaByContent.set(String(row.content_id), list);
+      }
+      setContent(contentRows.map((row) => ({ id: row.id, body: row.body ?? null, type: row.type, createdAt: row.created_at, routineId: row.routine_id ?? null, journeyId: row.journey_id ?? null, authorId: row.author_id ?? null, media: mediaByContent.get(row.id) ?? [] })));
       setCounts(programTotals);
       setVerified(ownerVerified);
       if (member?.status === "active") {
@@ -690,7 +702,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
                         time={ago(item.createdAt)}
                         type={item.type}
                         body={cleanBody(item.body)}
-                        media={[]}
+                        media={item.media}
                         journey={journeys.find((j) => j.id === item.journeyId) ?? null}
                         fallbackCover={circle.cover_path}
                         participants={item.journeyId ? (counts.journeys[item.journeyId] ?? 0) : 0}
