@@ -220,9 +220,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Single Quiet Mobile/Tablet Top App Bar */}
         <header
-          className={`${hideMobileHeader ? "hidden" : "lg:hidden"} sticky top-0 z-30 h-[56px] px-4 flex items-center justify-between gap-4 bg-[#FAF7F7]/92 dark:bg-[#121212]/92 backdrop-blur-md transition-colors duration-150 ${
+          className={`${hideMobileHeader ? "hidden" : "lg:hidden"} sticky top-0 z-30 h-[56px] px-4 flex items-center justify-between gap-4 bg-[var(--bg)] transition-colors duration-150 ${
             scrolled
-              ? "border-b border-black/[0.08] dark:border-white/[0.08]"
+              ? "border-b border-[var(--border)]"
               : "border-b border-transparent"
           }`}
         >
@@ -235,15 +235,15 @@ export function AppShell({ children }: { children: ReactNode }) {
             <UnmaskMark />
           </button>
 
-          <div className="flex items-center gap-0.5 -mr-1">
+          <div className="flex items-center gap-[var(--space-2)]">
             <button
               type="button"
               aria-label="Messages"
               onClick={() => setMessagesOpen(true)}
-              className="w-11 h-11 rounded-full flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B]"
+              className="w-11 h-11 rounded-full flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tag)] focus-visible:ring-offset-2"
             >
-              <span className="w-9 h-9 rounded-full bg-white dark:bg-[#1C1C1C] border border-black/[0.08] dark:border-white/[0.08] shadow-[0_1px_4px_rgba(0,0,0,0.04)] dark:shadow-none flex items-center justify-center text-[#141213] dark:text-[#F5F3F2]">
-                <MessageSquare size={17} strokeWidth={1.85} />
+              <span className="w-10 h-10 rounded-full bg-[var(--surface)] border border-[var(--border)] flex items-center justify-center text-[var(--text)]">
+                <MessageSquare size={20} strokeWidth={1.85} />
               </span>
             </button>
 
@@ -255,14 +255,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                   : "Notifications"
               }
               onClick={openNotifications}
-              className="w-11 h-11 rounded-full flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B]"
+              className="w-11 h-11 rounded-full flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tag)] focus-visible:ring-offset-2"
             >
-              <span className="relative w-9 h-9 rounded-full bg-white dark:bg-[#1C1C1C] border border-black/[0.08] dark:border-white/[0.08] shadow-[0_1px_4px_rgba(0,0,0,0.04)] dark:shadow-none flex items-center justify-center text-[#141213] dark:text-[#F5F3F2]">
-                <Bell size={17} strokeWidth={1.85} />
+              <span className="relative w-10 h-10 rounded-full bg-[var(--surface)] border border-[var(--border)] flex items-center justify-center text-[var(--text)]">
+                <Bell size={20} strokeWidth={1.85} />
                 {unreadCount > 0 ? (
                   <span
                     aria-hidden="true"
-                    className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#8B1E2B] ring-[1.5px] ring-white dark:ring-[#1C1C1C]"
+                    className="absolute top-1 right-1 w-2 h-2 rounded-full bg-[var(--brand)] ring-[2px] ring-[var(--surface)]"
                   />
                 ) : null}
               </span>
