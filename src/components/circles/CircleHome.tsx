@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BadgeCheck, BarChart3, Bell, Camera, CheckCircle2, ChevronRight, Clock, Flag, Layers, MoreHorizontal, Play, Settings, Users, Zap } from "lucide-react";
-import { CircleContentThread } from "@/components/circles/CircleContentThread";
 import { CircleActivityDetail } from "@/components/circles/CircleActivityDetail";
 import { CircleBackgroundMedia } from "@/components/circles/CircleBackgroundMedia";
 import { CircleEnter } from "@/components/circles/CircleEnter";
@@ -38,7 +37,7 @@ import { useUnmaskStore } from "@/store/useUnmaskStore";
 
 type FeedFilter = "all" | "questions" | "updates" | "progress" | "tips";
 
-type FeedContent = { id: string; body: string | null; type: string; createdAt: string; routineId: string | null };
+type FeedContent = { id: string; body: string | null; type: string; createdAt: string; routineId: string | null; journeyId: string | null; authorId: string | null };
 
 const OPEN_STATES = ["active", "paused", "draft"];
 const FEED_PAGE = 20;
@@ -157,7 +156,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
       setJourneys(journeyRows.filter((journey) => journey.status !== "draft" && journey.status !== "archived"));
       setPrograms(programRows.filter((program) => program.status === "active" || program.status === "scheduled"));
       setMoments(momentRows);
-      setContent(contentRows.map((row) => ({ id: row.id, body: row.body ?? null, type: row.type, createdAt: row.created_at, routineId: row.routine_id ?? null })));
+      setContent(contentRows.map((row) => ({ id: row.id, body: row.body ?? null, type: row.type, createdAt: row.created_at, routineId: row.routine_id ?? null, journeyId: row.journey_id ?? null, authorId: row.author_id ?? null })));
       setCounts(programTotals);
       setVerified(ownerVerified);
       if (member?.status === "active") {
@@ -632,31 +631,48 @@ export function CircleHome({ circleId }: { circleId: string }) {
                   <span className="text-[16px]">VID</span>
                 </button>
               ) : null}
-              <div className="mt-3 space-y-0">
+              <div className="mt-3">
                 {feed.length === 0 ? (
                   <p className="text-[13px] text-white/65">Nothing happening yet.</p>
                 ) : (
-                  feed.map((entry) =>
-                    entry.kind === "moment" ? (
-                      <FeedMomentCard
+                  feed.map((entry) => {
+                    if (entry.kind === "moment") {
+                      const m = entry.moment;
+                      return (
+                        <FeedPost
+                          key={entry.id}
+                          name={m.authorName}
+                          avatar={m.authorAvatar}
+                          time={ago(m.created_at)}
+                          type={m.routine_id || m.journey_id || m.circle_journey_id ? "progress" : "update"}
+                          body={cleanBody(m.body)}
+                          media={m.media}
+                          journey={journeys.find((j) => j.id === m.circle_journey_id) ?? null}
+                          fallbackCover={circle.cover_path}
+                          participants={m.circle_journey_id ? (counts.journeys[m.circle_journey_id] ?? 0) : 0}
+                          onOpen={() => openView(circleId, { kind: "watch", id: m.id })}
+                          onOpenJourney={(id) => openView(circleId, { kind: "journey", id })}
+                        />
+                      );
+                    }
+                    const item = entry.item;
+                    return (
+                      <FeedPost
                         key={entry.id}
-                        moment={entry.moment}
-                        ownerId={circle.owner_id}
-                        journey={journeys.find((journey) => journey.id === entry.moment.circle_journey_id) ?? null}
+                        name="Member"
+                        avatar={null}
+                        time={ago(item.createdAt)}
+                        type={item.type}
+                        body={cleanBody(item.body)}
+                        media={[]}
+                        journey={journeys.find((j) => j.id === item.journeyId) ?? null}
                         fallbackCover={circle.cover_path}
-                        participants={entry.moment.circle_journey_id ? (counts.journeys[entry.moment.circle_journey_id] ?? 0) : 0}
-                        onOpen={() => openView(circleId, { kind: "watch", id: entry.moment.id })}
+                        participants={item.journeyId ? (counts.journeys[item.journeyId] ?? 0) : 0}
+                        onOpen={() => undefined}
                         onOpenJourney={(id) => openView(circleId, { kind: "journey", id })}
-                        onOpenProduct={(id) => navigateContext({ type: "product", id })}
                       />
-                    ) : (
-                      <article key={entry.id} className="border-b border-white/10 py-4 text-white">
-                        <p className="text-[11px] font-semibold uppercase text-white/60">{entry.item.type}</p>
-                        <p className="mt-1 text-[14px]">{entry.item.body}</p>
-                        <CircleContentThread contentId={entry.item.id} routineId={entry.item.routineId} canSuggest={canManage} canReply={isMember} />
-                      </article>
-                    ),
-                  )
+                    );
+                  })
                 )}
                 {hasOlder ? (
                   <button type="button" onClick={() => setFeedLimit((limit) => limit + FEED_PAGE)} className={`${secondaryButton} w-full`}>
@@ -833,6 +849,92 @@ function PastJourneyCard({
         </span>
       </span>
     </button>
+  );
+}
+
+
+function cleanBody(body: string | null | undefined) {
+  if (!body) return "";
+  return body.replace(/\s*Media:\s*\S+/gi, "").trim();
+}
+
+function typeLabel(type: string) {
+  const map: Record<string, string> = { question: "Question", update: "Update", progress: "Progress", experience: "Update", tip: "Tips", tips: "Tips" };
+  return map[type.toLowerCase()] ?? type.charAt(0).toUpperCase() + type.slice(1);
+}
+
+function FeedPost({
+  name,
+  avatar,
+  time,
+  type,
+  body,
+  media,
+  journey,
+  fallbackCover,
+  participants,
+  onOpen,
+  onOpenJourney,
+}: {
+  name: string;
+  avatar: string | null;
+  time: string;
+  type: string;
+  body: string;
+  media: Array<{ url: string; media_type: string }>;
+  journey: CircleJourneyProgram | null;
+  fallbackCover: string | null;
+  participants: number;
+  onOpen: () => void;
+  onOpenJourney: (id: string) => void;
+}) {
+  const first = media[0];
+  const journeyCover = useSignedMedia(journey?.cover_path || fallbackCover);
+  const day = journey ? programDay(journey.start_at, journey.target_value) : null;
+  return (
+    <article className="border-b border-white/10 py-4 text-white">
+      <div className="flex items-center gap-2">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#690719] text-[13px] font-bold">
+          {avatar ? <img src={avatar} alt="" className="h-full w-full object-cover" /> : name.charAt(0).toUpperCase()}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[14px] font-semibold">{name}</span>
+          <span className="block text-[12px] text-white/55">{time}</span>
+        </span>
+      </div>
+      {type ? (
+        <span className="mt-2 inline-flex items-center rounded-full bg-[#FF4FA0] px-2 py-0.5 text-[11px] font-semibold text-white">
+          {typeLabel(type)}
+        </span>
+      ) : null}
+      {body ? <p className="mt-2 whitespace-pre-wrap text-[15px] leading-snug">{body}</p> : null}
+      {first ? (
+        <button type="button" onClick={onOpen} className="relative mt-3 block w-full overflow-hidden rounded-[18px] bg-black">
+          {first.media_type === "video" ? (
+            <video src={first.url} muted playsInline preload="metadata" className="max-h-[420px] w-full object-contain" />
+          ) : (
+            <img src={first.url} alt="" className="max-h-[420px] w-full object-contain" />
+          )}
+          {first.media_type === "video" ? (
+            <span className="absolute left-1/2 top-1/2 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white">
+              <Play size={20} fill="currentColor" />
+            </span>
+          ) : null}
+        </button>
+      ) : null}
+      {journey ? (
+        <button type="button" onClick={() => onOpenJourney(journey.id)} className="mt-3 flex w-full items-center gap-2 rounded-[14px] bg-[#FDDCE5] px-3 py-2.5 text-left">
+          {journeyCover ? <img src={journeyCover} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover" /> : null}
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[13px] font-bold text-[#2A0A1A]">{journey.title}</span>
+            <span className="block text-[12px] text-[#2A0A1A]/70">
+              {day ? `Day ${day}${journey.target_value ? ` of ${journey.target_value}` : ""}` : "Ongoing"} · {participants} participating
+            </span>
+          </span>
+          <ChevronRight size={16} className="text-[#2A0A1A]" />
+        </button>
+      ) : null}
+    </article>
   );
 }
 
