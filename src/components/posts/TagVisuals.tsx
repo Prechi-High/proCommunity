@@ -27,7 +27,7 @@ import type { CommunityPostRecord, ResolvedTag } from "@/services/communityPostS
 
 const ACCENT = "text-[#7D1A24] dark:text-[#C4949B]";
 const INLINE_ACCENT = "text-[#7D1A24] dark:text-[#C4949B]";
-const MUTED = "text-[#66666B] dark:text-[#8E8E93]";
+const MUTED = "text-[#8E8E93]";
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B] focus-visible:ring-offset-2";
 const FRAME = "border-[#7D1A24] dark:border-[#C4949B]";
 
@@ -97,7 +97,7 @@ export function TagThumb({
   const bg = showImage
     ? tag.type === "product"
       ? "bg-white border border-black/[0.06] dark:border-white/[0.08]"
-      : "bg-[#F2EEEE] dark:bg-[#262628]"
+      : "bg-[#FAF7F7] dark:bg-[#1C1C1C]"
     : "bg-[#8B1E2B]/[0.08] dark:bg-[#C4949B]/[0.14]";
 
   const thumb = (
@@ -195,7 +195,7 @@ export function PostBodyText({
 
   return (
     <div
-      className={`text-[15px] font-normal leading-[1.5] text-[#141213] dark:text-[#F5F3F2] whitespace-pre-wrap break-words ${clampClass}`}
+      className={`text-[15px] font-normal leading-[1.5] text-[#7D1A24] dark:text-[#FFFFFF] whitespace-pre-wrap break-words ${clampClass}`}
     >
       {hasTokens
         ? segments.map((segment, index) => {
@@ -250,13 +250,13 @@ function ChipButton({
       aria-label={tagAccessibleLabel(tag)}
       title={itemName(tag)}
       onClick={() => interactive && onTagClick?.(tag)}
-      className={`min-h-[44px] max-w-full px-2.5 pr-3 rounded-[14px] border border-black/[0.07] dark:border-white/[0.08] bg-[#FAF7F7] dark:bg-[#242426] inline-flex items-center gap-2.5 text-left w-auto transition-colors ${
-        interactive ? "cursor-pointer hover:bg-[#F3EEEE] dark:hover:bg-[#2C2C2E]" : "cursor-default"
+      className={`min-h-[44px] max-w-full px-2.5 pr-3 rounded-[14px] border border-black/[0.07] dark:border-white/[0.08] bg-[#FAF7F7] dark:bg-[#1C1C1C] inline-flex items-center gap-2.5 text-left w-auto transition-colors ${
+        interactive ? "cursor-pointer hover:bg-[#FAF7F7] dark:hover:bg-[#2C2C2E]" : "cursor-default"
       } ${FOCUS}`}
     >
       <TagThumb tag={tag} size={30} />
       <span className="min-w-0">
-        <span className="block truncate text-[13px] font-semibold text-[#141213] dark:text-[#F5F3F2] leading-tight">
+        <span className="block truncate text-[13px] font-semibold text-[#7D1A24] dark:text-[#FFFFFF] leading-tight">
           {label}
         </span>
         {subtitle ? (
@@ -292,8 +292,8 @@ function AttachmentCard({
       aria-label={tagAccessibleLabel(tag)}
       title={itemName(tag)}
       onClick={() => interactive && onTagClick?.(tag)}
-      className={`w-full min-h-[48px] p-3 rounded-[14px] border border-black/[0.07] dark:border-white/[0.08] bg-[#FAF7F7] dark:bg-[#242426] text-left transition-colors ${
-        interactive ? "cursor-pointer hover:bg-[#F3EEEE] dark:hover:bg-[#2C2C2E]" : "cursor-default"
+      className={`w-full min-h-[48px] p-3 rounded-[14px] border border-black/[0.07] dark:border-white/[0.08] bg-[#FAF7F7] dark:bg-[#1C1C1C] text-left transition-colors ${
+        interactive ? "cursor-pointer hover:bg-[#FAF7F7] dark:hover:bg-[#2C2C2E]" : "cursor-default"
       } ${FOCUS}`}
     >
       <span className="flex items-center gap-2.5">
@@ -352,7 +352,7 @@ export function PostTagStack({
           {durations.map((tag) => (
             <span
               key={`dur-${tag.targetId}`}
-              className={`min-h-[44px] px-3 rounded-full bg-[#F8EFF1] dark:bg-[#2A1E22] inline-flex items-center text-[13px] font-bold ${ACCENT}`}
+              className={`min-h-[44px] px-3 rounded-full bg-[#FAF7F7] dark:bg-[#1C1C1C] inline-flex items-center text-[13px] font-bold ${ACCENT}`}
             >
               {usedDurationChip(tag.usageDuration)}
             </span>
@@ -363,7 +363,7 @@ export function PostTagStack({
           {durations.map((tag) => (
             <span
               key={`dur-${tag.targetId}`}
-              className={`min-h-[44px] px-3 rounded-full bg-[#F8EFF1] dark:bg-[#2A1E22] inline-flex items-center text-[13px] font-bold ${ACCENT}`}
+              className={`min-h-[44px] px-3 rounded-full bg-[#FAF7F7] dark:bg-[#1C1C1C] inline-flex items-center text-[13px] font-bold ${ACCENT}`}
             >
               {usedDurationChip(tag.usageDuration)}
             </span>
@@ -415,7 +415,7 @@ export function PostTagStack({
                         className={`w-6 h-6 rounded-full text-[10px] font-bold inline-flex items-center justify-center ${
                           index < (tag.weekCurrent || 1)
                             ? "bg-[#690719] text-white"
-                            : "border border-[#E8E7E5] text-[#5C5658]"
+                            : "border border-[#8E8E93]/[0.16] text-[#5C5658]"
                         }`}
                       >
                         {index + 1}
@@ -460,20 +460,20 @@ export function PostFeedMetaChips({
             type="button"
             onClick={() => onTagClick(skinTag)}
             aria-label={tagAccessibleLabel(skinTag)}
-            className={`min-h-[36px] px-3 rounded-full border border-[#ECE8E8] dark:border-[#2C2023] bg-white dark:bg-[#161012] inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#111111] dark:text-[#F5F3F2] ${FOCUS}`}
+            className={`min-h-[36px] px-3 rounded-full border border-[#8E8E93]/[0.16] dark:border-white/[0.08] bg-white dark:bg-[#1C1C1C] inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#111111] dark:text-[#F5F3F2] ${FOCUS}`}
           >
-            <Droplets size={14} className="text-[#690719] dark:text-[#D1687A] shrink-0" aria-hidden="true" />
+            <Droplets size={14} className="text-[#8B1E2B] dark:text-[#C4949B] shrink-0" aria-hidden="true" />
             {skinLabel}
           </button>
         ) : (
-          <span className="min-h-[36px] px-3 rounded-full border border-[#ECE8E8] dark:border-[#2C2023] bg-white dark:bg-[#161012] inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#111111] dark:text-[#F5F3F2]">
-            <Droplets size={14} className="text-[#690719] dark:text-[#D1687A] shrink-0" aria-hidden="true" />
+          <span className="min-h-[36px] px-3 rounded-full border border-[#8E8E93]/[0.16] dark:border-white/[0.08] bg-white dark:bg-[#1C1C1C] inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#111111] dark:text-[#F5F3F2]">
+            <Droplets size={14} className="text-[#8B1E2B] dark:text-[#C4949B] shrink-0" aria-hidden="true" />
             {skinLabel}
           </span>
         )
       ) : null}
       {durationLabel ? (
-        <span className="min-h-[36px] px-3 rounded-full bg-[#F8EFF1] dark:bg-[#2A1E22] inline-flex items-center text-[12px] font-bold text-[#690719] dark:text-[#F0B4BE]">
+        <span className="min-h-[36px] px-3 rounded-full bg-[#FAF7F7] dark:bg-[#1C1C1C] inline-flex items-center text-[12px] font-bold text-[#8B1E2B] dark:text-[#C4949B]">
           {durationLabel}
         </span>
       ) : null}
@@ -495,7 +495,7 @@ export function CountRow({
   onShare?: () => void;
 }) {
   return (
-    <div className="flex items-center justify-between w-full text-[#690719] dark:text-[#F0B4BE]" data-count-row="icons">
+    <div className="flex items-center justify-between w-full text-[#8B1E2B] dark:text-[#C4949B]" data-count-row="icons">
       {answers == null ? (
         <span className="min-h-[44px] min-w-[44px]" aria-hidden="true" />
       ) : (
@@ -532,8 +532,8 @@ export function CountRow({
 export function PostAttachmentSkeleton() {
   return (
     <div className="mt-3 flex flex-col gap-2" aria-hidden="true">
-      <div className="h-11 w-48 rounded-full bg-[#EFEAEA] dark:bg-[#2A1E22] animate-pulse" />
-      <div className="h-[68px] rounded-[16px] bg-[#EFEAEA] dark:bg-[#2A1E22] animate-pulse" />
+      <div className="h-11 w-48 rounded-full bg-[#FAF7F7] dark:bg-[#2A1E22] animate-pulse" />
+      <div className="h-[68px] rounded-[16px] bg-[#FAF7F7] dark:bg-[#2A1E22] animate-pulse" />
     </div>
   );
 }
