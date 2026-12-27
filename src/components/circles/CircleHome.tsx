@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BadgeCheck, BarChart3, Bell, Camera, CheckCircle2, ChevronRight, Clock, Flag, Layers, MoreHorizontal, Play, Settings, Users, Zap } from "lucide-react";
+import { BadgeCheck, BarChart3, Bell, Camera, CheckCircle2, ChevronRight, Clock, Flag, Layers, MessageCircle, MoreHorizontal, Pencil, Play, Settings, Users, Zap } from "lucide-react";
 import { CircleActivityDetail } from "@/components/circles/CircleActivityDetail";
 import { CircleBackgroundMedia } from "@/components/circles/CircleBackgroundMedia";
 import { CircleEnter } from "@/components/circles/CircleEnter";
@@ -393,13 +393,13 @@ export function CircleHome({ circleId }: { circleId: string }) {
         {actionError ? <div className="mt-3"><ErrorNote message={actionError} /></div> : null}
 
         {!isMember ? (
-          <div className="mt-4 rounded-[18px] border border-[#FFC7DC]/20 bg-white/5 p-4">
-            <p className="text-[14px] font-semibold">{membership === "pending" ? "Request pending" : "Join to participate"}</p>
-            <p className="mt-1 text-[12px] text-white/70">
-              {circle.visibility === "private" ? "Private Circles need the creator to approve your request." : "Members can join Journeys, use routines, check in and post Moments."}
+          <div className="mt-4 rounded-[22px] border border-[#FFC7DC]/25 bg-white/[0.04] p-5">
+            <p className="text-[18px] font-bold">{membership === "pending" ? "Request pending" : "Join to participate"}</p>
+            <p className="mt-1 text-[14px] leading-snug text-white/75">
+              {circle.visibility === "private" ? "Private Circles need the creator to approve your request." : "Members can join Journeys, use Routines, check in and post Moments, Questions, and Updates."}
             </p>
             {membership !== "pending" ? (
-              <button type="button" disabled={busy} onClick={join} className="mt-3 h-11 w-full rounded-full bg-[#FFC7DC] text-[13px] font-semibold text-[#2A0A1A]">
+              <button type="button" disabled={busy} onClick={join} className="mt-4 h-12 w-full rounded-full bg-[#FEABC5] text-[15px] font-bold text-[#2A0A1A]">
                 {circle.visibility === "private" ? "Request to join" : "Join Circle"}
               </button>
             ) : null}
@@ -610,6 +610,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
 
             <section className="mt-4">
               <h2 className="text-[16px] font-bold">What&apos;s Happening</h2>
+              {feed.length > 0 ? (
               <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
                 {(["all", "questions", "updates", "progress", "tips"] as FeedFilter[]).map((item) => (
                   <button
@@ -623,17 +624,23 @@ export function CircleHome({ circleId }: { circleId: string }) {
                   </button>
                 ))}
               </div>
-              {isMember ? (
-                <button type="button" onClick={() => openCircleComposer({ circleId })} className="mt-3 flex w-full items-center gap-2 rounded-full border border-white/15 bg-[#2A0A1A]/70 px-3 py-2 text-left text-[13px] text-white/70">
-                  <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-[#690719] text-[12px] font-bold text-white">{(circle.name || "U").charAt(0)}</span>
-                  <span className="flex-1">What is happening in your skincare journey?</span>
-                  <span className="text-[16px]">IMG</span>
-                  <span className="text-[16px]">VID</span>
-                </button>
               ) : null}
               <div className="mt-3">
                 {feed.length === 0 ? (
-                  <p className="text-[13px] text-white/65">Nothing happening yet.</p>
+                  <div className="flex flex-col items-center px-4 py-10 text-center">
+                    <span className="flex h-16 w-16 items-center justify-center rounded-full border border-[#FF4FA0]/40 text-[#FF4FA0]">
+                      <MessageCircle size={28} />
+                    </span>
+                    <p className="mt-4 text-[20px] font-bold">No posts yet</p>
+                    <p className="mt-2 max-w-[280px] text-[14px] leading-snug text-white/70">
+                      Be the first to share a question, update, progress, or tip with the Circle.
+                    </p>
+                    {isMember ? (
+                      <button type="button" onClick={() => openCircleComposer({ circleId })} className="mt-8 flex w-full items-center justify-center gap-2 rounded-full border border-[#FF4FA0]/50 px-4 py-3 text-[15px] font-semibold text-white">
+                        <Pencil size={16} /> Share something with the Circle...
+                      </button>
+                    ) : null}
+                  </div>
                 ) : (
                   feed.map((entry) => {
                     if (entry.kind === "moment") {
