@@ -25,11 +25,11 @@ import {
 } from "@/services/communityPostRules";
 import type { CommunityPostRecord, ResolvedTag } from "@/services/communityPostService";
 
-const ACCENT = "text-[#7D1A24] dark:text-[#C4949B]";
-const INLINE_ACCENT = "text-[#7D1A24] dark:text-[#C4949B]";
-const MUTED = "text-[#8E8E93]";
-const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B] focus-visible:ring-offset-2";
-const FRAME = "border-[#7D1A24] dark:border-[#C4949B]";
+const ACCENT = "text-[var(--tag)]";
+const INLINE_ACCENT = "text-[var(--tag)]";
+const MUTED = "text-[var(--text-2)]";
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tag)] focus-visible:ring-offset-2";
+const FRAME = "border-[var(--tag)]";
 
 function TypeIcon({ type, size = 15 }: { type: TagType | "unavailable"; size?: number }) {
   if (type === "product") return <Package size={size} strokeWidth={1.75} />;
