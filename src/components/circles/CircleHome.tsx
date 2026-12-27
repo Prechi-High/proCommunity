@@ -636,6 +636,13 @@ export function CircleHome({ circleId }: { circleId: string }) {
                 ))}
               </div>
               ) : null}
+              {merged.length > 0 && isMember ? (
+                <button type="button" onClick={() => openCircleComposer({ circleId })} className="mt-3 flex w-full items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-2 text-left text-[13px] text-white/70">
+                  <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-[#690719] text-[12px] font-bold text-white">{(circle.name || "U").charAt(0)}</span>
+                  <span className="flex-1">Share something with the Circle...</span>
+                  <Pencil size={16} className="text-white/60" />
+                </button>
+              ) : null}
               <div className="mt-3">
                 {merged.length === 0 ? (
                   <div className="flex flex-col items-center px-2 py-12 text-center">
