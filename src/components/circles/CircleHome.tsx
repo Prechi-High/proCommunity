@@ -36,7 +36,7 @@ import { useRoutineViewStore } from "@/store/useRoutineViewStore";
 import { useNavigationStore } from "@/store/useNavigationStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 
-type FeedFilter = "all" | "updates" | "questions" | "progress";
+type FeedFilter = "all" | "questions" | "updates" | "progress" | "tips";
 
 type FeedContent = { id: string; body: string | null; type: string; createdAt: string; routineId: string | null };
 
@@ -252,6 +252,8 @@ export function CircleHome({ circleId }: { circleId: string }) {
     .filter((entry) => {
       if (filter === "all") return true;
       if (filter === "questions") return entry.kind === "content" && entry.item.type === "question";
+      if (filter === "updates") return entry.kind === "content" && entry.item.type !== "question";
+      if (filter === "tips") return (entry.kind === "content" && (entry.item.body ?? "").toLowerCase().includes("#tips")) || (entry.kind === "moment" && (entry.moment.body ?? "").toLowerCase().includes("tip"));
       if (filter === "progress") return entry.kind === "moment" && Boolean(entry.moment.routine_id || entry.moment.journey_id || entry.moment.circle_journey_id);
       return entry.kind === "moment" || entry.item.type === "experience";
     });
@@ -609,8 +611,8 @@ export function CircleHome({ circleId }: { circleId: string }) {
 
             <section className="mt-4">
               <h2 className="text-[16px] font-bold">What&apos;s Happening</h2>
-              <div className="mt-3 flex gap-2">
-                {(["all", "updates", "questions", "progress"] as FeedFilter[]).map((item) => (
+              <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+                {(["all", "questions", "updates", "progress", "tips"] as FeedFilter[]).map((item) => (
                   <button
                     key={item}
                     type="button"
@@ -622,7 +624,15 @@ export function CircleHome({ circleId }: { circleId: string }) {
                   </button>
                 ))}
               </div>
-              <div className="mt-3 space-y-4">
+              {isMember ? (
+                <button type="button" onClick={() => openCircleComposer({ circleId })} className="mt-3 flex w-full items-center gap-2 rounded-full border border-white/15 bg-[#2A0A1A]/70 px-3 py-2 text-left text-[13px] text-white/70">
+                  <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-[#690719] text-[12px] font-bold text-white">{(circle.name || "U").charAt(0)}</span>
+                  <span className="flex-1">What is happening in your skincare journey?</span>
+                  <span className="text-[16px]">IMG</span>
+                  <span className="text-[16px]">VID</span>
+                </button>
+              ) : null}
+              <div className="mt-3 space-y-0">
                 {feed.length === 0 ? (
                   <p className="text-[13px] text-white/65">Nothing happening yet.</p>
                 ) : (
@@ -640,7 +650,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
                         onOpenProduct={(id) => navigateContext({ type: "product", id })}
                       />
                     ) : (
-                      <article key={entry.id} className="rounded-[22px] border border-[#FFC7DC]/20 bg-[#2A0A1A]/70 p-3 text-white">
+                      <article key={entry.id} className="border-b border-white/10 py-3 text-white">
                         <p className="text-[11px] font-semibold uppercase text-white/60">{entry.item.type}</p>
                         <p className="mt-1 text-[14px]">{entry.item.body}</p>
                         <CircleContentThread contentId={entry.item.id} routineId={entry.item.routineId} canSuggest={canManage} canReply={isMember} />
@@ -861,7 +871,7 @@ function FeedMomentCard({
             muted
             playsInline
             preload="auto"
-            className="h-[168px] w-full object-cover"
+            className="max-h-[420px] w-full object-contain bg-black"
             onLoadedMetadata={(event) => {
               const seconds = Math.round(event.currentTarget.duration || 0);
               setDuration(`${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`);
@@ -873,7 +883,7 @@ function FeedMomentCard({
             }}
           />
         ) : media ? (
-          <img src={media.url} alt="" className="h-[168px] w-full object-cover" />
+          <img src={media.url} alt="" className="max-h-[420px] w-full object-contain bg-black" />
         ) : (
           <div className="flex h-[180px] items-center justify-center bg-[#2A060D] px-6 text-center text-white">{moment.body}</div>
         )}
