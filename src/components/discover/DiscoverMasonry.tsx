@@ -3,7 +3,8 @@ import { Heart, MessageCircle } from "lucide-react";
 import { supabase } from "@/services/authClient";
 import { signedCircleMediaUrl } from "@/services/circleProgramService";
 import { getPublicProfiles } from "@/services/publicProfiles";
-import { listCircleReactions } from "@/services/circleService";
+import { listCircleReactions, listCircleContentReplies } from "@/services/circleService";
+import { useUnmaskStore } from "@/store/useUnmaskStore";
 
 type Card = {
   id: string;
@@ -13,6 +14,7 @@ type Card = {
   avatar: string | null;
   media?: { url: string; media_type: string };
   likes: number;
+  score: number;
 };
 
 const LABEL: Record<string, string> = {
@@ -24,8 +26,36 @@ const LABEL: Record<string, string> = {
   product: "Product",
 };
 
+function tagOf(type: string, body: string) {
+  const text = body.toLowerCase();
+  if (text.includes("#question") || type === "question") return "question";
+  if (text.includes("#progress")) return "progress";
+  if (text.includes("#routine")) return "routine";
+  if (text.includes("#experience")) return "experience";
+  if (text.includes("#update")) return "update";
+  return type || "update";
+}
+
+function mix(cards: Card[]) {
+  const buckets = new Map<string, Card[]>();
+  for (const card of cards) {
+    const list = buckets.get(card.type) ?? [];
+    list.push(card);
+    buckets.set(card.type, list);
+  }
+  const reserved: Card[] = [];
+  for (const key of ["question", "update", "routine", "progress", "experience"]) {
+    const list = buckets.get(key);
+    if (list?.length) reserved.push(list.shift()!);
+  }
+  const rest = [...buckets.values()].flat().sort((a, b) => b.score - a.score);
+  const seen = new Set(reserved.map((card) => card.id));
+  return [...reserved, ...rest.filter((card) => !seen.has(card.id))];
+}
+
 export function DiscoverMasonry() {
   const [cards, setCards] = useState<Card[]>([]);
+  const skinType = useUnmaskStore((s) => s.profile.skinType);
 
   useEffect(() => {
     if (!supabase) return;
@@ -37,7 +67,7 @@ export function DiscoverMasonry() {
         .eq("circles.visibility", "public")
         .in("type", ["question", "experience"])
         .order("created_at", { ascending: false })
-        .limit(24);
+        .limit(40);
       const rows = data ?? [];
       const ids = rows.map((row) => String(row.id));
       const media = ids.length
@@ -47,22 +77,37 @@ export function DiscoverMasonry() {
       const mediaBy = new Map(urls.filter((row) => row.url).map((row) => [String(row.content_id), { url: String(row.url), media_type: String(row.media_type) }]));
       const profiles = await getPublicProfiles(supabase, rows.map((row) => String(row.author_id)));
       const reactions = await listCircleReactions(ids).catch(() => ({ counts: new Map(), mine: new Map() }));
+      const replies = await listCircleContentReplies(ids).catch(() => []);
+      const replyCount = new Map<string, number>();
+      for (const reply of replies) replyCount.set(reply.contentId, (replyCount.get(reply.contentId) ?? 0) + 1);
+      const now = Date.now();
       const next = rows.map((row) => {
         const id = String(row.id);
         const profile = profiles.get(String(row.author_id));
+        const counts = reactions.counts.get(id) ?? {};
+        const likes = counts.like ?? 0;
+        const saves = counts.save ?? 0;
+        const reshares = counts.reshare ?? 0;
+        const comments = replyCount.get(id) ?? 0;
+        const ageHours = Math.max(0, (now - new Date(String(row.created_at)).getTime()) / 36e5);
+        const recency = 1 / (ageHours + 2);
+        const body = String(row.body ?? "");
+        const personal = skinType && body.toLowerCase().includes(skinType.toLowerCase()) ? 2 : 0;
+        const score = (likes + comments * 4 + saves * 5 + reshares * 3) * recency + personal;
         return {
           id,
-          type: String(row.type),
-          body: String(row.body ?? ""),
+          type: tagOf(String(row.type), body),
+          body,
           author: profile?.displayName || "Member",
           avatar: profile?.avatarUrl ?? null,
           media: mediaBy.get(id),
-          likes: reactions.counts.get(id)?.like ?? 0,
+          likes,
+          score,
         };
-      }).sort((a, b) => b.likes - a.likes);
-      setCards(next);
+      }).sort((a, b) => b.score - a.score);
+      setCards(mix(next));
     })();
-  }, []);
+  }, [skinType]);
 
   if (!cards.length) return null;
 
