@@ -13,6 +13,7 @@ import { MomentThumb } from "@/components/moments/MomentThumb";
 import { RoutineTracker } from "@/components/routine/RoutineTracker";
 import { ErrorNote, Skeleton, refreshStoreRoutines, secondaryButton } from "@/components/routine/routineUi";
 import * as circleService from "@/services/circleService";
+import { getPublicProfiles } from "@/services/publicProfiles";
 import { circleOwnerVerified } from "@/services/circleMomentThreadService";
 import {
   getCircleAnalytics,
@@ -38,7 +39,7 @@ import { useUnmaskStore } from "@/store/useUnmaskStore";
 
 type FeedFilter = "all" | "questions" | "updates" | "progress" | "tips";
 
-type FeedContent = { id: string; body: string | null; type: string; createdAt: string; routineId: string | null; journeyId: string | null; authorId: string | null; media: Array<{ url: string; media_type: string }> };
+type FeedContent = { id: string; body: string | null; type: string; createdAt: string; routineId: string | null; journeyId: string | null; authorId: string | null; authorName: string; authorAvatar: string | null; media: Array<{ url: string; media_type: string }> };
 
 const OPEN_STATES = ["active", "paused", "draft"];
 const FEED_PAGE = 20;
@@ -90,6 +91,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
   const [meta, setMeta] = useState<Map<string, RoutineMeta>>(new Map());
   const [filter, setFilter] = useState<FeedFilter>("all");
   const [feedLimit, setFeedLimit] = useState(FEED_PAGE);
+  const [focusId, setFocusId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -169,7 +171,11 @@ export function CircleHome({ circleId }: { circleId: string }) {
         list.push({ url: row.url, media_type: String(row.media_type) });
         mediaByContent.set(String(row.content_id), list);
       }
-      setContent(contentRows.map((row) => ({ id: row.id, body: row.body ?? null, type: row.type, createdAt: row.created_at, routineId: row.routine_id ?? null, journeyId: row.journey_id ?? null, authorId: row.author_id ?? null, media: mediaByContent.get(row.id) ?? [] })));
+      const profiles = await getPublicProfiles(supabase, contentRows.map((row) => row.author_id).filter(Boolean));
+      setContent(contentRows.map((row) => {
+        const profile = profiles.get(String(row.author_id));
+        return { id: row.id, body: row.body ?? null, type: row.type, createdAt: row.created_at, routineId: row.routine_id ?? null, journeyId: row.journey_id ?? null, authorId: row.author_id ?? null, authorName: profile?.displayName || "Member", authorAvatar: profile?.avatarUrl ?? null, media: mediaByContent.get(row.id) ?? [] };
+      }));
       setCounts(programTotals);
       setVerified(ownerVerified);
       if (member?.status === "active") {
@@ -698,8 +704,8 @@ export function CircleHome({ circleId }: { circleId: string }) {
                     return (
                       <FeedPost
                         key={entry.id}
-                        name="Member"
-                        avatar={null}
+                        name={item.authorName}
+                        avatar={item.authorAvatar}
                         time={ago(item.createdAt)}
                         type={item.type}
                         body={cleanBody(item.body)}
@@ -707,7 +713,8 @@ export function CircleHome({ circleId }: { circleId: string }) {
                         journey={journeys.find((j) => j.id === item.journeyId) ?? null}
                         fallbackCover={circle.cover_path}
                         participants={item.journeyId ? (counts.journeys[item.journeyId] ?? 0) : 0}
-                        onOpen={() => undefined}
+                        contentId={item.id}
+                        onOpen={() => setFocusId(item.id)}
                         onOpenJourney={(id) => openView(circleId, { kind: "journey", id })}
                       />
                     );
@@ -784,6 +791,20 @@ export function CircleHome({ circleId }: { circleId: string }) {
             setRefreshKey((key) => key + 1);
             void load();
           }}
+        />
+      ) : null}
+
+      {focusId ? (
+        <FocusFeed
+          startId={focusId}
+          onClose={() => setFocusId(null)}
+          posts={feed.filter((entry) => entry.kind === "content").map((entry) => ({
+            id: entry.item.id,
+            name: entry.item.authorName,
+            avatar: entry.item.authorAvatar,
+            body: cleanBody(entry.item.body),
+            media: entry.item.media,
+          }))}
         />
       ) : null}
 
@@ -903,6 +924,7 @@ function typeLabel(type: string) {
 }
 
 function FeedPost({
+  contentId,
   name,
   avatar,
   time,
@@ -915,6 +937,7 @@ function FeedPost({
   onOpen,
   onOpenJourney,
 }: {
+  contentId?: string;
   name: string;
   avatar: string | null;
   time: string;
@@ -949,18 +972,20 @@ function FeedPost({
       ) : null}
       {body ? <p className="mt-2 whitespace-pre-wrap text-[15px] leading-relaxed">{body}</p> : null}
       {first ? (
-        <button type="button" onClick={onOpen} className="relative mt-3 block w-full overflow-hidden rounded-[18px] bg-black">
+        <div className="relative mt-3 w-full overflow-hidden rounded-[18px] bg-black" onClick={onOpen}>
           {first.media_type === "video" ? (
-            <video src={first.url} muted playsInline preload="metadata" className="max-h-[420px] w-full object-contain" />
+            <video
+              src={first.url}
+              playsInline
+              controls
+              preload="metadata"
+              className="max-h-[420px] w-full object-contain"
+              onClick={(event) => event.stopPropagation()}
+            />
           ) : (
             <img src={first.url} alt="" className="max-h-[420px] w-full object-contain" />
           )}
-          {first.media_type === "video" ? (
-            <span className="absolute left-1/2 top-1/2 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white">
-              <Play size={20} fill="currentColor" />
-            </span>
-          ) : null}
-        </button>
+        </div>
       ) : null}
       {journey ? (
         <button type="button" onClick={() => onOpenJourney(journey.id)} className="mt-3 flex w-full items-center gap-2 rounded-[14px] bg-[#FDDCE5] px-3 py-2.5 text-left">
@@ -974,13 +999,92 @@ function FeedPost({
           <ChevronRight size={16} className="text-[#2A0A1A]" />
         </button>
       ) : null}
-      <div className="mt-3 flex items-center gap-5 text-white/55">
-        <span className="flex items-center gap-1"><MessageCircle size={16} /></span>
-        <span className="flex items-center gap-1"><Repeat2 size={16} /></span>
-        <span className="flex items-center gap-1"><Heart size={16} /></span>
-        <span className="ml-auto"><Bookmark size={16} /></span>
-      </div>
+      <PostActions contentId={contentId} onOpen={onOpen} />
     </article>
+  );
+}
+
+
+function PostActions({ contentId, onOpen }: { contentId?: string; onOpen: () => void }) {
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [mine, setMine] = useState<Set<string>>(new Set());
+  const [openComments, setOpenComments] = useState(false);
+  const [replies, setReplies] = useState<Array<{ id: string; authorName: string; body: string }>>([]);
+  const [draft, setDraft] = useState("");
+
+  useEffect(() => {
+    if (!contentId) return;
+    void circleService.listCircleReactions([contentId]).then(({ counts: c, mine: m }) => {
+      setCounts(c.get(contentId) ?? {});
+      setMine(m.get(contentId) ?? new Set());
+    }).catch(() => undefined);
+  }, [contentId]);
+
+  const react = async (type: "like" | "save" | "reshare") => {
+    if (!contentId) return;
+    const on = await circleService.toggleCircleReaction(contentId, type);
+    setMine((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(type); else next.delete(type);
+      return next;
+    });
+    setCounts((prev) => ({ ...prev, [type]: Math.max(0, (prev[type] ?? 0) + (on ? 1 : -1)) }));
+  };
+
+  const loadReplies = async () => {
+    if (!contentId) return;
+    const rows = await circleService.listCircleContentReplies([contentId]);
+    setReplies(rows.map((row) => ({ id: row.id, authorName: row.authorName, body: row.body })));
+  };
+
+  return (
+    <div className="mt-3">
+      <div className="flex items-center gap-5 text-white/70">
+        <button type="button" onClick={() => { setOpenComments((v) => !v); if (!openComments) void loadReplies(); }} className="flex items-center gap-1"><MessageCircle size={16} /> {replies.length || ""}</button>
+        <button type="button" onClick={() => void react("reshare")} className={`flex items-center gap-1 ${mine.has("reshare") ? "text-[#FF4FA0]" : ""}`}><Repeat2 size={16} /> {counts.reshare || ""}</button>
+        <button type="button" onClick={() => void react("like")} className={`flex items-center gap-1 ${mine.has("like") ? "text-[#FF4FA0]" : ""}`}><Heart size={16} fill={mine.has("like") ? "currentColor" : "none"} /> {counts.like || ""}</button>
+        <button type="button" onClick={() => void react("save")} className={`ml-auto ${mine.has("save") ? "text-[#FF4FA0]" : ""}`}><Bookmark size={16} fill={mine.has("save") ? "currentColor" : "none"} /></button>
+      </div>
+      {openComments ? (
+        <div className="mt-3 space-y-2">
+          {replies.map((reply) => (
+            <p key={reply.id} className="text-[13px]"><span className="font-semibold">{reply.authorName}</span> {reply.body}</p>
+          ))}
+          <form className="flex gap-2" onSubmit={async (event) => { event.preventDefault(); if (!contentId || !draft.trim()) return; const saved = await circleService.addCircleContentReply(contentId, draft); setReplies((prev) => [...prev, { id: saved.id, authorName: saved.authorName, body: saved.body }]); setDraft(""); }}>
+            <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Add a comment" className="h-10 flex-1 rounded-full border border-white/15 bg-transparent px-3 text-[13px] outline-none" />
+            <button type="submit" className="rounded-full bg-[#FF4FA0] px-3 text-[12px] font-semibold">Send</button>
+          </form>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function FocusFeed({ posts, startId, onClose }: { posts: Array<{ id: string; name: string; avatar: string | null; body: string; media: Array<{ url: string; media_type: string }> }>; startId: string; onClose: () => void }) {
+  const start = Math.max(0, posts.findIndex((post) => post.id === startId));
+  return (
+    <div className="fixed inset-0 z-[80] bg-black text-white">
+      <button type="button" onClick={onClose} className="absolute left-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/50">✕</button>
+      <div className="h-full snap-y snap-mandatory overflow-y-auto">
+        {posts.slice(start).concat(posts.slice(0, start)).map((post) => (
+          <section key={post.id} className="flex h-[100dvh] snap-start flex-col justify-end px-4 pb-8">
+            {post.media[0] ? (
+              post.media[0].media_type === "video" ? (
+                <video src={post.media[0].url} className="absolute inset-0 h-full w-full object-cover" autoPlay muted playsInline loop />
+              ) : (
+                <img src={post.media[0].url} alt="" className="absolute inset-0 h-full w-full object-cover" />
+              )
+            ) : null}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
+            <div className="relative">
+              <p className="text-[15px] font-semibold">{post.name}</p>
+              <p className="mt-1 text-[14px]">{post.body}</p>
+              <PostActions contentId={post.id} onOpen={() => undefined} />
+            </div>
+          </section>
+        ))}
+      </div>
+    </div>
   );
 }
 

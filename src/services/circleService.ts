@@ -549,3 +549,50 @@ export async function featureCircleActivity(
   });
   if (error) throw error;
 }
+
+export async function toggleCircleReaction(contentId: string, type: "like" | "save" | "reshare") {
+  const db = client();
+  const { data: session } = await db.auth.getSession();
+  const uid = session.session?.user?.id;
+  if (!uid) throw new Error("Sign in required.");
+  const existing = await db
+    .from("circle_content_reactions")
+    .select("content_id")
+    .eq("content_id", contentId)
+    .eq("user_id", uid)
+    .eq("reaction_type", type)
+    .maybeSingle();
+  if (existing.data) {
+    const { error } = await db.from("circle_content_reactions").delete().eq("content_id", contentId).eq("user_id", uid).eq("reaction_type", type);
+    if (error) throw error;
+    return false;
+  }
+  const { error } = await db.from("circle_content_reactions").insert({ content_id: contentId, user_id: uid, reaction_type: type });
+  if (error) throw error;
+  return true;
+}
+
+export async function listCircleReactions(contentIds: string[]) {
+  const ids = [...new Set(contentIds.filter(Boolean))];
+  if (!ids.length) return { counts: new Map<string, Record<string, number>>(), mine: new Map<string, Set<string>>() };
+  const db = client();
+  const { data: session } = await db.auth.getSession();
+  const uid = session.session?.user?.id ?? null;
+  const { data, error } = await db.from("circle_content_reactions").select("content_id, user_id, reaction_type").in("content_id", ids);
+  if (error) throw error;
+  const counts = new Map<string, Record<string, number>>();
+  const mine = new Map<string, Set<string>>();
+  for (const row of data ?? []) {
+    const id = String(row.content_id);
+    const type = String(row.reaction_type);
+    const tally = counts.get(id) ?? {};
+    tally[type] = (tally[type] ?? 0) + 1;
+    counts.set(id, tally);
+    if (uid && row.user_id === uid) {
+      const set = mine.get(id) ?? new Set<string>();
+      set.add(type);
+      mine.set(id, set);
+    }
+  }
+  return { counts, mine };
+}
