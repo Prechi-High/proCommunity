@@ -20,15 +20,13 @@ type Props = {
 export function CircleBackgroundMedia({ circleId, mode, className, fallbackImage, suspended = false, chrome = true }: Props) {
   const reducedMotion = useUnmaskStore((s) => s.settings.reducedMotion);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [paused, setPaused] = useState(false);
-  const [visible, setVisible] = useState(true);
   const [brokenImage, setBrokenImage] = useState<string | null>(null);
   const [muted, setMuted] = useState(() => {
-    // Always start muted so mobile browsers will render and autoplay the video surface.
-    // Unmute can happen after a user gesture.
     if (mode === "discover") return true;
     try {
       return localStorage.getItem(MUTE_KEY) !== "0";
@@ -61,45 +59,32 @@ export function CircleBackgroundMedia({ circleId, mode, className, fallbackImage
 
   useEffect(() => {
     const video = videoRef.current;
-    if (!video) return;
-    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
-    observer.observe(video);
-    return () => observer.disconnect();
-  }, [videoUrl, reducedMotion, failed]);
-
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video || reducedMotion || failed || !videoUrl) return;
-    if (suspended || paused) {
-      video.pause();
-      return;
-    }
-    // Force muted for the initial play so the video surface actually appears on mobile.
+    if (!video || reducedMotion || failed || !videoUrl || suspended || paused) return;
     video.muted = true;
+    video.defaultMuted = true;
     video.playsInline = true;
-    const attempt = () => {
-      video.play()?.catch(() => {
-        // Retry once muted if the first play is blocked.
+    video.setAttribute("playsinline", "true");
+    video.setAttribute("webkit-playsinline", "true");
+    const play = () => {
+      void video.play().catch(() => {
         video.muted = true;
         void video.play().catch(() => setFailed(true));
       });
     };
-    attempt();
-    // After it starts, restore the user's mute preference if they previously unmuted.
-    const onPlaying = () => {
-      if (mode === "circle-home" && !muted) {
-        video.muted = false;
-      }
-    };
-    video.addEventListener("playing", onPlaying, { once: true });
-    return () => video.removeEventListener("playing", onPlaying);
-  }, [videoUrl, muted, mode, reducedMotion, failed, visible, suspended, paused]);
+    play();
+    video.addEventListener("canplay", play);
+    return () => video.removeEventListener("canplay", play);
+  }, [videoUrl, reducedMotion, failed, suspended, paused]);
 
   const still = [imageUrl, fallbackImage].find((url) => url && url !== brokenImage);
   const showVideo = Boolean(videoUrl) && !failed && !reducedMotion;
 
   return (
-    <div className={`relative overflow-hidden bg-[#1A060A] ${className ?? ""}`} style={{ minHeight: "100%" }}>
+    <div
+      ref={containerRef}
+      className={`relative overflow-hidden bg-black ${className ?? ""}`}
+      style={{ minHeight: "100%", height: "100%", width: "100%" }}
+    >
       {still ? (
         <img
           src={still}
@@ -116,10 +101,19 @@ export function CircleBackgroundMedia({ circleId, mode, className, fallbackImage
           src={videoUrl ?? undefined}
           poster={imageUrl ?? undefined}
           className="absolute inset-0 h-full w-full object-cover"
-          style={{ zIndex: 1, width: "100%", height: "100%", objectFit: "cover", background: "transparent" }}
+          style={{
+            zIndex: 1,
+            width: "100%",
+            height: "100%",
+            objectFit: "cover",
+            backgroundColor: "transparent",
+            // Force a compositor layer so Android paints the video surface.
+            transform: "translateZ(0)",
+            WebkitTransform: "translateZ(0)",
+          }}
           loop
           playsInline
-          // @ts-expect-error webkit prefix for older iOS
+          // @ts-expect-error webkit prefix
           webkit-playsinline="true"
           autoPlay
           muted
@@ -128,7 +122,10 @@ export function CircleBackgroundMedia({ circleId, mode, className, fallbackImage
         />
       ) : null}
       {!showVideo && !still ? <div className="absolute inset-0 bg-gradient-to-br from-[#4A1020] to-[#1A060A]" /> : null}
-      <div className="pointer-events-none absolute inset-0" style={{ zIndex: 2, background: "linear-gradient(to top, rgba(20,6,10,0.35), transparent 40%)" }} />
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{ zIndex: 2, background: "linear-gradient(to top, rgba(20,6,10,0.45) 0%, rgba(20,6,10,0.05) 45%, transparent 70%)" }}
+      />
       {chrome && mode === "circle-home" && showVideo ? (
         <div className="absolute bottom-3 right-3 z-10 flex gap-2">
           <button
