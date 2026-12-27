@@ -41,7 +41,7 @@ export function CircleEnter({
   return (
     <div className="relative mx-auto min-h-[100dvh] max-w-[480px] overflow-hidden bg-[#14060A] text-white">
       <CircleBackgroundMedia circleId={circle.id} mode="circle-home" chrome={false} className="absolute inset-0 h-full w-full" />
-      <div className="absolute inset-0 bg-gradient-to-t from-[#2C130C]/95 via-black/25 to-black/45" />
+      <div className="absolute inset-0 bg-gradient-to-t from-[#2C130C]/70 via-black/15 to-black/30 pointer-events-none" />
       <div className="absolute inset-x-0 top-0 z-10 flex items-center px-4 pt-4">
         <button type="button" aria-label="Back" onClick={onBack} className="flex h-10 w-10 items-center justify-center text-[26px]">
           ‹

@@ -312,7 +312,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
   }
 
   return (
-    <div className="relative mx-auto min-h-[100dvh] max-w-[480px] overflow-hidden bg-gradient-to-b from-[#1C080E] via-[#3D121F] to-[#4E1524] pb-10 text-white">
+    <div className="relative mx-auto min-h-[100dvh] max-w-[480px] overflow-hidden bg-[#1A0610] pb-10 text-white">
       {canManage ? (
         <div className="pointer-events-none absolute inset-x-0 top-0 h-44">
           <CircleBackgroundMedia circleId={circleId} mode="circle-home" chrome={false} className="h-full w-full" />
@@ -405,7 +405,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
           </div>
         ) : null}
 
-        {canManage ? (
+        {false && canManage ? (
           <div className="mt-3 grid grid-cols-3 border-b border-white/15">
             {(["overview", "manage", "community"] as const).map((item) => (
               <button
@@ -423,7 +423,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
           </div>
         ) : null}
 
-        {canManage && ownerTab === "overview" ? (
+        {false && canManage && ownerTab === "overview" ? (
           <section className="mt-4 space-y-4">
             <div className="grid grid-cols-3 gap-2">
               <div className="rounded-[18px] bg-[#FFF7F8] px-2 py-3 text-center text-[#22070B]">
@@ -486,7 +486,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
           </section>
         ) : null}
 
-        {previewOnly || (canManage && ownerTab === "overview") ? null : (
+        {true ? (
           <>
             <section className="mt-4">
               <h2 className="text-[16px] font-bold">Moments</h2>

@@ -94,8 +94,10 @@ export function CircleBackgroundMedia({ circleId, mode, className, fallbackImage
           src={videoUrl ?? undefined}
           poster={imageUrl ?? undefined}
           className="absolute inset-0 h-full w-full object-cover"
+          style={{ zIndex: 1 }}
           loop
           playsInline
+          autoPlay
           muted={mode === "discover" || muted}
           preload={mode === "discover" ? "none" : "auto"}
           onError={() => setFailed(true)}
@@ -112,7 +114,7 @@ export function CircleBackgroundMedia({ circleId, mode, className, fallbackImage
       ) : (
         <div className="absolute inset-0 bg-gradient-to-br from-[#4A1020] to-[#1A060A]" />
       )}
-      <div className="absolute inset-0 bg-gradient-to-t from-[#14060A]/80 via-transparent to-[#14060A]/30" />
+      <div className="absolute inset-0 bg-gradient-to-t from-[#14060A]/40 via-transparent to-[#14060A]/15 pointer-events-none" style={{ zIndex: 2 }} />
       {chrome && mode === "circle-home" && showVideo ? (
         <div className="absolute bottom-3 right-3 z-10 flex gap-2">
           <button
