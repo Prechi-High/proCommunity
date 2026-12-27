@@ -318,11 +318,11 @@ export function AuthModal() {
           {authModalStep === "gateway" && (
             <div className="space-y-6 text-center py-2">
               <div className="space-y-2">
-                <p className="text-[13px] font-bold tracking-[0.2em] text-[#690719] dark:text-[#D1687A]">UNMASK</p>
-                <h2 className="font-editorial text-[26px] font-bold text-[#111111] dark:text-[#F5F3F2] leading-tight">
+                <p className="text-[13px] font-bold tracking-[0.2em] text-[#8B1E2B] dark:text-[#C4949B]">UNMASK</p>
+                <h2 className="font-editorial text-[26px] font-bold text-[#7D1A24] dark:text-[#FFFFFF] leading-tight">
                   Make better purchasing decisions
                 </h2>
-                <p className="text-[15px] text-[#6B6B6B] dark:text-[#A8A1A2] max-w-sm mx-auto leading-relaxed">
+                <p className="text-[15px] text-[#8E8E93] max-w-sm mx-auto leading-relaxed">
                   Learn from real product experiences shared by people like you in The Unmaskers.
                 </p>
               </div>
@@ -331,21 +331,21 @@ export function AuthModal() {
                 <button
                   type="button"
                   onClick={() => setErrorMessage("Sign in with Apple is coming soon.")}
-                  className="w-full min-h-[50px] rounded-[16px] bg-[#111111] hover:bg-black text-white font-semibold text-[15px] transition-all cursor-pointer flex items-center justify-center gap-2"
+                  className="w-full min-h-[50px] rounded-[16px] bg-[#111111] dark:bg-[#FFFFFF] hover:opacity-90 text-white dark:text-[#121212] font-semibold text-[15px] transition-all cursor-pointer flex items-center justify-center gap-2"
                 >
                   <span>Continue with Apple</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setErrorMessage("Sign in with Google is coming soon.")}
-                  className="w-full min-h-[50px] rounded-[16px] bg-white dark:bg-[#161012] hover:bg-[#FAF8F8] text-[#111111] dark:text-[#F5F3F2] font-semibold text-[15px] transition-all cursor-pointer flex items-center justify-center gap-2 border border-[#E8E7E5] dark:border-[#261C1F]"
+                  className="w-full min-h-[50px] rounded-[16px] bg-[#FAF7F7] dark:bg-[#1C1C1C] text-[#7D1A24] dark:text-[#FFFFFF] font-semibold text-[15px] transition-all cursor-pointer flex items-center justify-center gap-2 border border-[#8E8E93]/[0.16]"
                 >
                   <span>Continue with Google</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setAuthModalStep("signup_identity")}
-                  className="w-full min-h-[50px] rounded-[16px] bg-[#690719] hover:bg-[#801126] text-white font-semibold text-[15px] shadow-lg shadow-[#690719]/25 transition-all cursor-pointer flex items-center justify-center gap-2"
+                  className="w-full min-h-[50px] rounded-[16px] bg-[#8B1E2B] hover:opacity-90 text-white font-semibold text-[15px] shadow-lg shadow-[#690719]/25 transition-all cursor-pointer flex items-center justify-center gap-2"
                 >
                   <Mail size={18} />
                   <span>Continue with Email</span>
@@ -354,14 +354,14 @@ export function AuthModal() {
                 <button
                   type="button"
                   onClick={() => setAuthModalStep("login")}
-                  className="w-full min-h-[44px] text-[14px] font-semibold text-[#690719] dark:text-[#D1687A] hover:underline cursor-pointer"
+                  className="w-full min-h-[44px] text-[14px] font-semibold text-[#7D1A24] dark:text-[#C4949B] hover:underline cursor-pointer"
                 >
                   Log in
                 </button>
               </div>
 
-              <div className="p-4 rounded-[16px] bg-[#F9F8F7] dark:bg-[#1B1316]/60 border border-[#E8E7E5] dark:border-[#261C1F] text-left text-[13px] text-[#6B6B6B] dark:text-[#A8A1A2] flex items-start gap-3">
-                <span className="text-[#690719] dark:text-[#D1687A] font-bold text-base leading-none">i</span>
+              <div className="p-4 rounded-[16px] bg-[#FAF7F7] dark:bg-[#1C1C1C] border border-[#8E8E93]/[0.16] text-left text-[13px] text-[#8E8E93] flex items-start gap-3">
+                <span className="text-[#8B1E2B] dark:text-[#C4949B] font-bold text-base leading-none">i</span>
                 <p className="leading-normal">
                   Browsing Unmask doesn’t require an account. You only need one when you want to participate, comment, reply, or join a Circle.
                 </p>
@@ -370,7 +370,7 @@ export function AuthModal() {
               <button
                 type="button"
                 onClick={handleClose}
-                className="inline-flex items-center gap-2 text-[14px] font-semibold text-[#690719] dark:text-[#D1687A] hover:underline cursor-pointer pt-2"
+                className="inline-flex items-center gap-2 text-[14px] font-semibold text-[#8B1E2B] dark:text-[#C4949B] hover:underline cursor-pointer pt-2"
               >
                 <span>Continue exploring</span>
                 <span>→</span>
