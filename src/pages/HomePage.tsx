@@ -198,9 +198,7 @@ export function HomePage() {
                 />
               ) : (
                 <span className="w-full h-full rounded-full bg-[var(--rose-bg)] text-[var(--tag)] flex items-center justify-center text-[18px] font-semibold select-none">
-                  {userInitials || (
-                    {userInitials || "U"}
-                  )}
+                  {userInitials || "U"}
                 </span>
               )}
               <span
