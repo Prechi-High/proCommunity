@@ -37,6 +37,7 @@ import {
 
 import { ProductCommunityLists } from "@/components/posts/ProductCommunityLists";
 import { CircleDiscoverRail } from "@/components/discover/CircleDiscoverRail";
+import { DiscoverMasonry } from "@/components/discover/DiscoverMasonry";
 import { listProducts, searchProducts } from "@/services/catalogService";
 import { searchPublicProfiles } from "@/services/momentEngagementService";
 import { MomentThumb } from "@/components/moments/MomentThumb";
@@ -1895,7 +1896,9 @@ export function DiscoverPage() {
             }}
           />
 
-      {hubTrendingProducts.length > 0 ? (
+          <DiscoverMasonry />
+
+      {false && hubTrendingProducts.length > 0 ? (
       <>
       <section aria-label="Trending Products" className="space-y-3">
         <div className="flex items-center justify-between">
@@ -1925,7 +1928,7 @@ export function DiscoverPage() {
       </>
       ) : null}
 
-      {hubTrendingMoments.length > 0 ? (
+      {false && hubTrendingMoments.length > 0 ? (
       <>
       <section aria-label="Trending Moments" className="space-y-3">
         <div className="flex items-center justify-between">
@@ -1956,7 +1959,7 @@ export function DiscoverPage() {
       </>
       ) : null}
 
-      {orderedCreators.length > 0 ? (
+      {false && orderedCreators.length > 0 ? (
       <>
       <section aria-label="Creators to Discover" className="space-y-2.5">
         <div className="flex items-center justify-between">
@@ -2005,7 +2008,7 @@ export function DiscoverPage() {
       </>
       ) : null}
 
-      {DISCOVER_TOPIC_CARDS.length > 0 ? (
+      {false && DISCOVER_TOPIC_CARDS.length > 0 ? (
       <>
       <section aria-label="Explore by Topic" className="space-y-2.5">
         <h2 className="text-[16.5px] font-bold tracking-tight text-[#111111] dark:text-[#F5F3F2]">
