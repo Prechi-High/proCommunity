@@ -609,7 +609,14 @@ export function CircleHome({ circleId }: { circleId: string }) {
             ) : null}
 
             <section className="mt-4">
-              <h2 className="text-[16px] font-bold">What&apos;s Happening</h2>
+              <div className="flex items-center justify-between">
+                <h2 className="text-[20px] font-bold">Community</h2>
+                {isMember ? (
+                  <span className="flex items-center gap-2 rounded-full border border-white/15 px-3 py-1.5 text-[12px] text-white/80">
+                    <Bell size={14} /> Get alerts
+                  </span>
+                ) : null}
+              </div>
               {feed.length > 0 ? (
               <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
                 {(["all", "questions", "updates", "progress", "tips"] as FeedFilter[]).map((item) => (
