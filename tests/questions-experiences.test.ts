@@ -21,6 +21,9 @@ import {
   clampComposeChange,
   composeBodyForSave,
   sharedSkinChip,
+  formatPostTimeAgo,
+  feedSkinMetaLabel,
+  filterCommunityPostsForHomeTab,
   PRODUCT_TAG_LIMIT_MESSAGE,
   POST_BODY_LIMIT_MESSAGE,
   POST_BODY_MAX,
@@ -169,6 +172,31 @@ test("Invalid status transitions are rejected", () => {
   assert.match(sql, /Invalid status transition/);
 });
 
+test("Home feed tabs, pills, and post time labels stay wired", () => {
+  const now = Date.parse("2025-06-01T12:00:00.000Z");
+  assert.equal(formatPostTimeAgo("2025-06-01T11:30:00.000Z", now), "30m");
+  assert.equal(formatPostTimeAgo("2025-05-30T12:00:00.000Z", now), "2d");
+  assert.equal(feedSkinMetaLabel("question", "combination"), "Combination Skin");
+  assert.equal(feedSkinMetaLabel("experience", "oily"), "Oily (Shared)");
+  const posts = [
+    { id: "a", authorId: "u1", tags: [{ type: "product" }] },
+    { id: "b", authorId: "u2", tags: [{ type: "circle" }] },
+  ];
+  assert.deepEqual(
+    filterCommunityPostsForHomeTab(posts, "following", { u1: true }).map((p) => p.id),
+    ["a"],
+  );
+  assert.deepEqual(
+    filterCommunityPostsForHomeTab(posts, "circles", {}).map((p) => p.id),
+    ["b"],
+  );
+  const home = read("src/pages/HomePage.tsx");
+  assert.match(home, /For You/);
+  assert.match(home, /Quick categories/);
+  assert.match(home, /id === "contests"/);
+  assert.match(home, /filterCommunityPostsForHomeTab/);
+});
+
 test("Feed pagination and the empty feed work", () => {
   assert.deepEqual(paginateFeed([], 1, 10), { items: [], hasMore: false });
   const many = Array.from({ length: 15 }, (_, i) => ({ id: `p_${i}` }));
@@ -297,7 +325,8 @@ test("Skin type share chip and saved body keep the inline tag without sending a 
   const views = read("src/components/posts/TagVisuals.tsx");
   assert.match(views, /sharedSkinChip/);
   const feed = read("src/components/posts/CommunityPostViews.tsx");
-  assert.match(feed, /stopPropagation/);
+  assert.match(feed, /PostFeedMetaChips/);
+  assert.match(views, /stopPropagation/);
   assert.match(feed, /initialPostId=\{post\.id\}/);
   const productView = read("src/components/views/ContextViews.tsx");
   assert.match(productView, /getProductById\(id\)/);

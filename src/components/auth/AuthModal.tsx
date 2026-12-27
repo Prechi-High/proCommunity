@@ -318,30 +318,45 @@ export function AuthModal() {
           {authModalStep === "gateway" && (
             <div className="space-y-6 text-center py-2">
               <div className="space-y-2">
-                <h2 className="font-editorial text-3xl font-bold text-[#111111] dark:text-[#F5F3F2]">
-                  Your Unmask
+                <p className="text-[13px] font-bold tracking-[0.2em] text-[#690719] dark:text-[#D1687A]">UNMASK</p>
+                <h2 className="font-editorial text-[26px] font-bold text-[#111111] dark:text-[#F5F3F2] leading-tight">
+                  Make better purchasing decisions
                 </h2>
                 <p className="text-[15px] text-[#6B6B6B] dark:text-[#A8A1A2] max-w-sm mx-auto leading-relaxed">
-                  Explore, learn, and discover skincare insights from a real community.
+                  Learn from real product experiences shared by people like you in The Unmaskers.
                 </p>
               </div>
 
               <div className="space-y-3 pt-2">
                 <button
                   type="button"
+                  onClick={() => setErrorMessage("Sign in with Apple is coming soon.")}
+                  className="w-full min-h-[50px] rounded-[16px] bg-[#111111] hover:bg-black text-white font-semibold text-[15px] transition-all cursor-pointer flex items-center justify-center gap-2"
+                >
+                  <span>Continue with Apple</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setErrorMessage("Sign in with Google is coming soon.")}
+                  className="w-full min-h-[50px] rounded-[16px] bg-white dark:bg-[#161012] hover:bg-[#FAF8F8] text-[#111111] dark:text-[#F5F3F2] font-semibold text-[15px] transition-all cursor-pointer flex items-center justify-center gap-2 border border-[#E8E7E5] dark:border-[#261C1F]"
+                >
+                  <span>Continue with Google</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => setAuthModalStep("signup_identity")}
                   className="w-full min-h-[50px] rounded-[16px] bg-[#690719] hover:bg-[#801126] text-white font-semibold text-[15px] shadow-lg shadow-[#690719]/25 transition-all cursor-pointer flex items-center justify-center gap-2"
                 >
-                  <User size={18} />
-                  <span>Create account</span>
+                  <Mail size={18} />
+                  <span>Continue with Email</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setAuthModalStep("login")}
-                  className="w-full min-h-[50px] rounded-[16px] bg-[#F3F0EE] dark:bg-[#1B1316] hover:bg-[#EAE5E2] dark:hover:bg-[#261C1F] text-[#111111] dark:text-[#F5F3F2] font-semibold text-[15px] transition-all cursor-pointer flex items-center justify-center gap-2 border border-[#E8E7E5] dark:border-[#261C1F]"
+                  className="w-full min-h-[44px] text-[14px] font-semibold text-[#690719] dark:text-[#D1687A] hover:underline cursor-pointer"
                 >
-                  <span>Log in</span>
+                  Log in
                 </button>
               </div>
 

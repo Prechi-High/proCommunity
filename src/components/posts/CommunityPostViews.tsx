@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, Camera, Image as ImageIcon } from "lucide-react";
+import { ArrowLeft, Camera, Image as ImageIcon, MoreHorizontal } from "lucide-react";
 import { SafeImage } from "@/components/ui/Primitives";
-import { CountRow, PostAttachmentSkeleton, PostBodyText, PostTagStack } from "@/components/posts/TagVisuals";
+import { CountRow, PostAttachmentSkeleton, PostBodyText, PostFeedMetaChips, PostTagStack } from "@/components/posts/TagVisuals";
 import { AskAndExperienceFlow } from "@/components/sheets/AskAndExperienceFlow";
 import {
   answerCommunityPost,
@@ -10,38 +10,35 @@ import {
   type CommunityPostRecord,
   type ResolvedTag,
 } from "@/services/communityPostService";
-import { usedDurationChip } from "@/services/communityPostRules";
+import { formatPostTimeAgo, postAudienceLabel, usedDurationChip } from "@/services/communityPostRules";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
-
-function timeLabel(iso?: string | null) {
-  if (!iso) return "";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleString();
-}
 
 export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
   const navigateContext = useUnmaskStore((s) => s.navigateContext);
   return (
     <article
       className="rounded-[20px] border border-[#E8E7E5] dark:border-[#261C1F] bg-white dark:bg-[#120C0E] p-4 space-y-3 cursor-pointer"
+      data-feed-card="true"
       onClick={() => navigateContext({ type: "post", id: post.id })}
     >
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
-        <span className="text-[12px] font-bold text-[#690719] dark:text-[#F0B4BE] shrink-0">
-          {post.type === "question" ? "Question" : "Experience"}
-        </span>
-        <SafeImage src={post.authorAvatar} alt={post.authorName} className="w-8 h-8 rounded-full object-cover shrink-0" />
-        <span className="text-[13px] font-bold">{post.authorName}</span>
-        {post.authorHandle ? <span className="text-[13px] text-[#5C5658] dark:text-[#C8C0C1]">@{post.authorHandle}</span> : null}
-        <span className="text-[12px] text-[#5C5658] dark:text-[#C8C0C1]">{timeLabel(post.publishedAt || post.createdAt)}</span>
+      <span className="inline-flex min-h-[28px] items-center rounded-full bg-[#F8EFF1] dark:bg-[#2A1E22] px-2.5 text-[11px] font-bold text-[#690719] dark:text-[#F0B4BE]">
+        {post.type === "question" ? "Question" : "Experience"}
+      </span>
+      <div className="flex items-center gap-2 min-w-0">
+        <SafeImage src={post.authorAvatar} alt={post.authorName} className="w-9 h-9 rounded-full object-cover shrink-0" />
+        <div className="min-w-0 flex-1">
+          <p className="text-[14px] font-bold truncate">{post.authorName}</p>
+          <p className="text-[12px] text-[#5C5658] dark:text-[#C8C0C1] truncate">
+            {post.authorHandle ? `@${post.authorHandle}` : "@"}
+            <span aria-hidden="true"> · </span>
+            {formatPostTimeAgo(post.publishedAt || post.createdAt)}
+            <span aria-hidden="true"> · </span>
+            {postAudienceLabel()}
+          </p>
+        </div>
       </div>
       <PostBodyText body={post.body} tags={post.tags} />
-      {post.tags.length ? (
-        <div onClick={(event) => event.stopPropagation()}>
-          <PostTagStack tags={post.tags} />
-        </div>
-      ) : null}
+      <PostFeedMetaChips post={post} />
       <CountRow
         answers={post.type === "question" ? post.answerCount : null}
         likes={post.likeCount}
@@ -161,20 +158,36 @@ export function CommunityPostDetail({ id }: { id: string }) {
 
   return (
     <div className="max-w-2xl mx-auto pb-40 space-y-4">
-      <header className="flex items-start gap-2 min-w-0">
+      <header className="flex items-center gap-2 min-w-0">
         <button type="button" onClick={popContext} aria-label="Go back" className="w-11 h-11 flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#690719]">
           <ArrowLeft size={20} />
         </button>
-        <div className="min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-1 pt-2">
-          <span className="text-[12px] font-bold text-[#690719] dark:text-[#F0B4BE]">
-            {post.type === "question" ? "Question" : "Experience"}
-          </span>
-          <SafeImage src={post.authorAvatar} alt={post.authorName} className="w-8 h-8 rounded-full object-cover shrink-0" />
-          <h1 className="text-[13px] font-bold">{post.authorName}</h1>
-          {post.authorHandle ? <span className="text-[13px] text-[#5C5658] dark:text-[#C8C0C1]">@{post.authorHandle}</span> : null}
-          <span className="text-[12px] text-[#5C5658] dark:text-[#C8C0C1]">{timeLabel(post.publishedAt || post.createdAt)}</span>
-        </div>
+        <h1 className="flex-1 text-center text-[17px] font-bold">{post.type === "question" ? "Question" : "Experience"}</h1>
+        <button type="button" aria-label="More options" className="w-11 h-11 flex items-center justify-center shrink-0 text-[#5C5658] dark:text-[#C8C0C1]">
+          <MoreHorizontal size={20} />
+        </button>
       </header>
+
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-2 min-w-0">
+          <SafeImage src={post.authorAvatar} alt={post.authorName} className="w-9 h-9 rounded-full object-cover shrink-0" />
+          <div className="min-w-0">
+            <p className="text-[14px] font-bold truncate">{post.authorName}</p>
+            <p className="text-[12px] text-[#5C5658] dark:text-[#C8C0C1] truncate">
+              {post.authorHandle ? `@${post.authorHandle}` : "@"}
+              <span aria-hidden="true"> · </span>
+              {formatPostTimeAgo(post.publishedAt || post.createdAt)}
+              <span aria-hidden="true"> · </span>
+              {postAudienceLabel()}
+            </p>
+          </div>
+        </div>
+        {post.type === "experience" && usedDurationChip(post.tags.find((tag) => tag.usageDuration)?.usageDuration) ? (
+          <span className="shrink-0 min-h-[32px] px-3 rounded-full bg-[#F8EFF1] dark:bg-[#2A1E22] inline-flex items-center text-[12px] font-bold text-[#690719] dark:text-[#F0B4BE]">
+            {usedDurationChip(post.tags.find((tag) => tag.usageDuration)?.usageDuration)}
+          </span>
+        ) : null}
+      </div>
 
       <PostBodyText body={post.body} tags={post.tags} interactive onTagClick={openTag} />
       {post.tags.length ? <PostTagStack tags={post.tags} interactive onTagClick={openTag} /> : null}

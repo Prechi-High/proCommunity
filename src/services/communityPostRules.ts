@@ -364,6 +364,44 @@ export function usedDurationChip(duration?: string | null): string | null {
   return /^used\s/i.test(value) ? value : `Used ${value}`;
 }
 
+export type HomeFeedTab = "for_you" | "following" | "circles";
+
+export function formatPostTimeAgo(iso?: string | null, nowMs = Date.now()): string {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  const diffMs = Math.max(0, nowMs - date.getTime());
+  const minutes = Math.floor(diffMs / 60_000);
+  if (minutes < 1) return "now";
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 48) return `${hours}h`;
+  const days = Math.floor(hours / 24);
+  if (days < 14) return `${days}d`;
+  return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+export function postAudienceLabel(visibility?: string | null): string {
+  if (visibility === "private" || visibility === "followers" || visibility === "circle_only") return "Private";
+  return "Public";
+}
+
+export function feedSkinMetaLabel(postType: "question" | "experience", skinType?: string | null): string {
+  if (postType === "experience") return sharedSkinChip(skinType);
+  const raw = (skinType || "").replace(/\s+skin$/i, "").trim();
+  if (!raw || raw.toLowerCase() === "unknown") return "Skin type";
+  const label = raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase();
+  return /skin$/i.test(raw) ? label : `${label} Skin`;
+}
+
+export function filterCommunityPostsForHomeTab<
+  T extends { authorId: string; tags: Array<{ type: string }> },
+>(posts: T[], tab: HomeFeedTab, followedCreators: Record<string, boolean>): T[] {
+  if (tab === "following") return posts.filter((post) => !!followedCreators[post.authorId]);
+  if (tab === "circles") return posts.filter((post) => post.tags.some((tag) => tag.type === "circle"));
+  return posts;
+}
+
 export function routineCardSummary(stepCount: number, periods: string[]): string {
   const unique = Array.from(new Set(periods.filter(Boolean)));
   const periodLabel = unique.length ? unique.join(" + ") : "Daily";
