@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { UserPlus } from "lucide-react";
 import {
   ChevronRight,
@@ -51,6 +51,17 @@ export function HomePage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [feedError, setFeedError] = useState<string | null>(null);
   const peopleRailRef = useRef<HTMLDivElement | null>(null);
+  const categoryRailRef = useRef<HTMLDivElement | null>(null);
+  const [categoryAtEnd, setCategoryAtEnd] = useState(false);
+
+  useEffect(() => {
+    const rail = categoryRailRef.current;
+    if (!rail) return;
+    const update = () => setCategoryAtEnd(rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 2);
+    update();
+    rail.addEventListener("scroll", update, { passive: true });
+    return () => rail.removeEventListener("scroll", update);
+  }, []);
 
   const handleQuickCategory = (id: (typeof QUICK_CATEGORIES)[number]["id"]) => {
     if (id === "products" || id === "brands") {
