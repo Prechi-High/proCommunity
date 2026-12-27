@@ -33,6 +33,7 @@ export function HomePage() {
   const setRoute = useUnmaskStore((s) => s.setRoute);
   const navigateContext = useUnmaskStore((s) => s.navigateContext);
   const circles = useUnmaskStore((s) => s.circles);
+  const joinedCircles = useUnmaskStore((s) => s.joinedCircles);
   const moments = useUnmaskStore((s) => s.moments);
   const communityPosts = useUnmaskStore((s) => s.communityPosts);
   const communityFeedReady = useUnmaskStore((s) => s.communityFeedReady);
@@ -88,11 +89,14 @@ export function HomePage() {
         const followed = followedCreators[post.authorId] ? 8 : 0;
         const engagement = (post.likeCount + post.answerCount * 4 + post.shareCount * 3) * 0.15;
         const bias = sessionBias[post.type] ?? 0;
-        return followed + engagement + bias + 12 / (ageHours + 2);
+        const loc = (profile.location || "").toLowerCase();
+        const authorLoc = (post.authorLocation || "").toLowerCase();
+        const sameCountry = loc && authorLoc && (authorLoc.includes(loc) || loc.includes(authorLoc)) ? 4 : 0;
+        return followed + engagement + bias + sameCountry + 12 / (ageHours + 2);
       };
       return score(b) - score(a);
     });
-  }, [communityPosts, homeTab, followedCreators, sessionBias]);
+  }, [communityPosts, homeTab, followedCreators, sessionBias, profile.location]);
   const visiblePosts = rankedPosts.slice(0, seen);
 
   // Order followed people by their most recent post timestamp
@@ -313,6 +317,31 @@ export function HomePage() {
           ))}
         </div>
       </section>
+
+
+      {Object.keys(joinedCircles).filter((id) => joinedCircles[id]).length > 0 ? (
+        <section aria-label="Your Circles" className="space-y-2">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[15px] font-bold">Your Circles</h2>
+            <button type="button" onClick={() => setHomeTab("circles")} className="text-[12px] font-semibold text-[#8B1E2B]">See all</button>
+          </div>
+          <div className="flex gap-3 overflow-x-auto no-scrollbar -mx-4 px-4">
+            {circles.filter((c) => joinedCircles[c.id]).map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => navigateContext({ type: "circle", id: c.id })}
+                className="flex min-w-[88px] flex-col items-center gap-1.5 shrink-0"
+              >
+                <span className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-[#F3E6E8] text-[18px] font-bold text-[#8B1E2B]">
+                  {c.coverImage ? <img src={c.coverImage} alt="" className="h-full w-full object-cover" /> : (c.name || "C").charAt(0)}
+                </span>
+                <span className="max-w-[80px] truncate text-[11px] font-medium">{c.name}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {publishNotice ? (
         <p

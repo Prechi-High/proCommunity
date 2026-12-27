@@ -37,6 +37,7 @@ import {
 
 import { ProductCommunityLists } from "@/components/posts/ProductCommunityLists";
 import { CircleDiscoverRail } from "@/components/discover/CircleDiscoverRail";
+import { DiscoverMasonry } from "@/components/discover/DiscoverMasonry";
 import { listProducts, searchProducts } from "@/services/catalogService";
 import { searchPublicProfiles } from "@/services/momentEngagementService";
 import { MomentThumb } from "@/components/moments/MomentThumb";
@@ -1894,6 +1895,8 @@ export function DiscoverPage() {
               void useUnmaskStore.getState().joinCircleOnServer(id);
             }}
           />
+
+          <DiscoverMasonry />
 
       {hubTrendingProducts.length > 0 ? (
       <>

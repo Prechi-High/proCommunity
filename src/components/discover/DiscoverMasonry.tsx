@@ -58,6 +58,7 @@ export function DiscoverMasonry() {
   const [shown, setShown] = useState(12);
   const [bias, setBias] = useState<Record<string, number>>({});
   const skinType = useUnmaskStore((s) => s.profile.skinType);
+  const myLocation = useUnmaskStore((s) => s.profile.location);
 
   useEffect(() => {
     if (!supabase) return;
@@ -95,7 +96,10 @@ export function DiscoverMasonry() {
         const recency = 1 / (ageHours + 2);
         const body = String(row.body ?? "");
         const personal = skinType && body.toLowerCase().includes(skinType.toLowerCase()) ? 2 : 0;
-        const score = (likes + comments * 4 + saves * 5 + reshares * 3) * recency + personal;
+        const loc = (myLocation || "").toLowerCase();
+        const authorLoc = (profile?.location || "").toLowerCase();
+        const sameCountry = loc && authorLoc && (authorLoc.includes(loc) || loc.includes(authorLoc)) ? 3 : 0;
+        const score = (likes + comments * 4 + saves * 5 + reshares * 3) * recency + personal + sameCountry;
         return {
           id,
           type: tagOf(String(row.type), body),
@@ -109,7 +113,7 @@ export function DiscoverMasonry() {
       }).sort((a, b) => b.score - a.score);
       setCards(mix(next));
     })();
-  }, [skinType]);
+  }, [skinType, myLocation]);
 
   const ordered = [...cards].sort((a, b) => (b.score + (bias[b.type] ?? 0)) - (a.score + (bias[a.type] ?? 0)));
   const visible = ordered.slice(0, shown);

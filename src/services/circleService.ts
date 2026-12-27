@@ -308,7 +308,7 @@ export async function publishCircleContent(input: PublishContentInput): Promise<
     p_type: input.type,
     p_body: input.body ?? null,
     p_activity_id: input.activityId ?? null,
-    p_visibility: input.visibility ?? "circle_only",
+    p_visibility: input.visibility ?? "circle_plus_unmask",
     p_journey_id: input.journeyId ?? null,
     p_routine_id: input.routineId ?? null,
     p_product_id: input.productId ?? null,
