@@ -50,6 +50,7 @@ export type CircleRoutineProgram = {
     products?: Array<{
       name: string;
       brand?: string;
+      image?: string;
       sectionKey?: string;
       frequencyType?: string;
       sortOrder?: number;

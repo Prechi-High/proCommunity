@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, BadgeCheck, Bell, ChevronRight, MoreHorizontal, Play, Users } from "lucide-react";
+import { BadgeCheck, BarChart3, Bell, Camera, CheckCircle2, ChevronRight, Clock, Flag, Layers, MoreHorizontal, Play, Settings, Users, Zap } from "lucide-react";
 import { CircleContentThread } from "@/components/circles/CircleContentThread";
 import { CircleActivityDetail } from "@/components/circles/CircleActivityDetail";
+import { CircleBackgroundMedia } from "@/components/circles/CircleBackgroundMedia";
 import { CircleEnter } from "@/components/circles/CircleEnter";
 import { CircleJourneyDetail } from "@/components/circles/CircleJourneyDetail";
 import { CircleLiveHub } from "@/components/circles/CircleLiveHub";
@@ -311,11 +312,17 @@ export function CircleHome({ circleId }: { circleId: string }) {
   }
 
   return (
-    <div className="relative mx-auto min-h-[100dvh] max-w-[480px] bg-gradient-to-b from-[#2A0A1A] via-[#3A1228] to-[#4A1530] pb-16 text-white">
-      <header className="px-3 pb-2 pt-3">
+    <div className="relative mx-auto min-h-[100dvh] max-w-[480px] overflow-hidden bg-gradient-to-b from-[#1C080E] via-[#3D121F] to-[#4E1524] pb-10 text-white">
+      {canManage ? (
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-44">
+          <CircleBackgroundMedia circleId={circleId} mode="circle-home" chrome={false} className="h-full w-full" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/20 to-[#1C080E]" />
+        </div>
+      ) : null}
+      <header className="relative px-3 pb-2 pt-3">
         <div className="flex items-center gap-2">
           <button type="button" aria-label="Back" onClick={popContext} className="flex h-10 w-10 items-center justify-center">
-            <ArrowLeft size={20} />
+            <span className="text-[28px] leading-none">‹</span>
           </button>
           <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#FF4FA0] bg-[#690719] text-[16px] font-bold shadow-[0_0_16px_rgba(255,79,160,0.45)]">
             {avatar ? <img src={avatar} alt="" className="h-full w-full object-cover" /> : circle.name.charAt(0).toUpperCase()}
@@ -381,7 +388,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
         </div>
       ) : null}
 
-      <div className="px-4">
+      <div className="relative px-4">
         {actionError ? <div className="mt-3"><ErrorNote message={actionError} /></div> : null}
 
         {!isMember ? (
@@ -399,7 +406,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
         ) : null}
 
         {canManage ? (
-          <div className="mt-3 grid grid-cols-3 gap-1 rounded-full bg-white/10 p-1">
+          <div className="mt-3 grid grid-cols-3 border-b border-white/15">
             {(["overview", "manage", "community"] as const).map((item) => (
               <button
                 key={item}
@@ -408,7 +415,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
                   setOwnerTab(item);
                   if (item === "manage") openView(circleId, { kind: "manage", tab: "overview" });
                 }}
-                className={`h-9 rounded-full text-[13px] font-semibold capitalize ${ownerTab === item ? "bg-[#FFC7DC] text-[#2A0A1A]" : "text-white/80"}`}
+                className={`h-10 text-[13px] font-semibold capitalize ${ownerTab === item ? "border-b-2 border-[#FF4FA0] text-white" : "text-white/70"}`}
               >
                 {item}
               </button>
@@ -419,31 +426,34 @@ export function CircleHome({ circleId }: { circleId: string }) {
         {canManage && ownerTab === "overview" ? (
           <section className="mt-4 space-y-4">
             <div className="grid grid-cols-3 gap-2">
-              <div className="rounded-[18px] border border-white/10 bg-white/8 px-2 py-3 text-center">
-                <p className="text-[20px] font-bold tabular-nums">{circle.member_count}</p>
-                <p className="text-[11px] text-white/70">Members</p>
+              <div className="rounded-[18px] bg-[#FFF7F8] px-2 py-3 text-center text-[#22070B]">
+                <Users size={16} className="mx-auto text-[#E22C69]" />
+                <p className="mt-1 text-[20px] font-bold tabular-nums">{circle.member_count}</p>
+                <p className="text-[11px] text-[#6B575A]">Members</p>
               </div>
-              <div className="rounded-[18px] border border-white/10 bg-white/8 px-2 py-3 text-center">
-                <p className="text-[20px] font-bold tabular-nums">{ownerStats?.journeyParticipants ?? 0}</p>
-                <p className="text-[11px] text-white/70">Active</p>
+              <div className="rounded-[18px] bg-[#FFF7F8] px-2 py-3 text-center text-[#22070B]">
+                <CheckCircle2 size={16} className="mx-auto text-[#E22C69]" />
+                <p className="mt-1 text-[20px] font-bold tabular-nums">{ownerStats?.journeyParticipants ?? 0}</p>
+                <p className="text-[11px] text-[#6B575A]">Active</p>
               </div>
-              <div className="rounded-[18px] border border-white/10 bg-white/8 px-2 py-3 text-center">
-                <p className="text-[20px] font-bold tabular-nums">
+              <div className="rounded-[18px] bg-[#FFF7F8] px-2 py-3 text-center text-[#22070B]">
+                <BarChart3 size={16} className="mx-auto text-[#E22C69]" />
+                <p className="mt-1 text-[20px] font-bold tabular-nums">
                   {circle.member_count > 0 ? Math.round(((ownerStats?.journeyParticipants ?? 0) / circle.member_count) * 100) : 0}%
                 </p>
-                <p className="text-[11px] text-white/70">Participation</p>
+                <p className="text-[11px] text-[#6B575A]">Participation</p>
               </div>
             </div>
-            <div>
+            <div className="rounded-[20px] bg-[#FFF7F8] p-3 text-[#22070B]">
               <h2 className="text-[16px] font-bold">Quick Actions</h2>
-              <div className="mt-2 space-y-2">
+              <div className="mt-2 space-y-1">
                 {(
                   [
-                    ["journey", "Create Journey"],
-                    ["routine", "Create Routine"],
-                    ["moment", "Create Moment"],
-                  ] as Array<["journey" | "routine" | "moment", string]>
-                ).map(([key, label]) => (
+                    ["journey", "Create Journey", Flag],
+                    ["routine", "Create Routine", Layers],
+                    ["moment", "Create Moment", Camera],
+                  ] as Array<["journey" | "routine" | "moment", string, typeof Flag]>
+                ).map(([key, label, Icon]) => (
                   <button
                     key={key}
                     type="button"
@@ -451,18 +461,24 @@ export function CircleHome({ circleId }: { circleId: string }) {
                       setManageStart(key);
                       openView(circleId, { kind: "manage", tab: "overview" });
                     }}
-                    className="flex h-12 w-full items-center justify-between rounded-[16px] border border-white/10 bg-white/8 px-4 text-[14px] font-semibold"
+                    className="flex h-12 w-full items-center gap-3 rounded-[16px] px-2 text-[14px] font-semibold"
                   >
-                    {label}
+                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FBE9EE] text-[#E22C69]">
+                      <Icon size={16} />
+                    </span>
+                    <span className="flex-1 text-left">{label}</span>
                     <span aria-hidden>›</span>
                   </button>
                 ))}
                 <button
                   type="button"
                   onClick={() => openView(circleId, { kind: "manage", tab: "settings" })}
-                  className="flex h-12 w-full items-center justify-between rounded-[16px] border border-white/10 bg-white/8 px-4 text-[14px] font-semibold"
+                  className="flex h-12 w-full items-center gap-3 rounded-[16px] px-2 text-[14px] font-semibold"
                 >
-                  Circle Settings
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FBE9EE] text-[#E22C69]">
+                    <Settings size={16} />
+                  </span>
+                  <span className="flex-1 text-left">Circle Settings</span>
                   <span aria-hidden>›</span>
                 </button>
               </div>
@@ -477,13 +493,13 @@ export function CircleHome({ circleId }: { circleId: string }) {
               <div className="mt-3 flex gap-3 overflow-x-auto pb-1">
                 {isMember && (settings.moments || canManage) ? (
                   <button type="button" onClick={() => openMoment()} className="flex w-[74px] shrink-0 flex-col items-center gap-1">
-                    <span className="flex h-[68px] w-[68px] items-center justify-center rounded-full border-2 border-[#FF4FA0] text-[28px] text-[#FFC7DC] shadow-[0_0_14px_rgba(255,79,160,0.45)]">+</span>
+                    <span className="flex h-[58px] w-[58px] items-center justify-center rounded-full border-2 border-[#FF4FA0] text-[28px] text-[#FFC7DC] shadow-[0_0_14px_rgba(255,79,160,0.45)]">+</span>
                     <span className="text-[12px] text-white/90">Add</span>
                   </button>
                 ) : null}
                 {moments.slice(0, 12).map((moment) => (
-                  <button key={moment.id} type="button" onClick={() => openView(circleId, { kind: "watch", id: moment.id })} className="flex w-[74px] shrink-0 flex-col items-center gap-1">
-                    <span className="h-[68px] w-[68px] rounded-full border-2 border-[#FF4FA0] p-[3px] shadow-[0_0_14px_rgba(255,79,160,0.4)]">
+                  <button key={moment.id} type="button" onClick={() => openView(circleId, { kind: "watch", id: moment.id })} className="flex w-[64px] shrink-0 flex-col items-center gap-1">
+                    <span className="h-[58px] w-[58px] rounded-full border-2 border-[#FF4FA0] p-[3px] shadow-[0_0_14px_rgba(255,79,160,0.4)]">
                       <span className="block h-full w-full overflow-hidden rounded-full bg-[#3A1228]">
                         {moment.media[0] ? (
                           <MomentThumb
@@ -504,7 +520,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
               {moments.length === 0 ? <p className="mt-2 text-[12px] text-white/65">No Moments yet.</p> : null}
             </section>
 
-            <section className="mt-6">
+            <section className="mt-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-[16px] font-bold">Journeys in This Circle</h2>
                 <button type="button" onClick={() => setShowAllJourneys((open) => !open)} className="flex items-center text-[13px] font-semibold text-white">
@@ -526,6 +542,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
                       <CurrentJourneyCard
                         key={journey.id}
                         journey={journey}
+                        fallbackCover={circle.cover_path}
                         participants={counts.journeys[journey.id] ?? 0}
                         onOpen={() => openView(circleId, { kind: "journey", id: journey.id })}
                       />
@@ -534,6 +551,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
                       <PastJourneyCard
                         key={journey.id}
                         journey={journey}
+                        fallbackCover={circle.cover_path}
                         participants={counts.journeys[journey.id] ?? 0}
                         onOpen={() => openView(circleId, { kind: "journey", id: journey.id })}
                       />
@@ -542,7 +560,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
                   {journeySlides.length > 1 ? (
                     <div className="mt-1 flex justify-center gap-1.5">
                       {journeySlides.map((journey, index) => (
-                        <span key={journey.id} className={`rounded-full ${index === journeyPage ? "h-2 w-2 bg-[#FF4FA0]" : "h-1.5 w-1.5 bg-white/30"}`} />
+                        <span key={journey.id} className={`rounded-full ${index === journeyPage ? "h-2 w-2 bg-[#FF3B94]" : "h-2 w-2 bg-[#85445A]"}`} />
                       ))}
                     </div>
                   ) : null}
@@ -590,7 +608,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
               </section>
             ) : null}
 
-            <section className="mt-6">
+            <section className="mt-4">
               <h2 className="text-[16px] font-bold">What&apos;s Happening</h2>
               <div className="mt-3 flex gap-2">
                 {(["all", "updates", "questions", "progress"] as FeedFilter[]).map((item) => (
@@ -599,7 +617,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
                     type="button"
                     aria-pressed={filter === item}
                     onClick={() => setFilter(item)}
-                    className={`h-9 shrink-0 rounded-full px-3 text-[12px] font-semibold ${filter === item ? "bg-[#FFC7DC] text-[#2A0A1A]" : "border border-white/15 bg-white/5 text-white"}`}
+                    className={`h-9 shrink-0 rounded-full px-3 text-[12px] font-semibold ${filter === item ? "bg-[#FEABC5] text-[#2A0A1A]" : "bg-[#6B2E40] text-white"}`}
                   >
                     {item[0].toUpperCase() + item.slice(1)}
                   </button>
@@ -616,6 +634,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
                         moment={entry.moment}
                         ownerId={circle.owner_id}
                         journey={journeys.find((journey) => journey.id === entry.moment.circle_journey_id) ?? null}
+                        fallbackCover={circle.cover_path}
                         participants={entry.moment.circle_journey_id ? (counts.journeys[entry.moment.circle_journey_id] ?? 0) : 0}
                         onOpen={() => openView(circleId, { kind: "watch", id: entry.moment.id })}
                         onOpenJourney={(id) => openView(circleId, { kind: "journey", id })}
@@ -713,7 +732,9 @@ export function CircleHome({ circleId }: { circleId: string }) {
           canManage={canManage}
           isMember={isMember}
           journeys={journeys}
+          moments={moments}
           onClose={closeView}
+          onOpenMoment={(id) => openView(circleId, { kind: "watch", id })}
           onOpenJourney={(id) => {
             closeView();
             openView(circleId, { kind: "journey", id });
@@ -735,27 +756,32 @@ export function CircleHome({ circleId }: { circleId: string }) {
 
 function CurrentJourneyCard({
   journey,
+  fallbackCover,
   participants,
   onOpen,
 }: {
   journey: CircleJourneyProgram;
+  fallbackCover: string | null;
   participants: number;
   onOpen: () => void;
 }) {
-  const cover = useSignedMedia(journey.cover_path);
+  const cover = useSignedMedia(journey.cover_path || fallbackCover);
   const day = programDay(journey.start_at, journey.target_value);
   return (
     <button
       type="button"
       onClick={onOpen}
-      className="relative h-[168px] min-w-[72%] overflow-hidden rounded-[24px] border border-[#FF4FA0] bg-[#3A1228] p-4 text-left text-white shadow-[0_0_22px_rgba(255,79,160,0.45)]"
+      className="relative h-[176px] w-[214px] shrink-0 overflow-hidden rounded-[22px] border-2 border-[#FF4FA0] bg-[#3A1228] p-3 text-left text-white shadow-[0_0_28px_rgba(255,79,160,0.85)]"
     >
-      {cover ? <img src={cover} alt="" className="absolute inset-0 h-full w-full object-cover opacity-45" /> : null}
-      <span className="absolute inset-0 bg-gradient-to-t from-[#2A0A1A]/80 via-[#2A0A1A]/25 to-transparent" />
+      {cover ? <img src={cover} alt="" className="absolute inset-0 h-full w-full object-cover" /> : null}
+      <span className="absolute inset-0 bg-gradient-to-t from-[#1C080E] via-[#1C080E]/70 to-[#1C080E]/15" />
       <span className="relative flex h-full flex-col">
-        <span className="inline-flex w-fit rounded-full bg-[#FFC7DC] px-2.5 py-1 text-[11px] font-semibold text-[#2A0A1A]">Current Journey</span>
-        <span className="mt-2 text-[22px] font-bold leading-tight">{journey.title}</span>
-        <span className="mt-1 text-[13px] text-white">
+        <span className="inline-flex w-fit items-center gap-1 rounded-full bg-[#FFC7DC] px-2 py-1 text-[11px] font-semibold text-[#2A0A1A]">
+          <Zap size={11} className="fill-[#F08A24] text-[#F08A24]" />
+          Current Journey
+        </span>
+        <span className="mt-2 line-clamp-2 text-[18px] font-bold leading-tight">{journey.title}</span>
+        <span className="mt-1 text-[12px] text-white">
           {day ? `Day ${day}${journey.target_value ? ` of ${journey.target_value}` : ""}` : journey.target_value ? `${journey.target_value} days` : "Ongoing"}
         </span>
         <span className="mt-auto flex items-center justify-between text-[12px] text-white">
@@ -774,20 +800,25 @@ function CurrentJourneyCard({
 
 function PastJourneyCard({
   journey,
+  fallbackCover,
   participants,
   onOpen,
 }: {
   journey: CircleJourneyProgram;
+  fallbackCover: string | null;
   participants: number;
   onOpen: () => void;
 }) {
-  const cover = useSignedMedia(journey.cover_path);
+  const cover = useSignedMedia(journey.cover_path || fallbackCover);
   return (
-    <button type="button" onClick={onOpen} className="relative h-[148px] min-w-[58%] self-end overflow-hidden rounded-[20px] border border-[#FFC7DC]/50 bg-[#3A1228] p-3 text-left text-white">
-      {cover ? <img src={cover} alt="" className="absolute inset-0 h-full w-full object-cover opacity-40" /> : null}
-      <span className="absolute inset-0 bg-[#2A0A1A]/45" />
+    <button type="button" onClick={onOpen} className="relative h-[176px] w-[196px] shrink-0 overflow-hidden rounded-[22px] border border-[#DEA7AC] bg-[#3A1228] p-3 text-left text-white">
+      {cover ? <img src={cover} alt="" className="absolute inset-0 h-full w-full object-cover" /> : null}
+      <span className="absolute inset-0 bg-gradient-to-t from-[#1C080E] via-[#1C080E]/72 to-[#1C080E]/20" />
       <span className="relative flex h-full flex-col">
-        <span className="inline-flex w-fit rounded-full bg-[#FFC7DC]/90 px-2 py-0.5 text-[10px] font-semibold text-[#2A0A1A]">Past Journey</span>
+        <span className="inline-flex w-fit items-center gap-1 rounded-full bg-[#FFC7DC]/90 px-2 py-0.5 text-[10px] font-semibold text-[#2A0A1A]">
+          <Clock size={11} />
+          Past Journey
+        </span>
         <span className="mt-2 text-[15px] font-bold leading-tight">{journey.title}</span>
         <span className="mt-auto text-[11px] text-white/90">
           {journey.target_value ? `${journey.target_value} days` : dateRange(journey.start_at, journey.end_at)} · {participants} joined
@@ -801,6 +832,7 @@ function FeedMomentCard({
   moment,
   ownerId,
   journey,
+  fallbackCover,
   participants,
   onOpen,
   onOpenJourney,
@@ -809,6 +841,7 @@ function FeedMomentCard({
   moment: CircleMoment;
   ownerId: string;
   journey: CircleJourneyProgram | null;
+  fallbackCover: string | null;
   participants: number;
   onOpen: () => void;
   onOpenJourney: (id: string) => void;
@@ -816,19 +849,21 @@ function FeedMomentCard({
 }) {
   const media = moment.media[0];
   const [duration, setDuration] = useState<string | null>(null);
+  const journeyCover = useSignedMedia(journey?.cover_path || fallbackCover);
   const day = journey ? programDay(journey.start_at, journey.target_value) : null;
   const title = (moment.body ?? "").split("\n")[0] || moment.authorName;
-  const caption = (moment.body ?? "").includes("\n") ? (moment.body ?? "").split("\n").slice(1).join(" ") : moment.body;
+  const rest = (moment.body ?? "").includes("\n") ? (moment.body ?? "").split("\n").slice(1).join(" ").trim() : "";
+  const caption = rest || `${moment.authorName} · ${ago(moment.created_at)}`;
   return (
-    <article className="overflow-hidden rounded-[22px] border border-[#FF4FA0]/70 bg-[#2A0A1A]/80">
-      <button type="button" onClick={onOpen} className="relative block w-full bg-[#1A0610]">
+    <article className="overflow-hidden rounded-[22px]">
+      <button type="button" onClick={onOpen} className="relative block w-full overflow-hidden rounded-[22px] border border-[#FF4FA0]/70 bg-[#1A0610]">
         {media?.media_type === "video" ? (
           <video
             src={media.url}
             muted
             playsInline
             preload="auto"
-            className="h-[240px] w-full object-cover"
+            className="h-[168px] w-full object-cover"
             onLoadedMetadata={(event) => {
               const seconds = Math.round(event.currentTarget.duration || 0);
               setDuration(`${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`);
@@ -840,7 +875,7 @@ function FeedMomentCard({
             }}
           />
         ) : media ? (
-          <img src={media.url} alt="" className="h-[240px] w-full object-cover" />
+          <img src={media.url} alt="" className="h-[168px] w-full object-cover" />
         ) : (
           <div className="flex h-[180px] items-center justify-center bg-[#2A060D] px-6 text-center text-white">{moment.body}</div>
         )}
@@ -854,13 +889,14 @@ function FeedMomentCard({
         </span>
         {duration ? <span className="absolute bottom-3 right-3 rounded-full bg-black/55 px-2 py-1 text-[11px] text-white">{duration}</span> : null}
       </button>
-      <div className="p-3">
-        <p className="text-[18px] font-bold text-white">{title}</p>
+      <div className="pt-3">
+        <p className="text-[18px] font-bold text-white">{title} ✨</p>
         {caption && caption !== title ? <p className="mt-1 text-[13px] text-white/80">{caption}</p> : null}
         {journey ? (
-          <button type="button" onClick={() => onOpenJourney(journey.id)} className="mt-3 flex w-full items-center gap-2 rounded-[16px] bg-[#FFC7DC] px-3 py-3 text-left">
+          <button type="button" onClick={() => onOpenJourney(journey.id)} className="mt-3 flex w-full items-center gap-2 rounded-[16px] bg-[#FDDCE5] px-3 py-3 text-left">
+            {journeyCover ? <img src={journeyCover} alt="" className="h-11 w-11 shrink-0 rounded-xl object-cover" /> : null}
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13px] font-bold text-[#2A0A1A]">{journey.title}</span>
+              <span className="block text-[13px] font-bold text-[#2A0A1A]">{journey.title}{journey.title.toLowerCase().includes("journey") ? "" : " Journey"}</span>
               <span className="block text-[12px] text-[#2A0A1A]/70">
                 {day ? `Day ${day}${journey.target_value ? ` of ${journey.target_value}` : ""}` : journey.target_value ? `${journey.target_value} days` : "Ongoing"} · {participants} participating
               </span>

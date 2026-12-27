@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Camera, ImagePlus } from "lucide-react";
+import { Calendar, Camera, Check, ChevronRight, ImagePlus, Zap } from "lucide-react";
 import { AnimatePresence, m } from "motion/react";
 import { CircleMomentComposer } from "@/components/circles/CircleMomentComposer";
 import { ErrorNote, refreshStoreRoutines } from "@/components/routine/routineUi";
@@ -67,6 +67,13 @@ export function RoutineTracker({ routine, meta, onClose, onOpenCircle }: Props) 
       .then((photos) => setPrevious(photos[photos.length - 1] ?? null))
       .catch(() => setPrevious(null));
   }, [routine.id]);
+
+  useEffect(() => {
+    if (phase !== "done" || !sessionId || points != null) return;
+    awardCheckinPoints(sessionId)
+      .then(setPoints)
+      .catch(() => setPoints(null));
+  }, [phase, sessionId, points]);
 
   useEffect(() => {
     if (!file) {
@@ -193,9 +200,12 @@ export function RoutineTracker({ routine, meta, onClose, onOpenCircle }: Props) 
           <p className="text-[15px] font-bold">Check-In · {period} Routine</p>
           <span className="w-6" />
         </div>
-        <div className="mt-4 flex justify-center gap-2">
+        <div className="mt-5 flex items-center justify-center px-10">
           {steps.map((item, i) => (
-            <span key={item.id} className={`h-2 w-2 rounded-full ${i === index ? "bg-[#FF4FA0]" : i < index ? "bg-[#FFC7DC]" : "bg-white/25"}`} />
+            <span key={item.id} className="flex flex-1 items-center last:flex-none">
+              <span className={`h-3.5 w-3.5 shrink-0 rounded-full ${i === index ? "bg-[#FF4FA0] shadow-[0_0_12px_rgba(255,79,160,0.9)]" : i < index ? "bg-[#FFC7DC]" : "border border-white/40 bg-transparent"}`} />
+              {i < steps.length - 1 ? <span className={`mx-1 h-px flex-1 ${i < index ? "bg-[#FFC7DC]" : "bg-white/25"}`} /> : null}
+            </span>
           ))}
         </div>
         <p className="mt-3 text-center text-[13px] text-white/70">
@@ -208,25 +218,33 @@ export function RoutineTracker({ routine, meta, onClose, onOpenCircle }: Props) 
             animate={{ opacity: 1, x: 0, scale: 1 }}
             exit={{ opacity: 0, x: -48, scale: 0.96 }}
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="flex flex-1 flex-col items-center px-6 pt-6"
+            className="flex flex-1 flex-col items-center px-6 pt-8"
           >
-            <div className="relative flex h-52 w-40 items-end justify-center overflow-hidden rounded-[28px] border border-[#FF4FA0]/50 bg-white/5 shadow-[0_0_28px_rgba(255,79,160,0.28)]">
-              <m.div
-                className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#FF4FA0]/80 to-[#FFC7DC]/40"
-                initial={false}
-                animate={{ height: `${left}%` }}
-                transition={{ duration: 0.6 }}
-              />
-              {step.image ? <img src={step.image} alt="" className="relative z-10 mb-4 h-28 w-28 object-contain" /> : null}
+            <div className="relative flex h-56 w-56 items-center justify-center">
+              <div className="absolute inset-0 rounded-full border-[5px] border-[#FF8FBF] shadow-[0_0_36px_rgba(255,120,170,0.75)]" />
+              <div className="relative z-10 flex h-[188px] w-[188px] items-center justify-center overflow-hidden rounded-full bg-[#2A0A1A]">
+                {step.image ? <img src={step.image} alt="" className="h-full w-full object-cover" /> : null}
+              </div>
+              <div className="absolute -right-2 top-8 z-20 flex h-[74px] w-[74px] flex-col items-center justify-center rounded-full bg-[#1C080E] shadow-[0_0_16px_rgba(255,79,160,0.45)]">
+                <svg viewBox="0 0 74 74" className="absolute inset-0 -rotate-90" aria-hidden>
+                  <circle cx="37" cy="37" r="32" fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="4" />
+                  <circle
+                    cx="37"
+                    cy="37"
+                    r="32"
+                    fill="none"
+                    stroke="#FF4FA0"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                    strokeDasharray={`${(Math.max(0, Math.min(100, left)) / 100) * 201} 201`}
+                  />
+                </svg>
+                <p className="relative text-[18px] font-bold tabular-nums">{left}%</p>
+                <p className="relative text-[10px] text-white/70">left</p>
+              </div>
             </div>
-            <p className="mt-4 text-[28px] font-bold tabular-nums">{left}%</p>
-            <p className="text-[12px] text-white/70">left</p>
-            <p className="mt-4 text-[13px] text-[#FFC7DC]">Use your {step.actionTitle && step.actionTitle !== "Other" ? step.actionTitle : "product"}</p>
-            <p className="mt-1 text-center text-[20px] font-bold">{step.productName}</p>
-            <p className="mt-1 text-[12px] text-white/65">
-              One use lowers this by about {drop}%
-              {step.sizeValue && step.sizeUnit ? ` · ${step.sizeValue} ${step.sizeUnit}` : ""}
-            </p>
+            <p className="mt-6 text-[22px] font-bold">Use your {step.actionTitle && step.actionTitle !== "Other" ? step.actionTitle : "product"}</p>
+            <p className="mt-1 text-center text-[15px] text-white/80">{step.productName}</p>
             {editing ? (
               <label className="mt-4 w-full text-[13px]">
                 Remaining level
@@ -241,7 +259,7 @@ export function RoutineTracker({ routine, meta, onClose, onOpenCircle }: Props) 
                 <span className="mt-1 block text-center tabular-nums">{draftPercent}%</span>
               </label>
             ) : (
-              <button type="button" onClick={() => { setDraftPercent(left); setEditing(true); }} className="mt-3 text-[13px] font-semibold text-[#FFC7DC]">
+              <button type="button" onClick={() => { setDraftPercent(left); setEditing(true); }} className="mt-3 text-[12px] font-semibold text-white/55">
                 Adjust level
               </button>
             )}
@@ -263,17 +281,19 @@ export function RoutineTracker({ routine, meta, onClose, onOpenCircle }: Props) 
             type="button"
             disabled={busy || step.completedToday}
             onClick={() => void mark("used", afterUse)}
-            className="h-12 w-full rounded-full bg-[#E22C69] text-[14px] font-semibold text-white disabled:opacity-40"
+            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#E22C69] text-[14px] font-semibold text-white disabled:opacity-40"
           >
+            <Check size={16} />
             I&apos;ve Used This
           </button>
           <button
             type="button"
             disabled={busy}
             onClick={() => void mark("skipped")}
-            className="h-12 w-full rounded-full border border-white/20 text-[14px] font-semibold"
+            className="inline-flex h-12 w-full items-center justify-center gap-1 rounded-full bg-[#FFC7DC] text-[14px] font-semibold text-[#2A0A1A]"
           >
             {index + 1 >= steps.length ? "Skip and finish" : "Next Product"}
+            {index + 1 >= steps.length ? null : <ChevronRight size={16} />}
           </button>
         </div>
       </div>
@@ -287,37 +307,41 @@ export function RoutineTracker({ routine, meta, onClose, onOpenCircle }: Props) 
           <h1 className="text-[24px] font-bold">Add Progress Photo</h1>
           <p className="mt-1 text-[13px] text-white/70">Track your results and see your skin change over time. Optional, and private unless you share it.</p>
         </div>
-        <div className="mt-5 grid grid-cols-2 gap-3 px-4">
-          <figure>
-            <div className="aspect-[3/4] overflow-hidden rounded-[20px] bg-white/10">
+        <div className="mt-5 flex items-center gap-2 px-4">
+          <figure className="min-w-0 flex-1">
+            <div className="relative h-[210px] overflow-hidden rounded-[22px] bg-white/10">
               {previous ? <img src={previous.url} alt="" className="h-full w-full object-cover" /> : null}
+              <span className="absolute bottom-2 left-2 rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-[#2A0A1A]">
+                {previous ? `Previous (Day ${previous.routineDay ?? "-"})` : "No earlier photo"}
+              </span>
             </div>
-            <figcaption className="mt-1 text-center text-[12px] text-white/70">{previous ? `Previous · Day ${previous.routineDay ?? "-"}` : "No earlier photo"}</figcaption>
           </figure>
-          <figure>
-            <div className="flex aspect-[3/4] items-center justify-center overflow-hidden rounded-[20px] border border-dashed border-[#FFC7DC]/50 bg-white/5">
-              {preview ? <img src={preview} alt="" className="h-full w-full object-cover" /> : <Camera size={24} />}
-            </div>
-            <figcaption className="mt-1 text-center text-[12px] font-semibold">Today · Day {day}</figcaption>
+          <span className="text-[22px] text-white" aria-hidden>→</span>
+          <figure className="min-w-0 flex-1">
+            <label className="relative flex h-[210px] cursor-pointer items-center justify-center overflow-hidden rounded-[22px] bg-white/5">
+              {preview ? <img src={preview} alt="" className="h-full w-full object-cover" /> : <span className="flex h-12 w-12 items-center justify-center rounded-full bg-black/45"><Camera size={22} /></span>}
+              <span className="absolute bottom-2 left-2 rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-[#2A0A1A]">Today (Day {day})</span>
+              <input type="file" accept="image/*" capture="user" className="sr-only" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+            </label>
           </figure>
         </div>
-        <div className="mt-4 grid grid-cols-2 gap-2 px-4">
-          <label className="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-white/10 text-[13px] font-semibold">
-            <Camera size={15} /> Take a Photo
+        <div className="mx-4 mt-4 overflow-hidden rounded-[18px] bg-[#FFF7F8] text-[#22070B]">
+          <label className="flex h-12 cursor-pointer items-center gap-3 px-4 text-[14px] font-semibold">
+            <Camera size={16} className="text-[#E22C69]" /> Take a Photo
             <input type="file" accept="image/*" capture="user" className="sr-only" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
           </label>
-          <label className="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-white/10 text-[13px] font-semibold">
-            <ImagePlus size={15} /> Choose from Gallery
+          <label className="flex h-12 cursor-pointer items-center gap-3 border-t border-[#F0E2E5] px-4 text-[14px] font-semibold">
+            <ImagePlus size={16} className="text-[#E22C69]" /> Choose from Gallery
             <input type="file" accept="image/*" className="sr-only" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
           </label>
         </div>
         {error ? <div className="px-4 pt-3"><ErrorNote message={error} /></div> : null}
-        <div className="mt-auto space-y-2 px-4 pb-8">
-          <button type="button" disabled={busy} onClick={() => setPhase("done")} className="h-12 w-full rounded-full border border-white/20 text-[14px] font-semibold">
+        <div className="mt-auto flex items-center gap-3 px-4 pb-8">
+          <button type="button" disabled={busy} onClick={() => setPhase("done")} className="h-12 shrink-0 px-2 text-[14px] font-semibold text-white/85">
             Skip for Now
           </button>
-          <button type="button" disabled={busy || !file} onClick={() => void savePhoto()} className="h-12 w-full rounded-full bg-[#E22C69] text-[14px] font-semibold disabled:opacity-40">
-            Save & Continue
+          <button type="button" disabled={busy || !file} onClick={() => void savePhoto()} className="h-12 flex-1 rounded-full bg-[#E22C69] text-[14px] font-semibold disabled:opacity-40">
+            Save & Continue →
           </button>
         </div>
       </div>
@@ -325,35 +349,58 @@ export function RoutineTracker({ routine, meta, onClose, onOpenCircle }: Props) 
   }
 
   return (
-    <div className={`${shell} items-center px-6 pt-16 text-center`}>
-      <p className="text-[28px] font-bold">Routine Completed!</p>
+    <div className={`${shell} items-center overflow-hidden px-6 pt-16 text-center`}>
+      <button type="button" aria-label="Close check-in" onClick={onClose} className="absolute left-4 top-4 text-[22px]">
+        ‹
+      </button>
+      <div className="pointer-events-none absolute inset-0" aria-hidden>
+        {Array.from({ length: 18 }, (_, index) => (
+          <span
+            key={index}
+            className="absolute top-0 h-2 w-2 rounded-sm"
+            style={{
+              left: `${6 + ((index * 17) % 88)}%`,
+              background: index % 2 ? "#FFC7DC" : "#FF4FA0",
+              animation: `circle-confetti 1.8s ease-in ${index * 0.05}s both`,
+            }}
+          />
+        ))}
+        <style>{`@keyframes circle-confetti { from { transform: translateY(-12px) rotate(0deg); opacity: 1; } to { transform: translateY(720px) rotate(220deg); opacity: 0.15; } }`}</style>
+      </div>
+      <span className="flex h-20 w-20 items-center justify-center rounded-full border-4 border-white bg-[#E22C69] shadow-[0_0_28px_rgba(255,79,160,0.7)]">
+        <Check size={36} />
+      </span>
+      <p className="mt-4 text-[28px] font-bold">Routine Completed! 🎉</p>
       <p className="mt-2 text-[15px] text-white/80">
         You&apos;ve checked in your {period} Routine for Day {day}.
       </p>
       <div className="mt-6 grid w-full grid-cols-3 gap-2">
         <div className="rounded-[18px] bg-white/10 px-2 py-3">
-          <p className="text-[18px] font-bold">Day {day}</p>
+          <Calendar size={16} className="mx-auto text-[#FFC7DC]" />
+          <p className="mt-1 text-[18px] font-bold">Day {day}</p>
         </div>
         <div className="rounded-[18px] bg-white/10 px-2 py-3">
-          <p className="text-[18px] font-bold">{usedCount}/{steps.length || usedCount}</p>
+          <Check size={16} className="mx-auto text-[#FFC7DC]" />
+          <p className="mt-1 text-[18px] font-bold">{usedCount}/{steps.length || usedCount}</p>
           <p className="text-[11px] text-white/70">products</p>
         </div>
         <div className="rounded-[18px] bg-white/10 px-2 py-3">
-          <p className="text-[18px] font-bold">{points ?? "—"}</p>
+          <Zap size={16} className="mx-auto text-[#FFC7DC]" />
+          <p className="mt-1 text-[18px] font-bold">{points == null ? "—" : `+${points}`}</p>
           <p className="text-[11px] text-white/70">points</p>
         </div>
       </div>
       {error ? <div className="mt-4 w-full"><ErrorNote message={error} /></div> : null}
       <div className="mt-8 w-full space-y-2">
-        {meta?.sourceCircleId && onOpenCircle ? (
-          <button type="button" onClick={() => onOpenCircle(meta.sourceCircleId!)} className="h-12 w-full rounded-full bg-[#E22C69] text-[14px] font-semibold">
-            View Today&apos;s Discussion
-          </button>
-        ) : null}
-        <button type="button" onClick={() => setSharing(true)} className="h-12 w-full rounded-full border border-white/20 text-[14px] font-semibold">
+        <button type="button" onClick={() => setSharing(true)} className="h-12 w-full rounded-full bg-[#E22C69] text-[14px] font-semibold">
           Share My Check-in
         </button>
-        <button type="button" onClick={onClose} className="h-11 w-full text-[13px] font-semibold text-white/80">
+        {meta?.sourceCircleId && onOpenCircle ? (
+          <button type="button" onClick={() => onOpenCircle(meta.sourceCircleId!)} className="h-12 w-full text-[14px] font-semibold text-white">
+            View Today&apos;s Discussion →
+          </button>
+        ) : null}
+        <button type="button" onClick={onClose} className="sr-only">
           Done
         </button>
       </div>

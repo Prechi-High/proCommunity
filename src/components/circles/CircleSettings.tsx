@@ -1,4 +1,5 @@
 import { useEffect, useState, type ChangeEvent } from "react";
+import { Bell, Eye, Image, Pencil, ScrollText, Users } from "lucide-react";
 import { CircleBackgroundMedia } from "@/components/circles/CircleBackgroundMedia";
 import { Chip, ErrorNote, card, field, muted, primaryButton, secondaryButton } from "@/components/routine/routineUi";
 import {
@@ -62,7 +63,7 @@ export function CircleSettings({ circle, onSaved, onManageRoles }: Props) {
 
   if (section === "menu") {
     return (
-      <div className="space-y-2">
+      <div className="overflow-hidden rounded-[20px] bg-white">
         {(
           [
             ["details", "Edit Circle Details", "Name, description, category"],
@@ -71,17 +72,20 @@ export function CircleSettings({ circle, onSaved, onManageRoles }: Props) {
             ["rules", "Community Rules", "Set guidelines for members"],
             ["visibility", "Visibility", "Public or Private"],
             ["notifications", "Notifications", "Control Circle alerts"],
-          ] as Array<[typeof section | "roles", string, string]>
+          ] as Array<["details" | "roles" | "cover" | "rules" | "visibility" | "notifications", string, string]>
         ).map(([key, label, copy]) => (
           <button
             key={key}
             type="button"
             onClick={() => (key === "roles" ? onManageRoles?.() : setSection(key))}
-            className="flex w-full items-center justify-between rounded-[18px] border border-white/10 bg-white/8 px-4 py-3 text-left"
+            className="flex w-full items-center gap-3 border-b border-[#F0E2E5] bg-white px-4 py-3 text-left last:border-b-0"
           >
-            <span>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FBE9EE] text-[#E22C69]">
+              {key === "details" ? <Pencil size={16} /> : key === "roles" ? <Users size={16} /> : key === "cover" ? <Image size={16} /> : key === "rules" ? <ScrollText size={16} /> : key === "visibility" ? <Eye size={16} /> : <Bell size={16} />}
+            </span>
+            <span className="min-w-0 flex-1">
               <span className="block text-[14px] font-semibold">{label}</span>
-              <span className="block text-[12px] text-white/70">{copy}</span>
+              <span className="block text-[12px] text-[#6B575A]">{copy}</span>
             </span>
             <span aria-hidden>›</span>
           </button>
@@ -92,11 +96,11 @@ export function CircleSettings({ circle, onSaved, onManageRoles }: Props) {
 
   return (
     <div className="space-y-4">
-      <button type="button" onClick={() => setSection("menu")} className="text-[13px] font-semibold text-[#FFC7DC]">
+      <button type="button" onClick={() => setSection("menu")} className="text-[13px] font-semibold text-[#B0194A]">
         Back to settings
       </button>
       {error ? <ErrorNote message={error} /> : null}
-      {message ? <p role="status" className="text-[13px] font-semibold text-[#FFC7DC]">{message}</p> : null}
+      {message ? <p role="status" className="text-[13px] font-semibold text-[#B0194A]">{message}</p> : null}
 
       {section === "cover" ? (
       <section className={`${card} space-y-3`}>

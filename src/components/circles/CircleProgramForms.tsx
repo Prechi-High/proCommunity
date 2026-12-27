@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Chip, ErrorNote, FlowScreen, circleMuted, circlePrimary, field, muted, primaryButton } from "@/components/routine/routineUi";
+import { Chip, ErrorNote, FlowScreen, circlePrimary, field, muted, primaryButton } from "@/components/routine/routineUi";
 import { ScheduleEditor, scheduleProblem, type ScheduleRow } from "@/components/routine/ScheduleEditor";
 import {
   createCircleJourney,
@@ -54,9 +54,11 @@ function dateInput(value: string | null | undefined): string {
 }
 
 function CoverPicker({ file, hasCover, onPick }: { file: File | null; hasCover?: boolean; onPick: (file: File | null) => void }) {
+  const preview = file && file.type.startsWith("image/") ? URL.createObjectURL(file) : null;
   return (
-    <label className="flex h-12 cursor-pointer items-center justify-center rounded-2xl border border-dashed border-[#D9B8BF] px-3 text-[13px] font-semibold">
-      <span className="truncate">{file ? file.name : hasCover ? "Change Media" : "Cover (Video or Image)"}</span>
+    <label className="relative flex h-36 cursor-pointer items-end justify-center overflow-hidden rounded-[18px] border border-dashed border-[#D9B8BF] bg-[#FBE9EE] px-3 pb-3 text-[13px] font-semibold">
+      {preview ? <img src={preview} alt="" className="absolute inset-0 h-full w-full object-cover" /> : null}
+      <span className="relative rounded-full bg-white/90 px-3 py-1">{file || hasCover ? "Change Media" : "Cover (Video or Image)"}</span>
       <input type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" className="sr-only" onChange={(e) => onPick(e.target.files?.[0] ?? null)} />
     </label>
   );
@@ -109,7 +111,7 @@ export function JourneyForm({
 
   return (
     <FlowScreen
-      tone="circle"
+      tone="sheet"
       title={journey ? "Edit Journey" : "Create Journey"}
       onClose={onClose}
       onBack={step > 1 ? () => setStep(step - 1) : undefined}
@@ -119,11 +121,11 @@ export function JourneyForm({
           {badDates ? <ErrorNote message="The end date is before the start date." /> : null}
           {step < 3 ? (
             <button type="button" disabled={step === 1 && invalid} onClick={() => setStep(step + 1)} className={circlePrimary}>
-              Next
+              Next →
             </button>
           ) : (
             <>
-              {needsRoutine ? <p className={`text-[12px] ${circleMuted}`}>Attach a Circle routine, or change the routine mode.</p> : null}
+              {needsRoutine ? <p className={`text-[12px] ${muted}`}>Attach a Circle routine, or change the routine mode.</p> : null}
               <button type="button" disabled={invalid || needsRoutine} onClick={() => save(true)} className={circlePrimary}>
                 {busy ? "Saving…" : unpublished ? (start && start > dateInput(new Date().toISOString()) ? "Schedule journey" : "Publish journey") : "Save changes"}
               </button>
@@ -137,7 +139,12 @@ export function JourneyForm({
         </>
       }
     >
-      <p className={`text-[12px] ${circleMuted}`}>{step} of 3: {step === 1 ? "Journey Details" : step === 2 ? "Schedule" : "Routines"}</p>
+      <p className={`text-[12px] ${muted}`}>{step} of 3: {step === 1 ? "Journey Details" : step === 2 ? "Schedule" : "Routines"}</p>
+      <div className="flex gap-1" aria-hidden>
+        {[1, 2, 3].map((item) => (
+          <span key={item} className={`h-1.5 flex-1 rounded-full ${item <= step ? "bg-[#E22C69]" : "bg-[#F0D5DC]"}`} />
+        ))}
+      </div>
       {step === 1 ? (
         <>
       <Label text="Journey Name *">
@@ -147,7 +154,12 @@ export function JourneyForm({
         <input value={goal} maxLength={160} onChange={(e) => setGoal(e.target.value)} className={field} />
       </Label>
       <Label text="Duration *">
-        <input type="number" min={1} max={365} value={duration} onChange={(e) => setDuration(e.target.value)} className={field} />
+        <select value={duration} onChange={(e) => setDuration(e.target.value)} className={field}>
+          {[7, 14, 21, 28, 30, 60, 90].map((days) => (
+            <option key={days} value={String(days)}>{days} days</option>
+          ))}
+          {duration && ![7, 14, 21, 28, 30, 60, 90].includes(Number(duration)) ? <option value={duration}>{duration} days</option> : null}
+        </select>
       </Label>
       <CoverPicker file={cover} hasCover={Boolean(journey?.cover_path)} onPick={setCover} />
         </>
@@ -249,17 +261,17 @@ export function RoutineProgramForm({ circleId, onClose, onSaved }: FormProps) {
 
   return (
     <FlowScreen
-      tone="circle"
+      tone="sheet"
       title="Create Routine"
       onClose={onClose}
       onBack={step > 1 ? () => setStep(1) : undefined}
       footer={
         <>
           {error ? <ErrorNote message={error} /> : null}
-          {problem ? <p className={`text-center text-[12px] ${circleMuted}`}>{problem}</p> : null}
+          {problem ? <p className={`text-center text-[12px] ${muted}`}>{problem}</p> : null}
           {step === 1 ? (
             <button type="button" disabled={invalid} onClick={() => setStep(2)} className={circlePrimary}>
-              Next
+              Next →
             </button>
           ) : (
             <>
@@ -274,7 +286,12 @@ export function RoutineProgramForm({ circleId, onClose, onSaved }: FormProps) {
         </>
       }
     >
-      <p className={`text-[12px] ${circleMuted}`}>{step} of 2: {step === 1 ? "Routine Setup" : "Review"}</p>
+      <p className={`text-[12px] ${muted}`}>{step} of 2: {step === 1 ? "Routine Setup" : "Review"}</p>
+      <div className="flex gap-1" aria-hidden>
+        {[1, 2, 3].map((item) => (
+          <span key={item} className={`h-1.5 flex-1 rounded-full ${item === 1 || (step === 2 && item === 2) ? "bg-[#E22C69]" : "bg-[#F0D5DC]"}`} />
+        ))}
+      </div>
       <Label text="Routine Name *">
         <input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} className={field} placeholder="Routine name" />
       </Label>
@@ -301,8 +318,18 @@ export function RoutineProgramForm({ circleId, onClose, onSaved }: FormProps) {
       ) : null}
       <div className="space-y-2">
         <p className="text-[13px] font-semibold">Add Products *</p>
-        <p className={`text-[12px] ${circleMuted}`}>Usage and frequency, per product.</p>
-        <ScheduleEditor rows={rows} onChange={setRows} tone="circle" />
+        <div className="flex gap-2 overflow-x-auto">
+          {rows.map((row) => (
+            <span key={row.shelfItemId} className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-[#FBE9EE]">
+              {row.image ? <img src={row.image} alt="" className="h-full w-full object-cover" /> : null}
+            </span>
+          ))}
+          <button type="button" onClick={() => openAddShelfModal()} className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-dashed border-[#E22C69] text-[24px] text-[#E22C69]">
+            +
+          </button>
+        </div>
+        <p className="text-[13px] font-semibold">Usage & Frequency (per product)</p>
+        <ScheduleEditor rows={rows} onChange={setRows} />
         <div className="flex flex-wrap gap-2">
           {unused.map((item) => (
             <Chip
