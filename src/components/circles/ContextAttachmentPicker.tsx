@@ -93,11 +93,11 @@ export function ContextAttachmentPicker({ value, onChange, kinds = ["journey", "
       {attached.length ? (
         <div className="space-y-2">
           {attached.map((kind) => (
-            <div key={kind} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 p-2.5">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FF4FA0]/20 text-[13px] font-bold text-[#FFC7DC]">{LABELS[kind].charAt(0)}</span>
+            <div key={kind} className="flex items-center gap-3 rounded-2xl bg-[#FDDCE5] p-2.5 text-[#2A0A1A]">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-[13px] font-bold text-[#E22C69]">{LABELS[kind].charAt(0)}</span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[14px] font-semibold">{nameOf(kind, value[KEYS[kind]]!)}</span>
-                <span className="block text-[12px] text-white/55">{LABELS[kind]}</span>
+                <span className="block text-[12px] text-[#2A0A1A]/70">{LABELS[kind]}</span>
               </span>
               {locked.includes(kind) ? null : (
                 <button type="button" aria-label={`Remove ${LABELS[kind]}`} onClick={() => select(kind, undefined)} className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10">

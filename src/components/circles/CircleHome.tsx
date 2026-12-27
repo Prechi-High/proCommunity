@@ -794,19 +794,16 @@ export function CircleHome({ circleId }: { circleId: string }) {
         />
       ) : null}
 
-      {focusId ? (
-        <FocusFeed
-          startId={focusId}
-          onClose={() => setFocusId(null)}
-          posts={feed.filter((entry) => entry.kind === "content").map((entry) => ({
-            id: entry.item.id,
-            name: entry.item.authorName,
-            avatar: entry.item.authorAvatar,
-            body: cleanBody(entry.item.body),
-            media: entry.item.media,
-          }))}
-        />
-      ) : null}
+      {focusId ? (() => {
+        const entry = feed.find((item) => item.kind === "content" && item.item.id === focusId);
+        if (!entry || entry.kind !== "content") return null;
+        return (
+          <PostFocus
+            onClose={() => setFocusId(null)}
+            post={{ id: entry.item.id, name: entry.item.authorName, avatar: entry.item.authorAvatar, body: cleanBody(entry.item.body), media: entry.item.media }}
+          />
+        );
+      })() : null}
 
       {watching ? (
         <CircleMomentStage
@@ -972,7 +969,7 @@ function FeedPost({
       ) : null}
       {body ? <p className="mt-2 whitespace-pre-wrap text-[15px] leading-relaxed">{body}</p> : null}
       {first ? (
-        <div className="relative mt-3 w-full overflow-hidden rounded-[18px] bg-black" onClick={onOpen}>
+        <div className="relative mt-3 w-full overflow-hidden rounded-[18px] bg-black">
           {first.media_type === "video" ? (
             <video
               src={first.url}
@@ -988,10 +985,10 @@ function FeedPost({
         </div>
       ) : null}
       {journey ? (
-        <button type="button" onClick={() => onOpenJourney(journey.id)} className="mt-3 flex w-full items-center gap-2 rounded-[14px] bg-[#FDDCE5] px-3 py-2.5 text-left">
-          {journeyCover ? <img src={journeyCover} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover" /> : null}
+        <button type="button" onClick={() => onOpenJourney(journey.id)} className="mt-3 flex w-full items-center gap-3 rounded-[16px] bg-[#FDDCE5] px-3 py-2.5 text-left">
+          {journeyCover ? <img src={journeyCover} alt="" className="h-11 w-11 shrink-0 rounded-xl object-cover" /> : <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-[#E22C69]">J</span>}
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[13px] font-bold text-[#2A0A1A]">{journey.title}</span>
+            <span className="block truncate text-[14px] font-bold text-[#2A0A1A]">{journey.title}</span>
             <span className="block text-[12px] text-[#2A0A1A]/70">
               {day ? `Day ${day}${journey.target_value ? ` of ${journey.target_value}` : ""}` : "Ongoing"} · {participants} participating
             </span>
@@ -1040,49 +1037,86 @@ function PostActions({ contentId, onOpen }: { contentId?: string; onOpen: () => 
   return (
     <div className="mt-3">
       <div className="flex items-center gap-5 text-white/70">
-        <button type="button" onClick={() => { setOpenComments((v) => !v); if (!openComments) void loadReplies(); }} className="flex items-center gap-1"><MessageCircle size={16} /> {replies.length || ""}</button>
+        <button type="button" onClick={onOpen} className="flex items-center gap-1"><MessageCircle size={16} /> {counts.comment || replies.length || ""}</button>
         <button type="button" onClick={() => void react("reshare")} className={`flex items-center gap-1 ${mine.has("reshare") ? "text-[#FF4FA0]" : ""}`}><Repeat2 size={16} /> {counts.reshare || ""}</button>
         <button type="button" onClick={() => void react("like")} className={`flex items-center gap-1 ${mine.has("like") ? "text-[#FF4FA0]" : ""}`}><Heart size={16} fill={mine.has("like") ? "currentColor" : "none"} /> {counts.like || ""}</button>
         <button type="button" onClick={() => void react("save")} className={`ml-auto ${mine.has("save") ? "text-[#FF4FA0]" : ""}`}><Bookmark size={16} fill={mine.has("save") ? "currentColor" : "none"} /></button>
       </div>
-      {openComments ? (
-        <div className="mt-3 space-y-2">
-          {replies.map((reply) => (
-            <p key={reply.id} className="text-[13px]"><span className="font-semibold">{reply.authorName}</span> {reply.body}</p>
-          ))}
-          <form className="flex gap-2" onSubmit={async (event) => { event.preventDefault(); if (!contentId || !draft.trim()) return; const saved = await circleService.addCircleContentReply(contentId, draft); setReplies((prev) => [...prev, { id: saved.id, authorName: saved.authorName, body: saved.body }]); setDraft(""); }}>
-            <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Add a comment" className="h-10 flex-1 rounded-full border border-white/15 bg-transparent px-3 text-[13px] outline-none" />
-            <button type="submit" className="rounded-full bg-[#FF4FA0] px-3 text-[12px] font-semibold">Send</button>
-          </form>
-        </div>
-      ) : null}
+
     </div>
   );
 }
 
-function FocusFeed({ posts, startId, onClose }: { posts: Array<{ id: string; name: string; avatar: string | null; body: string; media: Array<{ url: string; media_type: string }> }>; startId: string; onClose: () => void }) {
-  const start = Math.max(0, posts.findIndex((post) => post.id === startId));
+function PostFocus({ post, onClose }: { post: { id: string; name: string; avatar: string | null; body: string; media: Array<{ url: string; media_type: string }> }; onClose: () => void }) {
+  const [replies, setReplies] = useState<Array<{ id: string; authorName: string; authorAvatar: string | null; body: string; createdAt: string }>>([]);
+  const [draft, setDraft] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+
+  const load = async () => {
+    const rows = await circleService.listCircleContentReplies([post.id]);
+    const profiles = await getPublicProfiles(supabase, rows.map((row) => row.authorId));
+    setReplies(rows.map((row) => ({
+      id: row.id,
+      authorName: profiles.get(row.authorId)?.displayName || row.authorName,
+      authorAvatar: profiles.get(row.authorId)?.avatarUrl ?? null,
+      body: row.body,
+      createdAt: row.createdAt,
+    })));
+  };
+
+  useEffect(() => { void load().catch((e) => setErr(e instanceof Error ? e.message : "Could not load comments")); }, [post.id]);
+
   return (
-    <div className="fixed inset-0 z-[80] bg-black text-white">
-      <button type="button" onClick={onClose} className="absolute left-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/50">✕</button>
-      <div className="h-full snap-y snap-mandatory overflow-y-auto">
-        {posts.slice(start).concat(posts.slice(0, start)).map((post) => (
-          <section key={post.id} className="flex h-[100dvh] snap-start flex-col justify-end px-4 pb-8">
-            {post.media[0] ? (
-              post.media[0].media_type === "video" ? (
-                <video src={post.media[0].url} className="absolute inset-0 h-full w-full object-cover" autoPlay muted playsInline loop />
-              ) : (
-                <img src={post.media[0].url} alt="" className="absolute inset-0 h-full w-full object-cover" />
-              )
-            ) : null}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
-            <div className="relative">
-              <p className="text-[15px] font-semibold">{post.name}</p>
-              <p className="mt-1 text-[14px]">{post.body}</p>
-              <PostActions contentId={post.id} onOpen={() => undefined} />
-            </div>
-          </section>
-        ))}
+    <div className="fixed inset-0 z-[80] flex flex-col bg-[#1A0610] text-white">
+      <div className="flex items-center gap-2 px-3 py-3">
+        <button type="button" onClick={onClose} className="flex h-10 w-10 items-center justify-center">✕</button>
+        <h2 className="flex-1 text-center text-[16px] font-bold">Post</h2>
+        <span className="w-10" />
+      </div>
+      <div className="flex-1 overflow-y-auto px-4 pb-6">
+        <div className="flex items-center gap-2">
+          <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-[#690719]">{post.avatar ? <img src={post.avatar} alt="" className="h-full w-full object-cover" /> : post.name.charAt(0)}</span>
+          <span className="font-semibold">{post.name}</span>
+        </div>
+        {post.body ? <p className="mt-3 text-[15px]">{post.body}</p> : null}
+        {post.media[0] ? (
+          post.media[0].media_type === "video" ? (
+            <video src={post.media[0].url} controls playsInline className="mt-3 max-h-[420px] w-full rounded-2xl bg-black object-contain" />
+          ) : (
+            <img src={post.media[0].url} alt="" className="mt-3 max-h-[420px] w-full rounded-2xl object-contain" />
+          )
+        ) : null}
+        <div className="mt-5 border-t border-white/10 pt-4">
+          <p className="text-[14px] font-semibold">Comments</p>
+          {err ? <p className="mt-2 text-[13px] text-[#FF8AAB]">{err}</p> : null}
+          <div className="mt-3 space-y-3">
+            {replies.map((reply) => (
+              <div key={reply.id} className="flex gap-2">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#690719] text-[12px]">{reply.authorAvatar ? <img src={reply.authorAvatar} alt="" className="h-full w-full object-cover" /> : reply.authorName.charAt(0)}</span>
+                <div>
+                  <p className="text-[13px] font-semibold">{reply.authorName}</p>
+                  <p className="text-[14px]">{reply.body}</p>
+                </div>
+              </div>
+            ))}
+            {replies.length === 0 ? <p className="text-[13px] text-white/50">No comments yet.</p> : null}
+          </div>
+          <form className="mt-4 flex gap-2" onSubmit={async (event) => {
+            event.preventDefault();
+            if (!draft.trim()) return;
+            setErr(null);
+            try {
+              await circleService.addCircleContentReply(post.id, draft);
+              setDraft("");
+              await load();
+            } catch (e) {
+              setErr(e instanceof Error ? e.message : "Could not save comment");
+            }
+          }}>
+            <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Join the conversation" className="h-11 flex-1 rounded-full border border-white/15 bg-transparent px-4 text-[14px] outline-none" />
+            <button type="submit" className="rounded-full bg-[#FF4FA0] px-4 text-[13px] font-semibold">Send</button>
+          </form>
+        </div>
       </div>
     </div>
   );
