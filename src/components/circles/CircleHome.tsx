@@ -9,6 +9,7 @@ import { CircleMomentStage } from "@/components/circles/CircleMomentStage";
 import { dateRange, programDay, useSignedMedia } from "@/components/circles/circleDetailUi";
 import { CircleManage } from "@/components/circles/CircleManage";
 import { CircleMomentComposer } from "@/components/circles/CircleMomentComposer";
+import { SharedRoutineCard } from "@/components/circles/SharedRoutineCard";
 import { MomentThumb } from "@/components/moments/MomentThumb";
 import { RoutineTracker } from "@/components/routine/RoutineTracker";
 import { ErrorNote, Skeleton, refreshStoreRoutines, secondaryButton } from "@/components/routine/routineUi";
@@ -44,6 +45,41 @@ type FeedFilter = "all" | "questions" | "updates" | "progress" | "tips";
 
 type FeedContent = { id: string; body: string | null; type: string; createdAt: string; routineId: string | null; journeyId: string | null; authorId: string | null; authorName: string; authorAvatar: string | null; media: Array<{ url: string; media_type: string }> };
 
+type LinkedJourneyMeta = {
+  id: string;
+  title: string;
+  targetType: string | null;
+  targetValue: number | null;
+  startedAt: string | null;
+  circleJourneyId: string | null;
+  image: string | null;
+};
+
+type LinkedRoutineMeta = {
+  id: string;
+  title: string;
+  stepCount: number | null;
+  coverUrl: string | null;
+};
+
+type AttachedJourneyCard = {
+  id: string;
+  title: string;
+  subtitle: string;
+  coverPath: string | null;
+  coverUrl: string | null;
+  circleJourneyId: string | null;
+};
+
+type AttachedRoutineCard = {
+  id: string;
+  title: string;
+  subtitle: string;
+  coverUrl: string | null;
+  contentId?: string;
+  isOwned?: boolean;
+};
+
 const OPEN_STATES = ["active", "paused", "draft"];
 const FEED_PAGE = 20;
 
@@ -75,6 +111,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
   const navigateContext = useUnmaskStore((s) => s.navigateContext);
   const selectTab = useNavigationStore((s) => s.selectTab);
   const routines = useUnmaskStore((s) => s.routines);
+  const userJourneys = useUnmaskStore((s) => s.journeys);
   const profileId = useUnmaskStore((s) => s.profile.id);
   const isAuthenticated = useUnmaskStore((s) => s.isAuthenticated);
   const setCreateOpen = useUnmaskStore((s) => s.setCreateRoutineModalOpen);
@@ -91,6 +128,8 @@ export function CircleHome({ circleId }: { circleId: string }) {
   const [counts, setCounts] = useState<Record<"journeys" | "routines", Record<string, number>>>({ journeys: {}, routines: {} });
   const [moments, setMoments] = useState<CircleMoment[]>([]);
   const [content, setContent] = useState<FeedContent[]>([]);
+  const [linkedJourneys, setLinkedJourneys] = useState<Map<string, LinkedJourneyMeta>>(new Map());
+  const [linkedRoutines, setLinkedRoutines] = useState<Map<string, LinkedRoutineMeta>>(new Map());
   const [meta, setMeta] = useState<Map<string, RoutineMeta>>(new Map());
   const [filter, setFilter] = useState<FeedFilter>("all");
   const [feedLimit, setFeedLimit] = useState(FEED_PAGE);
@@ -179,6 +218,84 @@ export function CircleHome({ circleId }: { circleId: string }) {
         const profile = profiles.get(String(row.author_id));
         return { id: row.id, body: row.body ?? null, type: row.type, createdAt: row.created_at, routineId: row.routine_id ?? null, journeyId: row.journey_id ?? null, authorId: row.author_id ?? null, authorName: profile?.displayName || "Member", authorAvatar: profile?.avatarUrl ?? null, media: mediaByContent.get(row.id) ?? [] };
       }));
+
+      const nextJourneys = new Map<string, LinkedJourneyMeta>();
+      const nextRoutines = new Map<string, LinkedRoutineMeta>();
+      const attachedIds = contentRows.filter((row) => row.journey_id || row.routine_id).map((row) => row.id);
+      if (attachedIds.length && supabase) {
+        const { data: rpcRows } = await supabase
+          .rpc("get_circle_post_attachments", { p_content_ids: attachedIds })
+          .then((res) => res, () => ({ data: null }));
+        if (Array.isArray(rpcRows)) {
+          for (const entry of rpcRows as Array<{ journey?: LinkedJourneyMeta & { id?: string } | null; routine?: LinkedRoutineMeta & { id?: string } | null }>) {
+            if (entry.journey?.id) {
+              nextJourneys.set(String(entry.journey.id), {
+                id: String(entry.journey.id),
+                title: String(entry.journey.title ?? "Journey"),
+                targetType: entry.journey.targetType ? String(entry.journey.targetType) : null,
+                targetValue: typeof entry.journey.targetValue === "number" ? entry.journey.targetValue : null,
+                startedAt: entry.journey.startedAt ? String(entry.journey.startedAt) : null,
+                circleJourneyId: entry.journey.circleJourneyId ? String(entry.journey.circleJourneyId) : null,
+                image: entry.journey.image ? String(entry.journey.image) : null,
+              });
+            }
+            if (entry.routine?.id) {
+              nextRoutines.set(String(entry.routine.id), {
+                id: String(entry.routine.id),
+                title: String(entry.routine.title ?? "Routine"),
+                stepCount: typeof entry.routine.stepCount === "number" ? entry.routine.stepCount : null,
+                coverUrl: entry.routine.coverUrl ? String(entry.routine.coverUrl) : null,
+              });
+            }
+          }
+        }
+      }
+      const missingJourneyIds = [...new Set([
+        ...contentRows.map((row) => row.journey_id),
+        ...momentRows.map((moment) => moment.journey_id),
+      ].filter((id): id is string => Boolean(id) && !nextJourneys.has(String(id))))];
+      if (missingJourneyIds.length && supabase) {
+        const { data: jRows } = await supabase
+          .from("journeys")
+          .select("id, title, target_type, target_value, started_at, circle_journey_id, legacy_image")
+          .in("id", missingJourneyIds)
+          .then((res) => res, () => ({ data: null }));
+        for (const row of jRows ?? []) {
+          nextJourneys.set(String(row.id), {
+            id: String(row.id),
+            title: String(row.title ?? "Journey"),
+            targetType: row.target_type ? String(row.target_type) : null,
+            targetValue: typeof row.target_value === "number" ? row.target_value : null,
+            startedAt: row.started_at ? String(row.started_at) : null,
+            circleJourneyId: row.circle_journey_id ? String(row.circle_journey_id) : null,
+            image: row.legacy_image ? String(row.legacy_image) : null,
+          });
+        }
+      }
+      const missingRoutineIds = [...new Set([
+        ...contentRows.map((row) => row.routine_id),
+        ...momentRows.map((moment) => moment.routine_id),
+      ].filter((id): id is string => Boolean(id) && !nextRoutines.has(String(id))))];
+      if (missingRoutineIds.length && supabase) {
+        const { data: rRows } = await supabase
+          .from("routines")
+          .select("id, name")
+          .in("id", missingRoutineIds)
+          .then((res) => res, () => ({ data: null }));
+        for (const row of rRows ?? []) {
+          nextRoutines.set(String(row.id), {
+            id: String(row.id),
+            title: String(row.name ?? "Routine"),
+            stepCount: null,
+            coverUrl: null,
+          });
+        }
+      }
+      if (!stale()) {
+        setLinkedJourneys(nextJourneys);
+        setLinkedRoutines(nextRoutines);
+      }
+
       setCounts(programTotals);
       setVerified(ownerVerified);
       if (member?.status === "active") {
@@ -262,6 +379,119 @@ export function CircleHome({ circleId }: { circleId: string }) {
       await refreshStoreRoutines();
       setTrackingId(routineId);
     }, "Could not open today's routine.");
+
+  const resolveJourneyCard = (circleJourneyId: string | null, journeyId: string | null): AttachedJourneyCard | null => {
+    const direct =
+      (circleJourneyId ? journeys.find((j) => j.id === circleJourneyId) : undefined) ??
+      (journeyId ? journeys.find((j) => j.id === journeyId) : undefined);
+    if (direct) {
+      const day = programDay(direct.start_at, direct.target_value);
+      const participants = counts.journeys[direct.id] ?? 0;
+      return {
+        id: direct.id,
+        title: direct.title,
+        subtitle: `${day ? `Day ${day}${direct.target_value ? ` of ${direct.target_value}` : ""}` : "Ongoing"} · ${participants} participating`,
+        coverPath: direct.cover_path || circle?.cover_path || null,
+        coverUrl: null,
+        circleJourneyId: direct.id,
+      };
+    }
+    if (!journeyId) return null;
+    const remote = linkedJourneys.get(journeyId);
+    const local = userJourneys.find((j) => j.id === journeyId);
+    const linkedCircleId = remote?.circleJourneyId ?? local?.circleJourneyId ?? null;
+    if (linkedCircleId) {
+      const circleProgram = journeys.find((j) => j.id === linkedCircleId);
+      if (circleProgram) {
+        const day = programDay(circleProgram.start_at, circleProgram.target_value);
+        const participants = counts.journeys[circleProgram.id] ?? 0;
+        return {
+          id: circleProgram.id,
+          title: circleProgram.title,
+          subtitle: `${day ? `Day ${day}${circleProgram.target_value ? ` of ${circleProgram.target_value}` : ""}` : "Ongoing"} · ${participants} participating`,
+          coverPath: circleProgram.cover_path || circle?.cover_path || null,
+          coverUrl: null,
+          circleJourneyId: circleProgram.id,
+        };
+      }
+    }
+    const title = remote?.title || local?.title;
+    if (!title) return null;
+    const totalDays =
+      remote?.targetType === "weeks" && remote.targetValue
+        ? remote.targetValue * 7
+        : local?.targetType === "weeks" && local.targetValue
+          ? local.targetValue * 7
+          : (remote?.targetValue ?? local?.targetValue ?? null);
+    const day = programDay(remote?.startedAt ?? null, totalDays);
+    const subtitleParts = [
+      day ? `Day ${day}${totalDays ? ` of ${totalDays}` : ""}` : totalDays ? `${totalDays} days` : "Journey",
+    ];
+    if (local?.usageDuration && !day) subtitleParts.push(local.usageDuration);
+    return {
+      id: journeyId,
+      title,
+      subtitle: subtitleParts.join(" · "),
+      coverPath: circle?.cover_path ?? null,
+      coverUrl: remote?.image || local?.heroImage || local?.image || null,
+      circleJourneyId: linkedCircleId,
+    };
+  };
+
+  const resolveRoutineCard = (routineId: string | null, contentId?: string): AttachedRoutineCard | null => {
+    if (!routineId) return null;
+    const remote = linkedRoutines.get(routineId);
+    const local = routines.find((r) => r.id === routineId);
+    const program = programs.find((p) => p.id === routineId);
+    if (local) {
+      const steps = local.steps?.length ?? 0;
+      const parts = ["Routine"];
+      if (local.dayCount > 0) parts.push(`Day ${local.dayCount}${local.totalDays ? ` of ${local.totalDays}` : ""}`);
+      if (steps > 0) parts.push(`${steps} step${steps === 1 ? "" : "s"}`);
+      return {
+        id: local.id,
+        title: local.title,
+        subtitle: parts.join(" · "),
+        coverUrl: local.coverImage ?? null,
+        contentId,
+        isOwned: true,
+      };
+    }
+    if (remote) {
+      const parts = ["Routine"];
+      if (remote.stepCount && remote.stepCount > 0) {
+        parts.push(`${remote.stepCount} step${remote.stepCount === 1 ? "" : "s"}`);
+      } else if (contentId) {
+        parts.push("Tap to view plan");
+      }
+      return {
+        id: remote.id,
+        title: remote.title,
+        subtitle: parts.join(" · "),
+        coverUrl: remote.coverUrl,
+        contentId,
+        isOwned: false,
+      };
+    }
+    if (program) {
+      return {
+        id: program.id,
+        title: program.name,
+        subtitle: program.duration_days ? `Routine · ${program.duration_days} days` : "Circle routine",
+        coverUrl: null,
+        contentId,
+        isOwned: false,
+      };
+    }
+    return {
+      id: routineId,
+      title: "Attached routine",
+      subtitle: contentId ? "Routine · Tap to view plan" : "Routine",
+      coverUrl: null,
+      contentId,
+      isOwned: false,
+    };
+  };
 
   const merged = [
     ...moments.map((moment) => ({ kind: "moment" as const, id: moment.id, at: moment.created_at, moment })),
@@ -695,11 +925,14 @@ export function CircleHome({ circleId }: { circleId: string }) {
                           type={m.routine_id || m.journey_id || m.circle_journey_id ? "progress" : "update"}
                           body={cleanBody(m.body)}
                           media={m.media}
-                          journey={journeys.find((j) => j.id === m.circle_journey_id) ?? null}
-                          fallbackCover={circle.cover_path}
-                          participants={m.circle_journey_id ? (counts.journeys[m.circle_journey_id] ?? 0) : 0}
+                          attachedJourney={resolveJourneyCard(m.circle_journey_id ?? null, m.journey_id ?? null)}
+                          attachedRoutine={resolveRoutineCard(m.routine_id ?? null)}
+                          canSuggest={canManage}
                           onOpen={() => openView(circleId, { kind: "watch", id: m.id })}
                           onOpenJourney={(id) => openView(circleId, { kind: "journey", id })}
+                          onOpenRoutine={(routine) => {
+                            if (routine.isOwned) viewRoutine(routine.id);
+                          }}
                         />
                       );
                     }
@@ -713,12 +946,15 @@ export function CircleHome({ circleId }: { circleId: string }) {
                         type={item.type}
                         body={cleanBody(item.body)}
                         media={item.media}
-                        journey={journeys.find((j) => j.id === item.journeyId) ?? null}
-                        fallbackCover={circle.cover_path}
-                        participants={item.journeyId ? (counts.journeys[item.journeyId] ?? 0) : 0}
+                        attachedJourney={resolveJourneyCard(null, item.journeyId)}
+                        attachedRoutine={resolveRoutineCard(item.routineId, item.id)}
+                        canSuggest={canManage}
                         contentId={item.id}
                         onOpen={() => setFocusId(item.id)}
                         onOpenJourney={(id) => openView(circleId, { kind: "journey", id })}
+                        onOpenRoutine={(routine) => {
+                          if (routine.isOwned) viewRoutine(routine.id);
+                        }}
                       />
                     );
                   })
@@ -803,7 +1039,26 @@ export function CircleHome({ circleId }: { circleId: string }) {
         return (
           <PostFocus
             onClose={() => setFocusId(null)}
-            post={{ id: entry.item.id, name: entry.item.authorName, avatar: entry.item.authorAvatar, body: cleanBody(entry.item.body), media: entry.item.media }}
+            post={{
+              id: entry.item.id,
+              name: entry.item.authorName,
+              avatar: entry.item.authorAvatar,
+              body: cleanBody(entry.item.body),
+              media: entry.item.media,
+              attachedJourney: resolveJourneyCard(null, entry.item.journeyId),
+              attachedRoutine: resolveRoutineCard(entry.item.routineId, entry.item.id),
+            }}
+            canSuggest={canManage}
+            onOpenJourney={(id) => {
+              setFocusId(null);
+              openView(circleId, { kind: "journey", id });
+            }}
+            onOpenRoutine={(routine) => {
+              if (routine.isOwned) {
+                setFocusId(null);
+                viewRoutine(routine.id);
+              }
+            }}
           />
         );
       })() : null}
@@ -923,6 +1178,103 @@ function typeLabel(type: string) {
   return map[type.toLowerCase()] ?? type.charAt(0).toUpperCase() + type.slice(1);
 }
 
+function PostAttachments({
+  journey,
+  routine,
+  canSuggest = false,
+  onOpenJourney,
+  onOpenRoutine,
+}: {
+  journey?: AttachedJourneyCard | null;
+  routine?: AttachedRoutineCard | null;
+  canSuggest?: boolean;
+  onOpenJourney?: (id: string) => void;
+  onOpenRoutine?: (routine: AttachedRoutineCard) => void;
+}) {
+  const journeySigned = useSignedMedia(journey?.coverUrl ? null : (journey?.coverPath ?? null));
+  const journeyCover = journey?.coverUrl || journeySigned;
+  const [routineExpanded, setRoutineExpanded] = useState(false);
+
+  if (!journey && !routine) return null;
+
+  return (
+    <div className="mt-3 space-y-2">
+      {journey ? (
+        <button
+          type="button"
+          onClick={() => {
+            if (journey.circleJourneyId && onOpenJourney) onOpenJourney(journey.circleJourneyId);
+          }}
+          disabled={!journey.circleJourneyId || !onOpenJourney}
+          className="flex w-full items-center gap-3 rounded-[16px] bg-[#FDDCE5] px-3 py-2.5 text-left disabled:opacity-95"
+        >
+          {journeyCover ? (
+            <img src={journeyCover} alt="" className="h-11 w-11 shrink-0 rounded-xl object-cover" />
+          ) : (
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-[14px] font-bold text-[#E22C69]">
+              J
+            </span>
+          )}
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[14px] font-bold text-[#2A0A1A]">{journey.title}</span>
+            <span className="block text-[12px] text-[#2A0A1A]/70">{journey.subtitle}</span>
+          </span>
+          {journey.circleJourneyId && onOpenJourney ? (
+            <ChevronRight size={16} className="shrink-0 text-[#2A0A1A]" />
+          ) : null}
+        </button>
+      ) : null}
+      {routine ? (
+        <div className="space-y-2">
+          <button
+            type="button"
+            onClick={() => {
+              if (routine.contentId) {
+                setRoutineExpanded((open) => !open);
+              } else if (routine.isOwned && onOpenRoutine) {
+                onOpenRoutine(routine);
+              }
+            }}
+            className="flex w-full items-center gap-3 rounded-[16px] bg-[#FDDCE5]/90 px-3 py-2.5 text-left"
+          >
+            {routine.coverUrl ? (
+              <img src={routine.coverUrl} alt="" className="h-11 w-11 shrink-0 rounded-xl object-cover" />
+            ) : (
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-[#E22C69]">
+                <Layers size={18} />
+              </span>
+            )}
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[14px] font-bold text-[#2A0A1A]">{routine.title}</span>
+              <span className="block text-[12px] text-[#2A0A1A]/70">{routine.subtitle}</span>
+            </span>
+            {routine.contentId || routine.isOwned ? (
+              <ChevronRight
+                size={16}
+                className={`shrink-0 text-[#2A0A1A] transition-transform ${routineExpanded ? "rotate-90" : ""}`}
+              />
+            ) : null}
+          </button>
+          {routineExpanded && routine.contentId ? (
+            <div className="rounded-[16px] bg-[#2A0A1A] p-2 text-white">
+              <SharedRoutineCard contentId={routine.contentId} canSuggest={canSuggest} />
+              {routine.isOwned && onOpenRoutine ? (
+                <button
+                  type="button"
+                  onClick={() => onOpenRoutine(routine)}
+                  className="mt-2 w-full rounded-full border border-[#FFC7DC]/30 py-2 text-center text-[12px] font-semibold text-[#FFC7DC]"
+                >
+                  Open my routine
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function FeedPost({
   contentId,
   name,
@@ -931,11 +1283,12 @@ function FeedPost({
   type,
   body,
   media,
-  journey,
-  fallbackCover,
-  participants,
+  attachedJourney,
+  attachedRoutine,
+  canSuggest,
   onOpen,
   onOpenJourney,
+  onOpenRoutine,
 }: {
   contentId?: string;
   name: string;
@@ -944,15 +1297,14 @@ function FeedPost({
   type: string;
   body: string;
   media: Array<{ url: string; media_type: string }>;
-  journey: CircleJourneyProgram | null;
-  fallbackCover: string | null;
-  participants: number;
+  attachedJourney?: AttachedJourneyCard | null;
+  attachedRoutine?: AttachedRoutineCard | null;
+  canSuggest?: boolean;
   onOpen: () => void;
   onOpenJourney: (id: string) => void;
+  onOpenRoutine?: (routine: AttachedRoutineCard) => void;
 }) {
   const first = media[0];
-  const journeyCover = useSignedMedia(journey?.cover_path || fallbackCover);
-  const day = journey ? programDay(journey.start_at, journey.target_value) : null;
   return (
     <article className="border-b border-white/10 px-1 py-4 text-white">
       <div className="flex items-center gap-3">
@@ -980,18 +1332,13 @@ function FeedPost({
           )}
         </div>
       ) : null}
-      {journey ? (
-        <button type="button" onClick={() => onOpenJourney(journey.id)} className="mt-3 flex w-full items-center gap-3 rounded-[16px] bg-[#FDDCE5] px-3 py-2.5 text-left">
-          {journeyCover ? <img src={journeyCover} alt="" className="h-11 w-11 shrink-0 rounded-xl object-cover" /> : <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-[#E22C69]">J</span>}
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-[14px] font-bold text-[#2A0A1A]">{journey.title}</span>
-            <span className="block text-[12px] text-[#2A0A1A]/70">
-              {day ? `Day ${day}${journey.target_value ? ` of ${journey.target_value}` : ""}` : "Ongoing"} · {participants} participating
-            </span>
-          </span>
-          <ChevronRight size={16} className="text-[#2A0A1A]" />
-        </button>
-      ) : null}
+      <PostAttachments
+        journey={attachedJourney}
+        routine={attachedRoutine}
+        canSuggest={canSuggest}
+        onOpenJourney={onOpenJourney}
+        onOpenRoutine={onOpenRoutine}
+      />
       <PostActions contentId={contentId} onOpen={onOpen} />
     </article>
   );
@@ -1057,7 +1404,27 @@ function PostActions({ contentId, onOpen }: { contentId?: string; onOpen: () => 
   );
 }
 
-function PostFocus({ post, onClose }: { post: { id: string; name: string; avatar: string | null; body: string; media: Array<{ url: string; media_type: string }> }; onClose: () => void }) {
+function PostFocus({
+  post,
+  canSuggest = false,
+  onOpenJourney,
+  onOpenRoutine,
+  onClose,
+}: {
+  post: {
+    id: string;
+    name: string;
+    avatar: string | null;
+    body: string;
+    media: Array<{ url: string; media_type: string }>;
+    attachedJourney?: AttachedJourneyCard | null;
+    attachedRoutine?: AttachedRoutineCard | null;
+  };
+  canSuggest?: boolean;
+  onOpenJourney?: (id: string) => void;
+  onOpenRoutine?: (routine: AttachedRoutineCard) => void;
+  onClose: () => void;
+}) {
   const [replies, setReplies] = useState<Array<{ id: string; authorName: string; authorAvatar: string | null; body: string; createdAt: string; attach?: string }>>([]);
   const [attach, setAttach] = useState<string | null>(null);
   const [attachLabel, setAttachLabel] = useState<string | null>(null);
@@ -1102,6 +1469,13 @@ function PostFocus({ post, onClose }: { post: { id: string; name: string; avatar
             <img src={post.media[0].url} alt="" className="mt-3 max-h-[420px] w-full rounded-2xl object-contain" />
           )
         ) : null}
+        <PostAttachments
+          journey={post.attachedJourney}
+          routine={post.attachedRoutine}
+          canSuggest={canSuggest}
+          onOpenJourney={onOpenJourney}
+          onOpenRoutine={onOpenRoutine}
+        />
         <div className="mt-5 border-t border-white/10 pt-4">
           <p className="text-[14px] font-semibold">Comments</p>
           {err ? <p className="mt-2 text-[13px] text-[#FF8AAB]">{err}</p> : null}

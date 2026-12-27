@@ -24,6 +24,8 @@ const TAGS: Array<{ id: string; label: string; type: CircleComposerContentType }
 export function CircleContentComposerSheet({ open, onClose, onPublished }: Props) {
   const ctx = useUnmaskStore((s) => s.circleComposerContext);
   const profile = useUnmaskStore((s) => s.profile);
+  const journeys = useUnmaskStore((s) => s.journeys);
+  const routines = useUnmaskStore((s) => s.routines);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [tag, setTag] = useState<string | null>(null);
@@ -187,13 +189,47 @@ export function CircleContentComposerSheet({ open, onClose, onPublished }: Props
             <span className="ml-auto flex items-center text-[13px] text-white/55">Journey, Routine, or Product (optional) <ChevronRight size={16} /></span>
           </button>
           {attached.journeyId || attached.routineId || attached.productId ? (
-            <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-2">
-              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/10"><Layers size={18} /></span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[14px] font-bold">{attached.journeyId ? "Journey" : attached.routineId ? "Routine" : "Product"}</span>
-                <span className="block text-[12px] text-white/60">Attached</span>
-              </span>
-              <button type="button" aria-label="Remove" onClick={() => setAdded({})} className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10"><X size={14} /></button>
+            <div className="space-y-2">
+              {attached.journeyId ? (
+                <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-2">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-[13px] font-bold">J</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[14px] font-bold">
+                      {journeys.find((j) => j.id === attached.journeyId)?.title ?? "Journey"}
+                    </span>
+                    <span className="block text-[12px] text-white/60">Journey attached</span>
+                  </span>
+                  {added.journeyId ? (
+                    <button type="button" aria-label="Remove Journey" onClick={() => setAdded((prev) => ({ ...prev, journeyId: undefined }))} className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10"><X size={14} /></button>
+                  ) : null}
+                </div>
+              ) : null}
+              {attached.routineId ? (
+                <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-2">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10"><Layers size={18} /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[14px] font-bold">
+                      {routines.find((r) => r.id === attached.routineId)?.title ?? "Routine"}
+                    </span>
+                    <span className="block text-[12px] text-white/60">Routine attached</span>
+                  </span>
+                  {added.routineId ? (
+                    <button type="button" aria-label="Remove Routine" onClick={() => setAdded((prev) => ({ ...prev, routineId: undefined }))} className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10"><X size={14} /></button>
+                  ) : null}
+                </div>
+              ) : null}
+              {attached.productId && !attached.shelfItemId ? (
+                <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-2">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-[13px] font-bold">P</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[14px] font-bold">Product</span>
+                    <span className="block text-[12px] text-white/60">Product attached</span>
+                  </span>
+                  {added.productId ? (
+                    <button type="button" aria-label="Remove Product" onClick={() => setAdded((prev) => ({ ...prev, productId: undefined }))} className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10"><X size={14} /></button>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           ) : null}
           {attachOpen ? <ContextAttachmentPicker value={added} onChange={setAdded} /> : null}
