@@ -1,5 +1,6 @@
 import { getPublicProfiles } from "@/services/publicProfiles";
 import { supabase } from "@/services/authClient";
+import { compressMedia } from "@/lib/mediaCompress";
 
 function client() {
   if (!supabase) throw new Error("Supabase client is not initialized.");
@@ -429,6 +430,8 @@ export async function acceptCircleTerms(circleId: string) {
 }
 
 export async function uploadCircleMedia(circleId: string, file: File, kind: "video" | "image" | "moment") {
+  const prepared = await compressMedia(file).catch(() => ({ file, kind: kind === "video" ? "video" as const : "image" as const }));
+  file = prepared.file;
   const db = client();
   const { data: session } = await db.auth.getSession();
   const uid = session.session?.user?.id;

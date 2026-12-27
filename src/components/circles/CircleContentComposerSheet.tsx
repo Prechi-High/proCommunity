@@ -3,6 +3,7 @@ import { Camera, Image as ImageIcon, Link2, Video, Layers, Package, X, ChevronRi
 import { ContextAttachmentPicker, type Attachments } from "@/components/circles/ContextAttachmentPicker";
 import type { CircleComposerContentType } from "@/types/unmask";
 import { publishCircleContent } from "@/services/circleService";
+import { compressMedia } from "@/lib/mediaCompress";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 
 type Props = {
@@ -120,9 +121,9 @@ export function CircleContentComposerSheet({ open, onClose, onPublished }: Props
               </button>
             ))}
           </div>
-          <input ref={photoRef} type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => setMediaName(e.target.files?.[0]?.name ?? null)} />
-          <input ref={videoRef} type="file" accept="video/*" className="sr-only" onChange={(e) => setMediaName(e.target.files?.[0]?.name ?? null)} />
-          <input ref={imageRef} type="file" accept="image/*" className="sr-only" onChange={(e) => setMediaName(e.target.files?.[0]?.name ?? null)} />
+          <input ref={photoRef} type="file" accept="image/*" capture="environment" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; const c = await compressMedia(f).catch(() => null); setMediaName((c?.file ?? f).name); }} />
+          <input ref={videoRef} type="file" accept="video/*" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; const c = await compressMedia(f).catch(() => null); setMediaName((c?.file ?? f).name); }} />
+          <input ref={imageRef} type="file" accept="image/*" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; const c = await compressMedia(f).catch(() => null); setMediaName((c?.file ?? f).name); }} />
           {mediaName ? <p className="text-[12px] font-semibold text-[#B0194A]">Attached: {mediaName}</p> : null}
           {linkOpen ? <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="Paste a link" className="h-11 w-full rounded-2xl border border-[#E8C9D2] bg-white px-4 text-[14px] outline-none" /> : null}
           <div className="grid grid-cols-2 gap-2">
