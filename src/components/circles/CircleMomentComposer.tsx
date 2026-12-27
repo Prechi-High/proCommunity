@@ -111,33 +111,37 @@ export function CircleMomentComposer({
   };
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/50 sm:items-center">
-      <div role="dialog" aria-modal="true" aria-label="Create Moment" className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-[28px] bg-white p-5 dark:bg-[#120C0E] sm:rounded-[28px]">
-        <div className="flex items-center justify-between">
-          <h2 className="text-[17px] font-bold">Create Moment</h2>
-          <button type="button" aria-label="Close" onClick={onClose} className="flex h-10 w-10 items-center justify-center">
-            <X size={18} />
+    <div className={`fixed inset-0 z-[80] flex justify-center ${circleId ? "bg-[#1C080E]" : "items-end bg-black/50 sm:items-center"}`}>
+      <div role="dialog" aria-modal="true" aria-label="Create Moment" className={`w-full max-w-md overflow-y-auto bg-white p-5 dark:bg-[#120C0E] ${circleId ? "h-full" : "max-h-[92vh] rounded-t-[28px] sm:rounded-[28px]"}`}>
+        <div className={`-mx-5 -mt-5 mb-3 flex items-center px-3 py-3 ${circleId ? "bg-[#1C080E] text-white" : ""}`}>
+          <button type="button" aria-label="Close" onClick={onClose} className="flex h-10 w-10 items-center justify-center text-[22px]">
+            ‹
           </button>
+          <h2 className="flex-1 text-center text-[17px] font-bold">Create Moment</h2>
+          <span className="w-10" />
         </div>
-        <p className="mt-1 text-[12px] text-[#6B575A]">
-          {circleId
-            ? `This Moment belongs to the Circle${activityId ? " and the current activity" : ""}.`
-            : "Share your check-in. Your routine history and photos stay private."}
-        </p>
+        {circleId ? (
+          <p className="mt-3 flex items-center justify-between rounded-[16px] bg-[#FFF7F8] px-3 py-3 text-[14px] font-semibold text-[#22070B]">
+            For This Circle
+            <span aria-hidden>›</span>
+          </p>
+        ) : (
+          <p className="mt-1 text-[12px] text-[#6B575A]">Share your check-in. Your routine history and photos stay private.</p>
+        )}
         <div className="mt-4 grid grid-cols-3 gap-2">
           {(["photo", "video", "text"] as const).map((item) => (
             <button
               key={item}
               type="button"
               onClick={() => setKind(item)}
-              className={`h-10 rounded-full text-[13px] font-semibold capitalize ${kind === item ? "bg-[#690719] text-white" : "bg-[#F7EFF1] text-[#6B575A]"}`}
+              className={`h-10 rounded-full text-[13px] font-semibold capitalize ${kind === item ? "bg-[#FFC7DC] text-[#2A0A1A]" : "bg-[#F7EFF1] text-[#6B575A]"}`}
             >
               {item}
             </button>
           ))}
         </div>
         {kind === "text" ? null : (
-        <label className="mt-4 flex h-12 cursor-pointer items-center justify-center rounded-2xl border border-dashed border-[#E8D8DA] text-[13px] font-semibold">
+        <label className="mt-4 flex h-44 cursor-pointer items-center justify-center rounded-[22px] border border-dashed border-[#E8D8DA] bg-[#FBE9EE] text-[13px] font-semibold">
           {kind === "video" ? "Add video" : "Add photo"}
           <input
             type="file"
@@ -245,9 +249,9 @@ export function CircleMomentComposer({
           type="button"
           disabled={busy}
           onClick={() => void publish()}
-          className="mt-4 h-12 w-full rounded-full bg-[#690719] text-[14px] font-semibold text-white"
+          className="mt-4 h-12 w-full rounded-full bg-[#E22C69] text-[14px] font-semibold text-white"
         >
-          {busy ? "Publishing…" : "Share Moment"}
+          {busy ? "Publishing…" : "Share Moment →"}
         </button>
       </div>
     </div>

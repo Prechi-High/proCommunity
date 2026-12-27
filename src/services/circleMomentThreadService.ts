@@ -31,6 +31,9 @@ export type ThreadComment = {
   id: string;
   authorId: string;
   authorName: string;
+  authorAvatar: string | null;
+  likeCount: number;
+  liked: boolean;
   parentId: string | null;
   body: string;
   createdAt: string;
@@ -41,6 +44,9 @@ export type ThreadComment = {
   productId: string | null;
   progressPhotoId: string | null;
   progressUrl: string | null;
+  progressDay: number | null;
+  previousProgressUrl: string | null;
+  previousProgressDay: number | null;
   offer: RoutineOffer | null;
   offerStatus: "pending" | "accepted" | "declined" | null;
   journeyTitle: string | null;
@@ -105,19 +111,60 @@ export async function loadMomentThread(momentId: string): Promise<MomentThread> 
     client(),
     rows.map((row) => String(row.authorId)),
   );
+  const commentIds = rows.map((row) => String(row.id));
+  const viewerId = (await client().auth.getUser()).data.user?.id ?? null;
+  const { data: likeRows } = commentIds.length
+    ? await client().from("moment_comment_likes").select("comment_id, user_id").in("comment_id", commentIds)
+    : { data: [] as Array<{ comment_id: string; user_id: string }> };
+  const likesByComment = new Map<string, string[]>();
+  for (const like of likeRows ?? []) {
+    const list = likesByComment.get(String(like.comment_id)) ?? [];
+    list.push(String(like.user_id));
+    likesByComment.set(String(like.comment_id), list);
+  }
   const comments: ThreadComment[] = [];
   for (const row of rows) {
     const path = row.progressPath ? String(row.progressPath) : "";
     let progressUrl: string | null = null;
+    let progressDay: number | null = null;
+    let previousProgressUrl: string | null = null;
+    let previousProgressDay: number | null = null;
     if (path) {
       const signed = await client().storage.from("routine-progress").createSignedUrl(path, 60 * 30);
       progressUrl = signed.data?.signedUrl ?? null;
+    }
+    if (row.progressPhotoId) {
+      const photo = await client()
+        .from("routine_progress_photos")
+        .select("routine_id,routine_day,user_id,captured_at")
+        .eq("id", String(row.progressPhotoId))
+        .maybeSingle();
+      progressDay = photo.data?.routine_day ?? null;
+      if (photo.data?.routine_id) {
+        const earlier = await client()
+          .from("routine_progress_photos")
+          .select("storage_path,routine_day")
+          .eq("routine_id", photo.data.routine_id)
+          .eq("user_id", photo.data.user_id)
+          .lt("captured_at", photo.data.captured_at)
+          .order("captured_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (earlier.data?.storage_path) {
+          const signedPrev = await client().storage.from("routine-progress").createSignedUrl(earlier.data.storage_path, 60 * 30);
+          previousProgressUrl = signedPrev.data?.signedUrl ?? null;
+          previousProgressDay = earlier.data.routine_day ?? null;
+        }
+      }
     }
     const profile = profiles.get(String(row.authorId));
     comments.push({
       id: String(row.id),
       authorId: String(row.authorId),
       authorName: profile?.displayName ?? "Member",
+      authorAvatar: profile?.avatarUrl ?? null,
+      likeCount: likesByComment.get(String(row.id))?.length ?? 0,
+      liked: Boolean(viewerId && likesByComment.get(String(row.id))?.includes(viewerId)),
       parentId: row.parentId ? String(row.parentId) : null,
       body: String(row.body ?? ""),
       createdAt: String(row.createdAt),
@@ -128,6 +175,9 @@ export async function loadMomentThread(momentId: string): Promise<MomentThread> 
       productId: row.productId ? String(row.productId) : null,
       progressPhotoId: row.progressPhotoId ? String(row.progressPhotoId) : null,
       progressUrl,
+      progressDay,
+      previousProgressUrl,
+      previousProgressDay,
       offer: asOffer(row.offer),
       offerStatus: (row.offerStatus as ThreadComment["offerStatus"]) ?? null,
       journeyTitle: row.journeyTitle ? String(row.journeyTitle) : null,

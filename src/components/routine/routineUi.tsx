@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ArrowLeft, X } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { loadRoutineModels } from "@/services/routineService";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 
@@ -94,6 +94,7 @@ export function FlowScreen({
   onBack,
   onClose,
   footer,
+  headerBelow,
   children,
   tone = "default",
 }: {
@@ -101,31 +102,34 @@ export function FlowScreen({
   onBack?: () => void;
   onClose?: () => void;
   footer?: ReactNode;
+  headerBelow?: ReactNode;
   children: ReactNode;
-  tone?: "default" | "circle";
+  tone?: "default" | "circle" | "sheet";
 }) {
   const circle = tone === "circle";
+  const sheet = tone === "sheet";
+  const darkHeader = circle || sheet;
   return (
     <div role="dialog" aria-modal="true" aria-label={title} className={`fixed inset-0 z-[45] flex justify-center ${circle ? "bg-[#1C080E]" : "bg-[#2A060D]/40 backdrop-blur-sm"}`}>
       <div className={`flex h-full w-full max-w-[520px] flex-col sm:my-4 sm:h-[calc(100%-2rem)] sm:overflow-hidden sm:rounded-[28px] ${circle ? "bg-gradient-to-b from-[#1C080E] via-[#2C0B14] to-[#4E1524] text-white" : "bg-[#FFFAFB] text-[#22070B] dark:bg-[#0A0607] dark:text-[#F5F3F2]"}`}>
-        <header className="flex items-center gap-2 px-4 pb-2 pt-4">
-          {onBack ? (
-            <button type="button" aria-label="Back" onClick={onBack} className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${circle ? "bg-white/10" : "bg-[#F7EFF1] dark:bg-[#1B1316]"}`}>
-              <ArrowLeft size={18} />
+        <header className={`flex items-center gap-2 px-4 pb-3 pt-4 ${sheet ? "bg-[#1C080E] text-white" : ""}`}>
+          {onBack || onClose ? (
+            <button
+              type="button"
+              aria-label={onBack ? "Back" : "Close"}
+              onClick={onBack ?? onClose}
+              className={`flex h-10 w-10 shrink-0 items-center justify-center ${darkHeader ? "text-white" : "text-[#22070B]"}`}
+            >
+              <ArrowLeft size={20} />
             </button>
           ) : (
             <span className="w-10" />
           )}
-          <h1 className="flex-1 text-center text-[16px] font-bold">{title}</h1>
-          {onClose ? (
-            <button type="button" aria-label="Close" onClick={onClose} className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${circle ? "bg-white/10" : "bg-[#F7EFF1] dark:bg-[#1B1316]"}`}>
-              <X size={18} />
-            </button>
-          ) : (
-            <span className="w-10" />
-          )}
+          <h1 className={`flex-1 text-center text-[16px] font-bold ${sheet ? "text-white" : ""}`}>{title}</h1>
+          <span className="w-10" />
         </header>
-        <div className="flex-1 space-y-4 overflow-y-auto px-4 pb-6 pt-2">{children}</div>
+        {headerBelow ? <div className={`px-4 pb-3 ${sheet ? "bg-[#1C080E]" : ""}`}>{headerBelow}</div> : null}
+        <div className={`flex-1 space-y-4 overflow-y-auto px-4 pb-6 pt-2 ${sheet ? "bg-[#FFF7F8]" : ""}`}>{children}</div>
         {footer ? <footer className={`space-y-2 border-t px-4 pb-5 pt-3 ${circle ? "border-white/10" : "border-[#F0E2E5] dark:border-[#1F1619]"}`}>{footer}</footer> : null}
       </div>
     </div>

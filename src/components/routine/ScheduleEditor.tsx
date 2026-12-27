@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Moon, Sun, Trash2 } from "lucide-react";
 import { SafeImage } from "@/components/ui/Primitives";
 import type { RoutineFrequencyChoice, RoutineTime } from "@/services/routineLifecycleService";
 import { Chip, card, circleCard, circleMuted, field, muted } from "@/components/routine/routineUi";
@@ -72,7 +72,9 @@ export function ScheduleEditor({
       {rows.map((row, index) => (
         <li key={row.shelfItemId} className={`${surface} space-y-3`}>
           <div className="flex items-center gap-3">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#690719] text-[12px] font-bold text-white">{index + 1}</span>
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#E22C69] text-white">
+              <Check size={13} />
+            </span>
             <SafeImage src={row.image} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-[14px] font-semibold">{row.name}</p>
@@ -92,12 +94,20 @@ export function ScheduleEditor({
           </div>
 
           <div className="flex gap-2">
-            <Chip selected={row.times.includes("morning")} onClick={() => toggleTime(index, "morning")}>
-              AM
-            </Chip>
-            <Chip selected={row.times.includes("night")} onClick={() => toggleTime(index, "night")}>
-              PM
-            </Chip>
+            <button
+              type="button"
+              onClick={() => toggleTime(index, "morning")}
+              className={`inline-flex h-9 items-center gap-1 rounded-full px-3 text-[12px] font-semibold ${row.times.includes("morning") ? "bg-[#E22C69] text-white" : "border border-[#E8D5D8] bg-white text-[#22070B]"}`}
+            >
+              <Sun size={13} /> AM
+            </button>
+            <button
+              type="button"
+              onClick={() => toggleTime(index, "night")}
+              className={`inline-flex h-9 items-center gap-1 rounded-full px-3 text-[12px] font-semibold ${row.times.includes("night") ? "bg-[#E22C69] text-white" : "border border-[#E8D5D8] bg-white text-[#22070B]"}`}
+            >
+              <Moon size={13} /> PM
+            </button>
           </div>
 
           <select
@@ -153,7 +163,7 @@ export function ScheduleEditor({
             onChange={(event) => update(index, { note: event.target.value })}
             placeholder="Note (optional), e.g. apply to damp skin"
             aria-label={`Note for ${row.name}`}
-            className={field}
+            className="sr-only"
           />
         </li>
       ))}
