@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
-  BadgeCheck,
   Bookmark,
   Camera,
   Check,
@@ -261,7 +260,7 @@ export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
             aria-label={`Like, ${likeCount}`}
             aria-pressed={liked}
             onClick={handleLike}
-            className="min-h-[44px] inline-flex items-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B] rounded-full"
+            className="min-h-[44px] inline-flex items-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tag)] focus-visible:ring-offset-2 rounded-full"
           >
             <span
               className={`h-9 px-3 rounded-[var(--radius-chip)] inline-flex items-center gap-[6px] text-[13px] font-semibold tabular-nums transition-colors ${
@@ -287,7 +286,7 @@ export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
             className="min-h-[44px] -my-1 inline-flex items-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B] rounded-full"
           >
             <span className="h-9 px-3 rounded-[var(--radius-chip)] bg-[var(--pill-bg)] hover:bg-[var(--pill-bg)] inline-flex items-center gap-[6px] text-[13px] font-semibold tabular-nums text-[var(--text-2)] transition-colors">
-              <MessageSquare size={18} strokeWidth={1.85} className="text-[#8E8E93]" aria-hidden="true" />
+              <MessageSquare size={18} strokeWidth={1.85} className="text-[var(--text-2)]" aria-hidden="true" />
               {post.answerCount > 0 ? <span>{post.answerCount}</span> : null}
             </span>
           </button>
@@ -303,7 +302,7 @@ export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
             {copied ? (
               <Check size={18} strokeWidth={2.2} className="text-[#8B1E2B] dark:text-[#C4949B]" aria-hidden="true" />
             ) : (
-              <Share2 size={18} strokeWidth={1.85} className="text-[#8E8E93]" aria-hidden="true" />
+              <Share2 size={18} strokeWidth={1.85} className="text-[var(--text-2)]" aria-hidden="true" />
             )}
             {shareCount > 0 ? <span>{shareCount}</span> : null}
           </span>
