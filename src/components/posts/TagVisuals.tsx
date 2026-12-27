@@ -195,7 +195,7 @@ export function PostBodyText({
 
   return (
     <div
-      className={`text-[15px] font-normal leading-[1.5] text-[#7D1A24] dark:text-[#FFFFFF] whitespace-pre-wrap break-words ${clampClass}`}
+      className={`text-[16px] font-normal leading-[24px] text-[var(--text)] whitespace-pre-wrap break-words ${clampClass}`}
     >
       {hasTokens
         ? segments.map((segment, index) => {
@@ -250,13 +250,13 @@ function ChipButton({
       aria-label={tagAccessibleLabel(tag)}
       title={itemName(tag)}
       onClick={() => interactive && onTagClick?.(tag)}
-      className={`min-h-[44px] max-w-full px-2.5 pr-3 rounded-[14px] border border-black/[0.07] dark:border-white/[0.08] bg-[#FAF7F7] dark:bg-[#1C1C1C] inline-flex items-center gap-2.5 text-left w-auto transition-colors ${
+      className={`h-11 max-w-full pl-2 pr-3 rounded-[var(--radius-tile)] border border-[var(--border)] bg-[var(--surface)] inline-flex items-center gap-2 text-left w-auto transition-colors ${
         interactive ? "cursor-pointer hover:bg-[#FAF7F7] dark:hover:bg-[#2C2C2E]" : "cursor-default"
       } ${FOCUS}`}
     >
-      <TagThumb tag={tag} size={30} />
+      <span className="w-7 h-7 rounded-[8px] bg-[var(--rose-bg)] text-[var(--tag)] inline-flex items-center justify-center shrink-0"><TypeIcon type={tag.type} size={16} /></span>
       <span className="min-w-0">
-        <span className="block truncate text-[13px] font-semibold text-[#7D1A24] dark:text-[#FFFFFF] leading-tight">
+        <span className="block truncate text-[14px] font-semibold text-[var(--text)] leading-tight">
           {label}
         </span>
         {subtitle ? (
@@ -265,7 +265,7 @@ function ChipButton({
           </span>
         ) : null}
       </span>
-      <ChevronRight size={14} strokeWidth={2} className={`${MUTED} shrink-0 ml-0.5`} aria-hidden="true" />
+      <ChevronRight size={16} strokeWidth={2} className={`${MUTED} shrink-0 ml-0.5`} aria-hidden="true" />
     </button>
   );
 }
