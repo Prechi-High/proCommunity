@@ -27,12 +27,9 @@ export function CircleBackgroundMedia({ circleId, mode, className, fallbackImage
   const [paused, setPaused] = useState(false);
   const [brokenImage, setBrokenImage] = useState<string | null>(null);
   const [muted, setMuted] = useState(() => {
+    // Discover stays muted. Entrance / circle-home plays with sound.
     if (mode === "discover") return true;
-    try {
-      return localStorage.getItem(MUTE_KEY) !== "0";
-    } catch {
-      return true;
-    }
+    return false;
   });
 
   useEffect(() => {
@@ -60,21 +57,34 @@ export function CircleBackgroundMedia({ circleId, mode, className, fallbackImage
   useEffect(() => {
     const video = videoRef.current;
     if (!video || reducedMotion || failed || !videoUrl || suspended || paused) return;
+    // Start muted so mobile autoplay is allowed, then unmute on entrance.
     video.muted = true;
     video.defaultMuted = true;
     video.playsInline = true;
     video.setAttribute("playsinline", "true");
     video.setAttribute("webkit-playsinline", "true");
+    const unmute = () => {
+      if (mode === "circle-home" && !muted) {
+        video.muted = false;
+        setMuted(false);
+      }
+    };
     const play = () => {
-      void video.play().catch(() => {
+      void video.play().then(unmute).catch(() => {
         video.muted = true;
-        void video.play().catch(() => setFailed(true));
+        void video.play().then(unmute).catch(() => setFailed(true));
       });
     };
     play();
     video.addEventListener("canplay", play);
-    return () => video.removeEventListener("canplay", play);
-  }, [videoUrl, reducedMotion, failed, suspended, paused]);
+    // If the browser blocks unmuted autoplay, unmute on the first tap.
+    const onGesture = () => unmute();
+    document.addEventListener("pointerdown", onGesture, { once: true });
+    return () => {
+      video.removeEventListener("canplay", play);
+      document.removeEventListener("pointerdown", onGesture);
+    };
+  }, [videoUrl, reducedMotion, failed, suspended, paused, mode, muted]);
 
   const still = [imageUrl, fallbackImage].find((url) => url && url !== brokenImage);
   const showVideo = Boolean(videoUrl) && !failed && !reducedMotion;

@@ -769,7 +769,7 @@ function CurrentJourneyCard({
     <button
       type="button"
       onClick={onOpen}
-      className="relative h-[176px] w-[214px] shrink-0 overflow-hidden rounded-[22px] border-2 border-[#FF4FA0] bg-[#3A1228] p-3 text-left text-white shadow-[0_0_28px_rgba(255,79,160,0.85)]"
+      className="relative h-[176px] w-[214px] shrink-0 overflow-hidden rounded-[22px] border border-white/10 bg-[#3A1228] p-3 text-left text-white shadow-[0_8px_24px_rgba(0,0,0,0.35)]"
     >
       {cover ? <img src={cover} alt="" className="absolute inset-0 h-full w-full object-cover" /> : null}
       <span className="absolute inset-0 bg-gradient-to-t from-[#1C080E] via-[#1C080E]/70 to-[#1C080E]/15" />

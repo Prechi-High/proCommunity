@@ -85,11 +85,6 @@ export function CircleEnter({
         >
           Enter Circle →
         </button>
-        <div className="mt-4 flex justify-center gap-2" aria-hidden>
-          <span className="h-2 w-2 rounded-full bg-[#FF3B94]" />
-          <span className="h-2 w-2 rounded-full bg-[#85445A]" />
-          <span className="h-2 w-2 rounded-full bg-[#85445A]" />
-        </div>
       </div>
     </div>
   );
