@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, Camera, Image as ImageIcon, MoreHorizontal } from "lucide-react";
-import { SafeImage } from "@/components/ui/Primitives";
-import { CountRow, PostAttachmentSkeleton, PostBodyText, PostFeedMetaChips, PostTagStack } from "@/components/posts/TagVisuals";
+import { AuthorAvatar, SafeImage } from "@/components/ui/Primitives";
+import { CountRow, PostAttachmentSkeleton, PostBodyText, PostTagStack } from "@/components/posts/TagVisuals";
 import { AskAndExperienceFlow } from "@/components/sheets/AskAndExperienceFlow";
 import {
   answerCommunityPost,
@@ -15,20 +15,33 @@ import { useUnmaskStore } from "@/store/useUnmaskStore";
 
 export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
   const navigateContext = useUnmaskStore((s) => s.navigateContext);
+
+  const openTag = (tag: ResolvedTag) => {
+    if (tag.available === false) return;
+    if (tag.type === "product") navigateContext({ type: "product", id: tag.targetId });
+    else if (tag.type === "journey") navigateContext({ type: "journey", id: tag.targetId });
+    else if (tag.type === "circle") navigateContext({ type: "circle", id: tag.targetId });
+    else if (tag.type === "user") navigateContext({ type: "creator", id: tag.targetId });
+    else if (tag.type === "routine") navigateContext({ type: "post", id: post.id });
+    else navigateContext({ type: "post", id: post.id });
+  };
+
   return (
     <article
-      className="rounded-[20px] border border-[#E8E7E5] dark:border-[#261C1F] bg-white dark:bg-[#120C0E] p-4 space-y-3 cursor-pointer"
+      className="rounded-[12px] border border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#120C0E] p-4 space-y-3"
       data-feed-card="true"
-      onClick={() => navigateContext({ type: "post", id: post.id })}
     >
-      <span className="inline-flex min-h-[28px] items-center rounded-full bg-[#F8EFF1] dark:bg-[#2A1E22] px-2.5 text-[11px] font-bold text-[#690719] dark:text-[#F0B4BE]">
+      <span className="inline-flex min-h-[28px] items-center rounded-full bg-[#F8EFF1] dark:bg-[#2A1E22] px-2.5 text-[12px] font-semibold text-[#7D1A24] dark:text-[#C4949B]">
         {post.type === "question" ? "Question" : "Experience"}
       </span>
-      <div className="flex items-center gap-2 min-w-0">
-        <SafeImage src={post.authorAvatar} alt={post.authorName} className="w-9 h-9 rounded-full object-cover shrink-0" />
-        <div className="min-w-0 flex-1">
-          <p className="text-[14px] font-bold truncate">{post.authorName}</p>
-          <p className="text-[12px] text-[#5C5658] dark:text-[#C8C0C1] truncate">
+
+      <div className="flex items-start gap-2 min-w-0">
+        <AuthorAvatar src={post.authorAvatar} name={post.authorName} />
+        <div className="min-w-0 flex-1 cursor-pointer" onClick={() => navigateContext({ type: "post", id: post.id })}>
+          <p className="text-[15px] font-semibold truncate text-[#111111] dark:text-[#F5F3F2]">
+            {post.authorName}
+          </p>
+          <p className="text-[13px] text-[#6B6B6B] dark:text-[#A8A1A2] truncate">
             {post.authorHandle ? `@${post.authorHandle}` : "@"}
             <span aria-hidden="true"> · </span>
             {formatPostTimeAgo(post.publishedAt || post.createdAt)}
@@ -36,9 +49,26 @@ export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
             {postAudienceLabel()}
           </p>
         </div>
+        <button
+          type="button"
+          aria-label="More options"
+          className="w-11 h-11 shrink-0 flex items-center justify-center text-[#6B6B6B] dark:text-[#A8A1A2]"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <MoreHorizontal size={20} />
+        </button>
       </div>
-      <PostBodyText body={post.body} tags={post.tags} />
-      <PostFeedMetaChips post={post} />
+
+      <div className="cursor-pointer" onClick={() => navigateContext({ type: "post", id: post.id })}>
+        <PostBodyText body={post.body} tags={post.tags} interactive onTagClick={openTag} />
+      </div>
+
+      {post.tags.length ? (
+        <div onClick={(event) => event.stopPropagation()}>
+          <PostTagStack tags={post.tags} interactive onTagClick={openTag} />
+        </div>
+      ) : null}
+
       <CountRow
         answers={post.type === "question" ? post.answerCount : null}
         likes={post.likeCount}
@@ -170,7 +200,7 @@ export function CommunityPostDetail({ id }: { id: string }) {
 
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0">
-          <SafeImage src={post.authorAvatar} alt={post.authorName} className="w-9 h-9 rounded-full object-cover shrink-0" />
+          <AuthorAvatar src={post.authorAvatar} name={post.authorName} />
           <div className="min-w-0">
             <p className="text-[14px] font-bold truncate">{post.authorName}</p>
             <p className="text-[12px] text-[#5C5658] dark:text-[#C8C0C1] truncate">
@@ -224,7 +254,7 @@ export function CommunityPostDetail({ id }: { id: string }) {
         {post.answers.map((answer) => (
           <article key={answer.id} className="border-b border-[#EFEAEA] pb-3 space-y-1">
             <div className="flex items-center gap-2">
-              <SafeImage src={answer.authorAvatar} alt={answer.authorName} className="w-9 h-9 rounded-full object-cover" />
+              <AuthorAvatar src={answer.authorAvatar} name={answer.authorName} />
               <p className="text-[14px] font-bold">{answer.authorName}</p>
               {answer.isAuthor ? (
                 <span className="px-2 py-0.5 rounded-full bg-[#F8EFF1] text-[#690719] text-[11px] font-bold">Author</span>

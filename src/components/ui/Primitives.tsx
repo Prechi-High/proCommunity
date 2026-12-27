@@ -119,6 +119,52 @@ export function SafeImage({
   );
 }
 
+export function authorInitials(displayName: string): string {
+  return (displayName || "?")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || "")
+    .join("");
+}
+
+/** Post header avatar: real image, or initials in a neutral circle (never the package cube). */
+export function AuthorAvatar({
+  src,
+  name,
+  className = "",
+}: {
+  src?: string | null;
+  name: string;
+  className?: string;
+}) {
+  const initials = authorInitials(name || "?");
+  const imageSrc = loadableProductImage(src ?? undefined) ?? undefined;
+  const base = `w-10 h-10 rounded-full shrink-0 border border-black/[0.08] dark:border-white/[0.08] object-cover ${className}`;
+
+  if (imageSrc) {
+    return (
+      <img
+        src={imageSrc}
+        alt={name}
+        referrerPolicy="no-referrer"
+        className={`${base} bg-[#F4F1F1] dark:bg-[#1B1316]`}
+      />
+    );
+  }
+
+  return (
+    <span
+      role="img"
+      aria-label={name}
+      className={`${base} inline-flex items-center justify-center bg-[#F4F1F1] dark:bg-[#1B1316] text-[#6B6B6B] dark:text-[#A8A1A2] text-[13px] font-semibold`}
+      data-author-avatar="initials"
+    >
+      {initials || "?"}
+    </span>
+  );
+}
+
 export type UnmaskProgressItem = {
   text: string;
   source?: string;

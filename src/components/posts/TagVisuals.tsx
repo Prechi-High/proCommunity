@@ -11,10 +11,12 @@ import {
 } from "lucide-react";
 import { SafeImage } from "@/components/ui/Primitives";
 import {
+  INLINE_TAG_THUMB_PX,
   TAG_THUMB_PX,
   feedSkinMetaLabel,
   journeyWeekLabel,
   parseComposeBody,
+  productHandle,
   routineCardSummary,
   sharedSkinChip,
   tagDisplayLabel,
@@ -24,8 +26,10 @@ import {
 import type { CommunityPostRecord, ResolvedTag } from "@/services/communityPostService";
 
 const ACCENT = "text-[#690719] dark:text-[#F0B4BE]";
-const MUTED = "text-[#5C5658] dark:text-[#C8C0C1]";
+const INLINE_ACCENT = "text-[#7D1A24] dark:text-[#C4949B]";
+const MUTED = "text-[#6B6B6B] dark:text-[#A8A1A2]";
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#690719] focus-visible:ring-offset-2";
+const FRAME = "border-[#7D1A24] dark:border-[#C4949B]";
 
 function TypeIcon({ type, size = 16 }: { type: TagType | "unavailable"; size?: number }) {
   if (type === "product") return <Package size={size} />;
@@ -57,19 +61,35 @@ export function tagAccessibleLabel(tag: ResolvedTag) {
   return name;
 }
 
+function TagThumbBracket({ size, children }: { size: number; children: ReactNode }) {
+  const corner = `absolute w-[5px] h-[5px] ${FRAME}`;
+  return (
+    <span className="relative inline-flex shrink-0" style={{ width: size, height: size }} data-tag-bracket="true">
+      <span className={`${corner} top-0 left-0 border-t border-l`} aria-hidden="true" />
+      <span className={`${corner} top-0 right-0 border-t border-r`} aria-hidden="true" />
+      <span className={`${corner} bottom-0 left-0 border-b border-l`} aria-hidden="true" />
+      <span className={`${corner} bottom-0 right-0 border-b border-r`} aria-hidden="true" />
+      {children}
+    </span>
+  );
+}
+
 export function TagThumb({
   tag,
   size = TAG_THUMB_PX,
+  bracket = false,
 }: {
   tag: Pick<ResolvedTag, "type" | "available" | "thumbnailUrl" | "label" | "name">;
   size?: number;
+  bracket?: boolean;
 }) {
   const unavailable = tag.available === false;
   const showImage = !unavailable && !!tag.thumbnailUrl;
   const alt = unavailable ? "Unavailable" : tag.name || tag.label || "Attachment";
-  return (
+  const radius = size <= INLINE_TAG_THUMB_PX ? "rounded-[4px]" : "rounded-[6px]";
+  const thumb = (
     <span
-      className="inline-flex items-center justify-center overflow-hidden rounded-[6px] bg-[#EFEAEA] dark:bg-[#2A1E22] text-[#690719] dark:text-[#F0B4BE] shrink-0"
+      className={`inline-flex items-center justify-center overflow-hidden ${radius} bg-[#EFEAEA] dark:bg-[#2A1E22] text-[#7D1A24] dark:text-[#C4949B] shrink-0`}
       style={{ width: size, height: size }}
       data-tag-thumb={unavailable ? "unavailable" : showImage ? "image" : "placeholder"}
     >
@@ -77,11 +97,32 @@ export function TagThumb({
         <SafeImage src={tag.thumbnailUrl!} alt={alt} className="w-full h-full object-cover" />
       ) : (
         <span role="img" aria-label={alt}>
-          <TypeIcon type={unavailable ? "unavailable" : tag.type} size={Math.max(14, Math.round(size * 0.5))} />
+          <TypeIcon type={unavailable ? "unavailable" : tag.type} size={Math.max(12, Math.round(size * 0.5))} />
         </span>
       )}
     </span>
   );
+  return bracket ? <TagThumbBracket size={size}>{thumb}</TagThumbBracket> : thumb;
+}
+
+function inlineTagLabel(tag: ResolvedTag): string {
+  if (tag.available === false) return "Unavailable";
+  if (tag.type === "product") {
+    const handle = tag.handle ? (tag.handle.startsWith("@") ? tag.handle : `@${tag.handle}`) : productHandle(tag.name || "");
+    return handle;
+  }
+  return tag.label || tagDisplayLabel(tag);
+}
+
+function productChipTitle(tag: ResolvedTag): string {
+  if (tag.available === false) return "Unavailable";
+  return tag.name || "Product";
+}
+
+function productChipHandle(tag: ResolvedTag): string {
+  if (tag.available === false) return "";
+  const handle = tag.handle ? (tag.handle.startsWith("@") ? tag.handle : `@${tag.handle}`) : productHandle(tag.name || "");
+  return handle;
 }
 
 export function InlineTag({
@@ -93,11 +134,11 @@ export function InlineTag({
   onClick?: () => void;
   interactive?: boolean;
 }) {
-  const label = tag.available === false ? "Unavailable" : tag.label || tagDisplayLabel(tag);
+  const label = inlineTagLabel(tag);
   const content = (
     <>
-      <TagThumb tag={tag} />
-      <span className={`font-bold ${ACCENT}`}>{label}</span>
+      <TagThumb tag={tag} size={INLINE_TAG_THUMB_PX} bracket />
+      <span className={`font-semibold ${INLINE_ACCENT}`}>{label}</span>
     </>
   );
   if (interactive && onClick) {
@@ -137,7 +178,7 @@ export function PostBodyText({
   const segments = parseComposeBody(body);
   const hasTokens = segments.some((segment) => segment.kind === "tag");
   return (
-    <div className="text-[16px] font-normal leading-[1.5] text-[#111111] dark:text-[#F5F3F2] whitespace-pre-wrap">
+    <div className="text-[15px] font-normal leading-[1.5] text-[#111111] dark:text-[#F5F3F2] whitespace-pre-wrap">
       {hasTokens
         ? segments.map((segment, index) => {
             if (segment.kind === "text") return <span key={`t-${index}`}>{segment.value}</span>;
@@ -174,11 +215,13 @@ function ChipButton({
   interactive,
   onTagClick,
   label,
+  subtitle,
 }: {
   tag: ResolvedTag;
   interactive?: boolean;
   onTagClick?: (tag: ResolvedTag) => void;
   label: string;
+  subtitle?: string | null;
 }) {
   return (
     <button
@@ -187,10 +230,13 @@ function ChipButton({
       aria-label={tagAccessibleLabel(tag)}
       title={itemName(tag)}
       onClick={() => interactive && onTagClick?.(tag)}
-      className={`min-h-[44px] max-w-full px-2 rounded-full border border-[#E8E7E5] dark:border-[#2C2023] bg-white dark:bg-[#161012] inline-flex items-center gap-2 text-left ${FOCUS}`}
+      className={`min-h-[44px] max-w-full px-2.5 rounded-[12px] border border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#161012] inline-flex items-center gap-2 text-left w-full sm:w-auto ${FOCUS}`}
     >
       <TagThumb tag={tag} />
-      <span className={`min-w-0 truncate text-[13px] font-bold ${ACCENT}`}>{label}</span>
+      <span className="min-w-0 flex-1">
+        <span className={`block truncate text-[13px] font-semibold ${ACCENT}`}>{label}</span>
+        {subtitle ? <span className={`block truncate text-[12px] ${MUTED}`}>{subtitle}</span> : null}
+      </span>
       {interactive ? <ChevronRight size={16} className={`${MUTED} shrink-0`} /> : null}
     </button>
   );
@@ -218,7 +264,7 @@ function AttachmentCard({
       aria-label={tagAccessibleLabel(tag)}
       title={itemName(tag)}
       onClick={() => interactive && onTagClick?.(tag)}
-      className={`w-full min-h-[44px] p-3 rounded-[16px] border border-[#E8E7E5] dark:border-[#2C2023] bg-[#FAF8F8] dark:bg-[#161012] text-left ${FOCUS}`}
+      className={`w-full min-h-[44px] p-3 rounded-[12px] border border-black/[0.08] dark:border-white/[0.08] bg-[#FAF8F8] dark:bg-[#161012] text-left ${FOCUS}`}
     >
       <span className="flex items-center gap-2">
         <TagThumb tag={tag} />
@@ -248,7 +294,7 @@ export function PostTagStack({
   const durations = tags.filter((tag) => tag.usageDuration);
 
   return (
-    <div className="mt-3 flex flex-col gap-2">
+    <div className="mt-3 flex flex-col gap-2" data-post-attachments="true">
       {chips.length ? (
         <div className="flex flex-wrap gap-2">
           {chips.map((tag) => {
@@ -257,7 +303,11 @@ export function PostTagStack({
               ? "Unavailable"
               : tag.type === "skin_type"
                 ? sharedSkinChip(tag.name || tag.subtitle)
-                : tag.name || tagDisplayLabel(tag);
+                : tag.type === "product"
+                  ? productChipTitle(tag)
+                  : tag.name || tagDisplayLabel(tag);
+            const subtitle =
+              tag.type === "product" && !unavailable ? productChipHandle(tag) : null;
             return (
               <ChipButton
                 key={`${tag.type}-${tag.targetId}`}
@@ -265,6 +315,7 @@ export function PostTagStack({
                 interactive={interactive}
                 onTagClick={onTagClick}
                 label={label}
+                subtitle={subtitle}
               />
             );
           })}
