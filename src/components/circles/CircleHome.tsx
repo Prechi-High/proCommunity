@@ -650,7 +650,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
                         onOpenProduct={(id) => navigateContext({ type: "product", id })}
                       />
                     ) : (
-                      <article key={entry.id} className="border-b border-white/10 py-3 text-white">
+                      <article key={entry.id} className="border-b border-white/10 py-4 text-white">
                         <p className="text-[11px] font-semibold uppercase text-white/60">{entry.item.type}</p>
                         <p className="mt-1 text-[14px]">{entry.item.body}</p>
                         <CircleContentThread contentId={entry.item.id} routineId={entry.item.routineId} canSuggest={canManage} canReply={isMember} />
@@ -863,7 +863,7 @@ function FeedMomentCard({
   const rest = (moment.body ?? "").includes("\n") ? (moment.body ?? "").split("\n").slice(1).join(" ").trim() : "";
   const caption = rest || `${moment.authorName} · ${ago(moment.created_at)}`;
   return (
-    <article className="overflow-hidden rounded-[22px]">
+    <article className="border-b border-white/10 pb-4">
       <button type="button" onClick={onOpen} className="relative block w-full overflow-hidden rounded-[22px] border border-[#FF4FA0]/70 bg-[#1A0610]">
         {media?.media_type === "video" ? (
           <video
@@ -897,7 +897,7 @@ function FeedMomentCard({
         </span>
         {duration ? <span className="absolute bottom-3 right-3 rounded-full bg-black/55 px-2 py-1 text-[11px] text-white">{duration}</span> : null}
       </button>
-      <div className="pt-3">
+      <div className="px-1 pt-3">
         <p className="text-[18px] font-bold text-white">{title} ✨</p>
         {caption && caption !== title ? <p className="mt-1 text-[13px] text-white/80">{caption}</p> : null}
         {journey ? (
