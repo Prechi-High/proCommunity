@@ -486,8 +486,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
           </section>
         ) : null}
 
-        {true ? (
-          <>
+        <>
             <section className="mt-4">
               <h2 className="text-[16px] font-bold">Moments</h2>
               <div className="mt-3 flex gap-3 overflow-x-auto pb-1">
@@ -656,8 +655,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
                 ) : null}
               </div>
             </section>
-          </>
-        )}
+        </>
       </div>
 
       {screen?.kind === "journey" ? (
