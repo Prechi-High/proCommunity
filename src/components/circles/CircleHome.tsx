@@ -621,7 +621,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
                   </span>
                 </span>
               </div>
-              {feed.length > 0 ? (
+              {merged.length > 0 ? (
               <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
                 {(["all", "questions", "updates", "progress", "tips"] as FeedFilter[]).map((item) => (
                   <button
@@ -637,7 +637,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
               </div>
               ) : null}
               <div className="mt-3">
-                {feed.length === 0 ? (
+                {merged.length === 0 ? (
                   <div className="flex flex-col items-center px-2 py-12 text-center">
                     <span className="relative flex h-16 w-16 items-center justify-center text-[#FF4FA0]">
                       <MessageCircle size={36} strokeWidth={1.5} />
@@ -651,6 +651,8 @@ export function CircleHome({ circleId }: { circleId: string }) {
                       <Pencil size={16} /> Share something with the Circle...
                     </button>
                   </div>
+                ) : feed.length === 0 ? (
+                  <p className="py-8 text-center text-[14px] text-white/60">No {filter} yet.</p>
                 ) : (
                   feed.map((entry) => {
                     if (entry.kind === "moment") {
