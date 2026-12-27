@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { BadgeCheck, BarChart3, Bell, Camera, CheckCircle2, ChevronRight, Clock, Flag, Layers, Bookmark, Heart, MessageCircle, MoreHorizontal, Pencil, Play, Repeat2, Settings, Users, Zap } from "lucide-react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { BadgeCheck, BarChart3, Bell, Camera, CheckCircle2, ChevronRight, Clock, Flag, Layers, Bookmark, Heart, MessageCircle, MoreHorizontal, Pencil, Play, Repeat2, Settings, Users, Volume2, VolumeX, Zap } from "lucide-react";
 import { CircleActivityDetail } from "@/components/circles/CircleActivityDetail";
 import { CircleBackgroundMedia } from "@/components/circles/CircleBackgroundMedia";
 import { CircleEnter } from "@/components/circles/CircleEnter";
@@ -9,6 +9,7 @@ import { CircleMomentStage } from "@/components/circles/CircleMomentStage";
 import { dateRange, programDay, useSignedMedia } from "@/components/circles/circleDetailUi";
 import { CircleManage } from "@/components/circles/CircleManage";
 import { CircleMomentComposer } from "@/components/circles/CircleMomentComposer";
+import { CircleReshareSheet } from "@/components/circles/CircleReshareSheet";
 import { SharedRoutineCard } from "@/components/circles/SharedRoutineCard";
 import { MomentThumb } from "@/components/moments/MomentThumb";
 import { RoutineTracker } from "@/components/routine/RoutineTracker";
@@ -919,6 +920,9 @@ export function CircleHome({ circleId }: { circleId: string }) {
                       return (
                         <FeedPost
                           key={entry.id}
+                          circleId={circleId}
+                          momentId={m.id}
+                          authorId={m.author_id}
                           name={m.authorName}
                           avatar={m.authorAvatar}
                           time={ago(m.created_at)}
@@ -940,6 +944,8 @@ export function CircleHome({ circleId }: { circleId: string }) {
                     return (
                       <FeedPost
                         key={entry.id}
+                        circleId={circleId}
+                        authorId={item.authorId}
                         name={item.authorName}
                         avatar={item.authorAvatar}
                         time={ago(item.createdAt)}
@@ -1041,6 +1047,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
             onClose={() => setFocusId(null)}
             post={{
               id: entry.item.id,
+              authorId: entry.item.authorId,
               name: entry.item.authorName,
               avatar: entry.item.authorAvatar,
               body: cleanBody(entry.item.body),
@@ -1275,8 +1282,26 @@ function PostAttachments({
   );
 }
 
+const activeFeedVideoListeners = new Set<(activeId: string | null) => void>();
+let currentActiveFeedVideoId: string | null = null;
+
+function setActiveFeedVideo(id: string | null) {
+  currentActiveFeedVideoId = id;
+  activeFeedVideoListeners.forEach((listener) => listener(id));
+}
+
+function subscribeActiveFeedVideo(listener: (activeId: string | null) => void) {
+  activeFeedVideoListeners.add(listener);
+  return () => {
+    activeFeedVideoListeners.delete(listener);
+  };
+}
+
 function FeedPost({
+  circleId,
   contentId,
+  momentId,
+  authorId,
   name,
   avatar,
   time,
@@ -1290,7 +1315,10 @@ function FeedPost({
   onOpenJourney,
   onOpenRoutine,
 }: {
+  circleId: string;
   contentId?: string;
+  momentId?: string;
+  authorId?: string | null;
   name: string;
   avatar: string | null;
   time: string;
@@ -1304,42 +1332,80 @@ function FeedPost({
   onOpenJourney: (id: string) => void;
   onOpenRoutine?: (routine: AttachedRoutineCard) => void;
 }) {
+  const openProfile = useNavigationStore((s) => s.openProfile);
   const first = media[0];
+  const handleOpenProfile = (event: React.MouseEvent) => {
+    event.stopPropagation();
+    if (authorId) openProfile(authorId);
+  };
   return (
-    <article className="border-b border-white/10 px-1 py-4 text-white">
-      <div className="flex items-center gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#690719] text-[14px] font-bold">
+    <article
+      onClick={onOpen}
+      className="flex cursor-pointer gap-3 border-b border-white/10 px-1 py-4 text-white"
+    >
+      <div className="shrink-0 pt-0.5">
+        <button
+          type="button"
+          onClick={handleOpenProfile}
+          disabled={!authorId}
+          aria-label={`View ${name}'s profile`}
+          className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-[#690719] text-[14px] font-bold disabled:cursor-default"
+        >
           {avatar ? <img src={avatar} alt="" className="h-full w-full object-cover" /> : name.charAt(0).toUpperCase()}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-[15px] font-semibold">{name}</span>
-          <span className="block text-[12px] text-white/50">{time}</span>
-        </span>
-        <MoreHorizontal size={18} className="text-white/40" />
+        </button>
       </div>
-      {type ? (
-        <span className="mt-2.5 inline-flex items-center rounded-full bg-[#FF4FA0] px-2.5 py-0.5 text-[11px] font-semibold text-white">
-          {typeLabel(type)}
-        </span>
-      ) : null}
-      {body ? <p className="mt-2 whitespace-pre-wrap text-[15px] leading-relaxed">{body}</p> : null}
-      {first ? (
-        <div className="relative mt-3 w-full overflow-hidden rounded-[18px] bg-black">
-          {first.media_type === "video" ? (
-            <CachedVideo src={first.url} cacheKey={first.url} className="max-h-[420px] w-full object-contain" />
-          ) : (
-            <img src={first.url} alt="" className="max-h-[420px] w-full object-contain" />
-          )}
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={handleOpenProfile}
+            disabled={!authorId}
+            className="truncate text-left text-[15px] font-semibold leading-tight hover:underline disabled:cursor-default"
+          >
+            {name}
+          </button>
+          <span className="shrink-0 text-[13px] text-white/50">· {time}</span>
+          <MoreHorizontal
+            size={18}
+            className="ml-auto shrink-0 text-white/40"
+            onClick={(event) => event.stopPropagation()}
+          />
         </div>
-      ) : null}
-      <PostAttachments
-        journey={attachedJourney}
-        routine={attachedRoutine}
-        canSuggest={canSuggest}
-        onOpenJourney={onOpenJourney}
-        onOpenRoutine={onOpenRoutine}
-      />
-      <PostActions contentId={contentId} onOpen={onOpen} />
+        {type ? (
+          <span className="mt-1.5 inline-flex items-center rounded-full bg-[#FF4FA0] px-2.5 py-0.5 text-[11px] font-semibold text-white">
+            {typeLabel(type)}
+          </span>
+        ) : null}
+        {body ? <p className="mt-1.5 whitespace-pre-wrap text-[15px] leading-relaxed">{body}</p> : null}
+        {first ? (
+          <div className="relative mt-2.5 aspect-[4/5] w-full overflow-hidden rounded-[18px]">
+            {first.media_type === "video" ? (
+              <CachedVideo src={first.url} cacheKey={first.url} className="h-full w-full object-cover" />
+            ) : (
+              <img src={first.url} alt="" className="h-full w-full object-cover" />
+            )}
+          </div>
+        ) : null}
+        <div onClick={(event) => event.stopPropagation()}>
+          <PostAttachments
+            journey={attachedJourney}
+            routine={attachedRoutine}
+            canSuggest={canSuggest}
+            onOpenJourney={onOpenJourney}
+            onOpenRoutine={onOpenRoutine}
+          />
+          <PostActions
+            circleId={circleId}
+            contentId={contentId}
+            momentId={momentId}
+            authorName={name}
+            body={body}
+            mediaUrl={first?.url ?? null}
+            mediaType={first?.media_type ?? null}
+            onOpen={onOpen}
+          />
+        </div>
+      </div>
     </article>
   );
 }
@@ -1347,21 +1413,234 @@ function FeedPost({
 
 
 function CachedVideo({ src, cacheKey, className }: { src: string; cacheKey: string; className?: string }) {
+  const instanceId = useId();
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const userPausedRef = useRef(false);
   const [url, setUrl] = useState(src);
+  const [muted, setMuted] = useState(true);
+  const [progress, setProgress] = useState(0);
+
   useEffect(() => {
     let live = true;
     void cachedMediaUrl(cacheKey, src).then((next) => { if (live) setUrl(next); }).catch(() => undefined);
     return () => { live = false; };
   }, [src, cacheKey]);
-  return <video src={url} controls playsInline preload="metadata" className={className} onClick={(event) => event.stopPropagation()} />;
+
+  // Keep DOM muted property in sync for reliable browser autoplay behavior.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (video) {
+      video.muted = muted;
+    }
+  }, [muted, url]);
+
+  // Pause this video whenever another feed video becomes active.
+  useEffect(() => {
+    return subscribeActiveFeedVideo((activeId) => {
+      if (activeId && activeId !== instanceId) {
+        const video = videoRef.current;
+        if (video) {
+          if (!video.paused) {
+            video.pause();
+            userPausedRef.current = true;
+          }
+          if (!video.muted) {
+            video.muted = true;
+            setMuted(true);
+          }
+        }
+      }
+    });
+  }, [instanceId]);
+
+  // Autoplay when visible in viewport and pause when scrolled away.
+  useEffect(() => {
+    const el = containerRef.current;
+    const video = videoRef.current;
+    if (!el || !video) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        const inView = entry.isIntersecting && entry.intersectionRatio >= 0.4;
+        if (inView) {
+          if (!userPausedRef.current && (!currentActiveFeedVideoId || currentActiveFeedVideoId === instanceId)) {
+            void video.play().catch(() => undefined);
+          }
+        } else {
+          if (!video.paused) {
+            video.pause();
+          }
+          if (currentActiveFeedVideoId === instanceId) {
+            setActiveFeedVideo(null);
+          }
+        }
+      },
+      { threshold: [0, 0.4] },
+    );
+
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      if (currentActiveFeedVideoId === instanceId) {
+        setActiveFeedVideo(null);
+      }
+    };
+  }, [instanceId, url]);
+
+  // Smooth progress bar update while playing.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    let rafId: number | null = null;
+
+    const syncProgress = () => {
+      if (video.duration > 0 && Number.isFinite(video.duration)) {
+        setProgress(Math.min(100, Math.max(0, (video.currentTime / video.duration) * 100)));
+      }
+    };
+
+    const tick = () => {
+      syncProgress();
+      if (!video.paused && !video.ended) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    const handlePlay = () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    const handlePause = () => {
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      syncProgress();
+    };
+
+    video.addEventListener("play", handlePlay);
+    video.addEventListener("pause", handlePause);
+    video.addEventListener("timeupdate", syncProgress);
+    video.addEventListener("loadedmetadata", syncProgress);
+    if (!video.paused) handlePlay();
+
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      video.removeEventListener("play", handlePlay);
+      video.removeEventListener("pause", handlePause);
+      video.removeEventListener("timeupdate", syncProgress);
+      video.removeEventListener("loadedmetadata", syncProgress);
+    };
+  }, [url]);
+
+  const handleVideoTap = (event: React.MouseEvent<HTMLDivElement>) => {
+    event.stopPropagation();
+    const video = videoRef.current;
+    if (!video) return;
+
+    if (video.muted) {
+      video.muted = false;
+      setMuted(false);
+      userPausedRef.current = false;
+      setActiveFeedVideo(instanceId);
+      void video.play().catch(() => undefined);
+      return;
+    }
+
+    if (video.paused) {
+      userPausedRef.current = false;
+      setActiveFeedVideo(instanceId);
+      void video.play().catch(() => undefined);
+    } else {
+      userPausedRef.current = true;
+      video.pause();
+      if (currentActiveFeedVideoId === instanceId) {
+        setActiveFeedVideo(null);
+      }
+    }
+  };
+
+  const handleToggleMute = (event: React.MouseEvent<HTMLButtonElement>) => {
+    event.stopPropagation();
+    const video = videoRef.current;
+    if (!video) return;
+
+    if (muted) {
+      video.muted = false;
+      setMuted(false);
+      userPausedRef.current = false;
+      setActiveFeedVideo(instanceId);
+      void video.play().catch(() => undefined);
+    } else {
+      video.muted = true;
+      setMuted(true);
+    }
+  };
+
+  return (
+    <div ref={containerRef} onClick={handleVideoTap} className="relative h-full w-full cursor-pointer">
+      <video
+        ref={videoRef}
+        src={url}
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="metadata"
+        className={className}
+      />
+      <button
+        type="button"
+        onClick={handleToggleMute}
+        aria-label={muted ? "Unmute and play video" : "Mute video"}
+        className="absolute bottom-3 right-3 flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm transition-colors hover:bg-black/75"
+      >
+        {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+      </button>
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-white/25">
+        <div
+          className="h-full bg-white"
+          style={{ width: `${progress}%` }}
+        />
+      </div>
+    </div>
+  );
 }
 
-function PostActions({ contentId, onOpen }: { contentId?: string; onOpen: () => void }) {
+function PostActions({
+  circleId,
+  contentId,
+  momentId,
+  authorName,
+  body,
+  mediaUrl,
+  mediaType,
+  onOpen,
+}: {
+  circleId: string;
+  contentId?: string;
+  momentId?: string;
+  authorName: string;
+  body: string;
+  mediaUrl?: string | null;
+  mediaType?: string | null;
+  onOpen: () => void;
+}) {
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [mine, setMine] = useState<Set<string>>(new Set());
-  const [openComments, setOpenComments] = useState(false);
   const [replies, setReplies] = useState<Array<{ id: string; authorName: string; body: string }>>([]);
-  const [draft, setDraft] = useState("");
+  const [reshareOpen, setReshareOpen] = useState(false);
+
+  const likedMoments = useUnmaskStore((s) => s.likedMoments);
+  const savedMoments = useUnmaskStore((s) => s.savedMoments);
+  const repostedMoments = useUnmaskStore((s) => s.repostedMoments);
+  const toggleLikeMoment = useUnmaskStore((s) => s.toggleLikeMoment);
+  const toggleSaveMoment = useUnmaskStore((s) => s.toggleSaveMoment);
+  const toggleRepostMoment = useUnmaskStore((s) => s.toggleRepostMoment);
 
   useEffect(() => {
     if (!contentId) return;
@@ -1374,32 +1653,53 @@ function PostActions({ contentId, onOpen }: { contentId?: string; onOpen: () => 
     }).catch(() => undefined);
   }, [contentId]);
 
-  const react = async (type: "like" | "save" | "reshare") => {
-    if (!contentId) return;
-    const on = await circleService.toggleCircleReaction(contentId, type);
-    setMine((prev) => {
-      const next = new Set(prev);
-      if (on) next.add(type); else next.delete(type);
-      return next;
-    });
-    setCounts((prev) => ({ ...prev, [type]: Math.max(0, (prev[type] ?? 0) + (on ? 1 : -1)) }));
-  };
+  const isMoment = !contentId && !!momentId;
+  const hasLiked = isMoment ? !!likedMoments[momentId] : mine.has("like");
+  const hasSaved = isMoment ? !!savedMoments[momentId] : mine.has("save");
+  const hasReshared = isMoment ? !!repostedMoments[momentId] : mine.has("reshare");
 
-  const loadReplies = async () => {
-    if (!contentId) return;
-    const rows = await circleService.listCircleContentReplies([contentId]);
-    setReplies(rows.map((row) => ({ id: row.id, authorName: row.authorName, body: row.body })));
+  const react = async (type: "like" | "save" | "reshare") => {
+    if (contentId) {
+      const on = await circleService.toggleCircleReaction(contentId, type);
+      setMine((prev) => {
+        const next = new Set(prev);
+        if (on) next.add(type); else next.delete(type);
+        return next;
+      });
+      setCounts((prev) => ({ ...prev, [type]: Math.max(0, (prev[type] ?? 0) + (on ? 1 : -1)) }));
+      return;
+    }
+    if (momentId) {
+      if (type === "like") toggleLikeMoment(momentId);
+      else if (type === "save") toggleSaveMoment(momentId);
+      else if (type === "reshare") toggleRepostMoment(momentId);
+    }
   };
 
   return (
     <div className="mt-3">
       <div className="flex items-center gap-5 text-white/70">
         <button type="button" onClick={onOpen} className="flex items-center gap-1"><MessageCircle size={24} /> {counts.comment || replies.length || ""}</button>
-        <button type="button" onClick={() => void react("reshare")} className={`flex items-center gap-1 ${mine.has("reshare") ? "text-[#FF4FA0]" : ""}`}><Repeat2 size={24} /> {counts.reshare || ""}</button>
-        <button type="button" onClick={() => void react("like")} className={`flex items-center gap-1 ${mine.has("like") ? "text-[#FF4FA0]" : ""}`}><Heart size={24} fill={mine.has("like") ? "currentColor" : "none"} /> {counts.like || ""}</button>
-        <button type="button" onClick={() => void react("save")} className={`ml-auto ${mine.has("save") ? "text-[#FF4FA0]" : ""}`}><Bookmark size={24} fill={mine.has("save") ? "currentColor" : "none"} /></button>
+        <button type="button" onClick={() => setReshareOpen(true)} className={`flex items-center gap-1 ${hasReshared ? "text-[#FF4FA0]" : ""}`}><Repeat2 size={24} /> {counts.reshare || ""}</button>
+        <button type="button" onClick={() => void react("like")} className={`flex items-center gap-1 ${hasLiked ? "text-[#FF4FA0]" : ""}`}><Heart size={24} fill={hasLiked ? "currentColor" : "none"} /> {counts.like || ""}</button>
+        <button type="button" onClick={() => void react("save")} className={`ml-auto ${hasSaved ? "text-[#FF4FA0]" : ""}`}><Bookmark size={24} fill={hasSaved ? "currentColor" : "none"} /></button>
       </div>
-
+      {reshareOpen ? (
+        <CircleReshareSheet
+          target={{
+            circleId,
+            contentId,
+            momentId,
+            authorName,
+            body,
+            mediaUrl,
+            mediaType,
+            isReshared: hasReshared,
+          }}
+          onToggleUnmaskReshare={() => react("reshare")}
+          onClose={() => setReshareOpen(false)}
+        />
+      ) : null}
     </div>
   );
 }
@@ -1413,6 +1713,7 @@ function PostFocus({
 }: {
   post: {
     id: string;
+    authorId?: string | null;
     name: string;
     avatar: string | null;
     body: string;
@@ -1425,11 +1726,18 @@ function PostFocus({
   onOpenRoutine?: (routine: AttachedRoutineCard) => void;
   onClose: () => void;
 }) {
-  const [replies, setReplies] = useState<Array<{ id: string; authorName: string; authorAvatar: string | null; body: string; createdAt: string; attach?: string }>>([]);
+  const openProfile = useNavigationStore((s) => s.openProfile);
+  const currentUserId = useUnmaskStore((s) => s.profile.id);
+  const followedCreators = useUnmaskStore((s) => s.followedCreators);
+  const toggleFollowCreator = useUnmaskStore((s) => s.toggleFollowCreator);
+  const [replies, setReplies] = useState<Array<{ id: string; authorId: string; authorName: string; authorAvatar: string | null; body: string; createdAt: string; attach?: string }>>([]);
   const [attach, setAttach] = useState<string | null>(null);
   const [attachLabel, setAttachLabel] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [err, setErr] = useState<string | null>(null);
+
+  const canFollow = Boolean(post.authorId && post.authorId !== currentUserId);
+  const isFollowing = post.authorId ? !!followedCreators[post.authorId] : false;
 
   const load = async () => {
     const rows = await circleService.listCircleContentReplies([post.id]);
@@ -1438,6 +1746,7 @@ function PostFocus({
       const match = row.body.match(/\[\[attach:([^\]]+)\]\]/);
       return {
         id: row.id,
+        authorId: row.authorId,
         authorName: profiles.get(row.authorId)?.displayName || row.authorName,
         authorAvatar: profiles.get(row.authorId)?.avatarUrl ?? null,
         body: row.body.replace(/\n?\[\[attach:[^\]]+\]\]/, ""),
@@ -1457,17 +1766,47 @@ function PostFocus({
         <span className="w-10" />
       </div>
       <div className="flex-1 overflow-y-auto px-4 pb-6">
-        <div className="flex items-center gap-2">
-          <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-[#690719]">{post.avatar ? <img src={post.avatar} alt="" className="h-full w-full object-cover" /> : post.name.charAt(0)}</span>
-          <span className="font-semibold">{post.name}</span>
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            disabled={!post.authorId}
+            onClick={() => { if (post.authorId) openProfile(post.authorId); }}
+            aria-label={`View ${post.name}'s profile`}
+            className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#690719] font-bold disabled:cursor-default"
+          >
+            {post.avatar ? <img src={post.avatar} alt="" className="h-full w-full object-cover" /> : post.name.charAt(0)}
+          </button>
+          <button
+            type="button"
+            disabled={!post.authorId}
+            onClick={() => { if (post.authorId) openProfile(post.authorId); }}
+            className="min-w-0 flex-1 truncate text-left font-semibold hover:underline disabled:cursor-default"
+          >
+            {post.name}
+          </button>
+          {canFollow && post.authorId ? (
+            <button
+              type="button"
+              onClick={() => toggleFollowCreator(post.authorId as string)}
+              className={`shrink-0 rounded-full px-4 py-1.5 text-[13px] font-semibold transition-colors ${
+                isFollowing
+                  ? "border border-white/30 bg-transparent text-white"
+                  : "bg-white text-[#1A0610]"
+              }`}
+            >
+              {isFollowing ? "Following" : "Follow"}
+            </button>
+          ) : null}
         </div>
         {post.body ? <p className="mt-3 text-[15px]">{post.body}</p> : null}
         {post.media[0] ? (
-          post.media[0].media_type === "video" ? (
-            <CachedVideo src={post.media[0].url} cacheKey={post.media[0].url} className="mt-3 max-h-[420px] w-full rounded-2xl bg-black object-contain" />
-          ) : (
-            <img src={post.media[0].url} alt="" className="mt-3 max-h-[420px] w-full rounded-2xl object-contain" />
-          )
+          <div className="relative mt-3 aspect-[4/5] w-full overflow-hidden rounded-2xl">
+            {post.media[0].media_type === "video" ? (
+              <CachedVideo src={post.media[0].url} cacheKey={post.media[0].url} className="h-full w-full object-cover" />
+            ) : (
+              <img src={post.media[0].url} alt="" className="h-full w-full object-cover" />
+            )}
+          </div>
         ) : null}
         <PostAttachments
           journey={post.attachedJourney}
@@ -1482,9 +1821,22 @@ function PostFocus({
           <div className="mt-3 space-y-3">
             {replies.map((reply) => (
               <div key={reply.id} className="flex gap-2">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#690719] text-[12px]">{reply.authorAvatar ? <img src={reply.authorAvatar} alt="" className="h-full w-full object-cover" /> : reply.authorName.charAt(0)}</span>
-                <div>
-                  <p className="text-[13px] font-semibold">{reply.authorName}</p>
+                <button
+                  type="button"
+                  onClick={() => openProfile(reply.authorId)}
+                  aria-label={`View ${reply.authorName}'s profile`}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#690719] text-[12px]"
+                >
+                  {reply.authorAvatar ? <img src={reply.authorAvatar} alt="" className="h-full w-full object-cover" /> : reply.authorName.charAt(0)}
+                </button>
+                <div className="min-w-0 flex-1">
+                  <button
+                    type="button"
+                    onClick={() => openProfile(reply.authorId)}
+                    className="text-[13px] font-semibold hover:underline"
+                  >
+                    {reply.authorName}
+                  </button>
                   <p className="text-[14px]">{reply.body}</p>{reply.attach ? <p className="mt-1 text-[12px] text-[#FFC7DC]">Attached · {reply.attach.split(":").slice(1).join(":")}</p> : null}
                 </div>
               </div>

@@ -596,3 +596,109 @@ export async function listCircleReactions(contentIds: string[]) {
   }
   return { counts, mine };
 }
+
+export interface SavedCirclePost {
+  id: string;
+  circleId: string;
+  authorId: string;
+  authorName: string;
+  authorAvatar: string | null;
+  type: string;
+  body: string;
+  createdAt: string;
+  mediaUrl: string | null;
+  mediaType: "image" | "video" | "audio" | null;
+}
+
+export async function listMySavedCirclePosts(): Promise<SavedCirclePost[]> {
+  const db = client();
+  const { data: session } = await db.auth.getSession();
+  const uid = session.session?.user?.id;
+  if (!uid) return [];
+
+  const { data: reactionRows, error: reactionErr } = await db
+    .from("circle_content_reactions")
+    .select("content_id, created_at")
+    .eq("user_id", uid)
+    .eq("reaction_type", "save")
+    .order("created_at", { ascending: false })
+    .limit(100);
+  if (reactionErr) throw reactionErr;
+
+  const contentIds = (reactionRows ?? []).map((row) => String(row.content_id)).filter(Boolean);
+  if (!contentIds.length) return [];
+
+  const { data: contentRows, error: contentErr } = await db
+    .from("circle_content")
+    .select("id, circle_id, author_id, type, body, created_at, status")
+    .in("id", contentIds)
+    .eq("status", "published");
+  if (contentErr) throw contentErr;
+
+  const rows = contentRows ?? [];
+  if (!rows.length) return [];
+
+  const visibleIds = rows.map((row) => String(row.id));
+  const authorIds = [...new Set(rows.map((row) => String(row.author_id)))];
+
+  const [mediaRes, profiles] = await Promise.all([
+    db
+      .from("circle_content_media")
+      .select("content_id, storage_path, media_type, sort_order")
+      .in("content_id", visibleIds)
+      .order("sort_order", { ascending: true }),
+    getPublicProfiles(db, authorIds),
+  ]);
+
+  const firstMediaByContent = new Map<string, { storage_path: string; media_type: string }>();
+  for (const row of mediaRes.data ?? []) {
+    const cid = String(row.content_id);
+    if (!firstMediaByContent.has(cid)) {
+      firstMediaByContent.set(cid, {
+        storage_path: String(row.storage_path),
+        media_type: String(row.media_type),
+      });
+    }
+  }
+
+  const pathsToSign = [...firstMediaByContent.values()]
+    .map((m) => m.storage_path)
+    .filter((p) => p && !/^(https?:|\/)/.test(p));
+  const signedMap = new Map<string, string>();
+  if (pathsToSign.length) {
+    const { data: signedData } = await db.storage.from("circle-media").createSignedUrls(pathsToSign, 60 * 60);
+    for (const item of signedData ?? []) {
+      if (item.path && item.signedUrl) signedMap.set(item.path, item.signedUrl);
+    }
+  }
+
+  const rowMap = new Map(rows.map((row) => [String(row.id), row]));
+  const result: SavedCirclePost[] = [];
+  for (const id of contentIds) {
+    const row = rowMap.get(id);
+    if (!row) continue;
+    const authorId = String(row.author_id);
+    const prof = profiles.get(authorId);
+    const media = firstMediaByContent.get(id);
+    const rawPath = media?.storage_path ?? null;
+    const mediaUrl = rawPath ? (signedMap.get(rawPath) ?? (/^(https?:|\/)/.test(rawPath) ? rawPath : null)) : null;
+    const mediaType =
+      media?.media_type === "video" || media?.media_type === "image" || media?.media_type === "audio"
+        ? media.media_type
+        : null;
+    result.push({
+      id,
+      circleId: String(row.circle_id),
+      authorId,
+      authorName: prof?.displayName || "Member",
+      authorAvatar: prof?.avatarUrl ?? null,
+      type: String(row.type || "update"),
+      body: String(row.body || "").replace(/\s*Media:\s*\S+/gi, "").trim(),
+      createdAt: String(row.created_at),
+      mediaUrl,
+      mediaType,
+    });
+  }
+  return result;
+}
+

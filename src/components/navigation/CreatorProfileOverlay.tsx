@@ -195,7 +195,7 @@ export function CreatorProfileOverlay() {
 
   return (
     <div
-      className="fixed inset-0 z-[45] pointer-events-auto"
+      className="fixed inset-0 z-[90] pointer-events-auto"
       role="dialog"
       aria-modal="true"
       aria-label={`${headerName} profile`}

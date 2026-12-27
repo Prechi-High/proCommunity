@@ -51,6 +51,11 @@ import {
   loadFollowCounts,
   searchPublicProfiles,
 } from "@/services/momentEngagementService";
+import {
+  listMySavedCirclePosts,
+  toggleCircleReaction,
+  type SavedCirclePost,
+} from "@/services/circleService";
 import { getPublicProfiles } from "@/services/publicProfiles";
 import { CATALOG_PRODUCTS, HOME_VISUALS } from "@/data/runtimeData";
 import { useModerationStore } from "@/store/useModerationStore";
@@ -729,6 +734,28 @@ export function CreatorProfileExperience({
     if (mode !== "self") return [];
     return moments.filter((m) => savedMoments[m.id] && !removedContentIds[m.id]);
   }, [moments, savedMoments, removedContentIds, mode]);
+
+  const [savedCirclePosts, setSavedCirclePosts] = useState<SavedCirclePost[]>([]);
+  const [savedCircleLoading, setSavedCircleLoading] = useState(false);
+
+  useEffect(() => {
+    if (mode !== "self" || !savedSheetOpen) return;
+    let cancelled = false;
+    setSavedCircleLoading(true);
+    void listMySavedCirclePosts()
+      .then((rows) => {
+        if (!cancelled) setSavedCirclePosts(rows);
+      })
+      .catch((err) => {
+        console.error("Could not load saved circle posts", err);
+      })
+      .finally(() => {
+        if (!cancelled) setSavedCircleLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, savedSheetOpen]);
 
   const profileJourneys = useMemo(() => {
     return journeys.filter((j) => {
@@ -2239,34 +2266,103 @@ export function CreatorProfileExperience({
                 <X size={18} />
               </button>
             </div>
-            {savedList.length === 0 ? (
+            {savedCircleLoading && savedList.length === 0 && savedCirclePosts.length === 0 ? (
+              <p className="py-8 text-center text-[13px] text-[#66666B] dark:text-[#8E8E93]">
+                Loading saved items...
+              </p>
+            ) : savedList.length === 0 && savedCirclePosts.length === 0 ? (
               <ProfileEmpty
                 Icon={Bookmark}
                 title="Nothing saved yet"
-                reason="Bookmark moments you want to revisit privately."
+                reason="Bookmark moments or circle posts you want to revisit privately."
               />
             ) : (
-              <div className="grid grid-cols-3 gap-[2px]">
-                {savedList.map((m) => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => {
-                      setSavedSheetOpen(false);
-                      setMomentMode("moment");
-                      setCommentDrawerOpen(false);
-                      setSelectedMomentId(m.id);
-                    }}
-                    className="relative aspect-[3/4] rounded-[12px] overflow-hidden bg-[#EFEAE9] dark:bg-[#1C1C1C] cursor-pointer"
-                  >
-                    <MomentThumb
-                      src={m.media}
-                      mediaType={m.mediaType}
-                      alt={m.caption}
-                      className="w-full h-full object-cover"
-                    />
-                  </button>
-                ))}
+              <div className="space-y-4">
+                {savedList.length > 0 ? (
+                  <div>
+                    {savedCirclePosts.length > 0 ? (
+                      <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-[#66666B] dark:text-[#8E8E93]">
+                        Moments
+                      </p>
+                    ) : null}
+                    <div className="grid grid-cols-3 gap-[2px]">
+                      {savedList.map((m) => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => {
+                            setSavedSheetOpen(false);
+                            setMomentMode("moment");
+                            setCommentDrawerOpen(false);
+                            setSelectedMomentId(m.id);
+                          }}
+                          className="relative aspect-[3/4] rounded-[12px] overflow-hidden bg-[#EFEAE9] dark:bg-[#1C1C1C] cursor-pointer"
+                        >
+                          <MomentThumb
+                            src={m.media}
+                            mediaType={m.mediaType}
+                            alt={m.caption}
+                            className="w-full h-full object-cover"
+                          />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+                {savedCirclePosts.length > 0 ? (
+                  <div className="space-y-2">
+                    <p className="text-[12px] font-semibold uppercase tracking-wide text-[#66666B] dark:text-[#8E8E93]">
+                      Circle Posts
+                    </p>
+                    {savedCirclePosts.map((post) => (
+                      <div
+                        key={post.id}
+                        className="flex items-start gap-3 rounded-[16px] border border-black/[0.06] dark:border-white/[0.08] bg-white dark:bg-[#1A1A1A] p-3"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSavedSheetOpen(false);
+                            navigateContext({ type: "circle", id: post.circleId });
+                          }}
+                          className="flex min-w-0 flex-1 items-start gap-3 text-left cursor-pointer"
+                        >
+                          {post.mediaUrl ? (
+                            <div className="h-14 w-14 shrink-0 overflow-hidden rounded-[10px] bg-[#EFEAE9] dark:bg-[#2A2A2A]">
+                              <MomentThumb
+                                src={post.mediaUrl}
+                                mediaType={post.mediaType === "video" ? "video" : "image"}
+                                alt={post.body || post.authorName}
+                                className="h-full w-full object-cover"
+                              />
+                            </div>
+                          ) : null}
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-[13px] font-semibold text-[#141213] dark:text-[#F5F3F2]">
+                              {post.authorName}
+                            </p>
+                            <p className="mt-0.5 line-clamp-2 text-[13px] text-[#4A4648] dark:text-[#C7C2C4]">
+                              {post.body || `${post.type.charAt(0).toUpperCase() + post.type.slice(1)} post`}
+                            </p>
+                          </div>
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Remove bookmark"
+                          onClick={() => {
+                            setSavedCirclePosts((prev) => prev.filter((item) => item.id !== post.id));
+                            void toggleCircleReaction(post.id, "save").catch(() => {
+                              setSavedCirclePosts((prev) => [post, ...prev]);
+                            });
+                          }}
+                          className="shrink-0 p-1.5 text-[#D1687A] cursor-pointer"
+                        >
+                          <Bookmark size={18} className="fill-current" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
               </div>
             )}
           </div>
