@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
+  BadgeCheck,
   Bookmark,
   Camera,
   Check,
@@ -105,13 +106,13 @@ export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
 
   return (
     <article
-      className="rounded-[12px] border border-black/[0.07] dark:border-white/[0.08] bg-white dark:bg-[#1C1C1C] shadow-[0_4px_16px_rgba(0,0,0,0.06)] dark:shadow-none p-4 space-y-3 cursor-pointer relative transition-colors"
+      className="mx-[var(--space-4)] mb-[var(--space-3)] rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] shadow-[0_2px_12px_rgba(0,0,0,0.05)] dark:shadow-none p-[var(--space-4)] cursor-pointer relative transition-opacity home-feed-card-enter"
       data-feed-card="true"
       onClick={() => navigateContext({ type: "post", id: post.id })}
     >
       {/* 1. Compact label pill + overflow menu aligned on one tight row */}
-      <div className="flex items-center justify-between -mt-1 -mr-2">
-        <span className="inline-flex h-[22px] items-center rounded-full bg-[#8B1E2B]/[0.08] dark:bg-[#C4949B]/[0.14] px-2.5 text-[11px] font-semibold tracking-[0.01em] text-[#7D1A24] dark:text-[#C4949B]">
+      <div className="h-7 flex items-center justify-between">
+        <span className="inline-flex h-6 items-center rounded-[12px] bg-[var(--rose-bg)] px-2.5 text-[12px] font-semibold text-[var(--tag)]">
           {post.type === "question" ? "Question" : "Experience"}
         </span>
 
@@ -120,10 +121,10 @@ export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
             type="button"
             aria-label="More options"
             aria-expanded={menuOpen}
-            className="w-11 h-11 -my-2.5 rounded-full flex items-center justify-center text-[#8E8E93] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] hover:text-[#7D1A24] dark:hover:text-[#F5F3F2] cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B]"
+            className="w-11 h-11 rounded-full flex items-center justify-center text-[var(--text-2)] hover:bg-[var(--pill-bg)] cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tag)] focus-visible:ring-offset-2"
             onClick={() => setMenuOpen((prev) => !prev)}
           >
-            <MoreHorizontal size={18} strokeWidth={1.9} />
+            <MoreHorizontal size={20} strokeWidth={1.9} />
           </button>
 
           {menuOpen ? (
@@ -190,17 +191,17 @@ export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
       </div>
 
       {/* 2. Author Row */}
-      <div className="flex items-center gap-3 min-w-0">
+      <div className="mt-[var(--space-3)] flex items-center gap-3 min-w-0">
         <AuthorAvatar
           src={post.authorAvatar}
           name={post.authorName}
-          className="w-11 h-11"
+          className="w-11 h-11 border border-[var(--border)]"
         />
         <div className="min-w-0 flex-1">
-          <p className="text-[16px] font-semibold tracking-[-0.01em] leading-snug truncate text-[#7D1A24] dark:text-[#FFFFFF]">
+          <p className="text-[16px] font-semibold tracking-[-0.01em] leading-snug truncate text-[var(--text)] flex items-center gap-1">
             {post.authorName}
           </p>
-          <p className="text-[12.5px] leading-snug text-[#8E8E93] truncate">
+          <p className="text-[13px] leading-[18px] text-[var(--text-2)] truncate">
             {post.authorHandle ? `@${post.authorHandle}` : "@member"}
             <span aria-hidden="true"> · </span>
             {formatPostTimeAgo(post.publishedAt || post.createdAt)}
@@ -211,7 +212,7 @@ export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
       </div>
 
       {/* 3. Body Text (max 4 lines with rose More... link) */}
-      <div className="space-y-1">
+      <div className="mt-[var(--space-3)]">
         <PostBodyText
           body={post.body}
           tags={post.tags}
@@ -225,7 +226,7 @@ export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
               e.stopPropagation();
               setExpanded(true);
             }}
-            className="text-[14px] font-semibold text-[#7D1A24] dark:text-[#C4949B] hover:underline cursor-pointer"
+            className="text-[14px] font-semibold text-[var(--tag)] hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tag)] focus-visible:ring-offset-2"
           >
             More...
           </button>
@@ -234,7 +235,7 @@ export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
 
       {/* 5. Attachments */}
       {post.tags.length ? (
-        <div onClick={(e) => e.stopPropagation()}>
+        <div className="mt-[var(--space-3)]" onClick={(e) => e.stopPropagation()}>
           <PostTagStack tags={post.tags} interactive={false} />
         </div>
       ) : null}
@@ -243,7 +244,7 @@ export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
       {notice ? (
         <p
           role="status"
-          className="text-[12px] font-medium text-[#7D1A24] dark:text-[#C4949B] pt-0.5"
+          className="text-[12px] font-medium text-[var(--tag)] pt-0.5"
         >
           {notice}
         </p>
@@ -251,7 +252,7 @@ export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
 
       {/* 6. Action Row: 3 calm pill buttons (like, comment, share right) */}
       <div
-        className="pt-1 flex items-center justify-between gap-2"
+        className="mt-[var(--space-3)] flex items-center gap-2"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2">
@@ -260,22 +261,22 @@ export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
             aria-label={`Like, ${likeCount}`}
             aria-pressed={liked}
             onClick={handleLike}
-            className="min-h-[44px] -my-1 inline-flex items-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B] rounded-full"
+            className="min-h-[44px] inline-flex items-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B] rounded-full"
           >
             <span
-              className={`h-9 px-3.5 rounded-full inline-flex items-center gap-1.5 text-[13px] font-semibold tabular-nums transition-colors ${
+              className={`h-9 px-3 rounded-[var(--radius-chip)] inline-flex items-center gap-[6px] text-[13px] font-semibold tabular-nums transition-colors ${
                 liked
-                  ? "bg-[#8B1E2B]/[0.1] dark:bg-[#C4949B]/[0.16] text-[#8B1E2B] dark:text-[#C4949B]"
-                  : "bg-[#F3EFEF] dark:bg-[#262628] text-[#7D1A24] dark:text-[#FFFFFF] hover:bg-[#EAE4E4] dark:hover:bg-[#303033]"
+                  ? "bg-[var(--pill-bg)] text-[var(--brand)]"
+                  : "bg-[var(--pill-bg)] text-[var(--text-2)] hover:bg-[var(--pill-bg)]"
               }`}
             >
               <Heart
                 size={15.5}
                 strokeWidth={1.85}
-                className={liked ? "fill-[#8B1E2B] text-[#8B1E2B] dark:fill-[#C4949B] dark:text-[#C4949B]" : "text-[#8E8E93]"}
+                className={liked ? "fill-[var(--brand)] text-[var(--brand)]" : "text-[var(--text-2)]"}
                 aria-hidden="true"
               />
-              <span>{likeCount}</span>
+              {likeCount > 0 ? <span>{likeCount}</span> : null}
             </span>
           </button>
 
@@ -285,9 +286,9 @@ export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
             onClick={() => navigateContext({ type: "post", id: post.id })}
             className="min-h-[44px] -my-1 inline-flex items-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B] rounded-full"
           >
-            <span className="h-9 px-3.5 rounded-full bg-[#F3EFEF] dark:bg-[#262628] hover:bg-[#EAE4E4] dark:hover:bg-[#303033] inline-flex items-center gap-1.5 text-[13px] font-semibold tabular-nums text-[#7D1A24] dark:text-[#FFFFFF] transition-colors">
-              <MessageSquare size={15.5} strokeWidth={1.85} className="text-[#8E8E93]" aria-hidden="true" />
-              <span>{post.answerCount}</span>
+            <span className="h-9 px-3 rounded-[var(--radius-chip)] bg-[var(--pill-bg)] hover:bg-[var(--pill-bg)] inline-flex items-center gap-[6px] text-[13px] font-semibold tabular-nums text-[var(--text-2)] transition-colors">
+              <MessageSquare size={18} strokeWidth={1.85} className="text-[#8E8E93]" aria-hidden="true" />
+              {post.answerCount > 0 ? <span>{post.answerCount}</span> : null}
             </span>
           </button>
         </div>
@@ -300,11 +301,11 @@ export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
         >
           <span className="h-9 px-3.5 rounded-full bg-[#F3EFEF] dark:bg-[#262628] hover:bg-[#EAE4E4] dark:hover:bg-[#303033] inline-flex items-center gap-1.5 text-[13px] font-semibold tabular-nums text-[#7D1A24] dark:text-[#FFFFFF] transition-colors">
             {copied ? (
-              <Check size={15.5} strokeWidth={2.2} className="text-[#8B1E2B] dark:text-[#C4949B]" aria-hidden="true" />
+              <Check size={18} strokeWidth={2.2} className="text-[#8B1E2B] dark:text-[#C4949B]" aria-hidden="true" />
             ) : (
-              <Share2 size={15.5} strokeWidth={1.85} className="text-[#8E8E93]" aria-hidden="true" />
+              <Share2 size={18} strokeWidth={1.85} className="text-[#8E8E93]" aria-hidden="true" />
             )}
-            <span>{shareCount}</span>
+            {shareCount > 0 ? <span>{shareCount}</span> : null}
           </span>
         </button>
       </div>
