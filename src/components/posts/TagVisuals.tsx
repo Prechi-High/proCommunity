@@ -3,6 +3,7 @@ import {
   Calendar,
   ChevronRight,
   Circle,
+  Droplets,
   Layers,
   Package,
   TrendingUp,
@@ -11,6 +12,7 @@ import {
 import { SafeImage } from "@/components/ui/Primitives";
 import {
   TAG_THUMB_PX,
+  feedSkinMetaLabel,
   journeyWeekLabel,
   parseComposeBody,
   routineCardSummary,
@@ -19,7 +21,7 @@ import {
   usedDurationChip,
   type TagType,
 } from "@/services/communityPostRules";
-import type { ResolvedTag } from "@/services/communityPostService";
+import type { CommunityPostRecord, ResolvedTag } from "@/services/communityPostService";
 
 const ACCENT = "text-[#690719] dark:text-[#F0B4BE]";
 const MUTED = "text-[#5C5658] dark:text-[#C8C0C1]";
@@ -269,7 +271,7 @@ export function PostTagStack({
           {durations.map((tag) => (
             <span
               key={`dur-${tag.targetId}`}
-              className={`min-h-[44px] px-3 rounded-full border border-[#E8E7E5] dark:border-[#2C2023] inline-flex items-center text-[13px] font-bold ${ACCENT}`}
+              className={`min-h-[44px] px-3 rounded-full bg-[#F8EFF1] dark:bg-[#2A1E22] inline-flex items-center text-[13px] font-bold ${ACCENT}`}
             >
               {usedDurationChip(tag.usageDuration)}
             </span>
@@ -280,7 +282,7 @@ export function PostTagStack({
           {durations.map((tag) => (
             <span
               key={`dur-${tag.targetId}`}
-              className={`min-h-[44px] px-3 rounded-full border border-[#E8E7E5] dark:border-[#2C2023] inline-flex items-center text-[13px] font-bold ${ACCENT}`}
+              className={`min-h-[44px] px-3 rounded-full bg-[#F8EFF1] dark:bg-[#2A1E22] inline-flex items-center text-[13px] font-bold ${ACCENT}`}
             >
               {usedDurationChip(tag.usageDuration)}
             </span>
@@ -339,6 +341,55 @@ export function PostTagStack({
             );
           })}
         </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function PostFeedMetaChips({
+  post,
+  interactive,
+  onTagClick,
+}: {
+  post: CommunityPostRecord;
+  interactive?: boolean;
+  onTagClick?: (tag: ResolvedTag) => void;
+}) {
+  const skinTag = post.tags.find((tag) => tag.type === "skin_type" && tag.available !== false);
+  const skinLabel =
+    skinTag != null
+      ? feedSkinMetaLabel(post.type, skinTag.name || skinTag.subtitle)
+      : post.shareSkinType && post.skinTypeSnapshot
+        ? feedSkinMetaLabel(post.type, post.skinTypeSnapshot)
+        : null;
+  const durationTag = post.tags.find((tag) => tag.usageDuration);
+  const durationLabel = usedDurationChip(durationTag?.usageDuration ?? null);
+  if (!skinLabel && !durationLabel) return null;
+
+  return (
+    <div className="flex flex-wrap gap-2" onClick={(event) => event.stopPropagation()}>
+      {skinLabel ? (
+        skinTag && interactive && onTagClick ? (
+          <button
+            type="button"
+            onClick={() => onTagClick(skinTag)}
+            aria-label={tagAccessibleLabel(skinTag)}
+            className={`min-h-[36px] px-3 rounded-full border border-[#ECE8E8] dark:border-[#2C2023] bg-white dark:bg-[#161012] inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#111111] dark:text-[#F5F3F2] ${FOCUS}`}
+          >
+            <Droplets size={14} className="text-[#690719] dark:text-[#D1687A] shrink-0" aria-hidden="true" />
+            {skinLabel}
+          </button>
+        ) : (
+          <span className="min-h-[36px] px-3 rounded-full border border-[#ECE8E8] dark:border-[#2C2023] bg-white dark:bg-[#161012] inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#111111] dark:text-[#F5F3F2]">
+            <Droplets size={14} className="text-[#690719] dark:text-[#D1687A] shrink-0" aria-hidden="true" />
+            {skinLabel}
+          </span>
+        )
+      ) : null}
+      {durationLabel ? (
+        <span className="min-h-[36px] px-3 rounded-full bg-[#F8EFF1] dark:bg-[#2A1E22] inline-flex items-center text-[12px] font-bold text-[#690719] dark:text-[#F0B4BE]">
+          {durationLabel}
+        </span>
       ) : null}
     </div>
   );
