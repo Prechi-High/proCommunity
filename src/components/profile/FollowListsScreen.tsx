@@ -11,6 +11,7 @@ export type FollowListPerson = {
   followers?: number | null;
 };
 
+const SHOW_SUGGESTED_TAB = true;
 type ListTab = "following" | "followers" | "suggested";
 
 export function FollowListsScreen({
@@ -24,6 +25,7 @@ export function FollowListsScreen({
   error,
   onBack,
   onRetry,
+  onFindPeople,
   onOpenPerson,
   followed,
   onToggleFollow,
@@ -40,6 +42,7 @@ export function FollowListsScreen({
   error: boolean;
   onBack: () => void;
   onRetry: () => void;
+  onFindPeople: () => void;
   onOpenPerson: (id: string) => void;
   followed: Record<string, boolean>;
   onToggleFollow: (id: string) => void | Promise<void>;
@@ -50,8 +53,17 @@ export function FollowListsScreen({
   const [pending, setPending] = useState<string | null>(null);
   const [dismissed, setDismissed] = useState<string[]>([]);
   const [menuPerson, setMenuPerson] = useState<FollowListPerson | null>(null);
+  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => setTab(initialTab), [initialTab]);
+  useEffect(() => {
+    const onScroll = (event: Event) => {
+      const target = event.target;
+      setScrolled(target instanceof HTMLElement ? target.scrollTop > 4 : window.scrollY > 4);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
   useEffect(() => {
     if (!menuPerson) return;
     const onKey = (event: KeyboardEvent) => {
@@ -86,7 +98,7 @@ export function FollowListsScreen({
 
   return (
     <section className="fixed inset-0 z-[90] flex flex-col bg-[var(--bg)] text-[var(--text)]" aria-label="Followers and following">
-      <header className="sticky top-0 z-20 h-14 shrink-0 border-b border-transparent data-[scrolled=true]:border-[var(--border)] bg-[var(--bg)] flex items-center justify-between px-4">
+      <header className={"sticky top-0 z-20 h-14 shrink-0 bg-[var(--bg)] flex items-center justify-between px-4 " + (scrolled ? "border-b border-[var(--border)]" : "border-b border-transparent")}>
         <button type="button" aria-label="Back to profile" onClick={onBack} className="w-11 h-11 flex items-center justify-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tag)] focus-visible:ring-offset-2">
           <ArrowLeft size={24} />
         </button>
@@ -140,7 +152,7 @@ export function FollowListsScreen({
             <div className="w-20 h-20 rounded-full bg-[var(--rose-bg)] text-[var(--tag)] flex items-center justify-center"><Users size={36} /></div>
             <h2 className="mt-4 text-[17px] font-semibold text-[var(--text)]">{emptyCopy[0]}</h2>
             {emptyCopy[1] ? <p className="mt-1.5 max-w-[280px] text-[14px] text-[var(--text-2)]">{emptyCopy[1]}</p> : null}
-            {tab === "following" && isOwner ? <button type="button" onClick={onBack} className="mt-4 h-11 rounded-full bg-[var(--brand)] px-6 text-[15px] font-semibold text-white">Find people</button> : null}
+            {tab === "following" && isOwner ? <button type="button" onClick={onFindPeople} className="mt-4 h-11 rounded-full bg-[var(--brand)] px-6 text-[15px] font-semibold text-white">Find people</button> : null}
           </div>
         ) : (
           <div>
