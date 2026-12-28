@@ -285,9 +285,21 @@ export async function createBrandedVideoFile(
 
     try {
       const [
-        { Input, Output, Conversion, BlobSource, BufferTarget, Mp4OutputFormat, ALL_FORMATS, QUALITY_HIGH },
+        { Input, Output, Conversion, BlobSource, BufferTarget, Mp4OutputFormat, ALL_FORMATS, Quality },
         logo,
       ] = await Promise.all([import("mediabunny"), getBrandLogo()]);
+
+      const probeInput = new Input({
+        source: new BlobSource(sourceBlob),
+        formats: ALL_FORMATS,
+      });
+      const durationSec = await probeInput.computeDuration().catch(() => 30);
+      const isLongClip = durationSec > 20;
+      // Keep final MP4 under ~14 MB so WhatsApp Status and Android's share-sheet metadata stripper never choke on file size.
+      const targetBitrate = Math.round(
+        Math.min(4_500_000, Math.max(1_500_000, (14 * 8 * 1024 * 1024) / Math.max(durationSec, 1) - 128_000)),
+      );
+      const videoQuality = new Quality({ bitrate: targetBitrate });
 
       const runConversion = async (
         audioCodec: "aac" | "mp3" | null,
@@ -312,6 +324,8 @@ export async function createBrandedVideoFile(
         const conversion = await Conversion.init({
           input,
           output,
+          // Strip all private/camera metadata boxes (udta/meta) so Android Share Sheet doesn't corrupt the MP4 while "Removing private info".
+          tags: () => ({}),
           video: (track) => {
             const rawW = track.displayWidth || 720;
             const rawH = track.displayHeight || 1280;
@@ -324,7 +338,7 @@ export async function createBrandedVideoFile(
             outHeight = alignDimension8(rawH * scale);
             return {
               codec: "avc",
-              quality: QUALITY_HIGH,
+              quality: videoQuality,
               width: outWidth,
               height: outHeight,
               fit: "fill",
@@ -373,8 +387,11 @@ export async function createBrandedVideoFile(
         return res;
       };
 
-      let result = await attemptConversion(MAX_VIDEO_LONG_EDGE, MAX_VIDEO_SHORT_EDGE);
-      if (!result.conversion.isValid) {
+      let result = await attemptConversion(
+        isLongClip ? 1280 : MAX_VIDEO_LONG_EDGE,
+        isLongClip ? 720 : MAX_VIDEO_SHORT_EDGE,
+      );
+      if (!result.conversion.isValid && !isLongClip) {
         result = await attemptConversion(1280, 720);
       }
 

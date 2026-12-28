@@ -436,6 +436,50 @@ export function CircleReshareSheet({
           <span className="min-w-0 flex-1 truncate">{shareUrl}</span>
         </div>
 
+        {target.mediaUrl ? (
+          <button
+            type="button"
+            disabled={busyPlatform !== null}
+            onClick={async () => {
+              setBusyPlatform("save");
+              setProgress(null);
+              setStatus(null);
+              try {
+                let file = preparedFile;
+                if (!file && target.mediaUrl) {
+                  file = isVideo
+                    ? await createBrandedVideoFile(target.mediaUrl, shareUrl, (pct) => {
+                        if (mountedRef.current) setProgress(pct);
+                      })
+                    : await createBrandedImageFile(target.mediaUrl, shareUrl);
+                  if (mountedRef.current) setPreparedFile(file);
+                }
+                if (file) triggerFileDownload(file);
+                void navigator.clipboard?.writeText(shareText).catch(() => undefined);
+                if (mountedRef.current) {
+                  setStatus(
+                    `${isVideo ? "Video" : "Image"} saved to your device & link copied. Attach it directly in WhatsApp if your phone's share menu fails.`,
+                  );
+                }
+              } catch (err) {
+                if (mountedRef.current) {
+                  setStatus(err instanceof Error ? err.message : "Could not save media.");
+                }
+              } finally {
+                if (mountedRef.current) {
+                  setBusyPlatform(null);
+                  setProgress(null);
+                }
+              }
+            }}
+            className="mt-2.5 w-full rounded-full border border-white/15 bg-white/5 px-3 py-2 text-[12px] font-medium text-white/80 hover:bg-white/10 disabled:opacity-60"
+          >
+            {busyPlatform === "save"
+              ? "Preparing file to save..."
+              : `Save ${isVideo ? "video" : "image"} to phone & copy link`}
+          </button>
+        ) : null}
+
         {progress !== null ? (
           <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
             <div

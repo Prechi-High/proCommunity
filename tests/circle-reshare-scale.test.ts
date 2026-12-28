@@ -30,7 +30,8 @@ test("brandedShare preserves high quality, enforces WhatsApp-compatible H.264/AA
   assert.match(branded, /MAX_VIDEO_SHORT_EDGE\s*=\s*1080/);
   assert.match(branded, /codec:\s*"avc"/);
   assert.match(branded, /codec:\s*audioCodec/);
-  assert.match(branded, /QUALITY_HIGH/);
+  assert.match(branded, /new Quality\(\{\s*bitrate:\s*targetBitrate\s*\}\)/);
+  assert.match(branded, /tags:\s*\(\)\s*=>\s*\(\{\}\)/);
   assert.match(branded, /processedWidth:\s*outWidth/);
   assert.match(branded, /processedHeight:\s*outHeight/);
   assert.match(branded, /isMp4Source/);
