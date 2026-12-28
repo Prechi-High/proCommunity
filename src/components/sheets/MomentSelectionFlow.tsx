@@ -36,6 +36,7 @@ import {
   type RoutinePeriod,
 } from "@/components/sheets/RoutineMomentFlow";
 import { SafeImage } from "@/components/ui/Primitives";
+import { LiveCameraCapture } from "@/components/ui/LiveCameraCapture";
 import { ConfirmSheet } from "@/components/routine/routineUi";
 import { CATALOG_PRODUCTS, MOMENT_RECENT_MEDIA } from "@/data/runtimeData";
 import { findCatalogProducts } from "@/services/momentService";
@@ -206,6 +207,7 @@ export function MomentSelectionFlow() {
 
   const [uploadSheetOpen, setUploadSheetOpen] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
+  const [cameraMode, setCameraMode] = useState<"photo" | "video">("photo");
   const [draftsOpen, setDraftsOpen] = useState(false);
   const [formatsMenuOpen, setFormatsMenuOpen] = useState(false);
   const [activeDraftId, setActiveDraftId] = useState<string | undefined>(undefined);
@@ -1462,78 +1464,15 @@ export function MomentSelectionFlow() {
           </div>
         ) : null}
 
-        {/* ============================================================ */}
-        {/* INTERACTIVE CAMERA CAPTURE OVERLAY                           */}
-        {/* ============================================================ */}
+        {/* Live in-app camera */}
         {cameraOpen ? (
-          <div
-            className="absolute inset-0 z-40 bg-black/48 backdrop-blur-[1.5px] flex items-end justify-center"
-            onClick={() => setCameraOpen(false)}
-            onTouchStart={(event) => {
-              cameraTouchStartYRef.current = event.touches[0]?.clientY ?? null;
-            }}
-            onTouchEnd={(event) => {
-              const start = cameraTouchStartYRef.current;
-              const end = event.changedTouches[0]?.clientY;
-              cameraTouchStartYRef.current = null;
-              if (start !== null && end !== undefined && end - start > 60) setCameraOpen(false);
-            }}
-          >
-            <div
-              ref={cameraSheetRef}
-              role="dialog"
-              aria-modal="true"
-              aria-label="Camera"
-              onClick={(event) => event.stopPropagation()}
-              className="w-full rounded-t-[24px] bg-[#FFF8F7] dark:bg-[#171012] border-t border-[#EFE2E1] dark:border-[#2D2024] px-5 pt-3 pb-6 shadow-2xl unmask-sheet-slide-up"
-            >
-              <div className="w-10 h-1 rounded-full bg-[#D8CACA] dark:bg-[#3A2B30] mx-auto mb-4" />
-              <div className="mb-4 text-center">
-                <h3 className="font-editorial text-[24px] font-bold text-[#2A040B] dark:text-[#F5F3F2]">Camera</h3>
-              </div>
-              <div className="space-y-1.5">
-                <button
-                  type="button"
-                  data-camera-option
-                  onClick={() => {
-                    cameraPhotoInputRef.current?.click();
-                    setCameraOpen(false);
-                  }}
-                  className="w-full min-h-[56px] px-3 rounded-[16px] flex items-center gap-3 text-left hover:bg-[#F7ECEA] dark:hover:bg-[#241A1D] active:bg-[#F7ECEA] dark:active:bg-[#241A1D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tag)] focus-visible:ring-offset-2"
-                >
-                  <span className="w-10 h-10 rounded-[12px] bg-[#FAF2F2] dark:bg-[#231418] text-[#4A0410] dark:text-[#E78796] flex items-center justify-center shrink-0"><Camera size={20} /></span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[15px] font-bold text-[#1B090C] dark:text-[#F5F3F2]">Take a photo</span>
-                    <span className="block text-[12px] text-[#6B5B5E] dark:text-[#A8A1A2]">Use your camera</span>
-                  </span>
-                  <ChevronRight size={18} className="text-[#4A0410] dark:text-[#D1687A] shrink-0" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    cameraVideoInputRef.current?.click();
-                    setCameraOpen(false);
-                  }}
-                  className="w-full min-h-[56px] px-3 rounded-[16px] flex items-center gap-3 text-left hover:bg-[#F7ECEA] dark:hover:bg-[#241A1D] active:bg-[#F7ECEA] dark:active:bg-[#241A1D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tag)] focus-visible:ring-offset-2"
-                >
-                  <span className="w-10 h-10 rounded-[12px] bg-[#FAF2F2] dark:bg-[#231418] text-[#4A0410] dark:text-[#E78796] flex items-center justify-center shrink-0"><Video size={20} /></span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[15px] font-bold text-[#1B090C] dark:text-[#F5F3F2]">Record a video</span>
-                    <span className="block text-[12px] text-[#6B5B5E] dark:text-[#A8A1A2]">Use your camera</span>
-                  </span>
-                  <ChevronRight size={18} className="text-[#4A0410] dark:text-[#D1687A] shrink-0" />
-                </button>
-                <p className="camera-desktop-helper px-3 pt-1 text-center text-[12px] text-[#6B5B5E] dark:text-[#A8A1A2]">Your device will ask you to choose a file.</p>
-                <button
-                  type="button"
-                  onClick={() => setCameraOpen(false)}
-                  className="w-full min-h-[56px] mt-1 rounded-[16px] text-[15px] font-semibold text-[#690719] dark:text-[#D1687A] hover:bg-[#F7ECEA] dark:hover:bg-[#241A1D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tag)] focus-visible:ring-offset-2"
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          </div>
+          <LiveCameraCapture
+            mode={cameraMode}
+            onModeChange={setCameraMode}
+            onCapture={(file) => void handleSelectedFiles([file], cameraMode === "photo" ? "camera-photo" : "camera-video")}
+            onClose={() => setCameraOpen(false)}
+            title={selectedFormat?.title || "Create a Moment"}
+          />
         ) : null}
 
         {/* ============================================================ */}
