@@ -36,6 +36,7 @@ import {
   type RoutinePeriod,
 } from "@/components/sheets/RoutineMomentFlow";
 import { SafeImage } from "@/components/ui/Primitives";
+import { ConfirmSheet } from "@/components/routine/routineUi";
 import { CATALOG_PRODUCTS, MOMENT_RECENT_MEDIA } from "@/data/runtimeData";
 import { findCatalogProducts } from "@/services/momentService";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
@@ -44,6 +45,9 @@ import type { MomentDraft, MomentFormatId, PulseMoment } from "@/types/unmask";
 const imgCare = "/assets/search-home/categories/care.jpg";
 const imgStyle = "/assets/search-home/categories/style.jpg";
 const imgProgress = "/assets/journal/skin-progress-example.webp";
+const MAX_MOMENT_ITEMS = 10;
+// Existing publishMoment() validation rejects files above 50 MB; keep the same client-side cap.
+const MAX_MEDIA_MB = 50;
 
 interface MomentFormatConfig {
   id: MomentFormatId;
@@ -206,10 +210,9 @@ export function MomentSelectionFlow() {
   const [formatsMenuOpen, setFormatsMenuOpen] = useState(false);
   const [activeDraftId, setActiveDraftId] = useState<string | undefined>(undefined);
 
-  // Camera state
-  const [cameraMode, setCameraMode] = useState<"photo" | "video">("video");
-  const [cameraRecording, setCameraRecording] = useState(false);
-  const [cameraIndex, setCameraIndex] = useState(0);
+  const [validatingMedia, setValidatingMedia] = useState(false);
+  const [mediaNotice, setMediaNotice] = useState<string | null>(null);
+  const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
 
   // Compose details state
   const [caption, setCaption] = useState("");
@@ -221,8 +224,13 @@ export function MomentSelectionFlow() {
   const [timeline, setTimeline] = useState("Day 1");
 
   const galleryInputRef = useRef<HTMLInputElement | null>(null);
-  const cameraFileInputRef = useRef<HTMLInputElement | null>(null);
-  const recTimerRef = useRef<number | null>(null);
+  const cameraPhotoInputRef = useRef<HTMLInputElement | null>(null);
+  const cameraVideoInputRef = useRef<HTMLInputElement | null>(null);
+  const cameraRowRef = useRef<HTMLButtonElement | null>(null);
+  const cameraSheetRef = useRef<HTMLDivElement | null>(null);
+  const cameraTouchStartYRef = useRef<number | null>(null);
+  const noticeTimerRef = useRef<number | null>(null);
+  const objectUrlsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     if (!open) return;
@@ -267,8 +275,10 @@ export function MomentSelectionFlow() {
     setDraftsOpen(false);
     setFormatsMenuOpen(false);
     setActiveDraftId(undefined);
-    setCameraRecording(false);
     setCaption("");
+    setValidatingMedia(false);
+    setMediaNotice(null);
+    setDiscardConfirmOpen(false);
     setProductId("");
     setRoutineId("");
     setJourneyId("");
@@ -298,11 +308,78 @@ export function MomentSelectionFlow() {
 
   useEffect(() => {
     return () => {
-      if (recTimerRef.current !== null) {
-        window.clearTimeout(recTimerRef.current);
-      }
+      if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current);
+      for (const url of objectUrlsRef.current) URL.revokeObjectURL(url);
+      objectUrlsRef.current.clear();
     };
   }, []);
+
+  useEffect(() => {
+    if (!cameraOpen) return;
+    const firstOption = cameraSheetRef.current?.querySelector<HTMLElement>("[data-camera-option]");
+    firstOption?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setCameraOpen(false);
+        return;
+      }
+      if (event.key !== "Tab" || !cameraSheetRef.current) return;
+      const focusable = Array.from(
+        cameraSheetRef.current.querySelectorAll<HTMLElement>("button:not([disabled])"),
+      );
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      cameraRowRef.current?.focus();
+    };
+  }, [cameraOpen]);
+
+  const showMediaNotice = (message: string) => {
+    setMediaNotice(message);
+    if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current);
+    noticeTimerRef.current = window.setTimeout(() => setMediaNotice(null), 4000);
+  };
+
+  const revokeObjectUrl = (url: string) => {
+    if (!url.startsWith("blob:")) return;
+    URL.revokeObjectURL(url);
+    objectUrlsRef.current.delete(url);
+  };
+
+  const revokeSelectedMedia = () => {
+    revokeObjectUrl(selectedMedia);
+    selectedSlides.forEach(revokeObjectUrl);
+  };
+
+  const requestClose = () => {
+    if (validatingMedia) return;
+    if (selectedMedia || caption.trim()) {
+      setDiscardConfirmOpen(true);
+      return;
+    }
+    revokeSelectedMedia();
+    close();
+  };
+
+  const discardAndClose = () => {
+    revokeSelectedMedia();
+    objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    objectUrlsRef.current.clear();
+    setDiscardConfirmOpen(false);
+    close();
+  };
 
   if (!open) return null;
 
@@ -311,6 +388,7 @@ export function MomentSelectionFlow() {
     label: string,
     isVideo = false,
   ) => {
+    revokeSelectedMedia();
     setSelectedMedia(mediaUrl);
     setSelectedMediaLabel(label);
     setSelectedIsVideo(isVideo);
@@ -337,24 +415,83 @@ export function MomentSelectionFlow() {
     }
   };
 
-  const handleFilePicked = (e: ChangeEvent<HTMLInputElement>) => {
-    const picked = Array.from(e.target.files ?? []);
-    e.target.value = "";
-    if (!picked.length) return;
-    const sound = picked.find((file) => file.type.startsWith("audio/"));
-    const visual = picked.filter((file) => !file.type.startsWith("audio/"));
-    if (sound) setSelectedSound(URL.createObjectURL(sound));
-    if (!visual.length) {
-      if (sound) completeMediaSelection(URL.createObjectURL(sound), sound.name, false);
+  const handleSelectedFiles = async (
+    files: FileList | File[] | null,
+    source: "gallery" | "camera-photo" | "camera-video",
+  ) => {
+    const picked = Array.from(files ?? []);
+    if (!picked.length) {
+      if (source !== "gallery") setCameraOpen(false);
       return;
     }
-    const urls = visual.map((file) => URL.createObjectURL(file));
+
+    setValidatingMedia(true);
+    setMediaNotice(null);
+    const valid: File[] = [];
+    const reasons = new Map<string, number>();
+
+    for (const file of picked) {
+      const type = file.type || "";
+      let reason = "";
+      if (!type.startsWith("image/") && !type.startsWith("video/")) {
+        reason = "That file type isn't supported.";
+      } else if (file.size === 0) {
+        reason = "That file looks empty.";
+      } else if (file.size > MAX_MEDIA_MB * 1024 * 1024) {
+        reason = `That file is too large. Photos and videos up to ${MAX_MEDIA_MB} MB.`;
+      }
+      if (reason) {
+        reasons.set(reason, (reasons.get(reason) ?? 0) + 1);
+      } else {
+        valid.push(file);
+      }
+    }
+
+    const limited = valid.slice(0, MAX_MOMENT_ITEMS);
+    const skippedByLimit = Math.max(0, valid.length - limited.length);
+    if (skippedByLimit) {
+      reasons.set(
+        `Only ${MAX_MOMENT_ITEMS} items can be added to a Moment.`,
+        (reasons.get(`Only ${MAX_MOMENT_ITEMS} items can be added to a Moment.`) ?? 0) + skippedByLimit,
+      );
+    }
+
+    if (reasons.size) {
+      const summary = Array.from(reasons.entries())
+        .map(([reason, count]) => `${count} skipped: ${reason.replace(/\\.$/, "")}`)
+        .join(" ");
+      showMediaNotice(summary);
+    }
+
+    if (!limited.length) {
+      setValidatingMedia(false);
+      if (source !== "gallery") setCameraOpen(false);
+      return;
+    }
+
+    revokeSelectedMedia();
+    const urls = limited.map((file) => URL.createObjectURL(file));
+    urls.forEach((url) => objectUrlsRef.current.add(url));
     setSelectedSlides(urls.slice(1));
-    completeMediaSelection(urls[0], visual[0].name, visual[0].type.startsWith("video/"));
+    setSelectedSound("");
+    completeMediaSelection(
+      urls[0],
+      limited[0].name,
+      limited[0].type.startsWith("video/"),
+    );
+    setValidatingMedia(false);
   };
 
-  const handleCameraShutter = () => {
-    cameraFileInputRef.current?.click();
+  const handleGalleryPicked = (e: ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    e.target.value = "";
+    void handleSelectedFiles(files, "gallery");
+  };
+
+  const handleCameraPicked = (e: ChangeEvent<HTMLInputElement>, source: "camera-photo" | "camera-video") => {
+    const files = e.target.files;
+    e.target.value = "";
+    void handleSelectedFiles(files, source);
   };
 
   const handleSelectFormat = (fmt: MomentFormatConfig) => {
@@ -455,20 +592,29 @@ export function MomentSelectionFlow() {
       <input
         ref={galleryInputRef}
         type="file"
-        accept="image/*,video/mp4,video/quicktime,video/webm,audio/*"
+        accept="image/*,video/*"
         multiple
-        onChange={handleFilePicked}
-        onClick={(event) => event.stopPropagation()}
-        className="sr-only"
+        onChange={handleGalleryPicked}
+        aria-hidden="true"
+        className="pointer-events-none absolute h-px w-px opacity-0"
       />
       <input
-        ref={cameraFileInputRef}
+        ref={cameraPhotoInputRef}
         type="file"
-        accept="image/*,video/*"
+        accept="image/*"
         capture="environment"
-        onChange={handleFilePicked}
-        onClick={(event) => event.stopPropagation()}
-        className="sr-only"
+        onChange={(event) => handleCameraPicked(event, "camera-photo")}
+        aria-hidden="true"
+        className="pointer-events-none absolute h-px w-px opacity-0"
+      />
+      <input
+        ref={cameraVideoInputRef}
+        type="file"
+        accept="video/*"
+        capture="environment"
+        onChange={(event) => handleCameraPicked(event, "camera-video")}
+        aria-hidden="true"
+        className="pointer-events-none absolute h-px w-px opacity-0"
       />
         {/* ============================================================ */}
         {/* FLOW 9a: UNIFIED ROUTINE MOMENT FLOW (MORNING & EVENING)     */}
@@ -485,7 +631,7 @@ export function MomentSelectionFlow() {
               setSelectedFormat(null);
               setStep("formats");
             }}
-            onClose={close}
+            onClose={requestClose}
           />
         ) : null}
 
@@ -500,7 +646,7 @@ export function MomentSelectionFlow() {
               setSelectedFormat(null);
               setStep("formats");
             }}
-            onClose={close}
+            onClose={requestClose}
           />
         ) : null}
 
@@ -531,7 +677,7 @@ export function MomentSelectionFlow() {
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={close}
+                  onClick={requestClose}
                   aria-label="Close Moment Studio"
                   className="w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-[#3A020C] dark:text-[#F5F3F2] hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
                 >
@@ -662,9 +808,9 @@ export function MomentSelectionFlow() {
             </section>
 
             {/* Studio Body Cards */}
-            <div className="px-4 pb-6 pt-1 space-y-3 flex-1">
+            <div className="px-4 pb-6 pt-1 space-y-3 flex-1 min-w-0">
               {/* Primary Wine Card: Upload from your phone */}
-              <div className="rounded-[24px] bg-gradient-to-br from-[#6A081A] via-[#530513] to-[#2B030A] p-4 shadow-[0_12px_28px_rgba(74,4,16,0.28)] space-y-4 overflow-hidden relative">
+              <button\n                type="button"\n                onClick={() => galleryInputRef.current?.click()}\n                disabled={validatingMedia}\n                className="w-full text-left rounded-[24px] bg-gradient-to-br from-[#6A081A] via-[#530513] to-[#2B030A] p-4 shadow-[0_12px_28px_rgba(74,4,16,0.28)] space-y-4 overflow-hidden relative cursor-pointer disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tag)] focus-visible:ring-offset-2">\n                <span className="sr-only">Choose photos or videos from your gallery</span>
                 <div className="flex items-center justify-between gap-3">
                   <div className="space-y-1.5 min-w-0 flex-1">
                     <div className="w-9 h-9 rounded-[11px] bg-white/12 flex items-center justify-center text-white">
@@ -715,19 +861,29 @@ export function MomentSelectionFlow() {
                 {/* Inner Frosted Pill CTA: Choose from Gallery -> */}
                 <button
                   type="button"
-                  onClick={() => setUploadSheetOpen(true)}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    galleryInputRef.current?.click();
+                  }}
                   className="w-full min-h-[46px] rounded-full bg-gradient-to-b from-[#FFFFFF] to-[#F7ECEA] text-[#3A020C] text-[14px] font-bold inline-flex items-center justify-center gap-2 shadow-sm hover:brightness-98 active:scale-[0.99] transition-all cursor-pointer"
                 >
                   <span>Choose from Gallery</span>
                   <ArrowRight size={16} strokeWidth={2.3} />
                 </button>
-              </div>
+                {mediaNotice ? (
+                  <p role="status" className="rounded-[12px] bg-white/12 px-3 py-2 text-[12px] font-medium text-white">
+                    {mediaNotice}
+                  </p>
+                ) : null}
+              </button>
 
               {/* Camera Row */}
               <button
+                ref={cameraRowRef}
                 type="button"
                 onClick={() => setCameraOpen(true)}
-                className="w-full min-h-[68px] px-4 py-3 rounded-[20px] bg-[#FFFFFF] dark:bg-[#171012] border border-[#EFE6E5] dark:border-[#261C1F] hover:border-[#690719]/35 flex items-center gap-3.5 text-left transition-colors cursor-pointer shadow-[0_2px_8px_rgba(0,0,0,0.02)]"
+                disabled={validatingMedia}
+                className="w-full min-h-[56px] py-2.5 px-4 py-3 rounded-[20px] bg-[#FFFFFF] dark:bg-[#171012] border border-[#EFE6E5] dark:border-[#261C1F] hover:border-[#690719]/35 flex items-center gap-3.5 text-left transition-colors cursor-pointer shadow-[0_2px_8px_rgba(0,0,0,0.02)]"
               >
                 <span className="w-10 h-10 rounded-[12px] bg-[#FAF2F2] dark:bg-[#231418] text-[#4A0410] dark:text-[#E78796] flex items-center justify-center shrink-0">
                   <Camera size={20} strokeWidth={1.85} />
@@ -750,7 +906,8 @@ export function MomentSelectionFlow() {
               <button
                 type="button"
                 onClick={() => setDraftsOpen(true)}
-                className="w-full min-h-[62px] px-4 py-3 rounded-[20px] bg-[#FFFFFF] dark:bg-[#171012] border border-[#EFE6E5] dark:border-[#261C1F] hover:border-[#690719]/35 flex items-center gap-3.5 text-left transition-colors cursor-pointer shadow-[0_2px_8px_rgba(0,0,0,0.02)]"
+                disabled={validatingMedia}
+                className="w-full min-h-[56px] py-2.5 px-4 py-3 rounded-[20px] bg-[#FFFFFF] dark:bg-[#171012] border border-[#EFE6E5] dark:border-[#261C1F] hover:border-[#690719]/35 flex items-center gap-3.5 text-left transition-colors cursor-pointer shadow-[0_2px_8px_rgba(0,0,0,0.02)]"
               >
                 <span className="w-10 h-10 rounded-[12px] bg-[#FAF2F2] dark:bg-[#231418] text-[#4A0410] dark:text-[#E78796] flex items-center justify-center shrink-0">
                   <Folder size={20} strokeWidth={1.85} />
@@ -773,7 +930,8 @@ export function MomentSelectionFlow() {
               <button
                 type="button"
                 onClick={() => setStep("formats")}
-                className="w-full min-h-[54px] px-4 py-3 rounded-[20px] bg-[#F7ECEA] dark:bg-[#1E1316] border border-[#EBD6D8] dark:border-[#342026] hover:border-[#690719]/45 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
+                disabled={validatingMedia}
+                className="w-full min-h-[56px] py-2.5 px-4 py-3 rounded-[20px] bg-[#F7ECEA] dark:bg-[#1E1316] border border-[#EBD6D8] dark:border-[#342026] hover:border-[#690719]/45 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-9 h-9 rounded-full bg-[#690719] dark:bg-[#7A0B20] text-white flex items-center justify-center shrink-0">
@@ -1257,89 +1415,71 @@ export function MomentSelectionFlow() {
         {/* INTERACTIVE CAMERA CAPTURE OVERLAY                           */}
         {/* ============================================================ */}
         {cameraOpen ? (
-          <div className="absolute inset-0 z-40 bg-[#0A0506] text-white flex flex-col justify-between">
-            <SafeImage
-              src={
-                [imgMomentMorning, imgMomentGrwm, imgMomentStudio][
-                  cameraIndex % 3
-                ]
-              }
-              alt="Camera preview"
-              className="absolute inset-0 w-full h-full object-cover opacity-85"
-            />
+          <div
+            className="absolute inset-0 z-40 bg-black/48 backdrop-blur-[1.5px] flex items-end justify-center"
+            onClick={() => setCameraOpen(false)}
+            onTouchStart={(event) => {
+              cameraTouchStartYRef.current = event.touches[0]?.clientY ?? null;
+            }}
+            onTouchEnd={(event) => {
+              const start = cameraTouchStartYRef.current;
+              const end = event.changedTouches[0]?.clientY;
+              cameraTouchStartYRef.current = null;
+              if (start !== null && end !== undefined && end - start > 60) setCameraOpen(false);
+            }}
+          >
             <div
-              aria-hidden="true"
-              className="absolute inset-0 bg-gradient-to-b from-black/70 via-transparent to-black/85"
-            />
-
-            <div className="relative z-10 flex items-center justify-between p-4">
-              <button
-                type="button"
-                onClick={() => setCameraOpen(false)}
-                aria-label="Close camera"
-                className="w-10 h-10 rounded-full bg-black/45 flex items-center justify-center cursor-pointer"
-              >
-                <X size={20} />
-              </button>
-              <span className="px-3 py-1 rounded-full bg-black/50 text-[12px] font-semibold">
-                {cameraRecording ? "Recording…" : "Natural Light · Unfiltered"}
-              </span>
-              <button
-                type="button"
-                onClick={() => setCameraIndex((i) => i + 1)}
-                className="px-3 py-1.5 rounded-full bg-black/45 text-[12px] font-semibold cursor-pointer"
-              >
-                Flip
-              </button>
-            </div>
-
-            <div className="relative z-10 p-5 space-y-4">
-              <div className="flex items-center justify-center gap-3">
-                {(["photo", "video"] as const).map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => setCameraMode(m)}
-                    className={`px-4 py-1.5 rounded-full text-[12.5px] font-semibold capitalize cursor-pointer ${
-                      cameraMode === m
-                        ? "bg-white text-[#1B090C]"
-                        : "bg-black/40 text-white/75"
-                    }`}
-                  >
-                    {m}
-                  </button>
-                ))}
+              ref={cameraSheetRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Camera"
+              onClick={(event) => event.stopPropagation()}
+              className="w-full rounded-t-[24px] bg-[#FFF8F7] dark:bg-[#171012] border-t border-[#EFE2E1] dark:border-[#2D2024] px-5 pt-3 pb-6 shadow-2xl unmask-sheet-slide-up"
+            >
+              <div className="w-10 h-1 rounded-full bg-[#D8CACA] dark:bg-[#3A2B30] mx-auto mb-4" />
+              <div className="mb-4 text-center">
+                <h3 className="font-editorial text-[24px] font-bold text-[#2A040B] dark:text-[#F5F3F2]">Camera</h3>
               </div>
-
-              <div className="flex items-center justify-between px-4">
+              <div className="space-y-1.5">
                 <button
                   type="button"
-                  onClick={() => cameraFileInputRef.current?.click()}
-                  className="text-[12px] font-semibold text-white/85 underline cursor-pointer"
+                  data-camera-option
+                  onClick={() => {
+                    cameraPhotoInputRef.current?.click();
+                    setCameraOpen(false);
+                  }}
+                  className="w-full min-h-[56px] px-3 rounded-[16px] flex items-center gap-3 text-left hover:bg-[#F7ECEA] dark:hover:bg-[#241A1D] active:bg-[#F7ECEA] dark:active:bg-[#241A1D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tag)] focus-visible:ring-offset-2"
                 >
-                  Device camera
+                  <span className="w-10 h-10 rounded-[12px] bg-[#FAF2F2] dark:bg-[#231418] text-[#4A0410] dark:text-[#E78796] flex items-center justify-center shrink-0"><Camera size={20} /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] font-bold text-[#1B090C] dark:text-[#F5F3F2]">Take a photo</span>
+                    <span className="block text-[12px] text-[#6B5B5E] dark:text-[#A8A1A2]">Use your camera</span>
+                  </span>
+                  <ChevronRight size={18} className="text-[#4A0410] dark:text-[#D1687A] shrink-0" />
                 </button>
-
                 <button
                   type="button"
-                  onClick={handleCameraShutter}
-                  aria-label={cameraMode === "video" ? "Record video" : "Take photo"}
-                  className={`w-[70px] h-[70px] rounded-full border-4 border-white flex items-center justify-center cursor-pointer transition-transform active:scale-95 ${
-                    cameraRecording ? "bg-[#B31D38]/30" : "bg-transparent"
-                  }`}
+                  onClick={() => {
+                    cameraVideoInputRef.current?.click();
+                    setCameraOpen(false);
+                  }}
+                  className="w-full min-h-[56px] px-3 rounded-[16px] flex items-center gap-3 text-left hover:bg-[#F7ECEA] dark:hover:bg-[#241A1D] active:bg-[#F7ECEA] dark:active:bg-[#241A1D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tag)] focus-visible:ring-offset-2"
                 >
-                  <span
-                    className={`transition-all ${
-                      cameraRecording
-                        ? "w-6 h-6 rounded-[6px] bg-[#E11D48]"
-                        : cameraMode === "video"
-                          ? "w-12 h-12 rounded-full bg-[#B31D38]"
-                          : "w-12 h-12 rounded-full bg-white"
-                    }`}
-                  />
+                  <span className="w-10 h-10 rounded-[12px] bg-[#FAF2F2] dark:bg-[#231418] text-[#4A0410] dark:text-[#E78796] flex items-center justify-center shrink-0"><Video size={20} /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] font-bold text-[#1B090C] dark:text-[#F5F3F2]">Record a video</span>
+                    <span className="block text-[12px] text-[#6B5B5E] dark:text-[#A8A1A2]">Use your camera</span>
+                  </span>
+                  <ChevronRight size={18} className="text-[#4A0410] dark:text-[#D1687A] shrink-0" />
                 </button>
-
-                <span className="w-[74px]" />
+                <p className="camera-desktop-helper px-3 pt-1 text-center text-[12px] text-[#6B5B5E] dark:text-[#A8A1A2]">Your device will ask you to choose a file.</p>
+                <button
+                  type="button"
+                  onClick={() => setCameraOpen(false)}
+                  className="w-full min-h-[56px] mt-1 rounded-[16px] text-[15px] font-semibold text-[#690719] dark:text-[#D1687A] hover:bg-[#F7ECEA] dark:hover:bg-[#241A1D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tag)] focus-visible:ring-offset-2"
+                >
+                  Cancel
+                </button>
               </div>
             </div>
           </div>
@@ -1428,6 +1568,31 @@ export function MomentSelectionFlow() {
               </div>
             </div>
           </div>
+        ) : null}
+
+        {discardConfirmOpen ? (
+          <ConfirmSheet
+            title="Discard this Moment?"
+            body="Your selected media or caption has not been saved."
+            onClose={() => setDiscardConfirmOpen(false)}
+          >
+            <div className="flex gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setDiscardConfirmOpen(false)}
+                className="flex-1 min-h-[44px] rounded-full border border-[#EAE0DF] dark:border-[#2C2023] text-[14px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tag)] focus-visible:ring-offset-2"
+              >
+                Keep editing
+              </button>
+              <button
+                type="button"
+                onClick={discardAndClose}
+                className="flex-1 min-h-[44px] rounded-full bg-[#8B1E2B] text-white text-[14px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tag)] focus-visible:ring-offset-2"
+              >
+                Discard
+              </button>
+            </div>
+          </ConfirmSheet>
         ) : null}
       </div>
     </div>
