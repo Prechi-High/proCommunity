@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Camera, CircleStop, Image as ImageIcon, RefreshCw, Video, X } from "lucide-react";
+import { Camera, Image as ImageIcon, RefreshCw, Video, X } from "lucide-react";
 
 type CaptureMode = "photo" | "video";
 
@@ -8,6 +8,7 @@ interface LiveCameraCaptureProps {
   onModeChange: (mode: CaptureMode) => void;
   onCapture: (file: File) => void;
   onClose: () => void;
+  onFallback: () => void;
   title?: string;
 }
 
@@ -16,6 +17,7 @@ export function LiveCameraCapture({
   onModeChange,
   onCapture,
   onClose,
+  onFallback,
   title = "Create a Moment",
 }: LiveCameraCaptureProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -29,6 +31,7 @@ export function LiveCameraCapture({
   const [ready, setReady] = useState(false);
   const [recording, setRecording] = useState(false);
   const [elapsed, setElapsed] = useState(0);
+  const mountedRef = useRef(true);
 
   const stopStream = useCallback(() => {
     streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -84,8 +87,10 @@ export function LiveCameraCapture({
   }, [facingMode, mode, stopStream]);
 
   useEffect(() => {
+    mountedRef.current = true;
     void startCamera();
     return () => {
+      mountedRef.current = false;
       if (timerRef.current !== null) window.clearInterval(timerRef.current);
       if (recorderRef.current?.state === "recording") recorderRef.current.stop();
       stopStream();
@@ -143,6 +148,7 @@ export function LiveCameraCapture({
       recorder.onstop = () => {
         const type = recorder.mimeType || "video/webm";
         const blob = new Blob(chunksRef.current, { type });
+        if (!mountedRef.current) return;
         onCapture(new File([blob], `unmask-moment-${Date.now()}.webm`, { type }));
         chunksRef.current = [];
       };
@@ -191,7 +197,7 @@ export function LiveCameraCapture({
             <p className="text-[13px] leading-snug text-white/85">{error}</p>
             <div className="mt-3 flex gap-2">
               <button type="button" onClick={() => void startCamera()} className="flex-1 min-h-10 rounded-full bg-white text-[#1B090C] text-[13px] font-semibold">Retry</button>
-              <button type="button" onClick={onClose} className="flex-1 min-h-10 rounded-full bg-white/10 border border-white/15 text-[13px] font-semibold">Choose from Device</button>
+              <button type="button" onClick={onFallback} className="flex-1 min-h-10 rounded-full bg-white/10 border border-white/15 text-[13px] font-semibold">Choose from Device</button>
             </div>
           </div>
         ) : null}
