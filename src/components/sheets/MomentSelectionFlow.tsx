@@ -1471,6 +1471,12 @@ export function MomentSelectionFlow() {
             onModeChange={setCameraMode}
             onCapture={(file) => void handleSelectedFiles([file], cameraMode === "photo" ? "camera-photo" : "camera-video")}
             onClose={() => setCameraOpen(false)}
+            onFallback={() => {
+              setCameraOpen(false);
+              window.setTimeout(() => {
+                (cameraMode === "photo" ? cameraPhotoInputRef : cameraVideoInputRef).current?.click();
+              }, 0);
+            }}
             title={selectedFormat?.title || "Create a Moment"}
           />
         ) : null}
