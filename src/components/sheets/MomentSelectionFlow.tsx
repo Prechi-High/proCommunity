@@ -199,6 +199,7 @@ export function MomentSelectionFlow() {
   const [highlightedFormatId, setHighlightedFormatId] = useState<MomentFormatId | null>(null);
   const [selectedMedia, setSelectedMedia] = useState<string>("");
   const [selectedMediaLabel, setSelectedMediaLabel] = useState<string>("");
+  const [selectedMediaFiles, setSelectedMediaFiles] = useState<File[]>([]);
   const [selectedIsVideo, setSelectedIsVideo] = useState(false);
   const [selectedSlides, setSelectedSlides] = useState<string[]>([]);
   const [selectedSound, setSelectedSound] = useState<string>("");
@@ -213,6 +214,8 @@ export function MomentSelectionFlow() {
   const [activeDraftId, setActiveDraftId] = useState<string | undefined>(undefined);
 
   const [validatingMedia, setValidatingMedia] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [publishError, setPublishError] = useState<string | null>(null);
   const [mediaNotice, setMediaNotice] = useState<string | null>(null);
   const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
 
@@ -268,6 +271,7 @@ export function MomentSelectionFlow() {
     setHighlightedFormatId(formatFromBeat(initialBeat)?.id ?? null);
     setSelectedMedia("");
     setSelectedMediaLabel("");
+    setSelectedMediaFiles([]);
     setSelectedIsVideo(false);
     setSelectedSlides([]);
     setSelectedSound("");
@@ -279,6 +283,8 @@ export function MomentSelectionFlow() {
     setActiveDraftId(undefined);
     setCaption("");
     setValidatingMedia(false);
+    setPublishing(false);
+    setPublishError(null);
     setMediaNotice(null);
     setDiscardConfirmOpen(false);
     setProductId("");
@@ -396,8 +402,10 @@ export function MomentSelectionFlow() {
     revokeSelectedMedia();
     setSelectedMedia("");
     setSelectedMediaLabel("");
+    setSelectedMediaFiles([]);
     setSelectedIsVideo(false);
     setSelectedSlides([]);
+    setPublishError(null);
   };
 
   const requestClose = () => {
@@ -425,11 +433,14 @@ export function MomentSelectionFlow() {
     label: string,
     isVideo = false,
     revokePrevious = true,
+    files: File[] = [],
   ) => {
     if (revokePrevious) revokeSelectedMedia();
     setSelectedMedia(mediaUrl);
     setSelectedMediaLabel(label);
+    setSelectedMediaFiles(files);
     setSelectedIsVideo(isVideo);
+    setPublishError(null);
     setUploadSheetOpen(false);
     setCameraOpen(false);
     setDraftsOpen(false);
@@ -517,6 +528,7 @@ export function MomentSelectionFlow() {
       limited[0].name,
       limited[0].type.startsWith("video/"),
       false,
+      limited,
     );
     setValidatingMedia(false);
   };
@@ -562,6 +574,7 @@ export function MomentSelectionFlow() {
     setSelectedFormat(fmt);
     setSelectedMedia(draft.media);
     setSelectedMediaLabel(draft.title);
+    setSelectedMediaFiles([]);
     setSelectedIsVideo(false);
     setCaption(draft.caption);
     setProductId(draft.productId || "");
@@ -587,26 +600,41 @@ export function MomentSelectionFlow() {
     });
   };
 
-  const handlePublish = (e: React.FormEvent) => {
+  const handlePublish = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!caption.trim()) return;
+    e.stopPropagation();
+    if (publishing || !caption.trim()) return;
     const fmt = selectedFormat ?? MOMENT_FORMATS[0];
     if (!selectedMedia && !selectedSound) return;
-    publishMoment({
-      caption: caption.trim(),
-      momentBeat: fmt.beat,
-      media: selectedMedia || selectedSound,
-      slides: selectedSlides,
-      sound: selectedSound || undefined,
-      productId: productId || undefined,
-      routineId: routineId || undefined,
-      journeyId: journeyId || undefined,
-      circleId: circleId || undefined,
-      skinType: skinType.trim() || "Combination",
-      timeline: timeline.trim() || "Day 1",
-      kind: fmt.kind,
-      draftId: activeDraftId,
-    });
+
+    setPublishing(true);
+    setPublishError(null);
+    try {
+      await publishMoment({
+        caption: caption.trim(),
+        momentBeat: fmt.beat,
+        media: selectedMedia || selectedSound,
+        slides: selectedSlides,
+        sound: selectedSound || undefined,
+        productId: productId || undefined,
+        routineId: routineId || undefined,
+        journeyId: journeyId || undefined,
+        circleId: circleId || undefined,
+        skinType: skinType.trim() || "Combination",
+        timeline: timeline.trim() || "Day 1",
+        kind: fmt.kind,
+        draftId: activeDraftId,
+        mediaFiles: selectedMediaFiles.length ? selectedMediaFiles : undefined,
+      });
+    } catch (error) {
+      setPublishError(
+        error instanceof Error && error.message
+          ? error.message
+          : "We couldn't publish this Moment. Please try again.",
+      );
+    } finally {
+      setPublishing(false);
+    }
   };
 
   const activeCircle = circles.find((c) => c.id === circleId);
@@ -1234,7 +1262,7 @@ export function MomentSelectionFlow() {
               </button>
             </header>
 
-            <form onSubmit={handlePublish} className="flex-1 min-h-0 flex flex-col">
+            <form onSubmit={handlePublish} onClick={(e) => e.stopPropagation()} className="flex-1 min-h-0 flex flex-col">
               <div className="flex items-start gap-3 px-4 sm:px-6 pt-2">
                 <SafeImage
                   src={profile.avatarUrl}
@@ -1258,6 +1286,11 @@ export function MomentSelectionFlow() {
                       target.style.height = Math.min(target.scrollHeight, window.innerHeight * 0.42) + "px";
                     }}
                   />
+                  {publishError ? (
+                    <div role="alert" className="mt-3 rounded-[12px] border border-red-400/30 bg-red-500/10 px-3 py-2 text-[12px] leading-5 text-red-100">
+                      {publishError}
+                    </div>
+                  ) : null}
                   {selectedMedia ? (
                     <div className="relative mt-3 max-w-[320px] overflow-hidden rounded-[14px] border border-white/15">
                       {selectedIsVideo ? (
@@ -1296,8 +1329,20 @@ export function MomentSelectionFlow() {
                   {audienceScope === "everyone" ? <Globe2 size={17} /> : <Lock size={17} />}
                 </button>
                 <div className="flex-1" />
-                <button type="submit" disabled={!caption.trim()} className="min-w-[76px] h-[34px] px-4 rounded-full bg-white text-black text-[13px] font-semibold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-white/90 cursor-pointer">
-                  Post
+                <button
+                  type="submit"
+                  disabled={publishing || !caption.trim()}
+                  aria-busy={publishing}
+                  className="min-w-[92px] h-[34px] px-4 rounded-full bg-white text-black text-[13px] font-semibold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-white/90 cursor-pointer inline-flex items-center justify-center gap-2"
+                >
+                  {publishing ? (
+                    <>
+                      <span className="w-3.5 h-3.5 rounded-full border-2 border-black/30 border-t-black animate-spin" aria-hidden="true" />
+                      Posting…
+                    </>
+                  ) : (
+                    "Post"
+                  )}
                 </button>
               </div>
 
