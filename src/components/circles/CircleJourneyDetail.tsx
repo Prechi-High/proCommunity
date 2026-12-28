@@ -563,149 +563,62 @@ export function CircleJourneyDetail(props: Props) {
         </div>
       ) : (
         <>
-          {/* Hero Header (Screen 1) */}
-          <div className="relative overflow-hidden px-4 pb-4 pt-4">
+          {/* Journey home header — matched to the provided Journey reference */}
+          <div className="relative min-h-[304px] overflow-hidden px-4 pb-5 pt-4">
             {cover ? (
-              <img
-                src={cover}
-                alt=""
-                className="pointer-events-none absolute right-0 top-0 h-full w-3/4 object-cover object-center opacity-80"
-              />
+              <img src={cover} alt="" className="pointer-events-none absolute right-0 top-0 h-[304px] w-[67%] object-cover object-center opacity-95" />
             ) : null}
-            <div
-              className="pointer-events-none absolute inset-0"
-              style={{
-                background:
-                  "linear-gradient(to right, #1B050B 18%, rgba(27,5,11,0.72) 55%, rgba(27,5,11,0.25) 100%), linear-gradient(to top, #1B050B 0%, rgba(27,5,11,0.1) 45%, rgba(27,5,11,0.5) 100%)",
-              }}
-            />
+            <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,#1B050B_12%,rgba(27,5,11,0.92)_36%,rgba(27,5,11,0.58)_62%,rgba(27,5,11,0.08)_100%)]" />
+            <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(27,5,11,0.35)_0%,rgba(27,5,11,0.04)_45%,#1B050B_100%)]" />
 
-            {/* Top Nav */}
             <div className="relative z-10 flex items-center justify-between">
-              <button
-                type="button"
-                aria-label="Back"
-                onClick={props.onClose}
-                className="flex h-9 w-9 items-center justify-center rounded-full text-[26px] text-white"
-              >
-                ‹
-              </button>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  aria-label="Notifications"
-                  onClick={() => setNotifyActive((v) => !v)}
-                  className={`flex h-9 w-9 items-center justify-center rounded-full transition ${
-                    notifyActive ? "bg-[#E22C69] text-white" : "text-white/90 hover:bg-white/10"
-                  }`}
-                >
-                  <Bell size={19} />
+              <button type="button" aria-label="Back" onClick={props.onClose} className="flex h-10 w-10 items-center justify-center rounded-full text-[31px] font-light leading-none text-white/95">‹</button>
+              <div className="flex items-center gap-1">
+                <button type="button" aria-label="Notifications" onClick={() => setNotifyActive((v) => !v)} className={`flex h-10 w-10 items-center justify-center rounded-full transition ${notifyActive ? "bg-[#E22C69] text-white" : "text-white/95"}`}>
+                  <Bell size={21} strokeWidth={2} />
                 </button>
-                <button
-                  type="button"
-                  aria-label="More options"
-                  onClick={() => setMoreMenuOpen(true)}
-                  className="flex h-9 w-9 items-center justify-center rounded-full text-white/90 hover:bg-white/10"
-                >
-                  <MoreHorizontal size={20} />
+                <button type="button" aria-label="More options" onClick={() => setMoreMenuOpen(true)} className="flex h-10 w-10 items-center justify-center rounded-full text-white/95">
+                  <MoreHorizontal size={22} strokeWidth={2.2} />
                 </button>
               </div>
             </div>
 
-            {/* Hero Copy */}
-            <div className="relative z-10 mt-5">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#461524]/85 px-3 py-1 text-[11px] font-semibold text-white/95">
-                <BarChart3 size={12} />
+            <div className="relative z-10 mt-8 max-w-[66%]">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F6B4C8]/45 bg-[#5A1A2D]/80 px-3 py-1.5 text-[12px] font-semibold text-white shadow-sm backdrop-blur-sm">
+                <BarChart3 size={13} />
                 Journey · {journey.status === "active" ? "Ongoing" : journey.status}
               </span>
-
-              <h1 className="mt-2.5 text-[26px] font-bold leading-tight tracking-tight">{journey.title}</h1>
-
+              <h1 className="mt-3 text-[30px] font-extrabold leading-[1.05] tracking-[-0.7px] text-white">{journey.title}</h1>
               {journey.description || journey.goal ? (
-                <p className="mt-1.5 max-w-[29ch] text-[13px] leading-snug text-white/85">
-                  {journey.description || journey.goal} ✨
-                </p>
+                <p className="mt-2 max-w-[31ch] text-[15px] font-medium leading-[1.35] text-white/90">{journey.description || journey.goal} ✨</p>
               ) : null}
-
-              <div className="mt-3 flex items-center gap-2">
+              <div className="mt-4 flex items-center gap-2.5">
                 <span className="flex items-center">
                   {(detail?.people ?? []).slice(0, 3).map((person, index) => (
-                    <span
-                      key={person.userId}
-                      className="flex h-7 w-7 items-center justify-center overflow-hidden rounded-full border border-white/80 bg-[#690719] text-[10px] font-bold"
-                      style={{ marginLeft: index === 0 ? 0 : -8 }}
-                    >
-                      {faces[person.userId] ? (
-                        <img src={faces[person.userId] ?? ""} alt="" className="h-full w-full object-cover" />
-                      ) : (
-                        nameOf(person.userId).charAt(0).toUpperCase()
-                      )}
+                    <span key={person.userId} className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 border-[#FFF2F5] bg-[#690719] text-[11px] font-bold shadow-sm" style={{ marginLeft: index === 0 ? 0 : -9 }}>
+                      {faces[person.userId] ? <img src={faces[person.userId] ?? ""} alt="" className="h-full w-full object-cover" /> : nameOf(person.userId).charAt(0).toUpperCase()}
                     </span>
                   ))}
                 </span>
-                <span className="text-[12px] font-medium text-white/90">
-                  {participantsCount.toLocaleString()} {participantsCount === 1 ? "participant" : "participants"}
-                </span>
+                <span className="text-[14px] font-semibold text-white/95">{participantsCount.toLocaleString()} {participantsCount === 1 ? "participant" : "participants"}</span>
               </div>
             </div>
           </div>
 
-          <div className="space-y-3 px-4 pb-10">
-            {/* 4-Column Stats Bar */}
-            <div className="grid grid-cols-4 divide-x divide-white/12 rounded-2xl border border-white/15 bg-[#330D19]/90 py-2.5">
-              <div className="flex items-center justify-center gap-1.5 px-1.5">
-                <Calendar size={15} className="shrink-0 text-white/80" />
-                <span className="text-[11px] font-semibold leading-tight">{dayLabel}</span>
-              </div>
-              <div className="flex items-center justify-center gap-1.5 px-1.5">
-                <Users size={15} className="shrink-0 text-white/80" />
-                <div className="leading-tight">
-                  <p className="text-[11px] font-bold tabular-nums">{participantsCount.toLocaleString()}</p>
-                  <p className="text-[9px] text-white/70">participating</p>
-                </div>
-              </div>
-              <div className="flex items-center justify-center gap-1.5 px-1.5">
-                <CheckCircle2 size={15} className="shrink-0 text-white/80" />
-                <div className="leading-tight">
-                  <p className="text-[11px] font-bold tabular-nums">{trackedTodayCount.toLocaleString()}</p>
-                  <p className="text-[9px] text-white/70">tracked today</p>
-                </div>
-              </div>
-              <div className="flex items-center justify-center gap-1.5 px-1.5">
-                <BarChart3 size={15} className="shrink-0 text-white/80" />
-                <div className="leading-tight">
-                  <p className="text-[11px] font-bold tabular-nums">{avgConsistency}</p>
-                  <p className="text-[9px] text-white/70">avg. consistency</p>
-                </div>
-              </div>
+          <div className="space-y-3 px-4 pb-4">
+            {/* Community stats */}
+            <div className="grid grid-cols-4 overflow-hidden rounded-[22px] border border-[#E99AAF]/45 bg-[#5A1A2D]/80 py-3.5 shadow-[0_8px_28px_rgba(0,0,0,0.18)] backdrop-blur-sm">
+              <div className="flex items-center justify-center gap-2 border-r border-[#F4B6C8]/25 px-2"><Calendar size={20} className="shrink-0 text-white/90" strokeWidth={1.8} /><span className="text-[12px] font-semibold leading-[1.05] text-white">{dayLabel}</span></div>
+              <div className="flex items-center justify-center gap-2 border-r border-[#F4B6C8]/25 px-2"><Users size={20} className="shrink-0 text-white/90" strokeWidth={1.8} /><div className="leading-tight"><p className="text-[13px] font-bold tabular-nums text-white">{participantsCount.toLocaleString()}</p><p className="text-[10px] text-white/75">participating</p></div></div>
+              <div className="flex items-center justify-center gap-2 border-r border-[#F4B6C8]/25 px-2"><CheckCircle2 size={20} className="shrink-0 text-white/90" strokeWidth={1.8} /><div className="leading-tight"><p className="text-[13px] font-bold tabular-nums text-white">{trackedTodayCount.toLocaleString()}</p><p className="text-[10px] text-white/75">tracked today</p></div></div>
+              <div className="flex items-center justify-center gap-2 px-2"><BarChart3 size={20} className="shrink-0 text-white/90" strokeWidth={1.8} /><div className="leading-tight"><p className="text-[13px] font-bold tabular-nums text-white">{avgConsistency}</p><p className="text-[10px] text-white/75">avg. consistency</p></div></div>
             </div>
 
-            {/* 3 Action Pills */}
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleDoRoutine}
-                className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#E22C69] to-[#FF2E7E] px-3 text-[12px] font-bold text-white shadow-[0_4px_16px_rgba(226,44,105,0.4)]"
-              >
-                <Play size={13} fill="currentColor" />
-                <span className="truncate">{trackedRoutineId ? "Do Today's Routine" : "Set Up Routine"}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setSubScreen("routine")}
-                className="flex h-10 items-center justify-center gap-1.5 rounded-full border border-white/20 bg-[#2C0A14] px-3 text-[12px] font-semibold text-white hover:bg-[#3A111D]"
-              >
-                <Layers size={14} />
-                <span>My Routine</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setProgressSheetOpen(true)}
-                className="flex h-10 items-center justify-center gap-1.5 rounded-full border border-white/20 bg-[#2C0A14] px-3 text-[12px] font-semibold text-white hover:bg-[#3A111D]"
-              >
-                <BarChart3 size={14} />
-                <span>My Progress</span>
-              </button>
+            {/* Journey actions */}
+            <div className="flex items-center gap-2.5">
+              <button type="button" onClick={handleDoRoutine} className="flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#FF2E7E] to-[#F01F68] px-4 text-[14px] font-bold text-white shadow-[0_7px_20px_rgba(226,44,105,0.38)]"><Play size={15} fill="currentColor" /><span className="truncate">{trackedRoutineId ? "Do Today's Routine" : "Set Up Routine"}</span></button>
+              <button type="button" onClick={() => setSubScreen("routine")} className="flex h-12 shrink-0 items-center justify-center gap-2 rounded-full border border-[#E99AAF]/45 bg-[#3A111D] px-4 text-[13px] font-semibold text-white"><Layers size={17} /><span>My Routine</span></button>
+              <button type="button" onClick={() => setProgressSheetOpen(true)} className="flex h-12 shrink-0 items-center justify-center gap-2 rounded-full border border-[#E99AAF]/45 bg-[#3A111D] px-4 text-[13px] font-semibold text-white"><BarChart3 size={17} /><span>My Progress</span></button>
             </div>
 
             {/* Inline Composer Bar */}
