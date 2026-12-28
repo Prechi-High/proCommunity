@@ -408,9 +408,35 @@ select {
   font: inherit;
 }
 
+button,
+a,
+[role="button"] {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+button:disabled,
+[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+input,
+textarea,
+select {
+  min-width: 0;
+}
+
+textarea {
+  field-sizing: content;
+}
+
 img,
 video {
   max-width: 100%;
+}
+
+body {
+  overscroll-behavior-x: none;
 }
 
 ::selection {
