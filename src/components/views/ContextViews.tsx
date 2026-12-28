@@ -4680,7 +4680,7 @@ export function ContextViewRenderer({ view }: { view: ContextView }) {
       return <MomentDetailView key={view.id} id={view.id} />;
     case "circle":
       return isUuidId(view.id) ? (
-        <CircleHome key={view.id} circleId={view.id} />
+        <CircleHome key={view.id} circleId={view.id} initialPostId={view.postId} />
       ) : (
         <CircleDetailView key={view.id} id={view.id} />
       );

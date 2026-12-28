@@ -53,3 +53,14 @@ test("CircleHome updates reactions optimistically and rolls back on error", () =
   assert.match(home, /const wasOn = mine\.has\(type\)/);
   assert.match(home, /Roll back optimistic state/);
 });
+
+test("clicking a bookmarked circle post navigates with postId, scrolls to it, and highlights it", () => {
+  const profile = fs.readFileSync(path.join(root, "src/pages/ProfilePage.tsx"), "utf8");
+  assert.match(profile, /navigateContext\(\{\s*type:\s*"circle",\s*id:\s*post\.circleId,\s*postId:\s*post\.id\s*\}\)/);
+
+  const home = fs.readFileSync(path.join(root, "src/components/circles/CircleHome.tsx"), "utf8");
+  assert.match(home, /initialPostId/);
+  assert.match(home, /scrollIntoView\(\{\s*behavior:\s*"smooth",\s*block:\s*"center"\s*\}\)/);
+  assert.match(home, /setHighlightedPostId/);
+  assert.match(home, /ring-2 ring-\[#FF4FA0\]/);
+});

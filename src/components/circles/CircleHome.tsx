@@ -108,7 +108,7 @@ function momentLabel(moment: CircleMoment, ownerId: string) {
   return moment.authorName.split(" ")[0] || "Moment";
 }
 
-export function CircleHome({ circleId }: { circleId: string }) {
+export function CircleHome({ circleId, initialPostId }: { circleId: string; initialPostId?: string }) {
   const popContext = useNavigationStore((s) => s.popTabContext);
   const navigateContext = useUnmaskStore((s) => s.navigateContext);
   const selectTab = useNavigationStore((s) => s.selectTab);
@@ -136,6 +136,8 @@ export function CircleHome({ circleId }: { circleId: string }) {
   const [filter, setFilter] = useState<FeedFilter>("all");
   const [feedLimit, setFeedLimit] = useState(FEED_PAGE);
   const [focusId, setFocusId] = useState<string | null>(null);
+  const [highlightedPostId, setHighlightedPostId] = useState<string | null>(initialPostId ?? null);
+  const scrolledPostRef = useRef<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -529,6 +531,42 @@ export function CircleHome({ circleId }: { circleId: string }) {
   const journeySlides = [...currentJourneys, ...pastJourneys];
   const watching = view?.kind === "watch" ? moments.find((moment) => moment.id === view.id) : null;
 
+  useEffect(() => {
+    if (!initialPostId) return;
+    setFilter("all");
+    setHighlightedPostId(initialPostId);
+    scrolledPostRef.current = null;
+  }, [initialPostId]);
+
+  useEffect(() => {
+    if (!initialPostId || loading || scrolledPostRef.current === initialPostId) return;
+    const inFeed = feed.some((entry) =>
+      entry.kind === "moment" ? entry.moment.id === initialPostId : entry.item.id === initialPostId,
+    );
+    if (!inFeed) {
+      if (hasOlder && feedLimit < 200) {
+        setFeedLimit((limit) => limit + FEED_PAGE * 2);
+      }
+      return;
+    }
+
+    const rafId = window.requestAnimationFrame(() => {
+      const el = document.getElementById(`circle-post-${initialPostId}`);
+      if (!el) return;
+      scrolledPostRef.current = initialPostId;
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+
+    const timer = window.setTimeout(() => {
+      setHighlightedPostId((curr) => (curr === initialPostId ? null : curr));
+    }, 3500);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(timer);
+    };
+  }, [initialPostId, loading, feed, hasOlder, feedLimit]);
+
   if (loading) {
     return (
       <div className="mx-auto min-h-[100dvh] max-w-[480px] space-y-3 bg-[#2A0A1A] p-4">
@@ -549,7 +587,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
     );
   }
 
-  if (!entered && !view) {
+  if (!entered && !view && !initialPostId) {
     return (
       <CircleEnter
         circle={circle}
@@ -933,6 +971,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
                           attachedJourney={resolveJourneyCard(m.circle_journey_id ?? null, m.journey_id ?? null)}
                           attachedRoutine={resolveRoutineCard(m.routine_id ?? null)}
                           canSuggest={canManage}
+                          highlighted={highlightedPostId === m.id}
                           onOpen={() => openView(circleId, { kind: "watch", id: m.id })}
                           onOpenJourney={(id) => openView(circleId, { kind: "journey", id })}
                           onOpenRoutine={(routine) => {
@@ -957,6 +996,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
                         attachedRoutine={resolveRoutineCard(item.routineId, item.id)}
                         canSuggest={canManage}
                         contentId={item.id}
+                        highlighted={highlightedPostId === item.id}
                         onOpen={() => setFocusId(item.id)}
                         onOpenJourney={(id) => openView(circleId, { kind: "journey", id })}
                         onOpenRoutine={(routine) => {
@@ -1315,6 +1355,7 @@ function FeedPost({
   attachedJourney,
   attachedRoutine,
   canSuggest,
+  highlighted,
   onOpen,
   onOpenJourney,
   onOpenRoutine,
@@ -1332,20 +1373,27 @@ function FeedPost({
   attachedJourney?: AttachedJourneyCard | null;
   attachedRoutine?: AttachedRoutineCard | null;
   canSuggest?: boolean;
+  highlighted?: boolean;
   onOpen: () => void;
   onOpenJourney: (id: string) => void;
   onOpenRoutine?: (routine: AttachedRoutineCard) => void;
 }) {
   const openProfile = useNavigationStore((s) => s.openProfile);
   const first = media[0];
+  const postDomId = contentId ?? momentId;
   const handleOpenProfile = (event: React.MouseEvent) => {
     event.stopPropagation();
     if (authorId) openProfile(authorId);
   };
   return (
     <article
+      id={postDomId ? `circle-post-${postDomId}` : undefined}
       onClick={onOpen}
-      className="flex cursor-pointer gap-3 border-b border-white/10 px-1 py-4 text-white"
+      className={`flex cursor-pointer gap-3 border-b border-white/10 px-2 py-4 text-white transition-all duration-500 ${
+        highlighted
+          ? "rounded-[18px] bg-[#FF4FA0]/15 ring-2 ring-[#FF4FA0] shadow-[0_0_24px_rgba(255,79,160,0.35)]"
+          : ""
+      }`}
     >
       <div className="shrink-0 pt-0.5">
         <button

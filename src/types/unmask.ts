@@ -10,7 +10,7 @@ export type ContextView =
   | { type: "post"; id: string }
   | { type: "journey"; id: string }
   | { type: "moment"; id: string }
-  | { type: "circle"; id: string }
+  | { type: "circle"; id: string; postId?: string }
   | { type: "session"; id: string }
   | { type: "creator"; id: string }
   | { type: "brand"; id: string }

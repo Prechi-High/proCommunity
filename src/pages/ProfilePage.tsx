@@ -2323,7 +2323,7 @@ export function CreatorProfileExperience({
                           type="button"
                           onClick={() => {
                             setSavedSheetOpen(false);
-                            navigateContext({ type: "circle", id: post.circleId });
+                            navigateContext({ type: "circle", id: post.circleId, postId: post.id });
                           }}
                           className="flex min-w-0 flex-1 items-start gap-3 text-left cursor-pointer"
                         >
