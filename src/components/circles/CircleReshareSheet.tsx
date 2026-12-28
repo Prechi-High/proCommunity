@@ -31,6 +31,8 @@ export function CircleReshareSheet({
   const [progress, setProgress] = useState<number | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [preparedFile, setPreparedFile] = useState<File | null>(null);
+  const [pendingShare, setPendingShare] = useState<{ platform: "whatsapp" | "instagram" | "tiktok" | "more"; file: File } | null>(null);
 
   const shareUrl = target.momentId
     ? `${window.location.origin}/moment/${target.momentId}`
@@ -46,6 +48,15 @@ export function CircleReshareSheet({
   const snippet = target.body.trim().slice(0, 140);
   const shareText = `${snippet ? `${snippet}\n\n` : `${target.authorName} on Unmask\n\n`}Watch on Unmask: ${shareUrl}`;
 
+  // Pre-prepare branded image on open so tapping any share button calls navigator.share synchronously.
+  useState(() => {
+    if (target.mediaUrl && target.mediaType !== "video") {
+      void createBrandedImageFile(target.mediaUrl, shareUrl)
+        .then((file) => setPreparedFile(file))
+        .catch(() => undefined);
+    }
+  });
+
   const copyLink = async (note?: string) => {
     try {
       await navigator.clipboard?.writeText(shareText);
@@ -57,21 +68,65 @@ export function CircleReshareSheet({
     }
   };
 
+  const invokeShareWithFile = async (platform: "whatsapp" | "instagram" | "tiktok" | "more", file: File) => {
+    try {
+      await navigator.share({
+        files: [file],
+        title: `${target.authorName} on Unmask`,
+        text: shareText,
+        url: shareUrl,
+      });
+      setPendingShare(null);
+      setStatus(
+        platform === "whatsapp"
+          ? "Shared as a playable video with the Unmask logo and link."
+          : "Shared with the Unmask logo and link.",
+      );
+      return true;
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        setPendingShare(null);
+        setStatus(null);
+        return true;
+      }
+      if (err instanceof DOMException && err.name === "NotAllowedError") {
+        // User gesture expired during async video encoding; show a 1-tap button so the next tap is synchronous.
+        setPendingShare({ platform, file });
+        setStatus("Your branded video is ready. Tap below to open the share sheet.");
+        return true;
+      }
+      throw err;
+    }
+  };
+
   const handleExternalShare = async (platform: "whatsapp" | "instagram" | "tiktok" | "more") => {
     setBusyPlatform(platform);
     setProgress(null);
     setStatus(null);
+    setPendingShare(null);
 
     try {
-      let brandedFile: File | null = null;
-      if (target.mediaUrl && target.mediaType === "video") {
-        setStatus("Preparing Unmask-branded video...");
-        brandedFile = await createBrandedVideoFile(target.mediaUrl, shareUrl, (pct) => {
-          setProgress(pct);
-        });
-      } else if (target.mediaUrl) {
-        setStatus("Adding Unmask logo...");
-        brandedFile = await createBrandedImageFile(target.mediaUrl, shareUrl);
+      // If we already have the branded file ready, call navigator.share IMMEDIATELY inside the user gesture.
+      if (preparedFile && canShareFiles(preparedFile)) {
+        const handled = await invokeShareWithFile(platform, preparedFile);
+        if (handled) {
+          void navigator.clipboard?.writeText(shareText).catch(() => undefined);
+          return;
+        }
+      }
+
+      let brandedFile: File | null = preparedFile;
+      if (!brandedFile) {
+        if (target.mediaUrl && target.mediaType === "video") {
+          setStatus("Preparing Unmask-branded video...");
+          brandedFile = await createBrandedVideoFile(target.mediaUrl, shareUrl, (pct) => {
+            setProgress(pct);
+          });
+        } else if (target.mediaUrl) {
+          setStatus("Adding Unmask logo...");
+          brandedFile = await createBrandedImageFile(target.mediaUrl, shareUrl);
+        }
+        if (brandedFile) setPreparedFile(brandedFile);
       }
 
       // Copy the caption + Unmask back-link so users can paste it cleanly on Instagram/TikTok/WhatsApp.
@@ -82,18 +137,8 @@ export function CircleReshareSheet({
       }
 
       if (brandedFile && canShareFiles(brandedFile)) {
-        await navigator.share({
-          files: [brandedFile],
-          title: `${target.authorName} on Unmask`,
-          text: shareText,
-          url: shareUrl,
-        });
-        setStatus(
-          platform === "whatsapp"
-            ? "Shared as a playable video with the Unmask logo and link."
-            : "Shared with the Unmask logo and link.",
-        );
-        return;
+        const handled = await invokeShareWithFile(platform, brandedFile);
+        if (handled) return;
       }
 
       if (brandedFile) {
@@ -314,6 +359,17 @@ export function CircleReshareSheet({
               style={{ width: `${progress}%` }}
             />
           </div>
+        ) : null}
+
+        {pendingShare ? (
+          <button
+            type="button"
+            onClick={() => void invokeShareWithFile(pendingShare.platform, pendingShare.file)}
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-full bg-white px-4 py-3 text-[14px] font-bold text-[#1A0610]"
+          >
+            <Share2 size={16} />
+            Tap to share {target.mediaType === "video" ? "video" : "image"}
+          </button>
         ) : null}
 
         {status ? (
