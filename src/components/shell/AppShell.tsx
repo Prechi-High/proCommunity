@@ -278,7 +278,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               : `max-w-[1160px] px-4 sm:px-6 lg:px-10 ${
                   hideMobileHeader ? "pt-2 lg:pt-5" : "pt-2 lg:pt-5"
                 } ${
-                  activeTab === "profile" || activeTab === "home" ? "pb-4" : "pb-[112px]"
+                  "pb-[calc(88px+env(safe-area-inset-bottom,0px))]"
                 } lg:pb-12`
           }`}
         >
