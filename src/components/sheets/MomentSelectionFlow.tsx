@@ -850,8 +850,11 @@ export function MomentSelectionFlow() {
                   {/* Stacked Tilted Preview Thumbnails */}
                   <button
                     type="button"
-                    onClick={() => setUploadSheetOpen(true)}
-                    aria-label="Open phone gallery picker"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      galleryInputRef.current?.click();
+                    }}
+                    aria-label="Choose photos or videos from your gallery"
                     className="relative w-[132px] h-[116px] shrink-0 cursor-pointer group"
                   >
                     <div className="absolute right-0 top-1.5 w-[86px] h-[102px] rounded-[14px] overflow-hidden border border-white/25 rotate-[8deg] opacity-80 transition-transform group-hover:rotate-[11deg]">
@@ -928,7 +931,7 @@ export function MomentSelectionFlow() {
                 type="button"
                 onClick={() => setDraftsOpen(true)}
                 disabled={validatingMedia}
-                className="w-full min-h-[56px] px-4 py-2.5 rounded-[20px] bg-[#FFFFFF] dark:bg-[#171012] border border-[#EFE6E5] dark:border-[#261C1F] hover:border-[#690719]/35 flex items-center gap-3.5 text-left transition-colors cursor-pointer shadow-[0_2px_8px_rgba(0,0,0,0.02)]"
+                className="w-full min-h-[56px] px-4 py-2.5 rounded-[20px] bg-[#FFFFFF] dark:bg-[#171012] border border-[#EFE6E5] dark:border-[#261C1F] hover:border-[#690719]/35 active:bg-[var(--fill)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tag)] focus-visible:ring-offset-2 flex items-center gap-3.5 text-left transition-colors cursor-pointer shadow-[0_2px_8px_rgba(0,0,0,0.02)]"
               >
                 <span className="w-10 h-10 rounded-[12px] bg-[#FAF2F2] dark:bg-[#231418] text-[#4A0410] dark:text-[#E78796] flex items-center justify-center shrink-0">
                   <Folder size={20} strokeWidth={1.85} />
