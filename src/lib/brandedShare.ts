@@ -289,6 +289,16 @@ export async function createBrandedVideoFile(
       const conversion = await Conversion.init({
         input,
         output,
+        audio: {
+          // Always emit broadly compatible AAC audio in the MP4. This avoids
+          // carrying Opus/Vorbis/etc. from a Circle source into the external
+          // share file, which can be rejected by WhatsApp and other apps.
+          codec: "aac",
+          quality: new Quality({ bitrate: 128_000 }),
+          numberOfChannels: 2,
+          sampleRate: 48_000,
+          forceTranscode: true,
+        },
         video: (track) => {
           const rawW = track.displayWidth || 720;
           const rawH = track.displayHeight || 1280;
