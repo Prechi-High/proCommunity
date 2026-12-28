@@ -289,18 +289,15 @@ export async function createBrandedVideoFile(
       const conversion = await Conversion.init({
         input,
         output,
-        audio: async (track) => {
-          // WhatsApp/Android expects a single AAC audio stream. Keep only the
-          // first source track and normalize it to AAC-LC-compatible settings.
-          if (track.number > 1) return { discard: true };
-          return {
-            codec: "aac",
-            fullCodecString: "mp4a.40.2",
-            quality: new Quality({ bitrate: 128_000 }),
-            numberOfChannels: 2,
-            sampleRate: 48_000,
-            forceTranscode: true,
-          };
+        tracks: "primary",
+        audio: {
+          // Normalize the primary audio stream to AAC-LC for Android/WhatsApp.
+          codec: "aac",
+          fullCodecString: "mp4a.40.2",
+          quality: new Quality({ bitrate: 128_000 }),
+          numberOfChannels: 2,
+          sampleRate: 48_000,
+          forceTranscode: true,
         },
         video: (track) => {
           const rawW = track.displayWidth || 720;
@@ -316,6 +313,8 @@ export async function createBrandedVideoFile(
             // The output dimensions match the source, so contain preserves the
             // original aspect ratio without stretching the branded export.
             fit: "contain",
+            frameRate: 30,
+            allowTransformationMetadata: false,
             codec: "avc",
             // Force a conservative H.264 Main profile/Level 4.0 bitstream.
             // Android/WhatsApp is much more reliable with this than the
