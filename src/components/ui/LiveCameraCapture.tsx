@@ -67,7 +67,7 @@ export function LiveCameraCapture({
         setZoom(min);
         setNativeZoom(true);
       } else {
-        setZoomRange({ min: 1, max: 1, step: 0.1 });
+        setZoomRange({ min: 1, max: 3, step: 0.1 });
         setZoom(1);
         setNativeZoom(false);
       }
@@ -140,11 +140,30 @@ export function LiveCameraCapture({
     canvas.height = video.videoHeight || 1920;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
+
+    // When the browser doesn't expose native camera zoom, mirror the preview
+    // with a crop so the captured photo matches the adjustable on-screen zoom.
+    const effectiveZoom = nativeZoom ? 1 : zoom;
+    const sourceWidth = canvas.width / effectiveZoom;
+    const sourceHeight = canvas.height / effectiveZoom;
+    const sourceX = (canvas.width - sourceWidth) / 2;
+    const sourceY = (canvas.height - sourceHeight) / 2;
+
     if (facingMode === "user") {
       ctx.translate(canvas.width, 0);
       ctx.scale(-1, 1);
     }
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    ctx.drawImage(
+      video,
+      sourceX,
+      sourceY,
+      sourceWidth,
+      sourceHeight,
+      0,
+      0,
+      canvas.width,
+      canvas.height,
+    );
     canvas.toBlob((blob) => {
       if (!blob) return;
       onCapture(new File([blob], `unmask-moment-${Date.now()}.jpg`, { type: "image/jpeg" }));
@@ -204,7 +223,8 @@ export function LiveCameraCapture({
           playsInline
           muted
           autoPlay
-          className={`absolute inset-0 w-full h-full object-contain ${facingMode === "user" ? "scale-x-[-1]" : ""}`}
+          className={`absolute inset-0 w-full h-full object-contain transition-transform duration-150 ${facingMode === "user" ? "scale-x-[-1]" : ""}`}
+style={!nativeZoom ? { transform: `${facingMode === "user" ? "scaleX(-1) " : ""}scale(${zoom})` } : undefined}
         />
         <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black/85 pointer-events-none" />
       </div>
@@ -232,8 +252,7 @@ export function LiveCameraCapture({
           </div>
         ) : null}
 
-        {zoomRange.max > zoomRange.min ? (
-          <div className="mx-auto w-full max-w-[280px] rounded-full bg-black/45 backdrop-blur-md border border-white/10 px-3 py-2 flex items-center gap-2">
+        <div className="mx-auto w-full max-w-[280px] rounded-full bg-black/45 backdrop-blur-md border border-white/10 px-3 py-2 flex items-center gap-2">
             <span className="text-[10px] font-semibold text-white/75 min-w-8">{zoom.toFixed(1)}×</span>
             <input
               type="range"
@@ -247,11 +266,7 @@ export function LiveCameraCapture({
             />
             <span className="text-[10px] text-white/50">{zoomRange.max.toFixed(1)}×</span>
           </div>
-        ) : (
-          <div className="mx-auto rounded-full bg-black/35 backdrop-blur-md border border-white/10 px-3 py-1.5 text-[10px] text-white/60">
-            1×
-          </div>
-        )}
+        </div>
 
         <div className="flex items-center justify-center gap-2">
           {(["photo", "video"] as const).map((item) => (
