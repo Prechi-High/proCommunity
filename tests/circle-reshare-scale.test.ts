@@ -28,6 +28,9 @@ test("brandedShare caches prepared media and avoids slow 1x MediaRecorder re-enc
   assert.match(branded, /quality: new Quality\("high"\)/);
   assert.match(branded, /audio: async \(track\) =>/);
   assert.match(branded, /if \(track\.number > 1\) return \{ discard: true \};/);
+  assert.match(branded, /fullCodecString: "avc1\.4D4028"/);
+  assert.match(branded, /keyFrameInterval: 2/);
+  assert.match(branded, /fullCodecString: "mp4a\.40\.2"/);
   assert.match(branded, /codec: "aac"/);
   assert.match(branded, /bitrate: 128_000/);
   assert.match(branded, /sampleRate: 48_000/);
