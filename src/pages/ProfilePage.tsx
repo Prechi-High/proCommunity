@@ -822,6 +822,59 @@ export function CreatorProfileExperience({
       ? skinLine
       : null;
 
+  if (followListTab) {
+    const suggestedPeople: FollowListPerson[] = creators
+      .filter((person) => person.id !== profile.id && !followedCreators[person.id])
+      .slice(0, 30)
+      .map((person) => ({
+        id: person.id,
+        name: person.name,
+        handle: person.handle,
+        avatar: person.avatar,
+        verified: Boolean(person.brandMusePartner),
+      }));
+
+    return (
+      <FollowListsScreen
+        initialTab={followListTab}
+        handle={handle}
+        counts={followCounts}
+        isOwner={mode === "self"}
+        people={followListPeople}
+        suggestions={suggestedPeople}
+        loading={followListLoading}
+        error={followListError}
+        onBack={() => setFollowListTab(null)}
+        onFindPeople={() => {
+          setFollowListTab(null);
+          setRoute("discover");
+        }}
+        onLoadList={(list) => void loadFollowList(list)}
+        onRetry={() => void loadFollowList(followListTab)}
+        onOpenPerson={(id) => {
+          setFollowListTab(null);
+          navigateContext({ type: "creator", id });
+        }}
+        followed={followedCreators}
+        onToggleFollow={(id) => toggleFollowCreator(id)}
+        onDismissSuggestion={() => undefined}
+        onReportPerson={(person) =>
+          openReportSheet({
+            targetId: person.id,
+            targetType: "comment",
+            creatorId: person.id,
+            creatorName: person.name,
+            creatorHandle: person.handle ? `@${person.handle}` : "",
+            creatorAvatar: person.avatar,
+            contentPreview: person.name,
+            fullContent: person.name,
+            contextLabel: "Profile",
+          })
+        }
+      />
+    );
+  }
+
   return (
     <div
       className={`max-w-[640px] mx-auto ${
@@ -1038,53 +1091,7 @@ export function ProfilePage() {
   const setAuthModalOpen = useUnmaskStore((s) => s.setAuthModalOpen);
 
   if (!isAuthenticated) {
-    if (followListTab) {
-    const suggestedPeople: FollowListPerson[] = creators
-      .filter((person) => person.id !== profile.id && !followedCreators[person.id])
-      .slice(0, 30)
-      .map((person) => ({
-        id: person.id,
-        name: person.name,
-        handle: person.handle,
-        avatar: person.avatar,
-        verified: Boolean(person.brandMusePartner),
-      }));
-    return (
-      <FollowListsScreen
-        initialTab={followListTab}
-        handle={handle}
-        counts={followCounts}
-        isOwner={mode === "self"}
-        people={followListPeople}
-        suggestions={suggestedPeople}
-        loading={followListLoading}
-        error={followListError}
-        onBack={() => setFollowListTab(null)}
-        onFindPeople={() => { setFollowListTab(null); setRoute("discover"); }}
-        onLoadList={(list) => void loadFollowList(list)}
-        onRetry={() => void loadFollowList(followListTab)}
-        onOpenPerson={(id) => {
-          setFollowListTab(null);
-          navigateContext({ type: "creator", id });
-        }}
-        followed={followedCreators}
-        onToggleFollow={(id) => toggleFollowCreator(id)}
-        onDismissSuggestion={() => undefined}
-        onReportPerson={(person) => openReportSheet({
-          targetId: person.id,
-          targetType: "comment",
-          creatorId: person.id,
-          creatorName: person.name,
-          creatorHandle: person.handle ? `@${person.handle}` : "",
-          creatorAvatar: person.avatar,
-          contentPreview: person.name,
-          fullContent: person.name,
-          contextLabel: "Profile",
-        })}
-      />
-    );
-  }
-
+  
   return (
       <div className="min-h-[calc(100vh-88px)] flex items-center justify-center px-6 py-12 bg-white dark:bg-[#0A0607]">
         <div className="w-full max-w-sm text-center">
