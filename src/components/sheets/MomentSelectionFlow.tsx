@@ -295,6 +295,19 @@ export function MomentSelectionFlow() {
 
   useEffect(() => {
     if (!open) return;
+    const onBackRequest = (event: Event) => {
+      const customEvent = event as CustomEvent;
+      if (validatingMedia || selectedMedia || caption.trim()) {
+        customEvent.preventDefault();
+      }
+      requestClose();
+    };
+    window.addEventListener("unmask:moment-composer-back", onBackRequest);
+    return () => window.removeEventListener("unmask:moment-composer-back", onBackRequest);
+  }, [open, validatingMedia, selectedMedia, caption]);
+
+  useEffect(() => {
+    if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         if (cameraOpen) {
