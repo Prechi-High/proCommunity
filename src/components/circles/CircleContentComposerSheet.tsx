@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Camera, Image as ImageIcon, Link2, Video, Tag, Layers, X, ChevronRight } from "lucide-react";
-import { ContextAttachmentPicker, type Attachments } from "@/components/circles/ContextAttachmentPicker";
+import { AtSign, ChevronLeft, ChevronRight, Image as ImageIcon, Layers, Link2, Send, Smile, Tag, Video, X } from "lucide-react";
+import { ContextAttachmentPicker, type Attachments, type AttachmentKind } from "@/components/circles/ContextAttachmentPicker";
 import type { CircleComposerContentType } from "@/types/unmask";
 import { publishCircleContent } from "@/services/circleService";
 import { compressMedia } from "@/lib/mediaCompress";
 import { getCircleIdentity, uploadCircleMedia, signedCircleMediaUrl, type CircleIdentity } from "@/services/circleProgramService";
 import { supabase } from "@/services/authClient";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
+import { saveCommunityPost, searchTagTargets, type TagSearchHit, type TagWriteInput } from "@/services/communityPostService";
+import { isUuidId } from "@/lib/circleCompat";
 
 type Props = {
   open: boolean;
@@ -16,6 +18,7 @@ type Props = {
 
 const TAGS: Array<{ id: string; label: string; type: CircleComposerContentType }> = [
   { id: "question", label: "#Question", type: "question" },
+  { id: "experience", label: "#Experience", type: "experience" },
   { id: "update", label: "#Update", type: "experience" },
   { id: "progress", label: "#Progress", type: "experience" },
   { id: "tips", label: "#Tips", type: "experience" },
@@ -23,8 +26,8 @@ const TAGS: Array<{ id: string; label: string; type: CircleComposerContentType }
 
 export function CircleContentComposerSheet({ open, onClose, onPublished }: Props) {
   const ctx = useUnmaskStore((s) => s.circleComposerContext);
-  const profile = useUnmaskStore((s) => s.profile);
   const journeys = useUnmaskStore((s) => s.journeys);
+  const refreshCommunityFeed = useUnmaskStore((s) => s.refreshCommunityFeed);
   const routines = useUnmaskStore((s) => s.routines);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -36,14 +39,27 @@ export function CircleContentComposerSheet({ open, onClose, onPublished }: Props
   const [mediaPreview, setMediaPreview] = useState<string | null>(null);
   const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [circle, setCircle] = useState<CircleIdentity | null>(null);
+  const [circleLoading, setCircleLoading] = useState(false);
   const [avatar, setAvatar] = useState<string | null>(null);
   const [linkOpen, setLinkOpen] = useState(false);
   const [link, setLink] = useState("");
-  const [tagOpen, setTagOpen] = useState(false);
+  const [tagOpen, setTagOpen] = useState(true);
   const [attachOpen, setAttachOpen] = useState(false);
+  const [focusKind, setFocusKind] = useState<AttachmentKind | undefined>();
+  const [mentionMenuOpen, setMentionMenuOpen] = useState(false);
+  const [userPickerOpen, setUserPickerOpen] = useState(false);
+  const [userQuery, setUserQuery] = useState("");
+  const [userHits, setUserHits] = useState<TagSearchHit[]>([]);
+  const [taggedUsers, setTaggedUsers] = useState<TagSearchHit[]>([]);
+  const [userSearching, setUserSearching] = useState(false);
+  const [communityPostId, setCommunityPostId] = useState<string | null>(null);
+  const [circleContentId, setCircleContentId] = useState<string | null>(null);
+  const [emojiOpen, setEmojiOpen] = useState(false);
   const photoRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLInputElement>(null);
-  const cameraRef = useRef<HTMLInputElement>(null);
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const userSearchVersion = useRef(0);
+  const lastComposerCircleId = useRef<string | null>(null);
 
   const type = useMemo(() => TAGS.find((item) => item.id === tag)?.type ?? ctx?.contentType ?? "experience", [tag, ctx]);
   const attached: Attachments = {
@@ -56,12 +72,63 @@ export function CircleContentComposerSheet({ open, onClose, onPublished }: Props
   const selectedTag = TAGS.find((item) => item.id === tag);
 
   useEffect(() => {
-    if (!ctx?.circleId) return;
-    void getCircleIdentity(ctx.circleId).then(async (row) => {
-      setCircle(row);
-      if (row?.avatar_path) setAvatar(await signedCircleMediaUrl(row.avatar_path));
-    }).catch(() => setCircle(null));
+    if (!ctx?.circleId) {
+      setCircle(null);
+      setAvatar(null);
+      setCircleLoading(false);
+      return;
+    }
+    let active = true;
+    setCircleLoading(true);
+    void getCircleIdentity(ctx.circleId)
+      .then(async (row) => {
+        const nextAvatar = row?.avatar_path ? await signedCircleMediaUrl(row.avatar_path) : null;
+        if (!active) return;
+        setCircle(row);
+        setAvatar(nextAvatar);
+      })
+      .catch(() => {
+        if (active) {
+          setCircle(null);
+          setAvatar(null);
+        }
+      })
+      .finally(() => {
+        if (active) setCircleLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [ctx?.circleId]);
+
+  useEffect(() => {
+    const circleId = ctx?.circleId;
+    if (!circleId) return;
+    if (lastComposerCircleId.current && lastComposerCircleId.current !== circleId) {
+      if (mediaPreview) URL.revokeObjectURL(mediaPreview);
+      setTitle("");
+      setBody("");
+      setTag(null);
+      setAdded({});
+      setMediaName(null);
+      setMediaFile(null);
+      setMediaPreview(null);
+      setLink("");
+      setTaggedUsers([]);
+      setCommunityPostId(null);
+      setCircleContentId(null);
+      setMentionMenuOpen(false);
+      setUserPickerOpen(false);
+      setUserQuery("");
+      setUserHits([]);
+      setEmojiOpen(false);
+      setAttachOpen(false);
+      setFocusKind(undefined);
+      setTagOpen(true);
+      userSearchVersion.current += 1;
+    }
+    lastComposerCircleId.current = circleId;
+  }, [ctx?.circleId, mediaPreview]);
 
   if (!open || !ctx) return null;
 
@@ -81,35 +148,124 @@ export function CircleContentComposerSheet({ open, onClose, onPublished }: Props
     setMediaPreview(null);
   };
 
+  const searchUsers = (value: string) => {
+    setUserQuery(value);
+    const version = ++userSearchVersion.current;
+    if (value.trim().length < 2) {
+      setUserHits([]);
+      setUserSearching(false);
+      return;
+    }
+    setUserSearching(true);
+    void searchTagTargets("user", value, body)
+      .then((rows) => {
+        if (version === userSearchVersion.current) setUserHits(rows);
+      })
+      .catch(() => {
+        if (version === userSearchVersion.current) setUserHits([]);
+      })
+      .finally(() => {
+        if (version === userSearchVersion.current) setUserSearching(false);
+      });
+  };
+
+  const insertTextAtCaret = (text: string) => {
+    const editor = bodyRef.current;
+    const start = editor?.selectionStart ?? body.length;
+    const end = editor?.selectionEnd ?? body.length;
+    const prefix = body.slice(0, start);
+    const spacing = prefix && !/\s$/.test(prefix) ? " " : "";
+    const next = `${prefix}${spacing}${text} ${body.slice(end)}`.slice(0, 2000);
+    setBody(next);
+    requestAnimationFrame(() => {
+      const caret = Math.min(next.length, start + spacing.length + text.length + 1);
+      editor?.focus();
+      editor?.setSelectionRange(caret, caret);
+    });
+  };
+
+  const chooseMentionTarget = (kind: "journey" | "routine" | "product" | "user") => {
+    setMentionMenuOpen(false);
+    if (kind === "user") {
+      setUserPickerOpen(true);
+      setUserQuery("");
+      setUserHits([]);
+      return;
+    }
+    setFocusKind(kind);
+    setAttachOpen(true);
+  };
+
   const handlePublish = async () => {
     const text = [title.trim(), body.trim(), link.trim() ? `Link: ${link.trim()}` : ""].filter(Boolean).join("\n\n");
     if (!text && !mediaName) return;
     setBusy(true);
     setErr(null);
+    let homeSyncFailed = false;
     try {
-      const contentId = await publishCircleContent({
-        circleId: ctx.circleId,
-        type,
-        body: text || mediaName || "",
-        activityId: ctx.activityId,
-        journeyId: attached.journeyId,
-        routineId: attached.routineId,
-        productId: attached.productId,
-      });
+      if ((type === "question" || type === "experience") && circle?.visibility === "public" && isUuidId(ctx.circleId)) {
+        const tags: TagWriteInput[] = [
+          { type: "circle", targetId: ctx.circleId },
+          ...(attached.journeyId ? [{ type: "journey" as const, targetId: attached.journeyId }] : []),
+          ...(attached.routineId ? [{ type: "routine" as const, targetId: attached.routineId }] : []),
+          ...(attached.productId ? [{ type: "product" as const, targetId: attached.productId }] : []),
+          ...taggedUsers.map((user) => ({ type: "user" as const, targetId: user.id })),
+        ];
+        try {
+          const post = await saveCommunityPost({
+            postId: communityPostId,
+            type,
+            body: text || mediaName || "",
+            tags,
+            publish: true,
+          });
+          setCommunityPostId(post.id);
+          if (post.warning || post.status === "under_review") {
+            setErr(post.warning || "This post needs review before it can appear in the Circle.");
+            return;
+          }
+          await refreshCommunityFeed();
+        } catch {
+          homeSyncFailed = true;
+        }
+      }
+
+      let contentId = circleContentId;
+      if (!contentId) {
+        contentId = await publishCircleContent({
+          circleId: ctx.circleId,
+          type,
+          body: text || mediaName || "",
+          activityId: ctx.activityId,
+          visibility: circle?.visibility === "public" ? "circle_plus_unmask" : "circle_only",
+          journeyId: attached.journeyId,
+          routineId: attached.routineId,
+          productId: attached.productId,
+        });
+        setCircleContentId(contentId);
+      }
       if (mediaFile) {
         const kind = mediaFile.type.startsWith("video/") ? "video" : "image";
         const path = await uploadCircleMedia(ctx.circleId, mediaFile, kind);
-        await supabase.from("circle_content_media").insert({
+        const { error: mediaError } = await supabase.from("circle_content_media").insert({
           content_id: contentId,
           storage_path: path,
           media_type: kind,
           sort_order: 0,
         });
+        if (mediaError) throw mediaError;
+      }
+      if (homeSyncFailed) {
+        setErr("Posted to the Circle, but it could not sync to Home. Tap Post again to retry the Home copy.");
+        return;
       }
       setTitle("");
       setBody("");
       setTag(null);
       setAdded({});
+      setTaggedUsers([]);
+      setCommunityPostId(null);
+      setCircleContentId(null);
       clearMedia();
       setLink("");
       onPublished?.();
@@ -122,124 +278,149 @@ export function CircleContentComposerSheet({ open, onClose, onPublished }: Props
   };
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/60">
-      <div role="dialog" aria-modal className="flex h-[100dvh] w-full max-w-[480px] flex-col overflow-hidden bg-[#2A0A1A] text-white">
-        <div className="flex items-center gap-2 px-3 py-3">
-          <button type="button" aria-label="Close" onClick={onClose} className="flex h-10 w-10 items-center justify-center"><X size={22} /></button>
-          <h2 className="flex-1 text-center text-[18px] font-bold">Create Post</h2>
-          <button type="button" onClick={() => void handlePublish()} disabled={busy || !canPost} className={`h-9 rounded-full px-5 text-[14px] font-bold ${canPost ? "bg-[#FF4FA0] text-white" : "bg-white/15 text-white/50"}`}>
-            {busy ? "…" : "Post"}
+    <div className="fixed inset-0 z-[70] flex justify-center bg-[#4B0719]">
+      <div role="dialog" aria-modal="true" aria-label="Create a Circle post" className="flex h-[100dvh] w-full max-w-[520px] flex-col overflow-hidden bg-[#4B0719] text-[#FFF5F7]">
+        <header className="flex h-[74px] shrink-0 items-center justify-between gap-3 px-4 pt-[env(safe-area-inset-top)]">
+          <button type="button" aria-label="Back" onClick={onClose} className="flex h-11 w-11 items-center justify-center rounded-full border border-[#FFF5F7]/20">
+            <ChevronLeft size={25} />
           </button>
-        </div>
+          <button
+            type="button"
+            onClick={() => void handlePublish()}
+            disabled={busy || !canPost || circleLoading}
+            aria-label="Post to Circle"
+            className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-5 text-[15px] font-bold transition-colors ${canPost ? "bg-[#E9165B] text-[#FFF5F7]" : "bg-[#FFF5F7]/15 text-[#FFF5F7]/50"}`}
+          >
+            <Send size={18} aria-hidden="true" />
+            {busy ? "Posting…" : "Post"}
+          </button>
+        </header>
 
-        <div className="flex-1 space-y-4 overflow-y-auto px-4 pb-8">
-          <div className="flex items-center gap-3">
-            <span className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border-2 border-[#FF4FA0] bg-[#690719] text-[16px] font-bold">
-              {avatar ? <img src={avatar} alt="" className="h-full w-full object-cover" /> : (circle?.name || "C").charAt(0)}
-            </span>
-            <div>
-              <p className="text-[12px] text-white/60">Posting in</p>
-              <p className="text-[15px] font-bold">{circle?.name ?? "Circle"}</p>
-              <p className="text-[12px] text-white/60">{circle ? `${circle.member_count} members · ${circle.visibility === "public" ? "Public" : "Private"}` : "Public"}</p>
+        <main className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-t-[28px] bg-[#FFF5F7] text-[#270B12]">
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pt-5">
+            <div className="flex items-center gap-3">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border-[3px] border-[#E9165B] bg-[#4B0719] text-[17px] font-bold text-[#FFF5F7]">
+                {avatar ? <img src={avatar} alt="" className="h-full w-full object-cover" /> : (circle?.name || "C").charAt(0)}
+              </span>
+              <div className="min-w-0">
+                <p className="text-[13px] text-[#270B12]/60">Posting in</p>
+                <p className="truncate text-[17px] font-bold">{circle?.name ?? "Circle"}</p>
+                <p className="text-[13px] text-[#270B12]/60">{circle ? `${circle.member_count} members · ${circle.visibility === "public" ? "Public" : "Private"}` : circleLoading ? "Checking Circle details…" : "Circle-only visibility"}</p>
+              </div>
             </div>
+
+            <input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Title (optional)"
+              aria-label="Post title, optional"
+              className="mt-5 h-10 w-full border-b border-[#4B0719]/10 bg-transparent text-[15px] font-semibold outline-none placeholder:font-normal placeholder:text-[#270B12]/45"
+            />
+            <div className="relative flex min-h-[190px] flex-1 flex-col pt-3">
+              <textarea
+                ref={bodyRef}
+                value={body}
+                onChange={(e) => setBody(e.target.value.slice(0, 2000))}
+                placeholder="What's on your mind?"
+                aria-label="Post text"
+                rows={5}
+                className="min-h-[170px] w-full flex-1 resize-none bg-transparent text-[19px] leading-relaxed outline-none placeholder:text-[#270B12]/45"
+              />
+            </div>
+
+            {mediaPreview ? (
+              <div className="relative mb-3 overflow-hidden rounded-2xl">
+                {mediaFile?.type.startsWith("video/") ? <video src={mediaPreview} className="max-h-[220px] w-full object-cover" muted playsInline /> : <img src={mediaPreview} alt="Selected upload preview" className="max-h-[220px] w-full object-cover" />}
+                <button type="button" aria-label="Remove media" onClick={clearMedia} className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-[#4B0719]/85 text-[#FFF5F7]"><X size={16} /></button>
+              </div>
+            ) : null}
+
+            {linkOpen ? (
+              <div className="mb-3 flex items-center gap-2">
+                <Link2 size={18} className="shrink-0 text-[#4B0719]" />
+                <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="Paste a link" aria-label="Link to include" className="h-11 min-w-0 flex-1 rounded-full border border-[#4B0719]/15 bg-transparent px-4 text-[14px] outline-none placeholder:text-[#270B12]/45" />
+              </div>
+            ) : null}
+
+            {attached.journeyId || attached.routineId || attached.productId ? (
+              <div className="mb-3 flex flex-wrap gap-2">
+                {attached.journeyId ? <span className="rounded-full bg-[#4B0719]/10 px-3 py-1.5 text-[13px] font-semibold">Journey: {journeys.find((item) => item.id === attached.journeyId)?.title ?? "Attached"}</span> : null}
+                {attached.routineId ? <span className="rounded-full bg-[#4B0719]/10 px-3 py-1.5 text-[13px] font-semibold">Routine: {routines.find((item) => item.id === attached.routineId)?.title ?? "Attached"}</span> : null}
+                {attached.productId ? <span className="rounded-full bg-[#4B0719]/10 px-3 py-1.5 text-[13px] font-semibold">Product attached</span> : null}
+              </div>
+            ) : null}
+
+            {attachOpen ? (
+              <div className="mb-3 rounded-2xl bg-[#4B0719] p-3 text-[#FFF5F7]">
+                <ContextAttachmentPicker value={added} onChange={setAdded} focusKind={focusKind} />
+              </div>
+            ) : null}
+            {userPickerOpen ? (
+              <div className="mb-3 rounded-2xl border border-[#4B0719]/15 bg-[#FFF5F7] p-3">
+                <label className="sr-only" htmlFor="circle-user-search">Search users to mention</label>
+                <input id="circle-user-search" value={userQuery} onChange={(event) => searchUsers(event.target.value)} placeholder="Search users" className="h-11 w-full rounded-full border border-[#4B0719]/15 bg-transparent px-4 text-[14px] outline-none placeholder:text-[#270B12]/45" />
+                <div className="mt-2 max-h-40 overflow-y-auto">
+                  {userSearching ? <p className="px-3 py-2 text-[13px] text-[#270B12]/60">Searching…</p> : null}
+                  {!userSearching && userQuery.trim().length >= 2 && userHits.length === 0 ? <p className="px-3 py-2 text-[13px] text-[#270B12]/60">No users found.</p> : null}
+                  {userHits.map((hit) => (
+                    <button key={hit.id} type="button" onClick={() => { const handle = (hit.handle || hit.name).replace(/^@/, ""); insertTextAtCaret(`@${handle}`); setTaggedUsers((current) => current.some((user) => user.id === hit.id) ? current : [...current, hit]); setUserPickerOpen(false); }} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left hover:bg-[#4B0719]/5">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#4B0719] text-[12px] font-bold text-[#FFF5F7]">{hit.name.charAt(0).toUpperCase()}</span>
+                      <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{hit.name}</span>
+                      <span className="truncate text-[12px] text-[#270B12]/55">{hit.handle ? `@${hit.handle.replace(/^@/, "")}` : "Mention"}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+            {emojiOpen ? (
+              <div className="mb-3 flex gap-2 rounded-2xl border border-[#4B0719]/10 bg-[#FFF5F7] p-2" aria-label="Choose an emoji">
+                {["🙂", "✨", "❤️", "👏"].map((emoji) => <button key={emoji} type="button" aria-label={`Insert ${emoji}`} onClick={() => { insertTextAtCaret(emoji); setEmojiOpen(false); }} className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#4B0719]/5 text-xl">{emoji}</button>)}
+              </div>
+            ) : null}
+
+            {mentionMenuOpen ? (
+              <div className="mb-3 grid grid-cols-2 gap-2 rounded-2xl border border-[#4B0719]/10 bg-[#FFF5F7] p-2" role="group" aria-label="Choose a tag type">
+                {(["journey", "routine", "product", "user"] as const).map((kind) => (
+                  <button key={kind} type="button" onClick={() => chooseMentionTarget(kind)} className="min-h-11 rounded-xl bg-[#4B0719]/5 px-3 text-left text-[14px] font-semibold capitalize hover:bg-[#4B0719]/10">{kind === "user" ? "User" : kind[0].toUpperCase() + kind.slice(1)}</button>
+                ))}
+              </div>
+            ) : null}
+            {err ? <p role="alert" className="mb-3 text-[13px] font-semibold text-[#4B0719]">{err}</p> : null}
           </div>
 
-          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title (optional)" className="h-12 w-full rounded-2xl border border-white/15 bg-transparent px-4 text-[15px] outline-none placeholder:text-white/40" />
-
-          <div className="relative">
-            <textarea value={body} onChange={(e) => setBody(e.target.value.slice(0, 2000))} placeholder="What's on your mind?" rows={5} className="w-full resize-none rounded-2xl border border-white/15 bg-transparent px-4 py-3 text-[15px] leading-snug outline-none placeholder:text-white/40" />
-            <span className="absolute bottom-2 right-3 text-[12px] text-white/40">{body.length}/2,000</span>
+          <div className="shrink-0 border-t border-[#4B0719]/10 bg-[#FFF5F7] px-4 pb-2 pt-3">
+            <div className="rounded-[20px] bg-[#4B0719] px-3 py-3 text-[#FFF5F7]">
+              <button type="button" aria-expanded={tagOpen} onClick={() => setTagOpen((value) => !value)} className="flex min-h-10 w-full items-center gap-2 text-left">
+                <Tag size={20} />
+                <span className="font-bold">Add Tag</span>
+                {selectedTag ? <span className="rounded-full bg-[#E9165B] px-3 py-1 text-[13px] font-bold">{selectedTag.label}</span> : null}
+                <span className="ml-auto inline-flex items-center gap-1 text-[13px] text-[#FFF5F7]/70">Choose a tag <ChevronRight size={16} /></span>
+              </button>
+              {tagOpen ? (
+                <div className="mt-2 flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+                  {TAGS.map((item) => (
+                    <button key={item.id} type="button" aria-pressed={tag === item.id} onClick={() => setTag(item.id)} className={`min-h-10 shrink-0 rounded-full px-3 text-[13px] font-bold ${tag === item.id ? "bg-[#E9165B] text-[#FFF5F7]" : "bg-[#FFF5F7]/10 text-[#FFF5F7]"}`}>{item.label}</button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+            <div className="flex items-center justify-between gap-2 py-2 text-[#4B0719]">
+              <div className="flex items-center gap-1">
+                <button type="button" aria-label="Upload image" onClick={() => photoRef.current?.click()} className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#4B0719]/5"><ImageIcon size={21} /></button>
+                <button type="button" aria-label="Upload video" onClick={() => videoRef.current?.click()} className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#4B0719]/5"><Video size={21} /></button>
+                <button type="button" aria-label="Insert emoji" aria-expanded={emojiOpen} onClick={() => { setEmojiOpen((value) => !value); setMentionMenuOpen(false); setUserPickerOpen(false); }} className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#4B0719]/5"><Smile size={21} /></button>
+                <button type="button" aria-label="Tag a journey, routine, product, or user" aria-expanded={mentionMenuOpen} onClick={() => { setMentionMenuOpen((value) => !value); setEmojiOpen(false); setUserPickerOpen(false); }} className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#4B0719]/5"><AtSign size={21} /></button>
+                <button type="button" aria-label="Add link" aria-pressed={linkOpen} onClick={() => setLinkOpen((value) => !value)} className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#4B0719]/5"><Link2 size={20} /></button>
+                <button type="button" aria-label="Attach a journey, routine, or product" aria-expanded={attachOpen} onClick={() => { setAttachOpen((value) => !value); setFocusKind(undefined); }} className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#4B0719]/5"><Layers size={20} /></button>
+              </div>
+              <span className="shrink-0 text-[13px] tabular-nums text-[#270B12]/55">{body.length}/2,000</span>
+            </div>
+            <p className="flex items-center gap-2 px-1 pb-1 text-[13px] text-[#270B12]/65"><span aria-hidden="true">ⓘ</span> Everyone can reply.</p>
           </div>
-
-          {mediaPreview ? (
-            <div className="relative overflow-hidden rounded-2xl">
-              {mediaFile?.type.startsWith("video/") ? <video src={mediaPreview} className="max-h-[220px] w-full object-cover" muted playsInline /> : <img src={mediaPreview} alt="" className="max-h-[220px] w-full object-cover" />}
-              <button type="button" aria-label="Remove media" onClick={clearMedia} className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/60"><X size={14} /></button>
-              <span className="absolute bottom-2 right-2 rounded-full bg-black/60 px-2 py-0.5 text-[11px]">1/1</span>
-            </div>
-          ) : null}
-
-          <div className="grid grid-cols-4 gap-2">
-            <button type="button" onClick={() => photoRef.current?.click()} className="flex flex-col items-center gap-1 rounded-2xl border border-white/10 bg-white/5 py-3 text-[12px]"><ImageIcon size={18} /> Photo</button>
-            <button type="button" onClick={() => videoRef.current?.click()} className="flex flex-col items-center gap-1 rounded-2xl border border-white/10 bg-white/5 py-3 text-[12px]"><Video size={18} /> Video</button>
-            <button type="button" onClick={() => cameraRef.current?.click()} className="flex flex-col items-center gap-1 rounded-2xl border border-white/10 bg-white/5 py-3 text-[12px]"><Camera size={18} /> Camera</button>
-            <button type="button" onClick={() => setLinkOpen((v) => !v)} className="flex flex-col items-center gap-1 rounded-2xl border border-white/10 bg-white/5 py-3 text-[12px]"><Link2 size={18} /> Link</button>
-          </div>
-          {linkOpen ? (
-            <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="Paste a link" className="h-11 w-full rounded-2xl border border-white/15 bg-transparent px-4 text-[14px] outline-none" />
-          ) : null}
-
-          <button type="button" onClick={() => setTagOpen((v) => !v)} className="flex w-full items-center gap-2 border-t border-white/10 py-3 text-left">
-            <Tag size={18} className="text-white/70" />
-            <span className="font-semibold">Add tag</span>
-            {selectedTag ? <span className="rounded-full bg-[#FF4FA0] px-2 py-0.5 text-[12px] font-semibold">{selectedTag.label} <button type="button" onClick={(e) => { e.stopPropagation(); setTag(null); }}>✕</button></span> : null}
-            <span className="ml-auto flex items-center text-[13px] text-white/55">Choose a tag <ChevronRight size={16} /></span>
-          </button>
-          {tagOpen ? (
-            <div className="flex flex-wrap gap-2">
-              {TAGS.map((item) => (
-                <button key={item.id} type="button" onClick={() => { setTag(item.id); setTagOpen(false); }} className={`rounded-full px-3 py-1.5 text-[13px] font-semibold ${tag === item.id ? "bg-[#FF4FA0] text-white" : "bg-white/10 text-white"}`}>{item.label}</button>
-              ))}
-            </div>
-          ) : null}
-
-          <button type="button" onClick={() => setAttachOpen((v) => !v)} className="flex w-full items-center gap-2 border-t border-white/10 py-3 text-left">
-            <Layers size={18} className="text-white/70" />
-            <span className="font-semibold">Attach to</span>
-            <span className="ml-auto flex items-center text-[13px] text-white/55">Journey, Routine, or Product (optional) <ChevronRight size={16} /></span>
-          </button>
-          {attached.journeyId || attached.routineId || attached.productId ? (
-            <div className="space-y-2">
-              {attached.journeyId ? (
-                <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-2">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-[13px] font-bold">J</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[14px] font-bold">
-                      {journeys.find((j) => j.id === attached.journeyId)?.title ?? "Journey"}
-                    </span>
-                    <span className="block text-[12px] text-white/60">Journey attached</span>
-                  </span>
-                  {added.journeyId ? (
-                    <button type="button" aria-label="Remove Journey" onClick={() => setAdded((prev) => ({ ...prev, journeyId: undefined }))} className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10"><X size={14} /></button>
-                  ) : null}
-                </div>
-              ) : null}
-              {attached.routineId ? (
-                <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-2">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10"><Layers size={18} /></span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[14px] font-bold">
-                      {routines.find((r) => r.id === attached.routineId)?.title ?? "Routine"}
-                    </span>
-                    <span className="block text-[12px] text-white/60">Routine attached</span>
-                  </span>
-                  {added.routineId ? (
-                    <button type="button" aria-label="Remove Routine" onClick={() => setAdded((prev) => ({ ...prev, routineId: undefined }))} className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10"><X size={14} /></button>
-                  ) : null}
-                </div>
-              ) : null}
-              {attached.productId && !attached.shelfItemId ? (
-                <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-2">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-[13px] font-bold">P</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[14px] font-bold">Product</span>
-                    <span className="block text-[12px] text-white/60">Product attached</span>
-                  </span>
-                  {added.productId ? (
-                    <button type="button" aria-label="Remove Product" onClick={() => setAdded((prev) => ({ ...prev, productId: undefined }))} className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10"><X size={14} /></button>
-                  ) : null}
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-          {attachOpen ? <ContextAttachmentPicker value={added} onChange={setAdded} /> : null}
-
-          {err ? <p className="text-[13px] font-semibold text-[#FF8AAB]">{err}</p> : null}
-        </div>
+        </main>
 
         <input ref={photoRef} type="file" accept="image/*" className="hidden" onChange={(e) => void onPick(e.target.files?.[0])} />
         <input ref={videoRef} type="file" accept="video/*" className="hidden" onChange={(e) => void onPick(e.target.files?.[0])} />
-        <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => void onPick(e.target.files?.[0])} />
       </div>
     </div>
   );

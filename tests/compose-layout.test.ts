@@ -10,6 +10,8 @@ const read = (rel: string) => readFileSync(join(root, rel), "utf8");
 
 test("Composer layout keeps Post, placeholder, toolbar, and the tag menu rules", () => {
   const compose = read("src/components/sheets/AskAndExperienceFlow.tsx");
+  const circleComposer = read("src/components/circles/CircleContentComposerSheet.tsx");
+  const homePage = read("src/pages/HomePage.tsx");
   const editor = read("src/components/posts/ComposeBodyEditor.tsx");
   assert.equal(POST_BODY_MIN, 10);
   assert.equal(POST_BODY_MIN_HINT, "Add at least 10 characters.");
@@ -29,6 +31,17 @@ test("Composer layout keeps Post, placeholder, toolbar, and the tag menu rules",
   assert.match(compose, /pointerdown/);
   assert.match(compose, /Share skin type/);
   assert.equal((compose.match(/Save draft/g) || []).length, 2);
+  assert.match(compose, /<Send size=\{17\} aria-hidden="true" \/>/);
+  assert.match(compose, /<Globe size=\{20\} strokeWidth=\{2\} \/>/);
+  assert.match(circleComposer, /<Send size=\{18\} aria-hidden="true" \/>/);
+  assert.match(circleComposer, /aria-label="Upload video"/);
+  assert.match(circleComposer, /chooseMentionTarget/);
+  assert.match(circleComposer, /saveCommunityPost/);
+  assert.match(circleComposer, /circle\?\.visibility === "public"/);
+  assert.match(circleComposer, /visibility: circle\?\.visibility === "public" \? "circle_plus_unmask" : "circle_only"/);
+  assert.match(circleComposer, /\["journey", "routine", "product", "user"\]/);
+  assert.doesNotMatch(circleComposer, /capture="environment"/);
+  assert.match(homePage, /<CircleFeedPost/);
   assert.match(editor, /What's happening\?|placeholder/);
   assert.match(editor, /data-empty/);
   assert.match(editor, /scrollbar-width:none/);

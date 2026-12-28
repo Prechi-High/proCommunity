@@ -8,8 +8,9 @@ import {
   ChevronLeft,
   Circle,
   FileText,
-  Globe2,
+  Globe,
   Image as ImageIcon,
+  Send,
   Layers,
   Package,
   Save,
@@ -710,7 +711,10 @@ export function AskAndExperienceFlow({
             onClick={() => void persist(true)}
             className="min-h-[44px] px-4 rounded-full bg-[#E9165B] text-white text-[14px] font-bold disabled:bg-[#690719]/40 disabled:text-white disabled:opacity-40"
           >
-            Post
+            <span className="inline-flex items-center justify-center gap-2">
+              <Send size={17} aria-hidden="true" />
+              Post
+            </span>
           </button>
         </div>
       </header>
@@ -859,7 +863,7 @@ export function AskAndExperienceFlow({
                 aria-label="Audience: Everyone"
                 className="inline-flex min-h-[44px] items-center gap-2 px-3.5 rounded-full border-2 border-[#F1C8D6] text-[14px] font-bold text-[#4B0719]"
               >
-                <Globe2 size={20} />
+                <Globe size={20} strokeWidth={2} />
                 Everyone
                 <ChevronDown size={18} />
               </button>

@@ -11,13 +11,15 @@ export type Attachments = {
   activityId?: string;
 };
 
-type Kind = "journey" | "routine" | "product" | "shelf" | "activity";
+export type AttachmentKind = "journey" | "routine" | "product" | "shelf" | "activity";
+type Kind = AttachmentKind;
 type Option = { id: string; label: string };
 
 type Props = {
   value: Attachments;
   onChange: (value: Attachments) => void;
   kinds?: Kind[];
+  focusKind?: Kind;
   activities?: Option[];
   /** Context already known from the screen, which cannot be removed here. */
   locked?: Kind[];
@@ -40,7 +42,7 @@ const KEYS: Record<Kind, keyof Attachments> = {
 };
 
 /** Reference picker shared by the Moment, question and experience composers. */
-export function ContextAttachmentPicker({ value, onChange, kinds = ["journey", "routine", "product", "shelf"], activities = [], locked = [] }: Props) {
+export function ContextAttachmentPicker({ value, onChange, kinds = ["journey", "routine", "product", "shelf"], focusKind, activities = [], locked = [] }: Props) {
   const profileId = useUnmaskStore((s) => s.profile.id);
   const journeys = useUnmaskStore((s) => s.journeys).filter((journey) => journey.authorId === profileId);
   const routines = useUnmaskStore((s) => s.routines).filter((routine) => routine.creatorId === profileId);
@@ -87,6 +89,7 @@ export function ContextAttachmentPicker({ value, onChange, kinds = ["journey", "
   const nameOf = (kind: Kind, id: string) =>
     options[kind].find((option) => option.id === id)?.label ?? (picked?.id === id ? picked.label : LABELS[kind]);
   const attached = kinds.filter((kind) => value[KEYS[kind]] && !(kind === "product" && value.shelfItemId));
+  const selectableKinds = focusKind ? kinds.filter((kind) => kind === focusKind) : kinds;
 
   return (
     <div className="space-y-3">
@@ -109,7 +112,7 @@ export function ContextAttachmentPicker({ value, onChange, kinds = ["journey", "
         </div>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        {kinds
+        {selectableKinds
           .filter((kind) => !value[KEYS[kind]])
           .map((kind) => (
             <button
