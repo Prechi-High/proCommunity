@@ -1,28 +1,23 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  BadgeCheck,
   BarChart3,
   Bell,
-  Bookmark,
   Calendar,
   Check,
   CheckCircle2,
   ChevronRight,
-  HelpCircle,
-  Heart,
-  Image as ImageIcon,
   Layers,
   Leaf,
-  Megaphone,
   MessageCircle,
   Moon,
   MoreHorizontal,
+  Pencil,
   Play,
-  Plus,
-  Repeat2,
   Sun,
   Users,
 } from "lucide-react";
+import { CircleFeedPost } from "@/components/circles/CircleFeedPost";
+import { CircleMomentStage } from "@/components/circles/CircleMomentStage";
 import { JourneyForm } from "@/components/circles/CircleProgramForms";
 import {
   JourneyProgressScreen,
@@ -32,10 +27,19 @@ import {
 import { programDay, useProfiles, useSignedMedia } from "@/components/circles/circleDetailUi";
 import { ErrorNote, FlowScreen, Skeleton } from "@/components/routine/routineUi";
 import {
+  circleTimeAgo,
+  cleanCirclePostBody,
+  loadCircleFeedContent,
+  resolveCircleJourneyCard,
+  resolveCircleRoutineCard,
+  type CircleFeedContent,
+  type LinkedJourneyMeta,
+  type LinkedRoutineMeta,
+} from "@/services/circleFeedService";
+import {
   getCircleJourney,
   getCircleJourneyDetail,
   joinCircleJourneyProgram,
-  listCircleMoments,
   listCircleRoutines,
   listJourneyRoutines,
   myJourneyParticipation,
@@ -56,7 +60,7 @@ import { getPublicProfiles } from "@/services/publicProfiles";
 import { supabase } from "@/services/authClient";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 
-type FeedFilter = "all" | "updates" | "questions" | "routines" | "tips" | "progress";
+type FeedFilter = "all" | "questions" | "updates" | "progress" | "tips";
 type SubScreen = "main" | "progress" | "routine";
 
 function productRole(name: string, sectionKey?: string) {
@@ -115,6 +119,10 @@ export function CircleJourneyDetail(props: Props) {
   const [routines, setRoutines] = useState<CircleRoutineProgram[]>([]);
   const [allRoutines, setAllRoutines] = useState<CircleRoutineProgram[]>([]);
   const [moments, setMoments] = useState<CircleMoment[]>([]);
+  const [circleContent, setCircleContent] = useState<CircleFeedContent[]>([]);
+  const [linkedJourneys, setLinkedJourneys] = useState<Map<string, LinkedJourneyMeta>>(new Map());
+  const [linkedRoutines, setLinkedRoutines] = useState<Map<string, LinkedRoutineMeta>>(new Map());
+  const [watchingMoment, setWatchingMoment] = useState<CircleMoment | null>(null);
   const [participation, setParticipation] = useState<string | null>(null);
   const [mine, setMine] = useState<RoutineProgress | null>(null);
   const [dayPhotos, setDayPhotos] = useState<DayPhoto[]>([]);
@@ -122,12 +130,10 @@ export function CircleJourneyDetail(props: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [likedIds, setLikedIds] = useState<Record<string, boolean>>({});
-  const [savedIds, setSavedIds] = useState<Record<string, boolean>>({});
-
   const isAuthenticated = useUnmaskStore((s) => s.isAuthenticated);
   const userProfile = useUnmaskStore((s) => s.profile);
   const storeRoutines = useUnmaskStore((s) => s.routines);
+  const userJourneys = useUnmaskStore((s) => s.journeys);
 
   const activeRoutine = useMemo(
     () => (trackedRoutineId ? storeRoutines.find((r) => r.id === trackedRoutineId) ?? null : null),
@@ -143,15 +149,18 @@ export function CircleJourneyDetail(props: Props) {
         return;
       }
       setJourney(row);
-      const [nextDetail, linked, momentRows, joined] = await Promise.all([
+      const [nextDetail, linked, feedData, joined] = await Promise.all([
         isAuthenticated ? getCircleJourneyDetail(journeyId) : Promise.resolve(null),
         listJourneyRoutines(journeyId),
-        listCircleMoments(circleId, 60),
+        loadCircleFeedContent({ circleId, limit: 60 }),
         isAuthenticated ? myJourneyParticipation(journeyId) : Promise.resolve(null),
       ]);
       setDetail(nextDetail);
       setRoutines(linked);
-      setMoments(momentRows.filter((moment) => moment.circle_journey_id === journeyId));
+      setMoments(feedData.moments.filter((moment) => moment.circle_journey_id === journeyId || (joined && moment.journey_id === joined)));
+      setCircleContent(feedData.content);
+      setLinkedJourneys(feedData.linkedJourneys);
+      setLinkedRoutines(feedData.linkedRoutines);
       setParticipation(joined);
       if (isAuthenticated && supabase) {
         const counts = await supabase.rpc("get_circle_program_counts", { p_circle_id: circleId });
@@ -467,64 +476,43 @@ export function CircleJourneyDetail(props: Props) {
     );
   }
 
-  // Combined 2-column masonry feed items from moments & community content
-  type MasonryPost = {
-    id: string;
-    authorName: string;
-    authorAvatar: string | null;
-    verified?: boolean;
-    time: string;
-    createdAt: string;
-    category: "update" | "question" | "routine" | "tip" | "progress";
-    body: string;
-    mediaUrl?: string;
-    mediaType?: "image" | "video";
-  };
+  const journeyContentIds = new Set((detail?.content ?? []).map((c) => c.id));
+  const journeyContentItems = circleContent.filter(
+    (c) => journeyContentIds.has(c.id) || (participation && c.journeyId === participation),
+  );
+  const contentFallback: CircleFeedContent[] =
+    journeyContentItems.length > 0
+      ? journeyContentItems
+      : (detail?.content ?? []).map((c) => ({
+          id: c.id,
+          circleId,
+          body: c.body,
+          type: c.type,
+          createdAt: c.createdAt,
+          routineId: null,
+          journeyId: participation,
+          authorId: c.authorId,
+          authorName: nameOf(c.authorId),
+          authorAvatar: faces[c.authorId] ?? null,
+          media: [],
+        }));
 
-  const allPosts: MasonryPost[] = [
-    ...moments.map((m): MasonryPost => ({
-      id: `m-${m.id}`,
-      authorName: m.authorName,
-      authorAvatar: m.authorAvatar,
-      verified: false,
-      time: timeAgoLabel(m.created_at),
-      createdAt: m.created_at,
-      category: m.routine_id ? "routine" : "update",
-      body: m.body ?? "",
-      mediaUrl: m.media[0]?.url,
-      mediaType: m.media[0]?.media_type === "video" ? "video" : "image",
-    })),
-    ...(detail?.content ?? []).map((c): MasonryPost => {
-      const cat: MasonryPost["category"] =
-        c.type === "question"
-          ? "question"
-          : c.type === "routine"
-            ? "routine"
-            : c.type === "tip"
-              ? "tip"
-              : c.type === "progress"
-                ? "progress"
-                : "update";
-      return {
-        id: `c-${c.id}`,
-        authorName: nameOf(c.authorId),
-        authorAvatar: faces[c.authorId] ?? null,
-        verified: false,
-        time: timeAgoLabel(c.createdAt),
-        createdAt: c.createdAt,
-        category: cat,
-        body: c.body ?? "",
-      };
-    }),
-  ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  const merged = [
+    ...moments.map((moment) => ({ kind: "moment" as const, id: moment.id, at: moment.created_at, moment })),
+    ...contentFallback.map((item) => ({ kind: "content" as const, id: item.id, at: item.createdAt, item })),
+  ].sort((a, b) => b.at.localeCompare(a.at));
 
-  const visiblePosts = allPosts.filter((post) => {
+  const feed = merged.filter((entry) => {
     if (filter === "all") return true;
-    if (filter === "updates") return post.category === "update";
-    if (filter === "questions") return post.category === "question";
-    if (filter === "routines") return post.category === "routine";
-    if (filter === "tips") return post.category === "tip";
-    if (filter === "progress") return post.category === "progress";
+    if (filter === "questions") return entry.kind === "content" && entry.item.type === "question";
+    if (filter === "updates") return entry.kind === "content" && entry.item.type !== "question";
+    if (filter === "tips")
+      return (
+        (entry.kind === "content" && (entry.item.body ?? "").toLowerCase().includes("#tips")) ||
+        (entry.kind === "moment" && (entry.moment.body ?? "").toLowerCase().includes("tip"))
+      );
+    if (filter === "progress")
+      return entry.kind === "moment" && Boolean(entry.moment.routine_id || entry.moment.journey_id || entry.moment.circle_journey_id);
     return true;
   });
 
@@ -651,27 +639,27 @@ export function CircleJourneyDetail(props: Props) {
           </div>
 
           <div className="space-y-3 px-4 pb-10">
-            {/* 4-Column Stats Bar */}
-            <div className="grid grid-cols-4 divide-x divide-white/12 rounded-2xl border border-white/15 bg-[#330D19]/90 py-2.5">
-              <div className="flex items-center justify-center gap-1.5 px-1.5">
+            {/* Responsive Stats Bar */}
+            <div className="grid grid-cols-2 gap-y-2.5 rounded-2xl border border-white/15 bg-[#330D19]/90 py-2.5 sm:grid-cols-4 sm:gap-y-0 sm:divide-x sm:divide-white/12">
+              <div className="flex items-center justify-center gap-1.5 px-2">
                 <Calendar size={15} className="shrink-0 text-white/80" />
                 <span className="text-[11px] font-semibold leading-tight">{dayLabel}</span>
               </div>
-              <div className="flex items-center justify-center gap-1.5 px-1.5">
+              <div className="flex items-center justify-center gap-1.5 px-2">
                 <Users size={15} className="shrink-0 text-white/80" />
                 <div className="leading-tight">
                   <p className="text-[11px] font-bold tabular-nums">{participantsCount.toLocaleString()}</p>
                   <p className="text-[9px] text-white/70">participating</p>
                 </div>
               </div>
-              <div className="flex items-center justify-center gap-1.5 px-1.5">
+              <div className="flex items-center justify-center gap-1.5 px-2">
                 <CheckCircle2 size={15} className="shrink-0 text-white/80" />
                 <div className="leading-tight">
                   <p className="text-[11px] font-bold tabular-nums">{trackedTodayCount.toLocaleString()}</p>
                   <p className="text-[9px] text-white/70">tracked today</p>
                 </div>
               </div>
-              <div className="flex items-center justify-center gap-1.5 px-1.5">
+              <div className="flex items-center justify-center gap-1.5 px-2">
                 <BarChart3 size={15} className="shrink-0 text-white/80" />
                 <div className="leading-tight">
                   <p className="text-[11px] font-bold tabular-nums">{avgConsistency}</p>
@@ -680,12 +668,12 @@ export function CircleJourneyDetail(props: Props) {
               </div>
             </div>
 
-            {/* 3 Action Pills */}
-            <div className="flex items-center gap-2">
+            {/* Responsive 3 Action Pills */}
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={handleDoRoutine}
-                className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#E22C69] to-[#FF2E7E] px-3 text-[12px] font-bold text-white shadow-[0_4px_16px_rgba(226,44,105,0.4)]"
+                className="flex h-10 min-w-[140px] flex-1 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#E22C69] to-[#FF2E7E] px-3 text-[12px] font-bold text-white shadow-[0_4px_16px_rgba(226,44,105,0.4)]"
               >
                 <Play size={13} fill="currentColor" />
                 <span className="truncate">{trackedRoutineId ? "Do Today's Routine" : "Set Up Routine"}</span>
@@ -708,209 +696,167 @@ export function CircleJourneyDetail(props: Props) {
               </button>
             </div>
 
-            {/* Inline Composer Bar */}
-            {isMember ? (
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/25 bg-[#4F1325] text-[12px] font-bold">
-                  {userProfile.avatarUrl ? (
-                    <img src={userProfile.avatarUrl} alt="" className="h-full w-full object-cover" />
-                  ) : (
-                    (userProfile.displayName || "U").charAt(0).toUpperCase()
-                  )}
-                </span>
-                <div className="flex h-10 flex-1 items-center gap-2 rounded-full bg-[#FFF5F7] pl-3.5 pr-2 text-[#4A2631]">
-                  <button
-                    type="button"
-                    onClick={() => props.onMoment(journey.id, participation)}
-                    className="min-w-0 flex-1 truncate text-left text-[12px] text-[#7A5560]"
-                  >
-                    Share an update, ask a question, or drop a tip...
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Share photo"
-                    onClick={() => props.onMoment(journey.id, participation)}
-                    className="flex h-7 w-7 items-center justify-center rounded-full text-[#6B2D41] hover:bg-[#F7DCE3]"
-                  >
-                    <ImageIcon size={16} />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Share video"
-                    onClick={() => props.onMoment(journey.id, participation)}
-                    className="flex h-7 w-7 items-center justify-center rounded-full text-[#6B2D41] hover:bg-[#F7DCE3]"
-                  >
-                    <Play size={15} />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="More post options"
-                    onClick={() => setComposerMenuOpen(true)}
-                    className="flex h-7 w-7 items-center justify-center rounded-full text-[#6B2D41] hover:bg-[#F7DCE3]"
-                  >
-                    <Plus size={17} />
-                  </button>
-                </div>
-              </div>
-            ) : null}
-
-            {/* Filter Pills */}
-            <div className="flex gap-2 overflow-x-auto pb-0.5 no-scrollbar">
-              {(
-                [
-                  ["all", "All"],
-                  ["updates", "Updates"],
-                  ["questions", "Questions"],
-                  ["routines", "Routines"],
-                  ["tips", "Tips"],
-                  ["progress", "Progress"],
-                ] as Array<[FeedFilter, string]>
-              ).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setFilter(key)}
-                  className={`shrink-0 rounded-full px-3.5 py-1.5 text-[12px] font-semibold transition ${
-                    filter === key
-                      ? "bg-[#F5B7C7] text-[#2A0610]"
-                      : "border border-white/10 bg-[#3A111D] text-white/85 hover:bg-[#4B1726]"
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-
-            {/* 2-Column Masonry Feed */}
-            {visiblePosts.length === 0 ? (
-              <div className="rounded-2xl border border-white/12 bg-[#2B0914] p-6 text-center">
-                <p className="text-[14px] font-semibold text-white/90">No posts in this view yet</p>
-                <p className="mt-1 text-[12px] text-white/65">
-                  Share an update, routine, or question to start the conversation.
-                </p>
-                {isMember ? (
-                  <button
-                    type="button"
-                    onClick={() => props.onMoment(journey.id, participation)}
-                    className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-full bg-[#E22C69] px-4 text-[12px] font-bold text-white"
-                  >
-                    <Plus size={14} /> Share Update
-                  </button>
-                ) : null}
-              </div>
-            ) : (
-              <div className="columns-2 gap-2.5 space-y-2.5">
-                {visiblePosts.map((post) => {
-                  const liked = Boolean(likedIds[post.id]);
-                  const saved = Boolean(savedIds[post.id]);
-                  const catLabel =
-                    post.category === "question"
-                      ? "Question"
-                      : post.category === "routine"
-                        ? "Routine"
-                        : post.category === "tip"
-                          ? "Tip"
-                          : post.category === "progress"
-                            ? "Progress"
-                            : "Update";
-                  return (
-                    <article
-                      key={post.id}
-                      className="break-inside-avoid space-y-2 rounded-2xl border border-white/12 bg-[#2B0914] p-2.5"
+            {/* Circle Post Section (Exact CircleHome design from input field downward) */}
+            <section className="mt-4">
+              {merged.length > 0 ? (
+                <div className="mt-3 flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+                  {(["all", "questions", "updates", "progress", "tips"] as FeedFilter[]).map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      aria-pressed={filter === item}
+                      onClick={() => setFilter(item)}
+                      className={`h-9 shrink-0 rounded-full px-3 text-[12px] font-semibold ${
+                        filter === item ? "bg-[#FEABC5] text-[#2A0A1A]" : "bg-[#6B2E40] text-white"
+                      }`}
                     >
-                      <div className="flex items-start justify-between gap-1.5">
-                        <div className="flex min-w-0 items-center gap-1.5">
-                          <span className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#690719] text-[10px] font-bold">
-                            {post.authorAvatar ? (
-                              <img src={post.authorAvatar} alt="" className="h-full w-full object-cover" />
-                            ) : (
-                              post.authorName.charAt(0).toUpperCase()
-                            )}
-                          </span>
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1">
-                              <span className="truncate text-[11px] font-bold">{post.authorName}</span>
-                              {post.verified ? <BadgeCheck size={12} className="shrink-0 fill-[#E22C69] text-white" /> : null}
-                              <span className="shrink-0 text-[10px] text-white/60">· {post.time}</span>
-                            </div>
-                          </div>
-                        </div>
-                        <MoreHorizontal size={14} className="shrink-0 text-white/55" />
-                      </div>
+                      {item[0].toUpperCase() + item.slice(1)}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
 
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#F5B7C7] px-2 py-0.5 text-[10px] font-bold text-[#2A0610]">
-                        {post.category === "question" ? (
-                          <HelpCircle size={10} />
-                        ) : post.category === "routine" ? (
-                          <Layers size={10} />
-                        ) : (
-                          <Megaphone size={10} />
-                        )}
-                        {catLabel}
-                      </span>
+              {merged.length > 0 && isMember ? (
+                <button
+                  type="button"
+                  onClick={() => setComposerMenuOpen(true)}
+                  className="mt-3 flex w-full items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-2 text-left text-[13px] text-white/70"
+                >
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#690719] text-[12px] font-bold text-white">
+                    {userProfile.avatarUrl ? (
+                      <img src={userProfile.avatarUrl} alt="" className="h-full w-full object-cover" />
+                    ) : (
+                      (userProfile.displayName || "U").charAt(0).toUpperCase()
+                    )}
+                  </span>
+                  <span className="flex-1 truncate">Share something with the Journey...</span>
+                  <Pencil size={16} className="shrink-0 text-white/60" />
+                </button>
+              ) : null}
 
-                      {post.mediaUrl ? (
-                        <div className="relative overflow-hidden rounded-xl bg-[#1A050B]">
-                          {post.mediaType === "video" ? (
-                            <>
-                              <video
-                                src={post.mediaUrl}
-                                preload="metadata"
-                                playsInline
-                                className="max-h-36 w-full object-cover"
-                              />
-                              <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/20">
-                                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-[#2A0610]">
-                                  <Play size={14} fill="currentColor" />
-                                </span>
-                              </span>
-                            </>
-                          ) : (
-                            <img src={post.mediaUrl} alt="" loading="lazy" className="max-h-40 w-full object-cover" />
-                          )}
-                        </div>
-                      ) : null}
-
-                      {post.body ? <p className="text-[11px] leading-relaxed text-white/90">{post.body}</p> : null}
-
-                      <div className="flex items-center justify-between gap-1 rounded-full bg-[#4A1727] px-2.5 py-1 text-[9px] font-medium text-white/90">
-                        <span className="truncate">
-                          {journey.title} · {dayLabel}
-                        </span>
-                        <ChevronRight size={11} className="shrink-0" />
-                      </div>
-
-                      <div className="flex items-center justify-between pt-0.5 text-white/70">
-                        <button
-                          type="button"
-                          onClick={() => setLikedIds((prev) => ({ ...prev, [post.id]: !prev[post.id] }))}
-                          className={`flex items-center gap-1 text-[11px] ${liked ? "text-[#FF4A85]" : ""}`}
-                        >
-                          <Heart size={13} fill={liked ? "currentColor" : "none"} />
-                          <span>{liked ? 1 : 0}</span>
-                        </button>
-                        <span className="flex items-center gap-1 text-[11px]">
-                          <MessageCircle size={13} />
-                          <span>0</span>
-                        </span>
-                        <Repeat2 size={13} />
-                        <button
-                          type="button"
-                          aria-label="Bookmark"
-                          onClick={() => setSavedIds((prev) => ({ ...prev, [post.id]: !prev[post.id] }))}
-                          className={saved ? "text-[#F5B7C7]" : ""}
-                        >
-                          <Bookmark size={13} fill={saved ? "currentColor" : "none"} />
-                        </button>
-                      </div>
-                    </article>
-                  );
-                })}
+              <div className="mt-3">
+                {merged.length === 0 ? (
+                  <div className="flex flex-col items-center px-2 py-12 text-center">
+                    <span className="relative flex h-16 w-16 items-center justify-center text-[#FF4FA0]">
+                      <MessageCircle size={36} strokeWidth={1.5} />
+                      <span className="absolute -right-1 -top-1 text-[10px]">✦</span>
+                    </span>
+                    <p className="mt-5 text-[20px] font-bold">No posts yet</p>
+                    <p className="mt-2 max-w-[300px] text-[15px] leading-snug text-white/70">
+                      Be the first to share a question, update, progress, or tip with the Journey.
+                    </p>
+                    {isMember ? (
+                      <button
+                        type="button"
+                        onClick={() => setComposerMenuOpen(true)}
+                        className="mt-10 flex w-full items-center justify-center gap-2 rounded-full border border-[#FF4FA0]/60 px-4 py-3.5 text-[15px] font-semibold text-white"
+                      >
+                        <Pencil size={16} /> Share something with the Journey...
+                      </button>
+                    ) : null}
+                  </div>
+                ) : feed.length === 0 ? (
+                  <p className="py-8 text-center text-[14px] text-white/60">No {filter} yet.</p>
+                ) : (
+                  feed.map((entry) => {
+                    if (entry.kind === "moment") {
+                      const m = entry.moment;
+                      return (
+                        <CircleFeedPost
+                          key={entry.id}
+                          circleId={circleId}
+                          momentId={m.id}
+                          authorId={m.author_id}
+                          name={m.authorName}
+                          avatar={m.authorAvatar}
+                          time={circleTimeAgo(m.created_at)}
+                          type={m.routine_id || m.journey_id || m.circle_journey_id ? "progress" : "update"}
+                          body={cleanCirclePostBody(m.body)}
+                          media={m.media}
+                          attachedJourney={resolveCircleJourneyCard({
+                            circleJourneyId: m.circle_journey_id ?? null,
+                            journeyId: m.journey_id ?? null,
+                            journeys: journey ? [journey] : [],
+                            userJourneys,
+                            linkedJourneys,
+                            circleCoverPath: journey?.cover_path ?? null,
+                          })}
+                          attachedRoutine={resolveCircleRoutineCard({
+                            routineId: m.routine_id ?? null,
+                            routines: storeRoutines,
+                            programs: routines,
+                            linkedRoutines,
+                          })}
+                          canSuggest={canManage}
+                          onOpen={() => setWatchingMoment(m)}
+                          onOpenJourney={() => setSubScreen("main")}
+                          onOpenRoutine={(routine) => {
+                            if (routine.isOwned) props.onViewRoutine(routine.id);
+                          }}
+                        />
+                      );
+                    }
+                    const item = entry.item;
+                    return (
+                      <CircleFeedPost
+                        key={entry.id}
+                        circleId={circleId}
+                        contentId={item.id}
+                        authorId={item.authorId}
+                        name={item.authorName}
+                        avatar={item.authorAvatar}
+                        time={circleTimeAgo(item.createdAt)}
+                        type={item.type}
+                        body={cleanCirclePostBody(item.body)}
+                        media={item.media}
+                        attachedJourney={resolveCircleJourneyCard({
+                          circleJourneyId: null,
+                          journeyId: item.journeyId,
+                          journeys: journey ? [journey] : [],
+                          userJourneys,
+                          linkedJourneys,
+                          circleCoverPath: journey?.cover_path ?? null,
+                        })}
+                        attachedRoutine={resolveCircleRoutineCard({
+                          routineId: item.routineId,
+                          contentId: item.id,
+                          routines: storeRoutines,
+                          programs: routines,
+                          linkedRoutines,
+                        })}
+                        canSuggest={canManage}
+                        onOpen={() => setComposerMenuOpen(false)}
+                        onOpenJourney={() => setSubScreen("main")}
+                        onOpenRoutine={(routine) => {
+                          if (routine.isOwned) props.onViewRoutine(routine.id);
+                        }}
+                      />
+                    );
+                  })
+                )}
               </div>
-            )}
+            </section>
           </div>
         </>
       )}
+
+      {watchingMoment ? (
+        <CircleMomentStage
+          circleId={circleId}
+          moment={watchingMoment}
+          ownerId=""
+          canManage={canManage}
+          isMember={isMember}
+          journeys={journey ? [journey] : []}
+          moments={moments}
+          onClose={() => setWatchingMoment(null)}
+          onOpenJourney={() => setWatchingMoment(null)}
+          onOpenMoment={(id) => {
+            const next = moments.find((m) => m.id === id);
+            if (next) setWatchingMoment(next);
+          }}
+        />
+      ) : null}
 
       {/* Screen 2a: My Progress Bottom Sheet */}
       {journey ? (
