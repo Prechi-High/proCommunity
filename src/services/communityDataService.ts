@@ -73,11 +73,18 @@ export async function createMoment(input: {
   slides?: string[];
   sound?: string;
   kind?: PulseMoment["kind"];
+  mediaFiles?: File[];
 }): Promise<PulseMoment> {
+  // Keep the original File objects when the composer has them. This is important
+  // for camera recordings: converting a blob URL back into a File with fetch()
+  // can fail or become unnecessarily expensive on mobile browsers.
   const sources = [input.media, ...(input.slides ?? []).filter((slide) => slide !== input.media), input.sound].filter(
     (source): source is string => Boolean(source),
   );
-  const files = await Promise.all(sources.map((source, index) => toMediaFile(source, index)));
+  const files =
+    input.mediaFiles && input.mediaFiles.length > 0
+      ? input.mediaFiles
+      : await Promise.all(sources.map((source, index) => toMediaFile(source, index)));
   const uuid = (value?: string) => (value && isUuidId(value) ? value : null);
   const circleId = uuid(input.circleId);
   const published = await publishMoment({
