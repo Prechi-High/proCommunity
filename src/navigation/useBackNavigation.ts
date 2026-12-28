@@ -92,13 +92,16 @@ export function useBackNavigation() {
         return;
       }
 
-      browserDepthRef.current = Math.max(0, browserDepthRef.current - 1);
-
       const unmask = useUnmaskStore.getState();
       if (unmask.momentComposerOpen) {
-        unmask.closeMomentComposer();
-        return;
+        const backEvent = new CustomEvent("unmask:moment-composer-back", {
+          cancelable: true,
+        });
+        const allowed = window.dispatchEvent(backEvent);
+        if (!allowed) return;
       }
+
+      browserDepthRef.current = Math.max(0, browserDepthRef.current - 1);
       if (unmask.appMode === "creator") {
         if (unmask.creatorScreenHistory.length > 1) {
           unmask.popCreatorScreen();
