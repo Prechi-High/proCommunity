@@ -128,7 +128,8 @@ export function CircleJourneyDetail(props: Props) {
   const [dayPhotos, setDayPhotos] = useState<DayPhoto[]>([]);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);\n  const journeyScrollRef = useRef<HTMLDivElement | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const journeyScrollRef = useRef<HTMLDivElement | null>(null);
 
   const isAuthenticated = useUnmaskStore((s) => s.isAuthenticated);
   const userProfile = useUnmaskStore((s) => s.profile);
