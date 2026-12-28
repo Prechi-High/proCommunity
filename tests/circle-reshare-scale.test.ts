@@ -12,8 +12,9 @@ test("CircleReshareSheet preserves user gesture and never calls navigator.share 
   assert.match(sheet, /NotAllowedError/);
   // Ensure the old unguarded post-await navigator.share fallback is gone.
   assert.doesNotMatch(sheet, /else if \(navigator\.share\)\s*\{\s*await navigator\.share/);
-  // Ensure pre-warming uses useEffect instead of useState initializer.
-  assert.match(sheet, /useEffect\(\(\) => \{\s*if \(!target\.mediaUrl \|\| isVideo \|\| preparedFile\) return;/);
+  // Ensure external video preparation starts from the reshare sheet rather than waiting for a tap.
+  assert.match(sheet, /if \(!target\.mediaUrl \|\| preparedFile\) return;/);
+  assert.match(sheet, /createBrandedVideoFile\(target\.mediaUrl, shareUrl/);
 });
 
 test("brandedShare caches prepared media and avoids slow 1x MediaRecorder re-encoding", () => {
@@ -24,6 +25,10 @@ test("brandedShare caches prepared media and avoids slow 1x MediaRecorder re-enc
   assert.match(branded, /canShareMediaType/);
   assert.match(branded, /import\("mediabunny"\)/);
   assert.match(branded, /drawBrandOverlay\(ctx, outWidth, outHeight, logo, host\)/);
+  assert.match(branded, /quality: new Quality\("high"\)/);
+  assert.match(branded, /hardwareAcceleration: "prefer-hardware"/);
+  assert.match(branded, /latencyMode: "realtime"/);
+  assert.doesNotMatch(branded, /MAX_VIDEO_DIM = 720/);
   assert.doesNotMatch(branded, /new MediaRecorder\s*\(/);
   assert.doesNotMatch(branded, /captureStream\s*\(/);
 });
