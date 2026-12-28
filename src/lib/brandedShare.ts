@@ -289,7 +289,11 @@ export async function createBrandedVideoFile(
         logo,
       ] = await Promise.all([import("mediabunny"), getBrandLogo()]);
 
-      const runConversion = async (audioCodec: "aac" | "mp3" | null) => {
+      const runConversion = async (
+        audioCodec: "aac" | "mp3" | null,
+        maxLongEdge: number,
+        maxShortEdge: number,
+      ) => {
         const input = new Input({
           source: new BlobSource(sourceBlob),
           formats: ALL_FORMATS,
@@ -313,8 +317,8 @@ export async function createBrandedVideoFile(
             const rawH = track.displayHeight || 1280;
             const scale = Math.min(
               1,
-              MAX_VIDEO_LONG_EDGE / Math.max(rawW, rawH),
-              MAX_VIDEO_SHORT_EDGE / Math.min(rawW, rawH),
+              maxLongEdge / Math.max(rawW, rawH),
+              maxShortEdge / Math.min(rawW, rawH),
             );
             outWidth = alignDimension8(rawW * scale);
             outHeight = alignDimension8(rawH * scale);
@@ -347,8 +351,8 @@ export async function createBrandedVideoFile(
           },
           audio: audioCodec
             ? {
+                // Omit quality so existing AAC audio is copied losslessly without needing AudioEncoder.
                 codec: audioCodec,
-                quality: QUALITY_HIGH,
               }
             : {
                 discard: true,
@@ -358,10 +362,22 @@ export async function createBrandedVideoFile(
         return { conversion, target };
       };
 
-      let result = await runConversion("aac");
+      const attemptConversion = async (maxLongEdge: number, maxShortEdge: number) => {
+        let res = await runConversion("aac", maxLongEdge, maxShortEdge);
+        if (!res.conversion.isValid) {
+          res = await runConversion("mp3", maxLongEdge, maxShortEdge);
+        }
+        if (!res.conversion.isValid) {
+          res = await runConversion(null, maxLongEdge, maxShortEdge);
+        }
+        return res;
+      };
+
+      let result = await attemptConversion(MAX_VIDEO_LONG_EDGE, MAX_VIDEO_SHORT_EDGE);
       if (!result.conversion.isValid) {
-        result = await runConversion("mp3");
+        result = await attemptConversion(1280, 720);
       }
+
       if (!result.conversion.isValid) {
         const fallback = mp4Fallback();
         if (fallback) {
