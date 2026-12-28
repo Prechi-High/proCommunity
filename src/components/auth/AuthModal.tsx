@@ -330,20 +330,6 @@ export function AuthModal() {
               <div className="space-y-3 pt-2">
                 <button
                   type="button"
-                  onClick={() => setErrorMessage("Sign in with Apple is coming soon.")}
-                  className="w-full min-h-[50px] rounded-[16px] bg-[#111111] dark:bg-[#FFFFFF] hover:opacity-90 text-white dark:text-[#121212] font-semibold text-[15px] transition-all cursor-pointer flex items-center justify-center gap-2"
-                >
-                  <span>Continue with Apple</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setErrorMessage("Sign in with Google is coming soon.")}
-                  className="w-full min-h-[50px] rounded-[16px] bg-[#FAF7F7] dark:bg-[#1C1C1C] text-[#7D1A24] dark:text-[#FFFFFF] font-semibold text-[15px] transition-all cursor-pointer flex items-center justify-center gap-2 border border-[#8E8E93]/[0.16]"
-                >
-                  <span>Continue with Google</span>
-                </button>
-                <button
-                  type="button"
                   onClick={() => setAuthModalStep("signup_identity")}
                   className="w-full min-h-[50px] rounded-[16px] bg-[#8B1E2B] hover:opacity-90 text-white font-semibold text-[15px] shadow-lg shadow-[#690719]/25 transition-all cursor-pointer flex items-center justify-center gap-2"
                 >
