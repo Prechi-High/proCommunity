@@ -16,7 +16,7 @@ test("CircleReshareSheet preserves user gesture and never calls navigator.share 
   assert.match(sheet, /useEffect\(\(\) => \{\s*if \(!target\.mediaUrl \|\| isVideo \|\| preparedFile\) return;/);
 });
 
-test("brandedShare caches prepared media and avoids slow 1x MediaRecorder re-encoding", () => {
+test("brandedShare preserves high quality, enforces WhatsApp-compatible H.264/AAC MP4, and avoids slow MediaRecorder", () => {
   const branded = fs.readFileSync(path.join(root, "src/lib/brandedShare.ts"), "utf8");
   assert.match(branded, /fileCache/);
   assert.match(branded, /inflightCache/);
@@ -24,6 +24,16 @@ test("brandedShare caches prepared media and avoids slow 1x MediaRecorder re-enc
   assert.match(branded, /canShareMediaType/);
   assert.match(branded, /import\("mediabunny"\)/);
   assert.match(branded, /drawBrandOverlay\(ctx, outWidth, outHeight, logo, host\)/);
+  assert.match(branded, /MAX_IMAGE_DIM\s*=\s*2048/);
+  assert.match(branded, /IMAGE_JPEG_QUALITY\s*=\s*0\.95/);
+  assert.match(branded, /MAX_VIDEO_LONG_EDGE\s*=\s*1920/);
+  assert.match(branded, /MAX_VIDEO_SHORT_EDGE\s*=\s*1080/);
+  assert.match(branded, /codec:\s*"avc"/);
+  assert.match(branded, /codec:\s*audioCodec/);
+  assert.match(branded, /QUALITY_HIGH/);
+  assert.match(branded, /processedWidth:\s*outWidth/);
+  assert.match(branded, /processedHeight:\s*outHeight/);
+  assert.match(branded, /isMp4Source/);
   assert.doesNotMatch(branded, /new MediaRecorder\s*\(/);
   assert.doesNotMatch(branded, /captureStream\s*\(/);
 });

@@ -40,7 +40,10 @@ export function CircleReshareSheet({
     }
   })();
 
-  const isVideo = target.mediaType === "video";
+  const isVideo =
+    target.mediaType === "video" ||
+    Boolean(target.mediaType?.startsWith("video/")) ||
+    /\.(mp4|webm|mov|m4v)(\?|$)/i.test(target.mediaUrl ?? "");
   const [busyPlatform, setBusyPlatform] = useState<string | null>(null);
   const [resharing, setResharing] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
@@ -105,6 +108,9 @@ export function CircleReshareSheet({
         if (navigator.canShare({ title: base.title, text: shareText, files: [file] })) {
           return { title: base.title, text: shareText, files: [file] };
         }
+        if (navigator.canShare({ files: [file] })) {
+          return { files: [file] };
+        }
       } catch {
         // Fall through to minimal file payload.
       }
@@ -128,7 +134,9 @@ export function CircleReshareSheet({
         setStatus(
           file
             ? platform === "whatsapp"
-              ? "Shared as a playable video with the Unmask logo and link."
+              ? isVideo
+                ? "Shared as a playable video with the Unmask logo and link."
+                : "Shared image with the Unmask logo and link."
               : "Shared with the Unmask logo and link."
             : "Shared Unmask link.",
         );

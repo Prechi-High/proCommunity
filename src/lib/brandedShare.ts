@@ -1,7 +1,10 @@
 const BRAND_LOGO_URL = "/assets/brand/combination-white.png";
 const MAX_CACHE_ENTRIES = 24;
-const MAX_IMAGE_DIM = 1440;
-const VIDEO_FETCH_TIMEOUT_MS = 12000;
+const MAX_IMAGE_DIM = 2048;
+const IMAGE_JPEG_QUALITY = 0.95;
+const MAX_VIDEO_LONG_EDGE = 1920;
+const MAX_VIDEO_SHORT_EDGE = 1080;
+const VIDEO_FETCH_TIMEOUT_MS = 60000;
 
 const fileCache = new Map<string, File>();
 const inflightCache = new Map<string, Promise<File>>();
@@ -58,7 +61,7 @@ function drawBrandOverlay(
   ctx.fillRect(0, 0, width, pad * 4);
 
   if (logo && logo.naturalWidth > 0) {
-    const targetW = Math.round(Math.min(width * 0.28, 180));
+    const targetW = Math.round(Math.min(width * 0.28, 220));
     const targetH = Math.round((logo.naturalHeight / logo.naturalWidth) * targetW);
     ctx.save();
     ctx.globalAlpha = 0.94;
@@ -73,7 +76,7 @@ function drawBrandOverlay(
   }
 
   // Bottom-right pill with link label back to Unmask.
-  const fontSize = Math.round(Math.max(11, Math.min(18, width * 0.026)));
+  const fontSize = Math.round(Math.max(11, Math.min(22, width * 0.026)));
   ctx.save();
   ctx.font = `600 ${fontSize}px system-ui, -apple-system, sans-serif`;
   const textWidth = ctx.measureText(linkLabel).width;
@@ -109,7 +112,11 @@ async function fetchImageSource(imageUrl: string): Promise<ImageBitmap | HTMLIma
       const res = await fetch(imageUrl, { mode: "cors", cache: "force-cache" });
       if (res.ok) {
         const blob = await res.blob();
-        return await createImageBitmap(blob);
+        try {
+          return await createImageBitmap(blob, { imageOrientation: "from-image" });
+        } catch {
+          return await createImageBitmap(blob);
+        }
       }
     } catch {
       // Fall through to HTMLImageElement loader.
@@ -152,9 +159,11 @@ export async function createBrandedImageFile(
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { alpha: false });
     if (!ctx) throw new Error("Canvas context unavailable");
 
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
     ctx.drawImage(source, 0, 0, width, height);
     if ("close" in source && typeof source.close === "function") {
       source.close();
@@ -165,7 +174,7 @@ export async function createBrandedImageFile(
       canvas.toBlob(
         (b) => (b ? resolve(b) : reject(new Error("Could not encode branded image"))),
         "image/jpeg",
-        0.9,
+        IMAGE_JPEG_QUALITY,
       );
     });
     const file = new File([blob], "unmask-post.jpg", { type: "image/jpeg" });
@@ -181,13 +190,14 @@ export async function createBrandedImageFile(
   }
 }
 
-const MAX_VIDEO_DIM = 720;
+function alignDimension8(value: number): number {
+  return Math.max(16, Math.round(value / 8) * 8);
+}
 
 /**
  * Fetches the video from CDN/cache and stamps the Unmask logo + link pill onto
- * every frame using hardware-accelerated WebCodecs (via mediabunny), which runs
- * many times faster than real-time while keeping audio intact. Falls back to the
- * raw playable video if WebCodecs isn't available on the device.
+ * every frame using hardware-accelerated WebCodecs (via mediabunny), encoding
+ * strictly to WhatsApp-compatible H.264 (AVC) + AAC MP4 at up to 1080p HD.
  */
 export async function createBrandedVideoFile(
   videoUrl: string,
@@ -207,8 +217,12 @@ export async function createBrandedVideoFile(
 
   const job = (async () => {
     const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    let timedOut = false;
     const timeoutId = controller
-      ? window.setTimeout(() => controller.abort(), VIDEO_FETCH_TIMEOUT_MS)
+      ? window.setTimeout(() => {
+          timedOut = true;
+          controller.abort();
+        }, VIDEO_FETCH_TIMEOUT_MS)
       : null;
 
     let sourceBlob: Blob;
@@ -219,7 +233,7 @@ export async function createBrandedVideoFile(
         cache: "force-cache",
         signal: controller?.signal,
       });
-      if (!response.ok) throw new Error("Could not load video for sharing");
+      if (!response.ok) throw new Error("Could not load video for sharing.");
 
       const contentLength = Number(response.headers.get("content-length") || 0);
       if (response.body && contentLength > 0) {
@@ -242,99 +256,149 @@ export async function createBrandedVideoFile(
         sourceBlob = await response.blob();
         onProgress?.(30);
       }
+    } catch (err) {
+      if (timedOut) {
+        throw new Error("Video took too long to load. Please check your connection and try again.");
+      }
+      throw err;
     } finally {
       if (timeoutId !== null) window.clearTimeout(timeoutId);
     }
 
-    const sourceMime =
-      sourceBlob.type && sourceBlob.type.startsWith("video/") ? sourceBlob.type : "video/mp4";
-    const sourceExt = sourceMime.includes("webm") ? "webm" : "mp4";
-    const rawFallback = () => new File([sourceBlob], `unmask-video.${sourceExt}`, { type: sourceMime });
+    const rawContentType = (sourceBlob.type || "").split(";")[0].trim().toLowerCase();
+    const isMp4Source =
+      rawContentType === "video/mp4" ||
+      rawContentType === "application/mp4" ||
+      (!rawContentType.startsWith("video/") && /\.mp4(\?|$)/i.test(videoUrl));
+    const mp4Fallback = (): File | null =>
+      isMp4Source ? new File([sourceBlob], "unmask-video.mp4", { type: "video/mp4" }) : null;
 
     if (typeof VideoEncoder === "undefined" || typeof VideoDecoder === "undefined" || typeof document === "undefined") {
+      const fallback = mp4Fallback();
+      if (!fallback) {
+        throw new Error("This browser cannot convert non-MP4 videos for external sharing.");
+      }
       onProgress?.(100);
-      const fallback = rawFallback();
       setCachedFile(cacheKey, fallback);
       return fallback;
     }
 
     try {
-      const [{ Input, Output, Conversion, BlobSource, BufferTarget, Mp4OutputFormat, ALL_FORMATS }, logo] =
-        await Promise.all([import("mediabunny"), getBrandLogo()]);
+      const [
+        { Input, Output, Conversion, BlobSource, BufferTarget, Mp4OutputFormat, ALL_FORMATS, QUALITY_HIGH },
+        logo,
+      ] = await Promise.all([import("mediabunny"), getBrandLogo()]);
 
-      const input = new Input({
-        source: new BlobSource(sourceBlob),
-        formats: ALL_FORMATS,
-      });
-      const target = new BufferTarget();
-      const output = new Output({
-        format: new Mp4OutputFormat({ fastStart: "in-memory" }),
-        target,
-      });
+      const runConversion = async (audioCodec: "aac" | "mp3" | null) => {
+        const input = new Input({
+          source: new BlobSource(sourceBlob),
+          formats: ALL_FORMATS,
+        });
+        const target = new BufferTarget();
+        const output = new Output({
+          format: new Mp4OutputFormat({ fastStart: "in-memory" }),
+          target,
+        });
 
-      let canvas: HTMLCanvasElement | null = null;
-      let ctx: CanvasRenderingContext2D | null = null;
-      let outWidth = 0;
-      let outHeight = 0;
+        let canvas: HTMLCanvasElement | null = null;
+        let ctx: CanvasRenderingContext2D | null = null;
+        let outWidth = 0;
+        let outHeight = 0;
 
-      const conversion = await Conversion.init({
-        input,
-        output,
-        video: (track) => {
-          const rawW = track.displayWidth || 720;
-          const rawH = track.displayHeight || 1280;
-          const scale = Math.min(1, MAX_VIDEO_DIM / Math.max(rawW, rawH));
-          outWidth = Math.max(2, Math.round((rawW * scale) / 2) * 2);
-          outHeight = Math.max(2, Math.round((rawH * scale) / 2) * 2);
-          return {
-            width: outWidth,
-            height: outHeight,
-            fit: "fill",
-            force: true,
-            process: (sample) => {
-              if (!canvas || !ctx) {
-                canvas = document.createElement("canvas");
-                canvas.width = outWidth;
-                canvas.height = outHeight;
-                ctx = canvas.getContext("2d");
+        const conversion = await Conversion.init({
+          input,
+          output,
+          video: (track) => {
+            const rawW = track.displayWidth || 720;
+            const rawH = track.displayHeight || 1280;
+            const scale = Math.min(
+              1,
+              MAX_VIDEO_LONG_EDGE / Math.max(rawW, rawH),
+              MAX_VIDEO_SHORT_EDGE / Math.min(rawW, rawH),
+            );
+            outWidth = alignDimension8(rawW * scale);
+            outHeight = alignDimension8(rawH * scale);
+            return {
+              codec: "avc",
+              quality: QUALITY_HIGH,
+              width: outWidth,
+              height: outHeight,
+              fit: "fill",
+              processedWidth: outWidth,
+              processedHeight: outHeight,
+              forceTranscode: true,
+              process: (sample) => {
+                if (!canvas || !ctx) {
+                  canvas = document.createElement("canvas");
+                  canvas.width = outWidth;
+                  canvas.height = outHeight;
+                  ctx = canvas.getContext("2d", { alpha: false });
+                  if (ctx) {
+                    ctx.imageSmoothingEnabled = true;
+                    ctx.imageSmoothingQuality = "high";
+                  }
+                }
+                if (!ctx || !canvas) return sample;
+                sample.draw(ctx, 0, 0, outWidth, outHeight);
+                drawBrandOverlay(ctx, outWidth, outHeight, logo, host);
+                return canvas;
+              },
+            };
+          },
+          audio: audioCodec
+            ? {
+                codec: audioCodec,
+                quality: QUALITY_HIGH,
               }
-              if (!ctx || !canvas) return sample;
-              sample.draw(ctx, 0, 0, outWidth, outHeight);
-              drawBrandOverlay(ctx, outWidth, outHeight, logo, host);
-              return canvas;
-            },
-          };
-        },
-      });
+            : {
+                discard: true,
+              },
+        });
 
-      if (!conversion.isValid) {
-        onProgress?.(100);
-        const fallback = rawFallback();
-        setCachedFile(cacheKey, fallback);
-        return fallback;
+        return { conversion, target };
+      };
+
+      let result = await runConversion("aac");
+      if (!result.conversion.isValid) {
+        result = await runConversion("mp3");
+      }
+      if (!result.conversion.isValid) {
+        const fallback = mp4Fallback();
+        if (fallback) {
+          onProgress?.(100);
+          setCachedFile(cacheKey, fallback);
+          return fallback;
+        }
+        throw new Error("Could not prepare this video format for sharing.");
       }
 
-      conversion.onProgress = (progress) => {
+      result.conversion.onProgress = (progress) => {
         onProgress?.(Math.min(99, Math.max(30, 30 + Math.round(progress * 69))));
       };
 
-      await conversion.execute();
+      await result.conversion.execute();
       onProgress?.(100);
 
-      if (!target.buffer || target.buffer.byteLength === 0) {
-        const fallback = rawFallback();
+      if (!result.target.buffer || result.target.buffer.byteLength === 0) {
+        const fallback = mp4Fallback();
+        if (fallback) {
+          setCachedFile(cacheKey, fallback);
+          return fallback;
+        }
+        throw new Error("Prepared video was empty.");
+      }
+
+      const file = new File([result.target.buffer], "unmask-video.mp4", { type: "video/mp4" });
+      setCachedFile(cacheKey, file);
+      return file;
+    } catch (err) {
+      const fallback = mp4Fallback();
+      if (fallback) {
+        onProgress?.(100);
         setCachedFile(cacheKey, fallback);
         return fallback;
       }
-
-      const file = new File([target.buffer], "unmask-video.mp4", { type: "video/mp4" });
-      setCachedFile(cacheKey, file);
-      return file;
-    } catch {
-      onProgress?.(100);
-      const fallback = rawFallback();
-      setCachedFile(cacheKey, fallback);
-      return fallback;
+      throw err instanceof Error ? err : new Error("Could not prepare video for sharing.");
     }
   })();
 
