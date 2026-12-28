@@ -26,12 +26,13 @@ test("brandedShare caches prepared media and avoids slow 1x MediaRecorder re-enc
   assert.match(branded, /import\("mediabunny"\)/);
   assert.match(branded, /drawBrandOverlay\(ctx, outWidth, outHeight, logo, host\)/);
   assert.match(branded, /quality: new Quality\("high"\)/);
+  assert.match(branded, /audio: async \(track\) =>/);
+  assert.match(branded, /if \(track\.number > 1\) return \{ discard: true \};/);
   assert.match(branded, /codec: "aac"/);
   assert.match(branded, /bitrate: 128_000/);
   assert.match(branded, /sampleRate: 48_000/);
   assert.match(branded, /forceTranscode: true/);
   assert.match(branded, /hardwareAcceleration: "prefer-hardware"/);
-  assert.match(branded, /latencyMode: "realtime"/);
   assert.doesNotMatch(branded, /MAX_VIDEO_DIM = 720/);
   assert.doesNotMatch(branded, /new MediaRecorder\s*\(/);
   assert.doesNotMatch(branded, /captureStream\s*\(/);
