@@ -309,7 +309,8 @@ interface UnmaskState {
     draftId?: string;
     keepOpen?: boolean;
     skipFeed?: boolean;
-  }) => void;
+    mediaFiles?: File[];
+  }) => Promise<void>;
   saveMomentDraft: (draft: Omit<MomentDraft, "id" | "updatedAt"> & { id?: string }) => void;
   deleteMomentDraft: (draftId: string) => void;
   toggleStoryLike: (id: string) => void;
@@ -1033,7 +1034,7 @@ export const useUnmaskStore = create<UnmaskState>()(
         }));
       },
 
-      publishMoment: (input) => {
+      publishMoment: async (input) => {
         const state = get();
         if (!state.isAuthenticated || !state.currentUser?.id) {
           state.setAuthModalOpen(true, "gateway", null);
@@ -1109,6 +1110,7 @@ export const useUnmaskStore = create<UnmaskState>()(
           taggedPeople: input.taggedPeople,
           slides: input.slides,
           kind: input.kind,
+          mediaFiles: input.mediaFiles,
         })
           .then((persistedMoment) => {
             if (circleIdForMirror && isUuidId(circleIdForMirror)) {
@@ -1146,7 +1148,9 @@ export const useUnmaskStore = create<UnmaskState>()(
           })
           .catch((error) => {
             console.error("Failed to publish moment", error);
-            set({ publishNotice: error instanceof Error ? error.message : "Could not publish this moment." });
+            const message = error instanceof Error ? error.message : "Could not publish this moment.";
+            set({ publishNotice: message });
+            throw error;
           });
       },
 
