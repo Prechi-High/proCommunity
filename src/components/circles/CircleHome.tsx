@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { BadgeCheck, BarChart3, Bell, Camera, CheckCircle2, ChevronRight, Clock, Flag, Layers, Bookmark, Heart, MessageCircle, MoreHorizontal, Pencil, Play, Repeat2, Settings, Users, Volume2, VolumeX, Zap } from "lucide-react";
+import { BadgeCheck, BarChart3, Bell, Camera, CheckCircle2, ChevronRight, Clock, Flag, Layers, Bookmark, Heart, MessageCircle, MoreHorizontal, Pencil, Play, Repeat2, Settings, Users, Volume2, VolumeX, X, Zap } from "lucide-react";
 import { CircleActivityDetail } from "@/components/circles/CircleActivityDetail";
 import { CircleBackgroundMedia } from "@/components/circles/CircleBackgroundMedia";
 import { CircleEnter } from "@/components/circles/CircleEnter";
@@ -16,7 +16,8 @@ import { RoutineTracker } from "@/components/routine/RoutineTracker";
 import { ErrorNote, Skeleton, refreshStoreRoutines, secondaryButton } from "@/components/routine/routineUi";
 import * as circleService from "@/services/circleService";
 import { cachedMediaUrl } from "@/lib/mediaCache";
-import { ContextAttachmentPicker } from "@/components/circles/ContextAttachmentPicker";
+import { compressMedia } from "@/lib/mediaCompress";
+import { ContextAttachmentPicker, type Attachments } from "@/components/circles/ContextAttachmentPicker";
 import { uploadCircleMedia } from "@/services/circleProgramService";
 import { getPublicProfiles } from "@/services/publicProfiles";
 import { circleOwnerVerified } from "@/services/circleMomentThreadService";
@@ -1044,6 +1045,7 @@ export function CircleHome({ circleId }: { circleId: string }) {
         if (!entry || entry.kind !== "content") return null;
         return (
           <PostFocus
+            circleId={circleId}
             onClose={() => setFocusId(null)}
             post={{
               id: entry.item.id,
@@ -1055,6 +1057,8 @@ export function CircleHome({ circleId }: { circleId: string }) {
               attachedJourney: resolveJourneyCard(null, entry.item.journeyId),
               attachedRoutine: resolveRoutineCard(entry.item.routineId, entry.item.id),
             }}
+            resolveJourneyCard={resolveJourneyCard}
+            resolveRoutineCard={resolveRoutineCard}
             canSuggest={canManage}
             onOpenJourney={(id) => {
               setFocusId(null);
@@ -1704,13 +1708,58 @@ function PostActions({
   );
 }
 
+type ReplyAttachments = {
+  images: string[];
+  journeyId: string | null;
+  routineId: string | null;
+};
+
+type LoadedReply = {
+  id: string;
+  authorId: string;
+  authorName: string;
+  authorAvatar: string | null;
+  body: string;
+  createdAt: string;
+  imageUrls: string[];
+  journeyCard: AttachedJourneyCard | null;
+  routineCard: AttachedRoutineCard | null;
+  rawJourneyId: string | null;
+  rawRoutineId: string | null;
+};
+
+function parseReplyBody(raw: string): { text: string; attachments: ReplyAttachments } {
+  const images: string[] = [];
+  let journeyId: string | null = null;
+  let routineId: string | null = null;
+  const regex = /\[\[attach:([^\]]+)\]\]/g;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(raw)) !== null) {
+    const token = match[1];
+    const colon = token.indexOf(":");
+    if (colon === -1) continue;
+    const kind = token.slice(0, colon);
+    const val = token.slice(colon + 1).trim();
+    if (!val) continue;
+    if (kind === "image") images.push(val);
+    else if (kind === "journey") journeyId = val;
+    else if (kind === "routine") routineId = val;
+  }
+  const text = raw.replace(/\n?\[\[attach:[^\]]+\]\]/g, "").trim();
+  return { text, attachments: { images, journeyId, routineId } };
+}
+
 function PostFocus({
+  circleId,
   post,
+  resolveJourneyCard,
+  resolveRoutineCard,
   canSuggest = false,
   onOpenJourney,
   onOpenRoutine,
   onClose,
 }: {
+  circleId: string;
   post: {
     id: string;
     authorId?: string | null;
@@ -1721,6 +1770,8 @@ function PostFocus({
     attachedJourney?: AttachedJourneyCard | null;
     attachedRoutine?: AttachedRoutineCard | null;
   };
+  resolveJourneyCard: (circleJourneyId: string | null, journeyId: string | null) => AttachedJourneyCard | null;
+  resolveRoutineCard: (routineId: string | null, contentId?: string) => AttachedRoutineCard | null;
   canSuggest?: boolean;
   onOpenJourney?: (id: string) => void;
   onOpenRoutine?: (routine: AttachedRoutineCard) => void;
@@ -1728,35 +1779,154 @@ function PostFocus({
 }) {
   const openProfile = useNavigationStore((s) => s.openProfile);
   const currentUserId = useUnmaskStore((s) => s.profile.id);
+  const userJourneys = useUnmaskStore((s) => s.journeys);
+  const userRoutines = useUnmaskStore((s) => s.routines);
   const followedCreators = useUnmaskStore((s) => s.followedCreators);
   const toggleFollowCreator = useUnmaskStore((s) => s.toggleFollowCreator);
-  const [replies, setReplies] = useState<Array<{ id: string; authorId: string; authorName: string; authorAvatar: string | null; body: string; createdAt: string; attach?: string }>>([]);
-  const [attach, setAttach] = useState<string | null>(null);
-  const [attachLabel, setAttachLabel] = useState<string | null>(null);
+  const [replies, setReplies] = useState<LoadedReply[]>([]);
+  const [added, setAdded] = useState<Attachments>({});
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState("");
   const [err, setErr] = useState<string | null>(null);
 
   const canFollow = Boolean(post.authorId && post.authorId !== currentUserId);
   const isFollowing = post.authorId ? !!followedCreators[post.authorId] : false;
 
+  const clearImage = () => {
+    setImageFile(null);
+    if (imagePreview) URL.revokeObjectURL(imagePreview);
+    setImagePreview(null);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (imagePreview) URL.revokeObjectURL(imagePreview);
+    };
+  }, [imagePreview]);
+
   const load = async () => {
     const rows = await circleService.listCircleContentReplies([post.id]);
     const profiles = await getPublicProfiles(supabase, rows.map((row) => row.authorId));
-    setReplies(rows.map((row) => {
-      const match = row.body.match(/\[\[attach:([^\]]+)\]\]/);
-      return {
-        id: row.id,
-        authorId: row.authorId,
-        authorName: profiles.get(row.authorId)?.displayName || row.authorName,
-        authorAvatar: profiles.get(row.authorId)?.avatarUrl ?? null,
-        body: row.body.replace(/\n?\[\[attach:[^\]]+\]\]/, ""),
-        createdAt: row.createdAt,
-        attach: match?.[1],
-      };
+
+    // Parse all attachments from each reply body.
+    const parsedRows = rows.map((row) => ({
+      row,
+      parsed: parseReplyBody(row.body),
     }));
+
+    // Optionally resolve cross-user journey/routine cards via RPC (safe if migration not yet applied).
+    const replyIdsWithAttachments = parsedRows
+      .filter(({ parsed }) => parsed.attachments.journeyId || parsed.attachments.routineId)
+      .map(({ row }) => row.id);
+    const remoteReplyJourneys = new Map<string, AttachedJourneyCard>();
+    const remoteReplyRoutines = new Map<string, AttachedRoutineCard>();
+    if (replyIdsWithAttachments.length > 0 && supabase) {
+      try {
+        const { data } = await supabase.rpc("get_circle_reply_attachments", {
+          p_reply_ids: replyIdsWithAttachments,
+        });
+        if (Array.isArray(data)) {
+          for (const item of data as Array<{
+            replyId?: string;
+            journey?: { id?: string; title?: string; targetType?: string | null; targetValue?: number | null; startedAt?: string | null; circleJourneyId?: string | null; image?: string | null } | null;
+            routine?: { id?: string; title?: string; stepCount?: number | null } | null;
+          }>) {
+            if (!item.replyId) continue;
+            if (item.journey?.id && item.journey.title) {
+              const totalDays =
+                item.journey.targetType === "weeks" && item.journey.targetValue
+                  ? item.journey.targetValue * 7
+                  : (item.journey.targetValue ?? null);
+              const day = programDay(item.journey.startedAt ?? null, totalDays);
+              remoteReplyJourneys.set(item.replyId, {
+                id: item.journey.id,
+                title: item.journey.title,
+                subtitle: day
+                  ? `Day ${day}${totalDays ? ` of ${totalDays}` : ""}`
+                  : totalDays
+                    ? `${totalDays} days`
+                    : "Journey",
+                coverPath: null,
+                coverUrl: item.journey.image ?? null,
+                circleJourneyId: item.journey.circleJourneyId ?? null,
+              });
+            }
+            if (item.routine?.id && item.routine.title) {
+              const parts = ["Routine"];
+              if (item.routine.stepCount && item.routine.stepCount > 0) {
+                parts.push(`${item.routine.stepCount} step${item.routine.stepCount === 1 ? "" : "s"}`);
+              }
+              remoteReplyRoutines.set(item.replyId, {
+                id: item.routine.id,
+                title: item.routine.title,
+                subtitle: parts.join(" · "),
+                coverUrl: null,
+                isOwned: false,
+              });
+            }
+          }
+        }
+      } catch {
+        /* RPC not installed yet — local/circle resolvers below still handle attachments. */
+      }
+    }
+
+    const loaded = await Promise.all(
+      parsedRows.map(async ({ row, parsed }) => {
+        const imageUrls = await Promise.all(
+          parsed.attachments.images.map(async (rawPath) => {
+            if (/^(https?:|data:|blob:)/.test(rawPath)) return rawPath;
+            try {
+              return await signedCircleMediaUrl(rawPath);
+            } catch {
+              return "";
+            }
+          }),
+        );
+
+        const resolvedJourney =
+          (parsed.attachments.journeyId ? resolveJourneyCard(null, parsed.attachments.journeyId) : null) ??
+          remoteReplyJourneys.get(row.id) ??
+          null;
+        const resolvedRoutine =
+          (parsed.attachments.routineId ? resolveRoutineCard(parsed.attachments.routineId) : null) ??
+          remoteReplyRoutines.get(row.id) ??
+          null;
+
+        return {
+          id: row.id,
+          authorId: row.authorId,
+          authorName: profiles.get(row.authorId)?.displayName || row.authorName,
+          authorAvatar: profiles.get(row.authorId)?.avatarUrl ?? null,
+          body: parsed.text,
+          createdAt: row.createdAt,
+          imageUrls: imageUrls.filter(Boolean),
+          journeyCard: resolvedJourney,
+          routineCard: resolvedRoutine,
+          rawJourneyId: parsed.attachments.journeyId,
+          rawRoutineId: parsed.attachments.routineId,
+        };
+      }),
+    );
+
+    setReplies(loaded);
   };
 
   useEffect(() => { void load().catch((e) => setErr(e instanceof Error ? e.message : "Could not load comments")); }, [post.id]);
+
+  const handlePickImage = async (file: File | undefined) => {
+    if (!file) return;
+    setErr(null);
+    const compressed = await compressMedia(file).catch(() => null);
+    const ready = compressed?.file ?? file;
+    if (imagePreview) URL.revokeObjectURL(imagePreview);
+    setImageFile(ready);
+    setImagePreview(URL.createObjectURL(ready));
+  };
+
+  const hasContent = Boolean(draft.trim() || imageFile || added.journeyId || added.routineId);
 
   return (
     <div className="fixed inset-0 z-[80] flex flex-col bg-[#1A0610] text-white">
@@ -1818,9 +1988,9 @@ function PostFocus({
         <div className="mt-5 border-t border-white/10 pt-4">
           <p className="text-[14px] font-semibold">Comments</p>
           {err ? <p className="mt-2 text-[13px] text-[#FF8AAB]">{err}</p> : null}
-          <div className="mt-3 space-y-3">
+          <div className="mt-3 space-y-4">
             {replies.map((reply) => (
-              <div key={reply.id} className="flex gap-2">
+              <div key={reply.id} className="flex gap-2.5">
                 <button
                   type="button"
                   onClick={() => openProfile(reply.authorId)}
@@ -1837,46 +2007,150 @@ function PostFocus({
                   >
                     {reply.authorName}
                   </button>
-                  <p className="text-[14px]">{reply.body}</p>{reply.attach ? <p className="mt-1 text-[12px] text-[#FFC7DC]">Attached · {reply.attach.split(":").slice(1).join(":")}</p> : null}
+                  {reply.body ? <p className="text-[14px] leading-snug">{reply.body}</p> : null}
+                  {reply.imageUrls.length > 0 ? (
+                    <div className="mt-2 space-y-2">
+                      {reply.imageUrls.map((url, idx) => (
+                        <img
+                          key={`${reply.id}-img-${idx}`}
+                          src={url}
+                          alt=""
+                          className="max-h-[260px] w-full max-w-[260px] rounded-2xl object-cover"
+                        />
+                      ))}
+                    </div>
+                  ) : null}
+                  <PostAttachments
+                    journey={reply.journeyCard}
+                    routine={reply.routineCard}
+                    canSuggest={canSuggest}
+                    onOpenJourney={onOpenJourney}
+                    onOpenRoutine={onOpenRoutine}
+                  />
+                  {!reply.journeyCard && reply.rawJourneyId ? (
+                    <div className="mt-2 flex items-center gap-2 rounded-[14px] bg-[#FDDCE5]/90 px-3 py-2 text-[12px] font-semibold text-[#2A0A1A]">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white text-[#E22C69]">J</span>
+                      <span>Journey attached</span>
+                    </div>
+                  ) : null}
+                  {!reply.routineCard && reply.rawRoutineId ? (
+                    <div className="mt-2 flex items-center gap-2 rounded-[14px] bg-[#FDDCE5]/90 px-3 py-2 text-[12px] font-semibold text-[#2A0A1A]">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white text-[#E22C69]"><Layers size={14} /></span>
+                      <span>Routine attached</span>
+                    </div>
+                  ) : null}
                 </div>
               </div>
             ))}
             {replies.length === 0 ? <p className="text-[13px] text-white/50">No comments yet.</p> : null}
           </div>
-          <form className="mt-4 space-y-2" onSubmit={async (event) => {
+          <form className="mt-4 space-y-2.5" onSubmit={async (event) => {
             event.preventDefault();
-            if (!draft.trim() && !attach) return;
+            if (!hasContent || busy) return;
+            setBusy(true);
             setErr(null);
             try {
-              const body = `${draft.trim()}${attach ? `\n[[attach:${attach}]]` : ""}`;
+              const tokens: string[] = [];
+              if (imageFile) {
+                const path = await uploadCircleMedia(circleId, imageFile, "image");
+                tokens.push(`[[attach:image:${path}]]`);
+              }
+              if (added.journeyId) tokens.push(`[[attach:journey:${added.journeyId}]]`);
+              if (added.routineId) tokens.push(`[[attach:routine:${added.routineId}]]`);
+              const body = [draft.trim(), ...tokens].filter(Boolean).join("\n");
               await circleService.addCircleContentReply(post.id, body);
               setDraft("");
-              setAttach(null);
-              setAttachLabel(null);
+              setAdded({});
+              clearImage();
               await load();
             } catch (e) {
               setErr(e instanceof Error ? e.message : "Could not save comment");
+            } finally {
+              setBusy(false);
             }
           }}>
-            {attachLabel ? <p className="text-[12px] text-[#FFC7DC]">Attached: {attachLabel}</p> : null}
+            {imagePreview || added.journeyId || added.routineId ? (
+              <div className="space-y-2">
+                {imagePreview ? (
+                  <div className="relative w-fit overflow-hidden rounded-2xl border border-white/10">
+                    <img src={imagePreview} alt="" className="max-h-[140px] max-w-[180px] object-cover" />
+                    <button
+                      type="button"
+                      aria-label="Remove image"
+                      onClick={clearImage}
+                      className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/65 text-white"
+                    >
+                      <X size={13} />
+                    </button>
+                  </div>
+                ) : null}
+                {added.journeyId ? (
+                  <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-2">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10 text-[12px] font-bold">J</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] font-semibold">
+                        {resolveJourneyCard(null, added.journeyId)?.title ??
+                          userJourneys.find((j) => j.id === added.journeyId)?.title ??
+                          "Journey"}
+                      </span>
+                      <span className="block text-[11px] text-white/60">Journey attached</span>
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="Remove Journey"
+                      onClick={() => setAdded((prev) => ({ ...prev, journeyId: undefined }))}
+                      className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10"
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+                ) : null}
+                {added.routineId ? (
+                  <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-2">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10"><Layers size={16} /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] font-semibold">
+                        {resolveRoutineCard(added.routineId)?.title ??
+                          userRoutines.find((r) => r.id === added.routineId)?.title ??
+                          "Routine"}
+                      </span>
+                      <span className="block text-[11px] text-white/60">Routine attached</span>
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="Remove Routine"
+                      onClick={() => setAdded((prev) => ({ ...prev, routineId: undefined }))}
+                      className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10"
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
             <div className="flex gap-2">
-              <label className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 text-[18px]">
+              <label className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/15 text-[18px]">
                 +
-                <input type="file" accept="image/*" className="hidden" onChange={async (event) => {
-                  const file = event.target.files?.[0];
-                  if (!file) return;
-                  const uploaded = await uploadCircleMedia(post.id, file, "image");
-                  setAttach(`image:${uploaded}`);
-                  setAttachLabel(file.name);
-                }} />
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(event) => {
+                    void handlePickImage(event.target.files?.[0]);
+                    event.target.value = "";
+                  }}
+                />
               </label>
               <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Join the conversation" className="h-11 flex-1 rounded-full border border-white/15 bg-transparent px-4 text-[14px] outline-none" />
-              <button type="submit" className="rounded-full bg-[#FF4FA0] px-4 text-[13px] font-semibold">Send</button>
+              <button
+                type="submit"
+                disabled={busy || !hasContent}
+                className={`rounded-full px-4 text-[13px] font-semibold ${hasContent ? "bg-[#FF4FA0] text-white" : "bg-white/15 text-white/50"}`}
+              >
+                {busy ? "…" : "Send"}
+              </button>
             </div>
-            <ContextAttachmentPicker value={{}} onChange={(value) => {
-              if (value.journeyId) { setAttach(`journey:${value.journeyId}`); setAttachLabel("Journey"); }
-              if (value.routineId) { setAttach(`routine:${value.routineId}`); setAttachLabel("Routine"); }
-            }} kinds={["journey", "routine"]} />
+            <ContextAttachmentPicker value={added} onChange={setAdded} kinds={["journey", "routine"]} />
           </form>
         </div>
       </div>
