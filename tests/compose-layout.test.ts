@@ -17,7 +17,7 @@ test("Composer layout keeps Post, placeholder, toolbar, and the tag menu rules",
     TAG_MENU_OPTIONS.map((option) => option.label),
     ["Products", "Routines", "Circles", "Journey", "Other Users"],
   );
-  assert.match(compose, /disabled:bg-\[#690719\]\/40/);
+  assert.match(compose, /disabled:opacity-40/);
   assert.match(compose, /data-tag-menu/);
   assert.match(compose, /data-compose-toolbar/);
   assert.match(compose, /data-compose-scroll/);

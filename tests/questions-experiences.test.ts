@@ -371,7 +371,7 @@ test("Confirming a later product search keeps products selected before the query
   const compose = read("src/components/sheets/AskAndExperienceFlow.tsx");
   assert.match(compose, /keepConfirmedSearchHits/);
   assert.match(compose, /selectedHitsRef/);
-  assert.match(compose, /Ask a Question/);
+  assert.match(compose, /Asking a Question/);
   assert.match(compose, /Share skin type/);
   assert.match(compose, /Save draft/);
   assert.match(compose, /persist\(false\)/);

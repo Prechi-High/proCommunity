@@ -78,7 +78,7 @@ test("Save draft stores the text, and it reappears under Drafts", () => {
   assert.equal(drafts[0]?.id, saved.id);
   assert.equal(drafts[0]?.body, "Draft text for the composer.");
   const compose = read("src/components/sheets/AskAndExperienceFlow.tsx");
-  assert.match(compose, /Drafts \(\{localDrafts\.length \+ drafts\.length\}\)/);
+  assert.match(compose, /aria-label=\{`Drafts \(\$\{localDrafts\.length \+ drafts\.length\}\)`\}/);
   assert.match(compose, /saveLocalDraft/);
   assert.match(compose, /setBody\(draft\.body\)/);
 });

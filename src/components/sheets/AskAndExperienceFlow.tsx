@@ -3,11 +3,18 @@ import {
   AtSign,
   Camera,
   Check,
+  CircleHelp,
+  ChevronDown,
+  ChevronLeft,
   Circle,
+  FileText,
+  Globe2,
   Image as ImageIcon,
   Layers,
   Package,
+  Save,
   Smile,
+  Sparkles,
   TrendingUp,
   UserRound,
   X,
@@ -165,6 +172,7 @@ export function AskAndExperienceFlow({
   const setRoute = useUnmaskStore((s) => s.setRoute);
   const viewport = useVisibleViewport(open);
 
+  const [composerMode, setComposerMode] = useState<PostType>(mode);
   const [body, setBody] = useState("");
   const [attached, setAttached] = useState<Attached[]>([]);
   const [shareSkinType, setShareSkinType] = useState(false);
@@ -191,7 +199,7 @@ export function AskAndExperienceFlow({
   const selectedHitsRef = useRef<Map<string, TagSearchHit>>(new Map());
 
   const placeholder =
-    mode === "question" ? "What's happening?" : "Document how a product behaves over time.";
+    composerMode === "question" ? "What's happening?" : "Document how a product behaves over time.";
 
   const labels = attached.map((tag) => tagDisplayLabel(tag));
   const visibleCount = visibleComposeLength(body, labels);
@@ -201,7 +209,7 @@ export function AskAndExperienceFlow({
   const bumpPaint = () => setPaintKey((key) => String(Number(key) + 1));
 
   const workingSnapshot = () => ({
-    mode,
+    mode: composerMode,
     body,
     attached,
     shareSkinType,
@@ -211,6 +219,7 @@ export function AskAndExperienceFlow({
 
   useEffect(() => {
     if (!open) return;
+    setComposerMode(mode);
     const restored = readWorkingDraft();
     setTagMenuOpen(false);
     setSearchType(null);
@@ -298,7 +307,7 @@ export function AskAndExperienceFlow({
       return;
     }
     writeWorkingDraft(workingSnapshot());
-  }, [open, mode, body, attached, shareSkinType, draftId]);
+  }, [open, composerMode, body, attached, shareSkinType, draftId]);
 
   useEffect(() => {
     if (!searchType) return;
@@ -530,7 +539,7 @@ export function AskAndExperienceFlow({
     try {
       const post = await saveCommunityPost({
         postId: draftId,
-        type: mode,
+        type: composerMode,
         body: composeBodyForSave(body, attached, shareSkinType),
         tags: attached
           .filter((tag) => tag.type !== "skin_type")
@@ -557,7 +566,7 @@ export function AskAndExperienceFlow({
         if (circleTag) {
           void mirrorToCircleContent({
             circleId: circleTag.targetId,
-            type: mode === "experience" ? "experience" : "question",
+            type: composerMode === "experience" ? "experience" : "question",
             body: plainTextFromBody(body),
             routineId: routineTag?.targetId,
             journeyId: journeyTag?.targetId,
@@ -656,25 +665,22 @@ export function AskAndExperienceFlow({
 
   return (
     <div
-      className="fixed left-0 right-0 z-[80] bg-white dark:bg-[#0A0607] text-[#111111] dark:text-[#F5F3F2] flex flex-col"
+      className="fixed left-0 right-0 z-[80] flex flex-col bg-[#FFF5F7] text-[#270B12]"
       style={{ top: viewport.top, height: viewport.height || "100dvh" }}
     >
-      <header className="h-[56px] shrink-0 px-1 flex items-center gap-0.5 border-b border-[#E8E7E5] dark:border-[#261C1F]">
-          <button
-            type="button"
-            onClick={() => {
-              if (body.trim() || attached.length) setClosePrompt(true);
-              else onClose();
-            }}
-            aria-label="Close"
-            className="w-11 h-11 rounded-full flex items-center justify-center shrink-0"
-          >
-            <X size={22} />
-          </button>
-          <h1 className="text-[13px] font-bold whitespace-nowrap shrink-0">
-            {mode === "question" ? "Ask a Question" : "Share Experience"}
-          </h1>
-          <div className="ml-auto flex items-center shrink-0">
+      <header className="h-[68px] shrink-0 px-3 flex items-center gap-2 bg-[#4B0719] text-white">
+        <button
+          type="button"
+          onClick={() => {
+            if (body.trim() || attached.length) setClosePrompt(true);
+            else onClose();
+          }}
+          aria-label="Back"
+          className="w-11 h-11 rounded-full flex items-center justify-center shrink-0"
+        >
+          <ChevronLeft size={27} />
+        </button>
+        <div className="ml-auto flex items-center gap-2">
           <button
             type="button"
             onClick={() => {
@@ -683,23 +689,26 @@ export function AskAndExperienceFlow({
               if (isAuthenticated) void fetchMyDrafts().then(setDrafts).catch(() => setDrafts([]));
               else setDrafts([]);
             }}
-            className="min-h-[44px] px-1 text-[12px] font-semibold whitespace-nowrap"
+            aria-label={`Drafts (${localDrafts.length + drafts.length})`}
+            className="relative w-11 h-11 rounded-full border border-white/20 flex items-center justify-center"
           >
-            Drafts ({localDrafts.length + drafts.length})
+            <FileText size={21} />
+            {localDrafts.length + drafts.length > 0 ? <span className="absolute right-1 top-1 w-2 h-2 rounded-full bg-[#F15A83]" /> : null}
           </button>
           <button
             type="button"
             disabled={busy || (!body.trim() && attached.length === 0)}
             onClick={() => void persist(false)}
-            className="min-h-[44px] px-1 text-[12px] font-semibold text-[#690719] disabled:opacity-40 whitespace-nowrap"
+            aria-label="Save draft"
+            className="w-11 h-11 rounded-full border border-white/20 flex items-center justify-center disabled:opacity-40"
           >
-            Save draft
+            <Save size={20} />
           </button>
           <button
             type="button"
             disabled={!canPost || busy}
             onClick={() => void persist(true)}
-            className="min-h-[36px] px-3 rounded-full bg-[#690719] text-white text-[13px] font-bold disabled:bg-[#690719]/40 disabled:text-white"
+            className="min-h-[44px] px-4 rounded-full bg-[#E9165B] text-white text-[14px] font-bold disabled:bg-[#690719]/40 disabled:text-white disabled:opacity-40"
           >
             Post
           </button>
@@ -819,15 +828,40 @@ export function AskAndExperienceFlow({
         </div>
       ) : (
         <>
-          <div ref={scrollRef} data-compose-scroll="true" className="flex-1 min-h-[72px] overflow-y-auto px-4 pt-3 space-y-3">
+          <section className="shrink-0 border-b border-[#F0D4DE] bg-[#FFF8FA] px-5 pt-6 pb-4">
+            <h1 className="text-[27px] font-bold tracking-tight text-[#4B0719] text-balance">What are you doing today?</h1>
+            <div role="group" aria-label="Post type" className="mt-4 flex rounded-full border-2 border-[#F1C8D6] p-1">
+              <button
+                type="button"
+                aria-pressed={composerMode === "question"}
+                onClick={() => setComposerMode("question")}
+                className={`flex-1 min-h-[48px] px-2 rounded-full inline-flex items-center justify-center gap-1 whitespace-nowrap text-[12px] sm:text-[14px] font-bold transition-colors ${composerMode === "question" ? "bg-[#B00643] text-white" : "text-[#4B0719]"}`}
+              >
+                <CircleHelp size={19} />
+                Asking a Question
+              </button>
+              <button
+                type="button"
+                aria-pressed={composerMode === "experience"}
+                onClick={() => setComposerMode("experience")}
+                className={`flex-1 min-h-[48px] px-2 rounded-full inline-flex items-center justify-center gap-1 whitespace-nowrap text-[12px] sm:text-[14px] font-bold transition-colors ${composerMode === "experience" ? "bg-[#B00643] text-white" : "text-[#4B0719]"}`}
+              >
+                <Sparkles size={19} />
+                Sharing an Experience
+              </button>
+            </div>
+          </section>
+          <div ref={scrollRef} data-compose-scroll="true" className="flex-1 min-h-[72px] overflow-y-auto bg-[#FFF5F7] px-5 pt-5 space-y-4">
             <div className="flex items-center gap-3">
               <ComposerAvatar src={profile.avatarUrl} name={profile.displayName || "You"} />
               <button
                 type="button"
                 aria-label="Audience: Everyone"
-                className="inline-flex min-h-[44px] items-center px-3 rounded-full border border-[#690719]/30 text-[12.5px] font-semibold text-[#690719]"
+                className="inline-flex min-h-[44px] items-center gap-2 px-3.5 rounded-full border-2 border-[#F1C8D6] text-[14px] font-bold text-[#4B0719]"
               >
+                <Globe2 size={20} />
                 Everyone
+                <ChevronDown size={18} />
               </button>
             </div>
             <ComposeBodyEditor
@@ -936,16 +970,16 @@ export function AskAndExperienceFlow({
             </div>
           ) : null}
 
-          <div data-compose-toolbar="true" className="shrink-0 border-t border-[#E8E7E5] dark:border-[#261C1F] px-3 pt-1">
+          <div data-compose-toolbar="true" className="shrink-0 border-t border-[#F0D4DE] bg-[#FFF8FA] px-4 py-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center text-[#690719]">
-                <button type="button" aria-label="Add image" onClick={() => fileRef.current?.click()} className="w-11 h-11 flex items-center justify-center">
+                <button type="button" aria-label="Add image" onClick={() => fileRef.current?.click()} className="w-12 h-12 rounded-[17px] bg-[#FCE3EA] flex items-center justify-center">
                   <ImageIcon size={20} />
                 </button>
-                <button type="button" aria-label="Open camera" onClick={() => cameraRef.current?.click()} className="w-11 h-11 flex items-center justify-center">
+                <button type="button" aria-label="Open camera" onClick={() => cameraRef.current?.click()} className="w-12 h-12 rounded-[17px] bg-[#FCE3EA] flex items-center justify-center">
                   <Camera size={20} />
                 </button>
-                <button type="button" aria-label="Add GIF" onClick={() => fileRef.current?.click()} className="w-11 h-11 flex items-center justify-center">
+                <button type="button" aria-label="Add GIF" onClick={() => fileRef.current?.click()} className="w-12 h-12 rounded-[17px] bg-[#FCE3EA] flex items-center justify-center">
                   <Smile size={20} />
                 </button>
                 <button
@@ -953,20 +987,20 @@ export function AskAndExperienceFlow({
                   aria-label="Tag"
                   data-tag-toggle="true"
                   onClick={() => setTagMenuOpen((openMenu) => !openMenu)}
-                  className="w-11 h-11 flex items-center justify-center"
+                  className="w-12 h-12 rounded-[17px] bg-[#FCE3EA] flex items-center justify-center"
                 >
                   <AtSign size={20} />
                 </button>
               </div>
               <div className="text-right">
-                <span className="block text-[12.5px] tabular-nums text-[#6B6B6B]">{formatComposeCount(visibleCount)} / 1,000</span>
+                <span className="block text-[14px] tabular-nums text-[#6B6B6B]">{formatComposeCount(visibleCount)} / 1,000</span>
                 {plainLength < POST_BODY_MIN ? (
                   <span className="block text-[12px] text-[#6B6B6B]">{POST_BODY_MIN_HINT}</span>
                 ) : null}
               </div>
             </div>
           </div>
-          <p className="shrink-0 px-4 pb-2 text-[12.5px] text-[#6B6B6B]">Everyone can reply.</p>
+          <p className="shrink-0 px-5 pb-4 text-[14px] text-[#6B6B6B]">Everyone can reply.</p>
           <input ref={fileRef} type="file" accept="image/*" className="hidden" />
           <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" />
         </>

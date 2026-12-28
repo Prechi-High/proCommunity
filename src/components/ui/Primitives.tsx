@@ -1188,12 +1188,20 @@ export function BottomSheet({
   title,
   subtitle,
   children,
+  sheetClassName = "",
+  contentClassName = "p-5",
+  titleClassName = "",
+  subtitleClassName = "",
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   subtitle?: string;
   children: ReactNode;
+  sheetClassName?: string;
+  contentClassName?: string;
+  titleClassName?: string;
+  subtitleClassName?: string;
 }) {
   useEffect(() => {
     if (!open) return;
@@ -1216,16 +1224,16 @@ export function BottomSheet({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[540px] max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-[#FFFFFF] dark:bg-[#120C0E] text-[#111111] dark:text-[#F5F3F2] border border-[#E8E7E5] dark:border-[#261C1F] shadow-2xl"
+        className={`w-full max-w-[540px] max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-[#FFFFFF] dark:bg-[#120C0E] text-[#111111] dark:text-[#F5F3F2] border border-[#E8E7E5] dark:border-[#261C1F] shadow-2xl ${sheetClassName}`}
       >
         <div className="sm:hidden pt-3 pb-1 flex justify-center">
           <span className="w-10 h-1 rounded-full bg-[#E8E7E5] dark:bg-[#2C2023]" />
         </div>
         <div className="px-5 pt-4 pb-3 flex items-start justify-between gap-3 border-b border-[#E8E7E5] dark:border-[#261C1F]">
           <div className="min-w-0">
-            <h2 className="text-[18px] font-semibold tracking-tight">{title}</h2>
+            <h2 className={`text-[18px] font-semibold tracking-tight ${titleClassName}`}>{title}</h2>
             {subtitle ? (
-              <p className="text-[13px] text-[#6B6B6B] dark:text-[#A8A1A2] mt-0.5">
+              <p className={`text-[13px] text-[#6B6B6B] dark:text-[#A8A1A2] mt-0.5 ${subtitleClassName}`}>
                 {subtitle}
               </p>
             ) : null}
@@ -1239,7 +1247,7 @@ export function BottomSheet({
             <X size={20} />
           </button>
         </div>
-        <div className="p-5">{children}</div>
+        <div className={contentClassName}>{children}</div>
       </div>
     </div>
   );
