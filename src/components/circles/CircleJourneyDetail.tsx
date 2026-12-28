@@ -552,19 +552,19 @@ export function CircleJourneyDetail(props: Props) {
       ) : (
         <>
           {/* Hero Header (Screen 1) */}
-          <div className="relative overflow-hidden px-4 pb-4 pt-4">
+          <div className="relative flex min-h-[350px] flex-col overflow-hidden px-6 pb-4 pt-12">
             {cover ? (
               <img
                 src={cover}
                 alt=""
-                className="pointer-events-none absolute right-0 top-0 h-full w-3/4 object-cover object-center opacity-80"
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
               />
             ) : null}
             <div
               className="pointer-events-none absolute inset-0"
               style={{
                 background:
-                  "linear-gradient(to right, #1B050B 18%, rgba(27,5,11,0.72) 55%, rgba(27,5,11,0.25) 100%), linear-gradient(to top, #1B050B 0%, rgba(27,5,11,0.1) 45%, rgba(27,5,11,0.5) 100%)",
+                  "linear-gradient(90deg, rgba(27,5,11,0.96) 0%, rgba(27,5,11,0.76) 45%, rgba(27,5,11,0.08) 100%), linear-gradient(0deg, #1B050B 0%, rgba(27,5,11,0.08) 55%, rgba(27,5,11,0.34) 100%)",
               }}
             />
 
@@ -574,7 +574,7 @@ export function CircleJourneyDetail(props: Props) {
                 type="button"
                 aria-label="Back"
                 onClick={props.onClose}
-                className="flex h-9 w-9 items-center justify-center rounded-full text-[26px] text-white"
+                className="flex h-10 w-10 items-center justify-center rounded-full text-[30px] text-white"
               >
                 ‹
               </button>
@@ -583,45 +583,45 @@ export function CircleJourneyDetail(props: Props) {
                   type="button"
                   aria-label="Notifications"
                   onClick={() => setNotifyActive((v) => !v)}
-                  className={`flex h-9 w-9 items-center justify-center rounded-full transition ${
+                  className={`flex h-10 w-10 items-center justify-center rounded-full transition ${
                     notifyActive ? "bg-[#E22C69] text-white" : "text-white/90 hover:bg-white/10"
                   }`}
                 >
-                  <Bell size={19} />
+                  <Bell size={21} />
                 </button>
                 <button
                   type="button"
                   aria-label="More options"
                   onClick={() => setMoreMenuOpen(true)}
-                  className="flex h-9 w-9 items-center justify-center rounded-full text-white/90 hover:bg-white/10"
+                  className="flex h-10 w-10 items-center justify-center rounded-full text-white/90 hover:bg-white/10"
                 >
-                  <MoreHorizontal size={20} />
+                  <MoreHorizontal size={22} />
                 </button>
               </div>
             </div>
 
             {/* Hero Copy */}
-            <div className="relative z-10 mt-5">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#461524]/85 px-3 py-1 text-[11px] font-semibold text-white/95">
-                <BarChart3 size={12} />
+            <div className="relative z-10 mt-8">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F7A8C0]/70 bg-[#7D2947]/70 px-3.5 py-1.5 text-[12px] font-semibold text-white">
+                <BarChart3 size={14} />
                 Journey · {journey.status === "active" ? "Ongoing" : journey.status}
               </span>
 
-              <h1 className="mt-2.5 text-[26px] font-bold leading-tight tracking-tight">{journey.title}</h1>
+              <h1 className="mt-2.5 max-w-[25ch] text-[28px] font-bold leading-[1.08] tracking-tight text-balance">{journey.title}</h1>
 
               {journey.description || journey.goal ? (
-                <p className="mt-1.5 max-w-[29ch] text-[13px] leading-snug text-white/85">
+                <p className="mt-2 max-w-[31ch] text-[15px] leading-snug text-white/90">
                   {journey.description || journey.goal} ✨
                 </p>
               ) : null}
 
-              <div className="mt-3 flex items-center gap-2">
+              <div className="mt-3 flex items-center gap-2.5">
                 <span className="flex items-center">
                   {(detail?.people ?? []).slice(0, 3).map((person, index) => (
                     <span
                       key={person.userId}
-                      className="flex h-7 w-7 items-center justify-center overflow-hidden rounded-full border border-white/80 bg-[#690719] text-[10px] font-bold"
-                      style={{ marginLeft: index === 0 ? 0 : -8 }}
+                      className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 border-white/90 bg-[#690719] text-[11px] font-bold"
+                      style={{ marginLeft: index === 0 ? 0 : -9 }}
                     >
                       {faces[person.userId] ? (
                         <img src={faces[person.userId] ?? ""} alt="" className="h-full w-full object-cover" />
@@ -631,7 +631,7 @@ export function CircleJourneyDetail(props: Props) {
                     </span>
                   ))}
                 </span>
-                <span className="text-[12px] font-medium text-white/90">
+                <span className="text-[14px] font-medium text-white">
                   {participantsCount.toLocaleString()} {participantsCount === 1 ? "participant" : "participants"}
                 </span>
               </div>
@@ -640,58 +640,58 @@ export function CircleJourneyDetail(props: Props) {
 
           <div className="space-y-3 px-4 pb-10">
             {/* Responsive Stats Bar */}
-            <div className="grid grid-cols-2 gap-y-2.5 rounded-2xl border border-white/15 bg-[#330D19]/90 py-2.5 sm:grid-cols-4 sm:gap-y-0 sm:divide-x sm:divide-white/12">
-              <div className="flex items-center justify-center gap-1.5 px-2">
-                <Calendar size={15} className="shrink-0 text-white/80" />
-                <span className="text-[11px] font-semibold leading-tight">{dayLabel}</span>
+            <div className="grid grid-cols-2 gap-y-3 rounded-[20px] border border-[#EF8CAE]/75 bg-[#64233A]/90 py-3.5 sm:grid-cols-4 sm:gap-y-0 sm:divide-x sm:divide-white/20">
+              <div className="flex items-center justify-center gap-2 px-2">
+                <Calendar size={21} className="shrink-0 text-white" />
+                <span className="text-[13px] font-semibold leading-tight">{dayLabel}</span>
               </div>
-              <div className="flex items-center justify-center gap-1.5 px-2">
-                <Users size={15} className="shrink-0 text-white/80" />
+              <div className="flex items-center justify-center gap-2 px-2">
+                <Users size={21} className="shrink-0 text-white" />
                 <div className="leading-tight">
-                  <p className="text-[11px] font-bold tabular-nums">{participantsCount.toLocaleString()}</p>
-                  <p className="text-[9px] text-white/70">participating</p>
+                  <p className="text-[14px] font-bold tabular-nums">{participantsCount.toLocaleString()}</p>
+                  <p className="text-[12px] text-white/85">participating</p>
                 </div>
               </div>
-              <div className="flex items-center justify-center gap-1.5 px-2">
-                <CheckCircle2 size={15} className="shrink-0 text-white/80" />
+              <div className="flex items-center justify-center gap-2 px-2">
+                <CheckCircle2 size={21} className="shrink-0 text-white" />
                 <div className="leading-tight">
-                  <p className="text-[11px] font-bold tabular-nums">{trackedTodayCount.toLocaleString()}</p>
-                  <p className="text-[9px] text-white/70">tracked today</p>
+                  <p className="text-[14px] font-bold tabular-nums">{trackedTodayCount.toLocaleString()}</p>
+                  <p className="text-[12px] text-white/85">tracked today</p>
                 </div>
               </div>
-              <div className="flex items-center justify-center gap-1.5 px-2">
-                <BarChart3 size={15} className="shrink-0 text-white/80" />
+              <div className="flex items-center justify-center gap-2 px-2">
+                <BarChart3 size={21} className="shrink-0 text-white" />
                 <div className="leading-tight">
-                  <p className="text-[11px] font-bold tabular-nums">{avgConsistency}</p>
-                  <p className="text-[9px] text-white/70">avg. consistency</p>
+                  <p className="text-[14px] font-bold tabular-nums">{avgConsistency}</p>
+                  <p className="text-[12px] text-white/85">avg. consistency</p>
                 </div>
               </div>
             </div>
 
             {/* Responsive 3 Action Pills */}
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleDoRoutine}
-                className="flex h-10 min-w-[140px] flex-1 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#E22C69] to-[#FF2E7E] px-3 text-[12px] font-bold text-white shadow-[0_4px_16px_rgba(226,44,105,0.4)]"
+                className="flex h-12 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#E22C69] to-[#FF2E7E] px-3 text-[13px] font-bold text-white shadow-[0_4px_16px_rgba(226,44,105,0.4)] sm:text-[14px]"
               >
-                <Play size={13} fill="currentColor" />
+                <Play size={15} fill="currentColor" />
                 <span className="truncate">{trackedRoutineId ? "Do Today's Routine" : "Set Up Routine"}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setSubScreen("routine")}
-                className="flex h-10 items-center justify-center gap-1.5 rounded-full border border-white/20 bg-[#2C0A14] px-3 text-[12px] font-semibold text-white hover:bg-[#3A111D]"
+                className="flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#EF8CAE]/75 bg-[#451326]/80 px-3 text-[12px] font-semibold text-white hover:bg-[#5A1A32] sm:text-[13px]"
               >
-                <Layers size={14} />
+                <Layers size={15} />
                 <span>My Routine</span>
               </button>
               <button
                 type="button"
                 onClick={() => setProgressSheetOpen(true)}
-                className="flex h-10 items-center justify-center gap-1.5 rounded-full border border-white/20 bg-[#2C0A14] px-3 text-[12px] font-semibold text-white hover:bg-[#3A111D]"
+                className="flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#EF8CAE]/75 bg-[#451326]/80 px-3 text-[12px] font-semibold text-white hover:bg-[#5A1A32] sm:text-[13px]"
               >
-                <BarChart3 size={14} />
+                <BarChart3 size={15} />
                 <span>My Progress</span>
               </button>
             </div>
