@@ -14,8 +14,9 @@ import {
   Sun,
   UserPlus,
 } from "lucide-react";
-import { AuthorAvatar, SafeImage, formatCompactCount } from "@/components/ui/Primitives";
+import { SafeImage, formatCompactCount } from "@/components/ui/Primitives";
 import { MomentThumb } from "@/components/moments/MomentThumb";
+import { ProfileHeroAvatar } from "@/components/profile/ProfileBracketAvatar";
 import {
   fetchProfileSurface,
   type ProfileSurfacePayload,
@@ -157,7 +158,6 @@ function MomentTile({
   onOpen,
 }: {
   moment: PulseMoment;
-  index: number;
   pinned: boolean;
   onOpen: () => void;
 }) {
@@ -702,37 +702,12 @@ export function ProfileUnmaskScreen({
         <>
           <section className="px-4 text-center">
             <div className="mt-2 flex justify-center">
-              <div className="relative w-28 h-28">
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="w-24 h-24 rounded-full border border-[var(--border)] bg-[var(--rose-bg)] overflow-hidden">
-                    {avatarUrl ? (
-                      <img src={avatarUrl} alt={displayName} className="w-full h-full object-cover" />
-                    ) : (
-                      <span className="w-full h-full flex items-center justify-center text-[32px] font-semibold text-[var(--tag)]">
-                        {profileInitials(displayName)}
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <span className="absolute inset-0 pointer-events-none" aria-hidden="true">
-                  <span className="absolute top-0 left-0 w-5 h-5 rounded-[3px] border-l-2 border-t-2 border-[var(--rose)]" />
-                  <span className="absolute top-0 right-0 w-5 h-5 rounded-[3px] border-r-2 border-t-2 border-[var(--rose)]" />
-                  <span className="absolute bottom-0 left-0 w-5 h-5 rounded-[3px] border-l-2 border-b-2 border-[var(--rose)]" />
-                  <span className="absolute bottom-0 right-0 w-5 h-5 rounded-[3px] border-r-2 border-b-2 border-[var(--rose)]" />
-                </span>
-                {isOwner ? (
-                  <button
-                    type="button"
-                    aria-label="Add to your profile"
-                    onClick={onOpenAddToProfile}
-                    className="absolute -right-0.5 -bottom-0.5 w-11 h-11 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tag)] focus-visible:ring-offset-2"
-                  >
-                    <span className="w-7 h-7 rounded-full bg-[var(--brand)] text-white ring-2 ring-[var(--bg)] flex items-center justify-center text-[14px] font-semibold">
-                      +
-                    </span>
-                  </button>
-                ) : null}
-              </div>
+              <ProfileHeroAvatar
+                src={avatarUrl}
+                name={displayName}
+                showPlusBadge={isOwner}
+                onPlusClick={onOpenAddToProfile}
+              />
             </div>
 
             <div className="mt-3 flex items-center justify-center gap-1 min-w-0">
