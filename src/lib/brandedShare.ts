@@ -181,7 +181,17 @@ export async function createBrandedImageFile(
   }
 }
 
-const MAX_VIDEO_DIM = 720;
+const BRANDING_VERSION = "v2";
+
+function normalizeVideoCacheKey(videoUrl: string): string {
+  try {
+    const parsed = new URL(videoUrl);
+    // Signed URLs rotate; the pathname identifies the same underlying Storage object.
+    return `${parsed.host}${parsed.pathname}`;
+  } catch {
+    return videoUrl.split("?")[0];
+  }
+}
 
 /**
  * Fetches the video from CDN/cache and stamps the Unmask logo + link pill onto
@@ -195,7 +205,7 @@ export async function createBrandedVideoFile(
   onProgress?: (pct: number) => void,
 ): Promise<File> {
   const host = resolveHost(shareUrl);
-  const cacheKey = `video:${videoUrl}:${host}`;
+  const cacheKey = `video:${normalizeVideoCacheKey(videoUrl)}:${host}:${BRANDING_VERSION}`;
   const cached = fileCache.get(cacheKey);
   if (cached) {
     onProgress?.(100);
@@ -259,7 +269,7 @@ export async function createBrandedVideoFile(
     }
 
     try {
-      const [{ Input, Output, Conversion, BlobSource, BufferTarget, Mp4OutputFormat, ALL_FORMATS }, logo] =
+      const [{ Input, Output, Conversion, BlobSource, BufferTarget, Mp4OutputFormat, ALL_FORMATS, Quality }, logo] =
         await Promise.all([import("mediabunny"), getBrandLogo()]);
 
       const input = new Input({
@@ -283,14 +293,19 @@ export async function createBrandedVideoFile(
         video: (track) => {
           const rawW = track.displayWidth || 720;
           const rawH = track.displayHeight || 1280;
-          const scale = Math.min(1, MAX_VIDEO_DIM / Math.max(rawW, rawH));
-          outWidth = Math.max(2, Math.round((rawW * scale) / 2) * 2);
-          outHeight = Math.max(2, Math.round((rawH * scale) / 2) * 2);
+          // Preserve the source resolution. The previous 720px cap was the main
+          // reason shared exports looked noticeably softer than the circle video.
+          outWidth = Math.max(2, Math.round(rawW / 2) * 2);
+          outHeight = Math.max(2, Math.round(rawH / 2) * 2);
           return {
             width: outWidth,
             height: outHeight,
-            fit: "fill",
-            force: true,
+            codec: "avc",
+            quality: new Quality("high"),
+            hardwareAcceleration: "prefer-hardware",
+            latencyMode: "realtime",
+            processedWidth: outWidth,
+            processedHeight: outHeight,
             process: (sample) => {
               if (!canvas || !ctx) {
                 canvas = document.createElement("canvas");
