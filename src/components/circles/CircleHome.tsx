@@ -136,6 +136,7 @@ export function CircleHome({ circleId, initialPostId }: { circleId: string; init
   const [filter, setFilter] = useState<FeedFilter>("all");
   const [feedLimit, setFeedLimit] = useState(FEED_PAGE);
   const [focusId, setFocusId] = useState<string | null>(null);
+  const [replyCounts, setReplyCounts] = useState<Record<string, number>>({});
   const [highlightedPostId, setHighlightedPostId] = useState<string | null>(initialPostId ?? null);
   const scrolledPostRef = useRef<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -996,6 +997,7 @@ export function CircleHome({ circleId, initialPostId }: { circleId: string; init
                         attachedRoutine={resolveRoutineCard(item.routineId, item.id)}
                         canSuggest={canManage}
                         contentId={item.id}
+                        replyCountOverride={replyCounts[item.id]}
                         highlighted={highlightedPostId === item.id}
                         onOpen={() => setFocusId(item.id)}
                         onOpenJourney={(id) => openView(circleId, { kind: "journey", id })}
@@ -1100,6 +1102,9 @@ export function CircleHome({ circleId, initialPostId }: { circleId: string; init
             resolveJourneyCard={resolveJourneyCard}
             resolveRoutineCard={resolveRoutineCard}
             canSuggest={canManage}
+            onReplyCountChange={(count) =>
+              setReplyCounts((prev) => ({ ...prev, [entry.item.id]: count }))
+            }
             onOpenJourney={(id) => {
               setFocusId(null);
               openView(circleId, { kind: "journey", id });
@@ -1355,6 +1360,7 @@ function FeedPost({
   attachedJourney,
   attachedRoutine,
   canSuggest,
+  replyCountOverride,
   highlighted,
   onOpen,
   onOpenJourney,
@@ -1373,6 +1379,7 @@ function FeedPost({
   attachedJourney?: AttachedJourneyCard | null;
   attachedRoutine?: AttachedRoutineCard | null;
   canSuggest?: boolean;
+  replyCountOverride?: number;
   highlighted?: boolean;
   onOpen: () => void;
   onOpenJourney: (id: string) => void;
@@ -1454,6 +1461,7 @@ function FeedPost({
             body={body}
             mediaUrl={first?.url ?? null}
             mediaType={first?.media_type ?? null}
+            replyCountOverride={replyCountOverride}
             onOpen={onOpen}
           />
         </div>
@@ -1671,6 +1679,7 @@ function PostActions({
   body,
   mediaUrl,
   mediaType,
+  replyCountOverride,
   onOpen,
 }: {
   circleId: string;
@@ -1680,6 +1689,7 @@ function PostActions({
   body: string;
   mediaUrl?: string | null;
   mediaType?: string | null;
+  replyCountOverride?: number;
   onOpen: () => void;
 }) {
   const [counts, setCounts] = useState<Record<string, number>>({});
@@ -1759,7 +1769,7 @@ function PostActions({
   return (
     <div className="mt-3">
       <div className="flex items-center gap-5 text-white/70">
-        <button type="button" onClick={onOpen} className="flex items-center gap-1"><MessageCircle size={24} /> {counts.comment || replies.length || ""}</button>
+        <button type="button" onClick={onOpen} className="flex items-center gap-1"><MessageCircle size={24} /> {(replyCountOverride ?? (counts.comment || replies.length)) || ""}</button>
         <button type="button" onClick={() => setReshareOpen(true)} className={`flex items-center gap-1 ${hasReshared ? "text-[#FF4FA0]" : ""}`}><Repeat2 size={24} /> {counts.reshare || ""}</button>
         <button type="button" onClick={() => void react("like")} className={`flex items-center gap-1 ${hasLiked ? "text-[#FF4FA0]" : ""}`}><Heart size={24} fill={hasLiked ? "currentColor" : "none"} /> {counts.like || ""}</button>
         <button type="button" onClick={() => void react("save")} className={`ml-auto ${hasSaved ? "text-[#FF4FA0]" : ""}`}><Bookmark size={24} fill={hasSaved ? "currentColor" : "none"} /></button>
@@ -1831,6 +1841,7 @@ function PostFocus({
   resolveJourneyCard,
   resolveRoutineCard,
   canSuggest = false,
+  onReplyCountChange,
   onOpenJourney,
   onOpenRoutine,
   onClose,
@@ -1849,6 +1860,7 @@ function PostFocus({
   resolveJourneyCard: (circleJourneyId: string | null, journeyId: string | null) => AttachedJourneyCard | null;
   resolveRoutineCard: (routineId: string | null, contentId?: string) => AttachedRoutineCard | null;
   canSuggest?: boolean;
+  onReplyCountChange?: (count: number) => void;
   onOpenJourney?: (id: string) => void;
   onOpenRoutine?: (routine: AttachedRoutineCard) => void;
   onClose: () => void;
@@ -1988,6 +2000,7 @@ function PostFocus({
     );
 
     setReplies(loaded);
+    onReplyCountChange?.(loaded.length);
   };
 
   useEffect(() => { void load().catch((e) => setErr(e instanceof Error ? e.message : "Could not load comments")); }, [post.id]);
@@ -2135,6 +2148,7 @@ function PostFocus({
               if (added.routineId) tokens.push(`[[attach:routine:${added.routineId}]]`);
               const body = [draft.trim(), ...tokens].filter(Boolean).join("\n");
               await circleService.addCircleContentReply(post.id, body);
+              onReplyCountChange?.(replies.length + 1);
               setDraft("");
               setAdded({});
               clearImage();

@@ -66,3 +66,17 @@ test("clicking a bookmarked circle post navigates with postId, scrolls to it, an
   assert.match(home, /setHighlightedPostId/);
   assert.match(home, /ring-2 ring-\[#FF4FA0\]/);
 });
+
+test("CircleHome updates comment count immediately without page refresh", () => {
+  const home = fs.readFileSync(path.join(root, "src/components/circles/CircleHome.tsx"), "utf8");
+  assert.match(home, /replyCountOverride/);
+  assert.match(home, /onReplyCountChange\?\.\(replies\.length \+ 1\)/);
+  assert.match(home, /onReplyCountChange\?\.\(loaded\.length\)/);
+});
+
+test("getPublicProfiles resolves handle and signed-in user profile instead of falling back to Member", () => {
+  const pub = fs.readFileSync(path.join(root, "src/services/publicProfiles.ts"), "utf8");
+  assert.match(pub, /select\("user_id,display_name,handle,avatar_url"\)/);
+  assert.match(pub, /\.from\("profiles"\)/);
+  assert.match(pub, /user\.user_metadata/);
+});
