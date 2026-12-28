@@ -363,6 +363,14 @@ export function MomentSelectionFlow() {
     selectedSlides.forEach(revokeObjectUrl);
   };
 
+  const clearSelectedMedia = () => {
+    revokeSelectedMedia();
+    setSelectedMedia("");
+    setSelectedMediaLabel("");
+    setSelectedIsVideo(false);
+    setSelectedSlides([]);
+  };
+
   const requestClose = () => {
     if (validatingMedia) return;
     if (selectedMedia || caption.trim()) {
@@ -681,7 +689,7 @@ export function MomentSelectionFlow() {
                   type="button"
                   onClick={requestClose}
                   aria-label="Close Moment Studio"
-                  className="w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-[#3A020C] dark:text-[#F5F3F2] hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                  className="w-11 h-11 -ml-2 rounded-full flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tag)] focus-visible:ring-offset-2 text-[#3A020C] dark:text-[#F5F3F2] hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
                 >
                   <X size={20} />
                 </button>
@@ -703,7 +711,7 @@ export function MomentSelectionFlow() {
                   setNotificationsOpen(true);
                 }}
                 aria-label="Notifications"
-                className="relative w-10 h-10 -mr-1 rounded-full flex items-center justify-center text-[#3A020C] dark:text-[#F5F3F2] hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                className="relative w-11 h-11 -mr-1 rounded-full flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tag)] focus-visible:ring-offset-2 text-[#3A020C] dark:text-[#F5F3F2] hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
               >
                 <Bell size={20} strokeWidth={1.85} />
                 {unreadCount > 0 ? (
@@ -810,7 +818,7 @@ export function MomentSelectionFlow() {
             </section>
 
             {/* Studio Body Cards */}
-            <div className="px-4 pb-6 pt-1 space-y-3 flex-1 min-w-0">
+            <div className="px-4 pt-1 pb-[calc(24px+env(safe-area-inset-bottom))] space-y-3 flex-1 min-w-0">
               {/* Primary Wine Card: Upload from your phone */}
               <div
                 role="button"
@@ -823,7 +831,7 @@ export function MomentSelectionFlow() {
                   }
                 }}
                 aria-label="Choose photos or videos from your gallery"
-                className="w-full text-left rounded-[24px] bg-gradient-to-br from-[#6A081A] via-[#530513] to-[#2B030A] p-4 shadow-[0_12px_28px_rgba(74,4,16,0.28)] space-y-4 overflow-hidden relative cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tag)] focus-visible:ring-offset-2"
+                className="w-full text-left rounded-[24px] bg-gradient-to-br from-[#6A081A] via-[#530513] to-[#2B030A] p-4 shadow-[0_12px_28px_rgba(74,4,16,0.28)] space-y-4 overflow-hidden relative cursor-pointer active:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tag)] focus-visible:ring-offset-2"
                 <div className="flex items-center justify-between gap-3">
                   <div className="space-y-1.5 min-w-0 flex-1">
                     <div className="w-9 h-9 rounded-[11px] bg-white/12 flex items-center justify-center text-white">
@@ -896,7 +904,7 @@ export function MomentSelectionFlow() {
                 type="button"
                 onClick={() => setCameraOpen(true)}
                 disabled={validatingMedia}
-                className="w-full min-h-[56px] px-4 py-2.5 rounded-[20px bg-[#FFFFFF] dark:bg-[#171012] border border-[#EFE6E5] dark:border-[#261C1F] hover:border-[#690719]/35 flex items-center gap-3.5 text-left transition-colors cursor-pointer shadow-[0_2px_8px_rgba(0,0,0,0.02)]"
+                className="w-full min-h-[56px] px-4 py-2.5 rounded-[20px bg-[#FFFFFF] dark:bg-[#171012] border border-[#EFE6E5] dark:border-[#261C1F] hover:border-[#690719]/35 active:bg-[var(--fill)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tag)] focus-visible:ring-offset-2 flex items-center gap-3.5 text-left transition-colors cursor-pointer shadow-[0_2px_8px_rgba(0,0,0,0.02)]"
               >
                 <span className="w-10 h-10 rounded-[12px] bg-[#FAF2F2] dark:bg-[#231418] text-[#4A0410] dark:text-[#E78796] flex items-center justify-center shrink-0">
                   <Camera size={20} strokeWidth={1.85} />
@@ -944,7 +952,7 @@ export function MomentSelectionFlow() {
                 type="button"
                 onClick={() => setStep("formats")}
                 disabled={validatingMedia}
-                className="w-full min-h-[56px] px-4 py-2.5 rounded-[20px bg-[#F7ECEA] dark:bg-[#1E1316] border border-[#EBD6D8] dark:border-[#342026] hover:border-[#690719]/45 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
+                className="w-full min-h-[56px] px-4 py-2.5 rounded-[20px bg-[#F7ECEA] dark:bg-[#1E1316] border border-[#EBD6D8] dark:border-[#342026] hover:border-[#690719]/45 active:bg-[var(--fill)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tag)] focus-visible:ring-offset-2 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-9 h-9 rounded-full bg-[#690719] dark:bg-[#7A0B20] text-white flex items-center justify-center shrink-0">
@@ -1023,7 +1031,7 @@ export function MomentSelectionFlow() {
                     type="button"
                     onClick={() => {
                       setFormatsMenuOpen(false);
-                      setSelectedMedia("");
+                      clearSelectedMedia();
                       setSelectedFormat(null);
                       setStep("studio");
                     }}
@@ -1227,7 +1235,7 @@ export function MomentSelectionFlow() {
                       ) : (
                         <SafeImage src={selectedMedia} alt={selectedMediaLabel || "Attached media"} className="w-full max-h-[300px] object-contain bg-white/5" />
                       )}
-                      <button type="button" onClick={() => { setSelectedMedia(""); setSelectedMediaLabel(""); setSelectedIsVideo(false); }} aria-label="Remove attachment" className="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/70 text-white flex items-center justify-center cursor-pointer">
+                      <button type="button" onClick={clearSelectedMedia} aria-label="Remove attachment" className="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/70 text-white flex items-center justify-center cursor-pointer">
                         <X size={15} />
                       </button>
                     </div>
