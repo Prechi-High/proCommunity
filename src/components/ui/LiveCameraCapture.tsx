@@ -266,7 +266,6 @@ style={!nativeZoom ? { transform: `${facingMode === "user" ? "scaleX(-1) " : ""}
             />
             <span className="text-[10px] text-white/50">{zoomRange.max.toFixed(1)}×</span>
           </div>
-        </div>
 
         <div className="flex items-center justify-center gap-2">
           {(["photo", "video"] as const).map((item) => (
