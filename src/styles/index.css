@@ -66,7 +66,7 @@
   --tag: #7d1a24;
   --rose: #c4949b;
   --rose-bg: #f6e9ea;
-  --pill-bg: rgba(0, 0, 0, 0.04);
+  --pill-bg: rgba(0, 0, 0, 0.04);\n  --fill: rgba(0, 0, 0, 0.06);
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -116,7 +116,7 @@
   --tag: #c4949b;
   --rose: #c4949b;
   --rose-bg: rgba(196, 148, 155, 0.14);
-  --pill-bg: rgba(255, 255, 255, 0.06);
+  --pill-bg: rgba(255, 255, 255, 0.06);\n  --fill: rgba(255, 255, 255, 0.10);
   --unmask-maroon: #8b1e2b;
   --unmask-maroon-hover: #a02534;
   --unmask-rose: #c4949b;
@@ -309,7 +309,7 @@ body,
   animation: unmask-shine-ring 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-@keyframes unmask-home-shimmer {
+@keyframes unmask-messages-slide-in {\n  from { opacity: 0; transform: translate3d(100%, 0, 0); }\n  to { opacity: 1; transform: translate3d(0, 0, 0); }\n}\n\n.unmask-messages-screen {\n  animation: unmask-messages-slide-in 200ms cubic-bezier(0.22, 1, 0.36, 1);\n}\n\n@keyframes unmask-home-shimmer {
   0% { opacity: 0.45; }
   50% { opacity: 0.85; }
   100% { opacity: 0.45; }
