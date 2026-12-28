@@ -259,13 +259,12 @@ export async function createBrandedVideoFile(
     const sourceMime =
       sourceBlob.type && sourceBlob.type.startsWith("video/") ? sourceBlob.type : "video/mp4";
     const sourceExt = sourceMime.includes("webm") ? "webm" : "mp4";
-    const rawFallback = () => new File([sourceBlob], `unmask-video.${sourceExt}`, { type: sourceMime });
+    const failBranded = (reason: string): never => {
+      throw new Error(`BRANDED_VIDEO_ENCODE_FAILED: ${reason}`);
+    };
 
     if (typeof VideoEncoder === "undefined" || typeof VideoDecoder === "undefined" || typeof document === "undefined") {
-      onProgress?.(100);
-      const fallback = rawFallback();
-      setCachedFile(cacheKey, fallback);
-      return fallback;
+      return failBranded("This browser cannot encode a branded video.");
     }
 
     try {
@@ -303,7 +302,6 @@ export async function createBrandedVideoFile(
             codec: "avc",
             quality: new Quality("high"),
             hardwareAcceleration: "prefer-hardware",
-            latencyMode: "realtime",
             processedWidth: outWidth,
             processedHeight: outHeight,
             process: (sample) => {
@@ -323,10 +321,7 @@ export async function createBrandedVideoFile(
       });
 
       if (!conversion.isValid) {
-        onProgress?.(100);
-        const fallback = rawFallback();
-        setCachedFile(cacheKey, fallback);
-        return fallback;
+        return failBranded("No compatible HD video encoder is available on this device.");
       }
 
       conversion.onProgress = (progress) => {
@@ -337,19 +332,15 @@ export async function createBrandedVideoFile(
       onProgress?.(100);
 
       if (!target.buffer || target.buffer.byteLength === 0) {
-        const fallback = rawFallback();
-        setCachedFile(cacheKey, fallback);
-        return fallback;
+        return failBranded("The branded MP4 encoder produced no output.");
       }
 
       const file = new File([target.buffer], "unmask-video.mp4", { type: "video/mp4" });
       setCachedFile(cacheKey, file);
       return file;
-    } catch {
-      onProgress?.(100);
-      const fallback = rawFallback();
-      setCachedFile(cacheKey, fallback);
-      return fallback;
+    } catch (error) {
+      onProgress?.(0);
+      throw error instanceof Error ? error : new Error("Branded video encoding failed");
     }
   })();
 
