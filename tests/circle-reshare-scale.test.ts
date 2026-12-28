@@ -31,6 +31,9 @@ test("brandedShare caches prepared media and avoids slow 1x MediaRecorder re-enc
   assert.doesNotMatch(branded, /MAX_VIDEO_DIM = 720/);
   assert.doesNotMatch(branded, /new MediaRecorder\s*\(/);
   assert.doesNotMatch(branded, /captureStream\s*\(/);
+  // Never silently hand the original unbranded video to an external share action.
+  assert.match(branded, /BRANDED_VIDEO_ENCODE_FAILED/);
+  assert.doesNotMatch(branded, /setCachedFile\(cacheKey, fallback\)/);
 });
 
 test("sharded reaction counters migration supports high-concurrency 64-shard writes and batched reads", () => {
