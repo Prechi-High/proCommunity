@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
+  ArrowLeft,
   BadgeCheck,
   Bookmark,
   Eye,
@@ -32,16 +33,6 @@ type ProfileTab = "moments" | "reposts" | "journeys" | "routines" | "shelf";
 const SHOW_PROFILE_LOCATION = false;
 const SHOW_TAB_LABELS = false;
 
-function profileInitials(name: string) {
-  return (
-    name
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase() ?? "")
-      .join("") || "U"
-  );
-}
 
 function formatCount(count: number) {
   return formatCompactCount(Math.max(0, Number(count) || 0));
@@ -199,7 +190,6 @@ function MomentTile({
 
 function JourneyTile({ journey, onOpen }: { journey: TrackedJourney; onOpen: () => void }) {
   const cover = journey.heroImage || journey.image;
-  const milestoneTotal = journey.milestones?.length ?? 0;
   return (
     <button
       type="button"
@@ -216,7 +206,6 @@ function JourneyTile({ journey, onOpen }: { journey: TrackedJourney; onOpen: () 
       <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/50 to-transparent" />
       <div className="absolute left-2 right-2 bottom-1.5 text-white">
         <p className="text-[13px] font-semibold leading-[18px] line-clamp-2">{journey.title}</p>
-        {milestoneTotal > 0 ? <p className="text-[12px]">Week {milestoneTotal}</p> : null}
       </div>
     </button>
   );
@@ -638,7 +627,7 @@ export function ProfileUnmaskScreen({
           onClick={() => closeTopLayer()}
           className="w-11 h-11 flex items-center justify-center text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tag)] focus-visible:ring-offset-2"
         >
-          <span aria-hidden="true" className="text-[24px] leading-none">‹</span>
+          <ArrowLeft size={24} aria-hidden="true" />
         </button>
 
         {scrolled ? (
