@@ -300,3 +300,120 @@ body,
 @media (pointer: fine) {
   .camera-desktop-helper { display: block; }
 }
+
+
+/*
+ * Unmask UI normalization
+ * ------------------------
+ * The product is moving to a clean blue visual language. A small compatibility
+ * layer keeps older screens consistent while individual components are gradually
+ * migrated away from hard-coded brand colors.
+ */
+:root {
+  --unmask-blue: #2563eb;
+  --unmask-blue-strong: #1d4ed8;
+  --unmask-blue-soft: #60a5fa;
+  --unmask-blue-tint: #eff6ff;
+  --unmask-blue-tint-strong: #dbeafe;
+  --unmask-focus: #3b82f6;
+}
+
+.dark {
+  --unmask-blue: #60a5fa;
+  --unmask-blue-strong: #3b82f6;
+  --unmask-blue-soft: #93c5fd;
+  --unmask-blue-tint: rgba(37, 99, 235, 0.18);
+  --unmask-blue-tint-strong: rgba(37, 99, 235, 0.28);
+  --unmask-focus: #60a5fa;
+}
+
+/* Legacy brand fills → blue */
+[class*="bg-[#690719]"],
+[class*="bg-[#7A0B20]"],
+[class*="bg-[#8B1E2B]"],
+[class*="bg-[#B0194A]"],
+[class*="bg-[#D6336C]"],
+[class*="bg-[#E22C69]"],
+[class*="bg-[#FF4FA0]"] {
+  background-color: var(--unmask-blue) !important;
+}
+
+[class*="hover:bg-[#801126]"]:hover,
+[class*="hover:bg-[#8F122A]"]:hover,
+[class*="hover:bg-[#A02534]"]:hover {
+  background-color: var(--unmask-blue-strong) !important;
+}
+
+/* Legacy brand text → blue */
+[class*="text-[#690719]"],
+[class*="text-[#7A0B20]"],
+[class*="text-[#8B1E2B]"],
+[class*="text-[#B0194A]"],
+[class*="text-[#D6336C]"],
+[class*="text-[#E22C69]"],
+[class*="text-[#FF4FA0]"],
+[class*="text-[#C4949B]"] {
+  color: var(--unmask-blue) !important;
+}
+
+/* Legacy brand borders → blue */
+[class*="border-[#690719]"],
+[class*="border-[#7A0B20]"],
+[class*="border-[#8B1E2B]"],
+[class*="border-[#B0194A]"],
+[class*="border-[#D6336C]"],
+[class*="border-[#E22C69]"],
+[class*="border-[#FF4FA0]"] {
+  border-color: color-mix(in srgb, var(--unmask-blue) 65%, transparent) !important;
+}
+
+/* Legacy gradients → one coherent blue gradient */
+[class*="from-[#690719]"],
+[class*="from-[#B0194A]"],
+[class*="from-[#D6336C]"] {
+  --tw-gradient-from: var(--unmask-blue) !important;
+}
+
+[class*="to-[#B0194A]"],
+[class*="to-[#D6336C]"],
+[class*="to-[#E22C69]"] {
+  --tw-gradient-to: var(--unmask-blue-soft) !important;
+}
+
+/* Blue focus treatment everywhere */
+*:focus-visible {
+  outline: 2px solid var(--unmask-focus);
+  outline-offset: 2px;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--unmask-focus);
+  outline-offset: 2px;
+}
+
+/* Prevent common mobile layout failures. */
+html,
+body {
+  overflow-x: hidden;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+img,
+video {
+  max-width: 100%;
+}
+
+::selection {
+  background: var(--unmask-blue-tint-strong);
+  color: inherit;
+}
