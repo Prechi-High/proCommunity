@@ -299,6 +299,10 @@ export async function createBrandedVideoFile(
           return {
             width: outWidth,
             height: outHeight,
+            // Mediabunny requires an explicit fit whenever both dimensions are set.
+            // The output dimensions match the source, so contain preserves the
+            // original aspect ratio without stretching the branded export.
+            fit: "contain",
             codec: "avc",
             quality: new Quality("high"),
             hardwareAcceleration: "prefer-hardware",
