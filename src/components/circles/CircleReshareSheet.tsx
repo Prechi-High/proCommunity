@@ -65,15 +65,37 @@ export function CircleReshareSheet({
     };
   }, []);
 
-  // Pre-prepare branded image on open so tapping any share button calls navigator.share synchronously.
+  // Pre-prepare the external-share asset as soon as the sheet opens. This moves
+  // the expensive video render off the tap path, so the share button is immediate
+  // whenever the branded file has finished preparing.
   useEffect(() => {
-    if (!target.mediaUrl || isVideo || preparedFile) return;
+    if (!target.mediaUrl || preparedFile) return;
     let cancelled = false;
-    void createBrandedImageFile(target.mediaUrl, shareUrl)
-      .then((file) => {
-        if (!cancelled && mountedRef.current) setPreparedFile(file);
+    if (isVideo) {
+      setStatus("Preparing the HD video for sharing...");
+      void createBrandedVideoFile(target.mediaUrl, shareUrl, (pct) => {
+        if (!cancelled && mountedRef.current) setProgress(pct);
       })
-      .catch(() => undefined);
+        .then((file) => {
+          if (!cancelled && mountedRef.current) {
+            setPreparedFile(file);
+            setProgress(null);
+            setStatus("HD video ready to share.");
+          }
+        })
+        .catch(() => {
+          if (!cancelled && mountedRef.current) {
+            setProgress(null);
+            setStatus("Video is still preparing. Keep this sheet open for the fastest share.");
+          }
+        });
+    } else {
+      void createBrandedImageFile(target.mediaUrl, shareUrl)
+        .then((file) => {
+          if (!cancelled && mountedRef.current) setPreparedFile(file);
+        })
+        .catch(() => undefined);
+    }
     return () => {
       cancelled = true;
     };
