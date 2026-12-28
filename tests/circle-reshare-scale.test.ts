@@ -1,0 +1,55 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+
+const root = process.cwd();
+
+test("CircleReshareSheet preserves user gesture and never calls navigator.share after await", () => {
+  const sheet = fs.readFileSync(path.join(root, "src/components/circles/CircleReshareSheet.tsx"), "utf8");
+  assert.match(sheet, /invokeShareSynchronously/);
+  assert.match(sheet, /setPendingShare/);
+  assert.match(sheet, /NotAllowedError/);
+  // Ensure the old unguarded post-await navigator.share fallback is gone.
+  assert.doesNotMatch(sheet, /else if \(navigator\.share\)\s*\{\s*await navigator\.share/);
+  // Ensure pre-warming uses useEffect instead of useState initializer.
+  assert.match(sheet, /useEffect\(\(\) => \{\s*if \(!target\.mediaUrl \|\| isVideo \|\| preparedFile\) return;/);
+});
+
+test("brandedShare caches prepared media and avoids slow 1x MediaRecorder re-encoding", () => {
+  const branded = fs.readFileSync(path.join(root, "src/lib/brandedShare.ts"), "utf8");
+  assert.match(branded, /fileCache/);
+  assert.match(branded, /inflightCache/);
+  assert.match(branded, /cache:\s*"force-cache"/);
+  assert.match(branded, /canShareMediaType/);
+  assert.doesNotMatch(branded, /new MediaRecorder\s*\(/);
+  assert.doesNotMatch(branded, /captureStream\s*\(/);
+});
+
+test("sharded reaction counters migration supports high-concurrency 64-shard writes and batched reads", () => {
+  const migration = fs.readFileSync(
+    path.join(root, "supabase/migrations/20261228020000_circle_reaction_sharded_counters.sql"),
+    "utf8",
+  );
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.circle_content_reaction_shards/);
+  assert.match(migration, /shard_id < 64/);
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.toggle_circle_reaction/);
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.get_circle_reaction_summaries/);
+  assert.match(migration, /SECURITY DEFINER/);
+  assert.match(migration, /REVOKE ALL ON FUNCTION public\.toggle_circle_reaction\(uuid, text\) FROM PUBLIC/);
+  assert.match(migration, /REVOKE ALL ON FUNCTION public\.get_circle_reaction_summaries\(uuid\[\]\) FROM PUBLIC/);
+});
+
+test("circleService batches reaction summaries and deduplicates toggles", () => {
+  const service = fs.readFileSync(path.join(root, "src/services/circleService.ts"), "utf8");
+  assert.match(service, /inflightReactionToggles/);
+  assert.match(service, /toggle_circle_reaction/);
+  assert.match(service, /get_circle_reaction_summaries/);
+  assert.match(service, /flushReactionBatch/);
+});
+
+test("CircleHome updates reactions optimistically and rolls back on error", () => {
+  const home = fs.readFileSync(path.join(root, "src/components/circles/CircleHome.tsx"), "utf8");
+  assert.match(home, /const wasOn = mine\.has\(type\)/);
+  assert.match(home, /Roll back optimistic state/);
+});

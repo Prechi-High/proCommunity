@@ -550,35 +550,124 @@ export async function featureCircleActivity(
   if (error) throw error;
 }
 
-export async function toggleCircleReaction(contentId: string, type: "like" | "save" | "reshare") {
-  const db = client();
-  const { data: session } = await db.auth.getSession();
-  const uid = session.session?.user?.id;
-  if (!uid) throw new Error("Sign in required.");
-  const existing = await db
-    .from("circle_content_reactions")
-    .select("content_id")
-    .eq("content_id", contentId)
-    .eq("user_id", uid)
-    .eq("reaction_type", type)
-    .maybeSingle();
-  if (existing.data) {
-    const { error } = await db.from("circle_content_reactions").delete().eq("content_id", contentId).eq("user_id", uid).eq("reaction_type", type);
-    if (error) throw error;
-    return false;
-  }
-  const { error } = await db.from("circle_content_reactions").insert({ content_id: contentId, user_id: uid, reaction_type: type });
-  if (error) throw error;
-  return true;
+const inflightReactionToggles = new Map<string, Promise<boolean>>();
+
+function isMissingRpcError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const code = "code" in error ? String((error as { code?: unknown }).code ?? "") : "";
+  const msg = "message" in error ? String((error as { message?: unknown }).message ?? "") : "";
+  return code === "42883" || code === "PGRST202" || msg.includes("Could not find the function");
 }
 
-export async function listCircleReactions(contentIds: string[]) {
-  const ids = [...new Set(contentIds.filter(Boolean))];
-  if (!ids.length) return { counts: new Map<string, Record<string, number>>(), mine: new Map<string, Set<string>>() };
+export async function toggleCircleReaction(contentId: string, type: "like" | "save" | "reshare"): Promise<boolean> {
+  const dedupeKey = `${contentId}:${type}`;
+  const existingJob = inflightReactionToggles.get(dedupeKey);
+  if (existingJob) return existingJob;
+
+  const job = (async () => {
+    const db = client();
+    const { data, error } = await db.rpc("toggle_circle_reaction", {
+      p_content_id: contentId,
+      p_type: type,
+    });
+    if (!error) {
+      if (data && typeof data === "object" && "on" in data) {
+        return Boolean((data as { on?: unknown }).on);
+      }
+      return Boolean(data);
+    }
+    if (!isMissingRpcError(error)) throw error;
+
+    // Fallback for environments where the sharded RPC migration hasn't been applied yet.
+    const { data: session } = await db.auth.getSession();
+    const uid = session.session?.user?.id;
+    if (!uid) throw new Error("Sign in required.");
+    const existing = await db
+      .from("circle_content_reactions")
+      .select("content_id")
+      .eq("content_id", contentId)
+      .eq("user_id", uid)
+      .eq("reaction_type", type)
+      .maybeSingle();
+    if (existing.data) {
+      const { error: delError } = await db
+        .from("circle_content_reactions")
+        .delete()
+        .eq("content_id", contentId)
+        .eq("user_id", uid)
+        .eq("reaction_type", type);
+      if (delError) throw delError;
+      return false;
+    }
+    const { error: insError } = await db
+      .from("circle_content_reactions")
+      .insert({ content_id: contentId, user_id: uid, reaction_type: type });
+    if (insError) throw insError;
+    return true;
+  })();
+
+  inflightReactionToggles.set(dedupeKey, job);
+  try {
+    return await job;
+  } finally {
+    inflightReactionToggles.delete(dedupeKey);
+  }
+}
+
+type ReactionSummaryResult = {
+  counts: Map<string, Record<string, number>>;
+  mine: Map<string, Set<string>>;
+};
+
+let pendingBatchIds = new Set<string>();
+let pendingBatchWaiters: Array<{
+  ids: string[];
+  resolve: (val: ReactionSummaryResult) => void;
+  reject: (err: unknown) => void;
+}> = [];
+let pendingBatchTimer: ReturnType<typeof setTimeout> | null = null;
+
+async function fetchReactionSummariesBatch(ids: string[]): Promise<ReactionSummaryResult> {
   const db = client();
+  const { data: rpcData, error: rpcError } = await db.rpc("get_circle_reaction_summaries", {
+    p_content_ids: ids,
+  });
+
+  if (!rpcError && Array.isArray(rpcData)) {
+    const counts = new Map<string, Record<string, number>>();
+    const mine = new Map<string, Set<string>>();
+    for (const row of rpcData as Array<{
+      content_id: string;
+      reaction_type: string;
+      total_count: number | string;
+      is_mine: boolean;
+    }>) {
+      const id = String(row.content_id);
+      const type = String(row.reaction_type);
+      const total = Number(row.total_count ?? 0);
+      if (total > 0) {
+        const tally = counts.get(id) ?? {};
+        tally[type] = total;
+        counts.set(id, tally);
+      }
+      if (row.is_mine) {
+        const set = mine.get(id) ?? new Set<string>();
+        set.add(type);
+        mine.set(id, set);
+      }
+    }
+    return { counts, mine };
+  }
+
+  if (rpcError && !isMissingRpcError(rpcError)) throw rpcError;
+
+  // Fallback for environments where the sharded RPC migration hasn't been applied yet.
   const { data: session } = await db.auth.getSession();
   const uid = session.session?.user?.id ?? null;
-  const { data, error } = await db.from("circle_content_reactions").select("content_id, user_id, reaction_type").in("content_id", ids);
+  const { data, error } = await db
+    .from("circle_content_reactions")
+    .select("content_id, user_id, reaction_type")
+    .in("content_id", ids);
   if (error) throw error;
   const counts = new Map<string, Record<string, number>>();
   const mine = new Map<string, Set<string>>();
@@ -595,6 +684,47 @@ export async function listCircleReactions(contentIds: string[]) {
     }
   }
   return { counts, mine };
+}
+
+function flushReactionBatch() {
+  pendingBatchTimer = null;
+  const ids = [...pendingBatchIds];
+  const waiters = pendingBatchWaiters;
+  pendingBatchIds = new Set();
+  pendingBatchWaiters = [];
+  if (!ids.length || !waiters.length) return;
+
+  void fetchReactionSummariesBatch(ids)
+    .then((batchResult) => {
+      for (const waiter of waiters) {
+        const counts = new Map<string, Record<string, number>>();
+        const mine = new Map<string, Set<string>>();
+        for (const id of waiter.ids) {
+          const c = batchResult.counts.get(id);
+          if (c) counts.set(id, c);
+          const m = batchResult.mine.get(id);
+          if (m) mine.set(id, m);
+        }
+        waiter.resolve({ counts, mine });
+      }
+    })
+    .catch((err) => {
+      for (const waiter of waiters) waiter.reject(err);
+    });
+}
+
+export async function listCircleReactions(contentIds: string[]): Promise<ReactionSummaryResult> {
+  const ids = [...new Set(contentIds.filter(Boolean))];
+  if (!ids.length) return { counts: new Map<string, Record<string, number>>(), mine: new Map<string, Set<string>>() };
+
+  // Coalesce concurrent per-card requests within the same 16ms frame into a single batched RPC.
+  return new Promise<ReactionSummaryResult>((resolve, reject) => {
+    for (const id of ids) pendingBatchIds.add(id);
+    pendingBatchWaiters.push({ ids, resolve, reject });
+    if (!pendingBatchTimer) {
+      pendingBatchTimer = setTimeout(flushReactionBatch, 16);
+    }
+  });
 }
 
 export interface SavedCirclePost {

@@ -1664,13 +1664,41 @@ function PostActions({
 
   const react = async (type: "like" | "save" | "reshare") => {
     if (contentId) {
-      const on = await circleService.toggleCircleReaction(contentId, type);
+      const wasOn = mine.has(type);
+      const nextOn = !wasOn;
       setMine((prev) => {
         const next = new Set(prev);
-        if (on) next.add(type); else next.delete(type);
+        if (nextOn) next.add(type);
+        else next.delete(type);
         return next;
       });
-      setCounts((prev) => ({ ...prev, [type]: Math.max(0, (prev[type] ?? 0) + (on ? 1 : -1)) }));
+      setCounts((prev) => ({ ...prev, [type]: Math.max(0, (prev[type] ?? 0) + (nextOn ? 1 : -1)) }));
+
+      try {
+        const confirmedOn = await circleService.toggleCircleReaction(contentId, type);
+        if (confirmedOn !== nextOn) {
+          setMine((prev) => {
+            const next = new Set(prev);
+            if (confirmedOn) next.add(type);
+            else next.delete(type);
+            return next;
+          });
+          setCounts((prev) => ({
+            ...prev,
+            [type]: Math.max(0, (prev[type] ?? 0) + (confirmedOn ? 1 : -1) - (nextOn ? 1 : -1)),
+          }));
+        }
+      } catch (err) {
+        // Roll back optimistic state if the server rejected or failed.
+        setMine((prev) => {
+          const next = new Set(prev);
+          if (wasOn) next.add(type);
+          else next.delete(type);
+          return next;
+        });
+        setCounts((prev) => ({ ...prev, [type]: Math.max(0, (prev[type] ?? 0) + (wasOn ? 1 : -1) - (nextOn ? 1 : -1)) }));
+        throw err;
+      }
       return;
     }
     if (momentId) {

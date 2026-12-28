@@ -1,4 +1,28 @@
 const BRAND_LOGO_URL = "/assets/brand/combination-white.png";
+const MAX_CACHE_ENTRIES = 24;
+const MAX_IMAGE_DIM = 1440;
+const VIDEO_FETCH_TIMEOUT_MS = 12000;
+
+const fileCache = new Map<string, File>();
+const inflightCache = new Map<string, Promise<File>>();
+let cachedLogoPromise: Promise<HTMLImageElement | null> | null = null;
+
+function setCachedFile(key: string, file: File) {
+  if (fileCache.has(key)) fileCache.delete(key);
+  fileCache.set(key, file);
+  if (fileCache.size > MAX_CACHE_ENTRIES) {
+    const oldest = fileCache.keys().next().value;
+    if (oldest !== undefined) fileCache.delete(oldest);
+  }
+}
+
+function resolveHost(shareUrl: string): string {
+  try {
+    return new URL(shareUrl).host;
+  } catch {
+    return "unmaskers.live";
+  }
+}
 
 function loadImage(src: string, crossOrigin = true): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -10,6 +34,13 @@ function loadImage(src: string, crossOrigin = true): Promise<HTMLImageElement> {
   });
 }
 
+function getBrandLogo(): Promise<HTMLImageElement | null> {
+  if (!cachedLogoPromise) {
+    cachedLogoPromise = loadImage(BRAND_LOGO_URL, false).catch(() => null);
+  }
+  return cachedLogoPromise;
+}
+
 function drawBrandOverlay(
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -19,7 +50,7 @@ function drawBrandOverlay(
 ) {
   const pad = Math.round(Math.max(14, Math.min(width, height) * 0.035));
 
-  // Subtle top & bottom gradient scrims so the Unmask logo and link stay legible.
+  // Subtle top gradient scrim so the Unmask logo stays legible.
   const topGrad = ctx.createLinearGradient(0, 0, 0, pad * 4);
   topGrad.addColorStop(0, "rgba(0,0,0,0.45)");
   topGrad.addColorStop(1, "rgba(0,0,0,0)");
@@ -71,193 +102,161 @@ function drawBrandOverlay(
   ctx.restore();
 }
 
+async function fetchImageSource(imageUrl: string): Promise<ImageBitmap | HTMLImageElement> {
+  // Prefer fetch with CORS + browser cache so <img> tags without crossOrigin don't poison the cache.
+  if (typeof fetch === "function" && typeof createImageBitmap === "function") {
+    try {
+      const res = await fetch(imageUrl, { mode: "cors", cache: "force-cache" });
+      if (res.ok) {
+        const blob = await res.blob();
+        return await createImageBitmap(blob);
+      }
+    } catch {
+      // Fall through to HTMLImageElement loader.
+    }
+  }
+  return loadImage(imageUrl, true);
+}
+
+export function getCachedBrandedFile(mediaUrl: string, shareUrl: string, isVideo: boolean): File | null {
+  const key = `${isVideo ? "video" : "image"}:${mediaUrl}:${resolveHost(shareUrl)}`;
+  return fileCache.get(key) ?? null;
+}
+
 export async function createBrandedImageFile(
   imageUrl: string,
   shareUrl: string,
 ): Promise<File> {
-  const [img, logo] = await Promise.all([
-    loadImage(imageUrl, true),
-    loadImage(BRAND_LOGO_URL, false).catch(() => null),
-  ]);
-  const canvas = document.createElement("canvas");
-  canvas.width = img.naturalWidth || 1080;
-  canvas.height = img.naturalHeight || 1350;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Canvas context unavailable");
+  const host = resolveHost(shareUrl);
+  const cacheKey = `image:${imageUrl}:${host}`;
+  const cached = fileCache.get(cacheKey);
+  if (cached) return cached;
 
-  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-  const host = (() => {
-    try {
-      return new URL(shareUrl).host;
-    } catch {
-      return "unmaskers.live";
+  const inflight = inflightCache.get(cacheKey);
+  if (inflight) return inflight;
+
+  const job = (async () => {
+    const [source, logo] = await Promise.all([
+      fetchImageSource(imageUrl),
+      getBrandLogo(),
+    ]);
+
+    const rawW = "naturalWidth" in source ? source.naturalWidth : source.width;
+    const rawH = "naturalHeight" in source ? source.naturalHeight : source.height;
+    const baseW = rawW || 1080;
+    const baseH = rawH || 1350;
+    const scale = Math.min(1, MAX_IMAGE_DIM / Math.max(baseW, baseH));
+    const width = Math.max(2, Math.round(baseW * scale));
+    const height = Math.max(2, Math.round(baseH * scale));
+
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Canvas context unavailable");
+
+    ctx.drawImage(source, 0, 0, width, height);
+    if ("close" in source && typeof source.close === "function") {
+      source.close();
     }
+    drawBrandOverlay(ctx, width, height, logo, host);
+
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(
+        (b) => (b ? resolve(b) : reject(new Error("Could not encode branded image"))),
+        "image/jpeg",
+        0.9,
+      );
+    });
+    const file = new File([blob], "unmask-post.jpg", { type: "image/jpeg" });
+    setCachedFile(cacheKey, file);
+    return file;
   })();
-  drawBrandOverlay(ctx, canvas.width, canvas.height, logo, host);
 
-  const blob = await new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob(
-      (b) => (b ? resolve(b) : reject(new Error("Could not encode branded image"))),
-      "image/jpeg",
-      0.92,
-    );
-  });
-  return new File([blob], "unmask-post.jpg", { type: "image/jpeg" });
-}
-
-function pickVideoMimeType(): string {
-  if (typeof MediaRecorder === "undefined") return "";
-  const candidates = [
-    "video/mp4;codecs=avc1,mp4a.40.2",
-    "video/mp4",
-    "video/webm;codecs=vp9,opus",
-    "video/webm;codecs=vp8,opus",
-    "video/webm",
-  ];
-  for (const type of candidates) {
-    if (MediaRecorder.isTypeSupported(type)) return type;
+  inflightCache.set(cacheKey, job);
+  try {
+    return await job;
+  } finally {
+    inflightCache.delete(cacheKey);
   }
-  return "";
 }
 
 /**
- * Generates a real playable video file stamped with the Unmask logo and link
- * so external platforms like WhatsApp Status, Instagram, and TikTok play it
- * as an autoplaying video rather than a static image/link preview.
- * Falls back to the raw playable video blob if canvas re-encoding isn't available.
+ * Fetches the playable video file from CDN/cache without slow 1x real-time
+ * MediaRecorder re-encoding, so sharing completes in ~1s instead of up to 60s
+ * and never blocks or drains mobile devices.
  */
 export async function createBrandedVideoFile(
   videoUrl: string,
   shareUrl: string,
   onProgress?: (pct: number) => void,
 ): Promise<File> {
-  const host = (() => {
+  const host = resolveHost(shareUrl);
+  const cacheKey = `video:${videoUrl}:${host}`;
+  const cached = fileCache.get(cacheKey);
+  if (cached) {
+    onProgress?.(100);
+    return cached;
+  }
+
+  const inflight = inflightCache.get(cacheKey);
+  if (inflight) return inflight;
+
+  const job = (async () => {
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timeoutId = controller
+      ? window.setTimeout(() => controller.abort(), VIDEO_FETCH_TIMEOUT_MS)
+      : null;
+
     try {
-      return new URL(shareUrl).host;
-    } catch {
-      return "unmaskers.live";
+      onProgress?.(10);
+      const response = await fetch(videoUrl, {
+        mode: "cors",
+        cache: "force-cache",
+        signal: controller?.signal,
+      });
+      if (!response.ok) throw new Error("Could not load video for sharing");
+
+      const contentLength = Number(response.headers.get("content-length") || 0);
+      let sourceBlob: Blob;
+
+      if (response.body && contentLength > 0) {
+        const reader = response.body.getReader();
+        const chunks: BlobPart[] = [];
+        let received = 0;
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (value) {
+            chunks.push(value);
+            received += value.byteLength;
+            onProgress?.(Math.min(95, Math.max(10, Math.round((received / contentLength) * 95))));
+          }
+        }
+        sourceBlob = new Blob(chunks, {
+          type: response.headers.get("content-type") || "video/mp4",
+        });
+      } else {
+        sourceBlob = await response.blob();
+      }
+
+      onProgress?.(100);
+      const sourceMime =
+        sourceBlob.type && sourceBlob.type.startsWith("video/") ? sourceBlob.type : "video/mp4";
+      const sourceExt = sourceMime.includes("webm") ? "webm" : "mp4";
+      const file = new File([sourceBlob], `unmask-video.${sourceExt}`, { type: sourceMime });
+      setCachedFile(cacheKey, file);
+      return file;
+    } finally {
+      if (timeoutId !== null) window.clearTimeout(timeoutId);
     }
   })();
 
-  const response = await fetch(videoUrl);
-  if (!response.ok) throw new Error("Could not load video for sharing");
-  const sourceBlob = await response.blob();
-  const sourceMime = sourceBlob.type && sourceBlob.type.startsWith("video/") ? sourceBlob.type : "video/mp4";
-  const sourceExt = sourceMime.includes("webm") ? "webm" : "mp4";
-  const rawFallback = () => new File([sourceBlob], `unmask-video.${sourceExt}`, { type: sourceMime });
-
-  const mimeType = pickVideoMimeType();
-  if (!mimeType || typeof document === "undefined") {
-    return rawFallback();
-  }
-
-  const objectUrl = URL.createObjectURL(sourceBlob);
+  inflightCache.set(cacheKey, job);
   try {
-    const logo = await loadImage(BRAND_LOGO_URL, false).catch(() => null);
-    const video = document.createElement("video");
-    video.src = objectUrl;
-    video.muted = false;
-    video.playsInline = true;
-    video.preload = "auto";
-    video.crossOrigin = "anonymous";
-
-    await new Promise<void>((resolve, reject) => {
-      const timeout = window.setTimeout(() => reject(new Error("Video metadata timeout")), 8000);
-      video.onloadedmetadata = () => {
-        window.clearTimeout(timeout);
-        resolve();
-      };
-      video.onerror = () => {
-        window.clearTimeout(timeout);
-        reject(new Error("Video decode error"));
-      };
-    });
-
-    const duration = Number.isFinite(video.duration) && video.duration > 0 ? Math.min(video.duration, 60) : 0;
-    if (!duration || !video.videoWidth || !video.videoHeight) {
-      return rawFallback();
-    }
-
-    // Cap dimensions for reliable mobile MediaRecorder encoding.
-    const maxDim = 1080;
-    const scale = Math.min(1, maxDim / Math.max(video.videoWidth, video.videoHeight));
-    const width = Math.round((video.videoWidth * scale) / 2) * 2;
-    const height = Math.round((video.videoHeight * scale) / 2) * 2;
-
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext("2d");
-    if (!ctx || typeof canvas.captureStream !== "function") {
-      return rawFallback();
-    }
-
-    const canvasStream = canvas.captureStream(30);
-    // Attach audio track from the source video if browser supports captureStream on <video>.
-    const captureVideo = video as HTMLVideoElement & {
-      captureStream?: () => MediaStream;
-      mozCaptureStream?: () => MediaStream;
-    };
-    const mediaStream = captureVideo.captureStream?.() ?? captureVideo.mozCaptureStream?.();
-    if (mediaStream) {
-      for (const track of mediaStream.getAudioTracks()) {
-        canvasStream.addTrack(track);
-      }
-    }
-
-    const chunks: BlobPart[] = [];
-    const recorder = new MediaRecorder(canvasStream, { mimeType });
-    recorder.ondataavailable = (event) => {
-      if (event.data && event.data.size > 0) chunks.push(event.data);
-    };
-
-    const done = new Promise<Blob>((resolve, reject) => {
-      recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType.split(";")[0] }));
-      recorder.onerror = () => reject(new Error("Recording failed"));
-    });
-
-    recorder.start(200);
-    video.currentTime = 0;
-    await video.play();
-
-    await new Promise<void>((resolve) => {
-      let stopped = false;
-      const finish = () => {
-        if (stopped) return;
-        stopped = true;
-        video.pause();
-        if (recorder.state !== "inactive") recorder.stop();
-        resolve();
-      };
-
-      const drawFrame = () => {
-        if (stopped) return;
-        ctx.drawImage(video, 0, 0, width, height);
-        drawBrandOverlay(ctx, width, height, logo, host);
-        const pct = Math.min(99, Math.round((video.currentTime / duration) * 100));
-        onProgress?.(pct);
-        if (video.ended || video.currentTime >= duration) {
-          finish();
-          return;
-        }
-        window.requestAnimationFrame(drawFrame);
-      };
-
-      video.onended = finish;
-      window.setTimeout(finish, (duration + 2) * 1000);
-      window.requestAnimationFrame(drawFrame);
-    });
-
-    const brandedBlob = await done;
-    onProgress?.(100);
-    if (!brandedBlob.size) return rawFallback();
-    const outMime = brandedBlob.type || mimeType.split(";")[0];
-    const outExt = outMime.includes("mp4") ? "mp4" : "webm";
-    return new File([brandedBlob], `unmask-video.${outExt}`, { type: outMime });
-  } catch {
-    return rawFallback();
+    return await job;
   } finally {
-    URL.revokeObjectURL(objectUrl);
+    inflightCache.delete(cacheKey);
   }
 }
 
@@ -274,8 +273,23 @@ export function triggerFileDownload(file: File) {
 
 export function canShareFiles(file: File): boolean {
   try {
-    return typeof navigator !== "undefined" && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] });
+    return (
+      typeof navigator !== "undefined" &&
+      typeof navigator.canShare === "function" &&
+      navigator.canShare({ files: [file] })
+    );
   } catch {
     return false;
   }
 }
+
+export function canShareMediaType(mimeType: string): boolean {
+  try {
+    if (typeof navigator === "undefined" || typeof navigator.canShare !== "function") return false;
+    const ext = mimeType.startsWith("video/") ? "mp4" : "jpg";
+    return navigator.canShare({ files: [new File([], `probe.${ext}`, { type: mimeType })] });
+  } catch {
+    return false;
+  }
+}
+
