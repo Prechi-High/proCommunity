@@ -32,6 +32,7 @@ export function FollowListsScreen({
   onToggleFollow,
   onDismissSuggestion,
   onReportPerson,
+  viewerId,
 }: {
   initialTab: "following" | "followers";
   handle: string;
@@ -50,6 +51,7 @@ export function FollowListsScreen({
   onToggleFollow: (id: string) => void | Promise<void>;
   onDismissSuggestion: (id: string) => void;
   onReportPerson: (person: FollowListPerson) => void;
+  viewerId: string;
 }) {
   const [tab, setTab] = useState<ListTab>(initialTab);
   const [pending, setPending] = useState<string | null>(null);
@@ -160,7 +162,7 @@ export function FollowListsScreen({
           <div>
             {rows.map((person) => {
               const isFollowing = Boolean(followed[person.id]);
-              const isMe = false;
+              const isMe = person.id === viewerId;
               const label = tab === "suggested" ? "Follow" : isFollowing ? "Following" : tab === "followers" ? "Follow back" : "Following";
               const neutral = label === "Following" || label === "Friends" || label === "Requested";
               return (
