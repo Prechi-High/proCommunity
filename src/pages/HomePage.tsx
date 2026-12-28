@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronRight,
   HelpCircle,
@@ -9,8 +9,17 @@ import {
   Trophy,
   Users,
 } from "lucide-react";
+import { CircleFeedPost } from "@/components/circles/CircleFeedPost";
 import { authorInitials, EmptyState, SafeImage } from "@/components/ui/Primitives";
 import { CommunityFeedCard } from "@/components/posts/CommunityPostViews";
+import {
+  circleTimeAgo,
+  cleanCirclePostBody,
+  loadCircleFeedContent,
+  resolveCircleJourneyCard,
+  resolveCircleRoutineCard,
+  type CircleFeedLoadResult,
+} from "@/services/circleFeedService";
 import { filterCommunityPostsForHomeTab, type HomeFeedTab } from "@/services/communityPostRules";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 
@@ -46,10 +55,64 @@ export function HomePage() {
   const creators = useUnmaskStore((s) => s.creators);
   const profile = useUnmaskStore((s) => s.profile);
 
+  const routines = useUnmaskStore((s) => s.routines);
+  const userJourneys = useUnmaskStore((s) => s.journeys);
+
   const [homeTab, setHomeTab] = useState<HomeFeedTab>("for_you");
   const [loadingMore, setLoadingMore] = useState(false);
   const [feedError, setFeedError] = useState<string | null>(null);
+  const [circleFeed, setCircleFeed] = useState<CircleFeedLoadResult | null>(null);
+  const [circleFeedLoading, setCircleFeedLoading] = useState(false);
   const peopleRailRef = useRef<HTMLDivElement | null>(null);
+
+  const targetCircleIds = useMemo(() => {
+    const joined = Object.keys(joinedCircles).filter((id) => joinedCircles[id]);
+    return joined.length > 0 ? joined : circles.map((c) => c.id);
+  }, [joinedCircles, circles]);
+
+  useEffect(() => {
+    if (homeTab !== "circles") return;
+    let cancelled = false;
+    setCircleFeedLoading(true);
+    void loadCircleFeedContent({ circleIds: targetCircleIds, limit: 20 })
+      .then((data) => {
+        if (!cancelled) setCircleFeed(data);
+      })
+      .catch(() => {
+        if (!cancelled) setCircleFeed({ moments: [], content: [], linkedJourneys: new Map(), linkedRoutines: new Map() });
+      })
+      .finally(() => {
+        if (!cancelled) setCircleFeedLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [homeTab, targetCircleIds]);
+
+  const circleFeedEntries = useMemo(() => {
+    if (!circleFeed) return [];
+    return [
+      ...circleFeed.moments.map((moment) => ({
+        kind: "moment" as const,
+        id: moment.id,
+        circleId: moment.circle_id ?? "",
+        at: moment.created_at,
+        moment,
+      })),
+      ...circleFeed.content.map((item) => ({
+        kind: "content" as const,
+        id: item.id,
+        circleId: item.circleId,
+        at: item.createdAt,
+        item,
+      })),
+    ].sort((a, b) => b.at.localeCompare(a.at));
+  }, [circleFeed]);
+
+  const circleNameById = useMemo(
+    () => new Map(circles.map((c) => [c.id, c.name])),
+    [circles],
+  );
 
   const handleQuickCategory = (id: (typeof QUICK_CATEGORIES)[number]["id"]) => {
     if (id === "products" || id === "brands") {
@@ -370,7 +433,104 @@ export function HomePage() {
       ) : null}
 
       {/* Feed Cards */}
-      {!communityFeedReady && communityPosts.length === 0 ? (
+      {homeTab === "circles" ? (
+        circleFeedLoading && circleFeedEntries.length === 0 ? (
+          <div className="space-y-3" aria-busy="true" aria-label="Loading circle posts">
+            {[0, 1, 2].map((i) => (
+              <div
+                key={i}
+                className="rounded-[20px] bg-white dark:bg-[#1C1C1C] border border-black/[0.07] dark:border-white/[0.08] p-4 space-y-3"
+              >
+                <div className="w-20 h-5 rounded-full bg-black/[0.06] dark:bg-white/[0.08] animate-pulse" />
+                <div className="flex items-center gap-3">
+                  <div className="w-11 h-11 rounded-full bg-black/[0.06] dark:bg-white/[0.08] animate-pulse shrink-0" />
+                  <div className="space-y-1.5 flex-1">
+                    <div className="w-32 h-3.5 rounded-full bg-black/[0.06] dark:bg-white/[0.08] animate-pulse" />
+                    <div className="w-44 h-3 rounded-full bg-black/[0.05] dark:bg-white/[0.06] animate-pulse" />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : circleFeedEntries.length === 0 ? (
+          <EmptyState
+            title={emptyCopy.title}
+            reason={emptyCopy.reason}
+            actionLabel={emptyCopy.actionLabel}
+            onAction={emptyCopy.onAction}
+          />
+        ) : (
+          <div className="space-y-3">
+            {circleFeedEntries.map((entry) => {
+              if (entry.kind === "moment") {
+                const m = entry.moment;
+                return (
+                  <CircleFeedPost
+                    key={entry.id}
+                    theme="light"
+                    circleId={entry.circleId}
+                    circleName={circleNameById.get(entry.circleId)}
+                    momentId={m.id}
+                    authorId={m.author_id}
+                    name={m.authorName}
+                    avatar={m.authorAvatar}
+                    time={circleTimeAgo(m.created_at)}
+                    type={m.routine_id || m.journey_id || m.circle_journey_id ? "progress" : "update"}
+                    body={cleanCirclePostBody(m.body)}
+                    media={m.media}
+                    attachedJourney={resolveCircleJourneyCard({
+                      circleJourneyId: m.circle_journey_id ?? null,
+                      journeyId: m.journey_id ?? null,
+                      userJourneys,
+                      linkedJourneys: circleFeed?.linkedJourneys ?? new Map(),
+                    })}
+                    attachedRoutine={resolveCircleRoutineCard({
+                      routineId: m.routine_id ?? null,
+                      routines,
+                      linkedRoutines: circleFeed?.linkedRoutines ?? new Map(),
+                    })}
+                    onOpen={() => navigateContext({ type: "circle", id: entry.circleId, postId: m.id })}
+                    onOpenCircle={(cid) => navigateContext({ type: "circle", id: cid })}
+                    onOpenJourney={() => navigateContext({ type: "circle", id: entry.circleId })}
+                  />
+                );
+              }
+              const item = entry.item;
+              return (
+                <CircleFeedPost
+                  key={entry.id}
+                  theme="light"
+                  circleId={item.circleId}
+                  circleName={circleNameById.get(item.circleId)}
+                  contentId={item.id}
+                  authorId={item.authorId}
+                  name={item.authorName}
+                  avatar={item.authorAvatar}
+                  time={circleTimeAgo(item.createdAt)}
+                  type={item.type}
+                  body={cleanCirclePostBody(item.body)}
+                  media={item.media}
+                  attachedJourney={resolveCircleJourneyCard({
+                    circleJourneyId: null,
+                    journeyId: item.journeyId,
+                    userJourneys,
+                    linkedJourneys: circleFeed?.linkedJourneys ?? new Map(),
+                  })}
+                  attachedRoutine={resolveCircleRoutineCard({
+                    routineId: item.routineId,
+                    contentId: item.id,
+                    routines,
+                    linkedRoutines: circleFeed?.linkedRoutines ?? new Map(),
+                  })}
+                  onOpen={() => navigateContext({ type: "circle", id: item.circleId, postId: item.id })}
+                  onOpenCircle={(cid) => navigateContext({ type: "circle", id: cid })}
+                  onOpenJourney={() => navigateContext({ type: "circle", id: item.circleId })}
+                />
+              );
+            })}
+          </div>
+        )
+      ) : !communityFeedReady && communityPosts.length === 0 ? (
         <div className="space-y-3" aria-busy="true" aria-label="Loading posts">
           {[0, 1, 2].map((i) => (
             <div
