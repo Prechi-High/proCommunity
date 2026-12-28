@@ -387,8 +387,9 @@ export function MomentSelectionFlow() {
     mediaUrl: string,
     label: string,
     isVideo = false,
+    revokePrevious = true,
   ) => {
-    revokeSelectedMedia();
+    if (revokePrevious) revokeSelectedMedia();
     setSelectedMedia(mediaUrl);
     setSelectedMediaLabel(label);
     setSelectedIsVideo(isVideo);
@@ -458,7 +459,7 @@ export function MomentSelectionFlow() {
 
     if (reasons.size) {
       const summary = Array.from(reasons.entries())
-        .map(([reason, count]) => `${count} skipped: ${reason.replace(/\\.$/, "")}`)
+        .map(([reason, count]) => `${count} skipped: ${reason.replace(/\.$/, "")}`)
         .join(" ");
       showMediaNotice(summary);
     }
@@ -478,6 +479,7 @@ export function MomentSelectionFlow() {
       urls[0],
       limited[0].name,
       limited[0].type.startsWith("video/"),
+      false,
     );
     setValidatingMedia(false);
   };
@@ -663,7 +665,7 @@ export function MomentSelectionFlow() {
               setSelectedFormat(null);
               setStep("formats");
             }}
-            onClose={close}
+            onClose={requestClose}
           />
         ) : null}
 
@@ -810,7 +812,18 @@ export function MomentSelectionFlow() {
             {/* Studio Body Cards */}
             <div className="px-4 pb-6 pt-1 space-y-3 flex-1 min-w-0">
               {/* Primary Wine Card: Upload from your phone */}
-              <button\n                type="button"\n                onClick={() => galleryInputRef.current?.click()}\n                disabled={validatingMedia}\n                className="w-full text-left rounded-[24px] bg-gradient-to-br from-[#6A081A] via-[#530513] to-[#2B030A] p-4 shadow-[0_12px_28px_rgba(74,4,16,0.28)] space-y-4 overflow-hidden relative cursor-pointer disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tag)] focus-visible:ring-offset-2">\n                <span className="sr-only">Choose photos or videos from your gallery</span>
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => galleryInputRef.current?.click()}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    galleryInputRef.current?.click();
+                  }
+                }}
+                aria-label="Choose photos or videos from your gallery"
+                className="w-full text-left rounded-[24px] bg-gradient-to-br from-[#6A081A] via-[#530513] to-[#2B030A] p-4 shadow-[0_12px_28px_rgba(74,4,16,0.28)] space-y-4 overflow-hidden relative cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tag)] focus-visible:ring-offset-2"
                 <div className="flex items-center justify-between gap-3">
                   <div className="space-y-1.5 min-w-0 flex-1">
                     <div className="w-9 h-9 rounded-[11px] bg-white/12 flex items-center justify-center text-white">
@@ -875,7 +888,7 @@ export function MomentSelectionFlow() {
                     {mediaNotice}
                   </p>
                 ) : null}
-              </button>
+              </div>
 
               {/* Camera Row */}
               <button
@@ -883,7 +896,7 @@ export function MomentSelectionFlow() {
                 type="button"
                 onClick={() => setCameraOpen(true)}
                 disabled={validatingMedia}
-                className="w-full min-h-[56px] py-2.5 px-4 py-3 rounded-[20px] bg-[#FFFFFF] dark:bg-[#171012] border border-[#EFE6E5] dark:border-[#261C1F] hover:border-[#690719]/35 flex items-center gap-3.5 text-left transition-colors cursor-pointer shadow-[0_2px_8px_rgba(0,0,0,0.02)]"
+                className="w-full min-h-[56px] px-4 py-2.5 rounded-[20px bg-[#FFFFFF] dark:bg-[#171012] border border-[#EFE6E5] dark:border-[#261C1F] hover:border-[#690719]/35 flex items-center gap-3.5 text-left transition-colors cursor-pointer shadow-[0_2px_8px_rgba(0,0,0,0.02)]"
               >
                 <span className="w-10 h-10 rounded-[12px] bg-[#FAF2F2] dark:bg-[#231418] text-[#4A0410] dark:text-[#E78796] flex items-center justify-center shrink-0">
                   <Camera size={20} strokeWidth={1.85} />
@@ -907,7 +920,7 @@ export function MomentSelectionFlow() {
                 type="button"
                 onClick={() => setDraftsOpen(true)}
                 disabled={validatingMedia}
-                className="w-full min-h-[56px] py-2.5 px-4 py-3 rounded-[20px] bg-[#FFFFFF] dark:bg-[#171012] border border-[#EFE6E5] dark:border-[#261C1F] hover:border-[#690719]/35 flex items-center gap-3.5 text-left transition-colors cursor-pointer shadow-[0_2px_8px_rgba(0,0,0,0.02)]"
+                className="w-full min-h-[56px] px-4 py-2.5 rounded-[20px bg-[#FFFFFF] dark:bg-[#171012] border border-[#EFE6E5] dark:border-[#261C1F] hover:border-[#690719]/35 flex items-center gap-3.5 text-left transition-colors cursor-pointer shadow-[0_2px_8px_rgba(0,0,0,0.02)]"
               >
                 <span className="w-10 h-10 rounded-[12px] bg-[#FAF2F2] dark:bg-[#231418] text-[#4A0410] dark:text-[#E78796] flex items-center justify-center shrink-0">
                   <Folder size={20} strokeWidth={1.85} />
@@ -931,7 +944,7 @@ export function MomentSelectionFlow() {
                 type="button"
                 onClick={() => setStep("formats")}
                 disabled={validatingMedia}
-                className="w-full min-h-[56px] py-2.5 px-4 py-3 rounded-[20px] bg-[#F7ECEA] dark:bg-[#1E1316] border border-[#EBD6D8] dark:border-[#342026] hover:border-[#690719]/45 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
+                className="w-full min-h-[56px] px-4 py-2.5 rounded-[20px bg-[#F7ECEA] dark:bg-[#1E1316] border border-[#EBD6D8] dark:border-[#342026] hover:border-[#690719]/45 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-9 h-9 rounded-full bg-[#690719] dark:bg-[#7A0B20] text-white flex items-center justify-center shrink-0">
