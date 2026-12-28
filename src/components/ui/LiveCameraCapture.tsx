@@ -31,6 +31,9 @@ export function LiveCameraCapture({
   const [ready, setReady] = useState(false);
   const [recording, setRecording] = useState(false);
   const [elapsed, setElapsed] = useState(0);
+  const [zoom, setZoom] = useState(1);
+  const [zoomRange, setZoomRange] = useState({ min: 1, max: 1, step: 0.1 });
+  const [nativeZoom, setNativeZoom] = useState(false);
   const mountedRef = useRef(true);
 
   const stopStream = useCallback(() => {
@@ -53,6 +56,21 @@ export function LiveCameraCapture({
         audio: mode === "video",
       });
       streamRef.current = stream;
+      const videoTrack = stream.getVideoTracks()[0];
+      const capabilities = videoTrack?.getCapabilities?.() as MediaTrackCapabilities & { zoom?: { min: number; max: number; step?: number } };
+      const cameraZoom = capabilities?.zoom;
+      if (cameraZoom && Number.isFinite(cameraZoom.max) && cameraZoom.max > cameraZoom.min) {
+        const min = Math.max(1, cameraZoom.min);
+        const max = Math.max(min, Math.min(cameraZoom.max, 5));
+        const step = cameraZoom.step && cameraZoom.step > 0 ? cameraZoom.step : 0.1;
+        setZoomRange({ min, max, step });
+        setZoom(min);
+        setNativeZoom(true);
+      } else {
+        setZoomRange({ min: 1, max: 1, step: 0.1 });
+        setZoom(1);
+        setNativeZoom(false);
+      }
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         await videoRef.current.play().catch(() => undefined);
@@ -100,6 +118,18 @@ export function LiveCameraCapture({
   const flipCamera = async () => {
     if (recording) return;
     setFacingMode((current) => (current === "user" ? "environment" : "user"));
+  };
+
+  const applyZoom = async (value: number) => {
+    const next = Math.min(zoomRange.max, Math.max(zoomRange.min, value));
+    setZoom(next);
+    const track = streamRef.current?.getVideoTracks()[0];
+    if (!track || !nativeZoom) return;
+    try {
+      await track.applyConstraints({ advanced: [{ zoom: next } as MediaTrackConstraintSet] });
+    } catch {
+      // Some browsers expose zoom but reject live constraint updates; keep the UI usable.
+    }
   };
 
   const capturePhoto = () => {
@@ -174,7 +204,15 @@ export function LiveCameraCapture({
           playsInline
           muted
           autoPlay
-          className={`w-full h-full object-cover ${facingMode === "user" ? "scale-x-[-1]" : ""}`}
+          className="absolute inset-0 w-full h-full object-cover scale-105 blur-2xl opacity-55"
+          aria-hidden="true"
+        />
+        <video
+          ref={videoRef}
+          playsInline
+          muted
+          autoPlay
+          className={`absolute inset-0 w-full h-full object-contain ${facingMode === "user" ? "scale-x-[-1]" : ""}`}
         />
         <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black/85 pointer-events-none" />
       </div>
@@ -201,6 +239,27 @@ export function LiveCameraCapture({
             </div>
           </div>
         ) : null}
+
+        {zoomRange.max > zoomRange.min ? (
+          <div className="mx-auto w-full max-w-[280px] rounded-full bg-black/45 backdrop-blur-md border border-white/10 px-3 py-2 flex items-center gap-2">
+            <span className="text-[10px] font-semibold text-white/75 min-w-8">{zoom.toFixed(1)}×</span>
+            <input
+              type="range"
+              min={zoomRange.min}
+              max={zoomRange.max}
+              step={zoomRange.step}
+              value={zoom}
+              onChange={(event) => void applyZoom(Number(event.target.value))}
+              aria-label="Camera zoom"
+              className="w-full accent-white"
+            />
+            <span className="text-[10px] text-white/50">{zoomRange.max.toFixed(1)}×</span>
+          </div>
+        ) : (
+          <div className="mx-auto rounded-full bg-black/35 backdrop-blur-md border border-white/10 px-3 py-1.5 text-[10px] text-white/60">
+            1×
+          </div>
+        )}
 
         <div className="flex items-center justify-center gap-2">
           {(["photo", "video"] as const).map((item) => (
