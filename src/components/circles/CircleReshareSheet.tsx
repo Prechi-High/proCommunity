@@ -115,23 +115,15 @@ export function CircleReshareSheet({
   };
 
   const buildSharePayload = (file: File | null): ShareData => {
-    const base: ShareData = {
+    // For actual media sharing, keep the native payload to the file itself.
+    // Android share targets (especially WhatsApp) can reject or mishandle a
+    // mixed files + URL/text payload even when canShare() reports true.
+    if (file) return { files: [file] };
+    return {
       title: `${target.authorName} on Unmask`,
       text: shareText,
       url: shareUrl,
     };
-    if (!file) return base;
-    if (typeof navigator !== "undefined" && typeof navigator.canShare === "function") {
-      try {
-        if (navigator.canShare({ ...base, files: [file] })) return { ...base, files: [file] };
-        if (navigator.canShare({ title: base.title, text: shareText, files: [file] })) {
-          return { title: base.title, text: shareText, files: [file] };
-        }
-      } catch {
-        // Fall through to minimal file payload.
-      }
-    }
-    return { files: [file], title: base.title, text: shareText };
   };
 
   const invokeShareSynchronously = (
