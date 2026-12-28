@@ -181,7 +181,7 @@ export async function createBrandedImageFile(
   }
 }
 
-const BRANDING_VERSION = "v2";
+const BRANDING_VERSION = "v3";
 
 function normalizeVideoCacheKey(videoUrl: string): string {
   try {
@@ -295,6 +295,7 @@ export async function createBrandedVideoFile(
           if (track.number > 1) return { discard: true };
           return {
             codec: "aac",
+            fullCodecString: "mp4a.40.2",
             quality: new Quality({ bitrate: 128_000 }),
             numberOfChannels: 2,
             sampleRate: 48_000,
@@ -316,8 +317,13 @@ export async function createBrandedVideoFile(
             // original aspect ratio without stretching the branded export.
             fit: "contain",
             codec: "avc",
+            // Force a conservative H.264 Main profile/Level 4.0 bitstream.
+            // Android/WhatsApp is much more reliable with this than the
+            // browser's automatically selected High profile.
+            fullCodecString: "avc1.4D4028",
             quality: new Quality("high"),
-            hardwareAcceleration: "prefer-hardware",
+            keyFrameInterval: 2,
+            hardwareAcceleration: "no-preference",
             processedWidth: outWidth,
             processedHeight: outHeight,
             process: (sample) => {
