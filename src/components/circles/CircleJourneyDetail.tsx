@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BarChart3,
   Bell,
@@ -128,7 +128,7 @@ export function CircleJourneyDetail(props: Props) {
   const [dayPhotos, setDayPhotos] = useState<DayPhoto[]>([]);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);\n  const journeyScrollRef = useRef<HTMLDivElement | null>(null);
 
   const isAuthenticated = useUnmaskStore((s) => s.isAuthenticated);
   const userProfile = useUnmaskStore((s) => s.profile);
@@ -538,7 +538,7 @@ export function CircleJourneyDetail(props: Props) {
   };
 
   return (
-    <div className="fixed inset-0 z-[46] mx-auto flex max-w-[480px] flex-col overflow-y-auto bg-[#1B050B] text-white">
+    <div ref={journeyScrollRef} className="fixed inset-0 z-[46] mx-auto flex max-w-[480px] flex-col overflow-y-auto bg-[#1B050B] text-white">
       {error ? (
         <div className="px-4 pt-4">
           <ErrorNote message={error} onRetry={() => void load()} />
@@ -669,7 +669,7 @@ export function CircleJourneyDetail(props: Props) {
               <button
                 type="button"
                 onClick={handleDoRoutine}
-                className="flex h-[52px] min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#FF2E7E] to-[#F01F68] px-4 text-[14px] font-bold text-white shadow-[0_6px_18px_rgba(226,44,105,0.4)]"
+                className="flex h-[52px] min-w-0 flex-[1.15] items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#FF2E7E] to-[#F01F68] px-2.5 text-[clamp(11px,3.3vw,14px)] font-bold text-white shadow-[0_6px_18px_rgba(226,44,105,0.4)]"
               >
                 <Play size={16} fill="currentColor" />
                 <span className="truncate">{trackedRoutineId ? "Do Today's Routine" : "Set Up Routine"}</span>
@@ -677,7 +677,7 @@ export function CircleJourneyDetail(props: Props) {
               <button
                 type="button"
                 onClick={() => setSubScreen("routine")}
-                className="flex h-[52px] shrink-0 items-center justify-center gap-2 rounded-full border border-[#E99AAF]/65 bg-[#3B111E] px-4 text-[13px] font-semibold text-white"
+                className="flex h-[52px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#E99AAF]/65 bg-[#3B111E] px-2 text-[clamp(10px,3vw,13px)] font-semibold text-white"
               >
                 <Layers size={18} />
                 <span>My Routine</span>
@@ -685,7 +685,7 @@ export function CircleJourneyDetail(props: Props) {
               <button
                 type="button"
                 onClick={() => setProgressSheetOpen(true)}
-                className="flex h-[52px] shrink-0 items-center justify-center gap-2 rounded-full border border-[#E99AAF]/65 bg-[#3B111E] px-4 text-[13px] font-semibold text-white"
+                className="flex h-[52px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#E99AAF]/65 bg-[#3B111E] px-2 text-[clamp(10px,3vw,13px)] font-semibold text-white"
               >
                 <BarChart3 size={18} />
                 <span>My Progress</span>
