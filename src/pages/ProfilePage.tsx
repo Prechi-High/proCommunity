@@ -256,6 +256,7 @@ export function CreatorProfileExperience({
   const openAddShelfModal = useUnmaskStore((s) => s.openAddShelfModal);
   const setCreateRoutineModalOpen = useUnmaskStore((s) => s.setCreateRoutineModalOpen);
   const openMomentComposer = useUnmaskStore((s) => s.openMomentComposer);
+  const openStartJourneySheet = useUnmaskStore((s) => s.openStartJourneySheet);
   const navigateContext = useUnmaskStore((s) => s.navigateContext);
   const logoutUser = useUnmaskStore((s) => s.logoutUser);
   const setRoute = useUnmaskStore((s) => s.setRoute);
@@ -814,6 +815,12 @@ export function CreatorProfileExperience({
         onOpenStat={() => setRoute("discover")}
         onOpenPost={(id) => navigateContext({ type: "post", id })}
         onOpenRoutine={(routineId) => navigateContext({ type: "routine", id: routineId })}
+        onOpenJourney={(journeyId) => navigateContext({ type: "journey", id: journeyId })}
+        onOpenShelfProduct={(productId) => navigateContext({ type: "product", id: productId })}
+        onCreateMoment={() => openMomentComposer()}
+        onCreateJourney={() => openStartJourneySheet()}
+        onCreateRoutine={() => setCreateRoutineModalOpen(true)}
+        onAddProduct={() => openAddShelfModal()}
       />
 
       {menuOpen ? (
