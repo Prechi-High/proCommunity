@@ -209,8 +209,7 @@ export function LiveRoutineShelf({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-[13px] text-[#6B575A] dark:text-[#A8A1A2] max-w-xl">
-          Your products live on tiered shelves — drag to rearrange, label zones, and decorate. This
-          view is built for pride (and future posts from your shelf).
+          Your products live on tiered shelves — drag to rearrange, label zones, and decorate.
         </p>
         <div className="flex flex-wrap gap-2">
           <button
@@ -240,9 +239,9 @@ export function LiveRoutineShelf({
         </div>
       </div>
       {shareHint ? (
-        <p className="text-[11px] text-[#6B575A] dark:text-[#A8A1A2] rounded-lg bg-[#FAF2F2] dark:bg-[#1B1316] px-3 py-2">
+        <p className="text-[11px] text-[#6B575A] dark:text-[#A8A1A2] rounded-lg bg-[#FAF2F2] dark:bg-[#1B1316] px-3 py-2" role="status">
           <Sparkles className="inline h-3 w-3 mr-1 text-[#690719]" />
-          {shareHint} (post-from-shelf hook coming soon)
+          {shareHint}
         </p>
       ) : null}
 
