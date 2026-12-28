@@ -288,6 +288,12 @@ export function MomentSelectionFlow() {
   }, [open, initialBeat, initialCircleId, profile.skinType]);
 
   useEffect(() => {
+    if (open) return;
+    for (const url of objectUrlsRef.current) URL.revokeObjectURL(url);
+    objectUrlsRef.current.clear();
+  }, [open]);
+
+  useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
