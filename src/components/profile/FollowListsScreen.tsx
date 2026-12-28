@@ -26,6 +26,7 @@ export function FollowListsScreen({
   onBack,
   onRetry,
   onFindPeople,
+  onLoadList,
   onOpenPerson,
   followed,
   onToggleFollow,
@@ -43,6 +44,7 @@ export function FollowListsScreen({
   onBack: () => void;
   onRetry: () => void;
   onFindPeople: () => void;
+  onLoadList: (tab: "followers" | "following") => void;
   onOpenPerson: (id: string) => void;
   followed: Record<string, boolean>;
   onToggleFollow: (id: string) => void | Promise<void>;
@@ -117,7 +119,7 @@ export function FollowListsScreen({
             type="button"
             role="tab"
             aria-selected={tab === id}
-            onClick={() => { setTab(id); setMenuPerson(null); }}
+            onClick={() => { setTab(id); setMenuPerson(null); if (id !== "suggested") onLoadList(id); }}
             className={"relative flex-1 h-12 min-w-0 flex items-center justify-center gap-1 text-[15px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tag)] focus-visible:ring-inset " + (tab === id ? "font-semibold text-[var(--text)]" : "font-medium text-[var(--text-2)]")}
           >
             <span>{label}</span>
