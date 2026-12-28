@@ -694,24 +694,6 @@ export function CircleJourneyDetail(props: Props) {
 
             {/* The input/post area below is intentionally kept as the existing Journey feed. */}
             <section className="mt-4">
-              {merged.length > 0 ? (
-                <div className="mt-3 flex gap-2 overflow-x-auto pb-1 no-scrollbar">
-                  {(["all", "questions", "updates", "progress", "tips"] as FeedFilter[]).map((item) => (
-                    <button
-                      key={item}
-                      type="button"
-                      aria-pressed={filter === item}
-                      onClick={() => setFilter(item)}
-                      className={`h-9 shrink-0 rounded-full px-3 text-[12px] font-semibold ${
-                        filter === item ? "bg-[#FEABC5] text-[#2A0A1A]" : "bg-[#6B2E40] text-white"
-                      }`}
-                    >
-                      {item[0].toUpperCase() + item.slice(1)}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-
               {merged.length > 0 && isMember ? (
                 <button
                   type="button"
@@ -728,6 +710,24 @@ export function CircleJourneyDetail(props: Props) {
                   <span className="flex-1 truncate">Share something with the Journey...</span>
                   <Pencil size={16} className="shrink-0 text-white/60" />
                 </button>
+              ) : null}
+
+              {merged.length > 0 ? (
+                <div className="mt-3 flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+                  {(["all", "questions", "updates", "progress", "tips"] as FeedFilter[]).map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      aria-pressed={filter === item}
+                      onClick={() => setFilter(item)}
+                      className={`h-9 shrink-0 rounded-full px-3 text-[12px] font-semibold ${
+                        filter === item ? "bg-[#FEABC5] text-[#2A0A1A]" : "bg-[#6B2E40] text-white"
+                      }`}
+                    >
+                      {item[0].toUpperCase() + item.slice(1)}
+                    </button>
+                  ))}
+                </div>
               ) : null}
 
               <div className="mt-3">
