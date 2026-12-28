@@ -840,6 +840,7 @@ export function CreatorProfileExperience({
         handle={handle}
         counts={followCounts}
         isOwner={mode === "self"}
+        viewerId={profile.id}
         people={followListPeople}
         suggestions={suggestedPeople}
         loading={followListLoading}
