@@ -1060,6 +1060,7 @@ export function ProfilePage() {
         loading={followListLoading}
         error={followListError}
         onBack={() => setFollowListTab(null)}
+        onFindPeople={() => { setFollowListTab(null); setRoute("discover"); }}
         onRetry={() => void loadFollowList(followListTab)}
         onOpenPerson={(id) => {
           setFollowListTab(null);
