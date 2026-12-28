@@ -172,7 +172,7 @@ export function CircleReshareSheet({
       const supportsFileShare = target.mediaUrl
         ? canShareMediaType(isVideo ? "video/mp4" : "image/jpeg")
         : false;
-      if (platform === "more" && typeof navigator !== "undefined" && typeof navigator.share === "function" && (!target.mediaUrl || !supportsFileShare || isVideo)) {
+      if (platform === "more" && typeof navigator !== "undefined" && typeof navigator.share === "function" && (!target.mediaUrl || !supportsFileShare)) {
         void navigator.clipboard?.writeText(shareText).catch(() => undefined);
         const handled = await invokeShareSynchronously(platform, null);
         if (handled) return;

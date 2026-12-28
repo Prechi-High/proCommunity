@@ -22,6 +22,8 @@ test("brandedShare caches prepared media and avoids slow 1x MediaRecorder re-enc
   assert.match(branded, /inflightCache/);
   assert.match(branded, /cache:\s*"force-cache"/);
   assert.match(branded, /canShareMediaType/);
+  assert.match(branded, /import\("mediabunny"\)/);
+  assert.match(branded, /drawBrandOverlay\(ctx, outWidth, outHeight, logo, host\)/);
   assert.doesNotMatch(branded, /new MediaRecorder\s*\(/);
   assert.doesNotMatch(branded, /captureStream\s*\(/);
 });

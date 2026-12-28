@@ -181,10 +181,13 @@ export async function createBrandedImageFile(
   }
 }
 
+const MAX_VIDEO_DIM = 720;
+
 /**
- * Fetches the playable video file from CDN/cache without slow 1x real-time
- * MediaRecorder re-encoding, so sharing completes in ~1s instead of up to 60s
- * and never blocks or drains mobile devices.
+ * Fetches the video from CDN/cache and stamps the Unmask logo + link pill onto
+ * every frame using hardware-accelerated WebCodecs (via mediabunny), which runs
+ * many times faster than real-time while keeping audio intact. Falls back to the
+ * raw playable video if WebCodecs isn't available on the device.
  */
 export async function createBrandedVideoFile(
   videoUrl: string,
@@ -208,8 +211,9 @@ export async function createBrandedVideoFile(
       ? window.setTimeout(() => controller.abort(), VIDEO_FETCH_TIMEOUT_MS)
       : null;
 
+    let sourceBlob: Blob;
     try {
-      onProgress?.(10);
+      onProgress?.(5);
       const response = await fetch(videoUrl, {
         mode: "cors",
         cache: "force-cache",
@@ -218,8 +222,6 @@ export async function createBrandedVideoFile(
       if (!response.ok) throw new Error("Could not load video for sharing");
 
       const contentLength = Number(response.headers.get("content-length") || 0);
-      let sourceBlob: Blob;
-
       if (response.body && contentLength > 0) {
         const reader = response.body.getReader();
         const chunks: BlobPart[] = [];
@@ -230,7 +232,7 @@ export async function createBrandedVideoFile(
           if (value) {
             chunks.push(value);
             received += value.byteLength;
-            onProgress?.(Math.min(95, Math.max(10, Math.round((received / contentLength) * 95))));
+            onProgress?.(Math.min(30, Math.max(5, Math.round((received / contentLength) * 30))));
           }
         }
         sourceBlob = new Blob(chunks, {
@@ -238,17 +240,101 @@ export async function createBrandedVideoFile(
         });
       } else {
         sourceBlob = await response.blob();
+        onProgress?.(30);
       }
-
-      onProgress?.(100);
-      const sourceMime =
-        sourceBlob.type && sourceBlob.type.startsWith("video/") ? sourceBlob.type : "video/mp4";
-      const sourceExt = sourceMime.includes("webm") ? "webm" : "mp4";
-      const file = new File([sourceBlob], `unmask-video.${sourceExt}`, { type: sourceMime });
-      setCachedFile(cacheKey, file);
-      return file;
     } finally {
       if (timeoutId !== null) window.clearTimeout(timeoutId);
+    }
+
+    const sourceMime =
+      sourceBlob.type && sourceBlob.type.startsWith("video/") ? sourceBlob.type : "video/mp4";
+    const sourceExt = sourceMime.includes("webm") ? "webm" : "mp4";
+    const rawFallback = () => new File([sourceBlob], `unmask-video.${sourceExt}`, { type: sourceMime });
+
+    if (typeof VideoEncoder === "undefined" || typeof VideoDecoder === "undefined" || typeof document === "undefined") {
+      onProgress?.(100);
+      const fallback = rawFallback();
+      setCachedFile(cacheKey, fallback);
+      return fallback;
+    }
+
+    try {
+      const [{ Input, Output, Conversion, BlobSource, BufferTarget, Mp4OutputFormat, ALL_FORMATS }, logo] =
+        await Promise.all([import("mediabunny"), getBrandLogo()]);
+
+      const input = new Input({
+        source: new BlobSource(sourceBlob),
+        formats: ALL_FORMATS,
+      });
+      const target = new BufferTarget();
+      const output = new Output({
+        format: new Mp4OutputFormat({ fastStart: "in-memory" }),
+        target,
+      });
+
+      let canvas: HTMLCanvasElement | null = null;
+      let ctx: CanvasRenderingContext2D | null = null;
+      let outWidth = 0;
+      let outHeight = 0;
+
+      const conversion = await Conversion.init({
+        input,
+        output,
+        video: (track) => {
+          const rawW = track.displayWidth || 720;
+          const rawH = track.displayHeight || 1280;
+          const scale = Math.min(1, MAX_VIDEO_DIM / Math.max(rawW, rawH));
+          outWidth = Math.max(2, Math.round((rawW * scale) / 2) * 2);
+          outHeight = Math.max(2, Math.round((rawH * scale) / 2) * 2);
+          return {
+            width: outWidth,
+            height: outHeight,
+            fit: "fill",
+            force: true,
+            process: (sample) => {
+              if (!canvas || !ctx) {
+                canvas = document.createElement("canvas");
+                canvas.width = outWidth;
+                canvas.height = outHeight;
+                ctx = canvas.getContext("2d");
+              }
+              if (!ctx || !canvas) return sample;
+              sample.draw(ctx, 0, 0, outWidth, outHeight);
+              drawBrandOverlay(ctx, outWidth, outHeight, logo, host);
+              return canvas;
+            },
+          };
+        },
+      });
+
+      if (!conversion.isValid) {
+        onProgress?.(100);
+        const fallback = rawFallback();
+        setCachedFile(cacheKey, fallback);
+        return fallback;
+      }
+
+      conversion.onProgress = (progress) => {
+        onProgress?.(Math.min(99, Math.max(30, 30 + Math.round(progress * 69))));
+      };
+
+      await conversion.execute();
+      onProgress?.(100);
+
+      if (!target.buffer || target.buffer.byteLength === 0) {
+        const fallback = rawFallback();
+        setCachedFile(cacheKey, fallback);
+        return fallback;
+      }
+
+      const file = new File([target.buffer], "unmask-video.mp4", { type: "video/mp4" });
+      setCachedFile(cacheKey, file);
+      return file;
+    } catch {
+      onProgress?.(100);
+      const fallback = rawFallback();
+      setCachedFile(cacheKey, fallback);
+      return fallback;
     }
   })();
 
