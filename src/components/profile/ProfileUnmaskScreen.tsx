@@ -642,7 +642,7 @@ export function ProfileUnmaskScreen({
         </button>
 
         {scrolled ? (
-          <h1 className="absolute left-1/2 -translate-x-1/2 max-w-[55%] truncate text-[16px] font-semibold text-[var(--text)]">
+          <h1 className="profile-topbar-title absolute left-1/2 -translate-x-1/2 max-w-[55%] truncate text-[16px] font-semibold text-[var(--text)]">
             {displayName}
           </h1>
         ) : null}
@@ -671,19 +671,19 @@ export function ProfileUnmaskScreen({
 
       {loading ? (
         <div aria-busy="true" className="px-4 pb-10">
-          <div className="mx-auto mt-2 w-28 h-28 rounded-full bg-[var(--fill)] animate-pulse" />
-          <div className="mt-3 mx-auto h-5 w-44 rounded bg-[var(--fill)] animate-pulse" />
-          <div className="mt-1.5 mx-auto h-4 w-24 rounded bg-[var(--fill)] animate-pulse" />
+          <div className="mx-auto mt-2 w-28 h-28 rounded-full bg-[var(--fill)] profile-skeleton" />
+          <div className="mt-3 mx-auto h-5 w-44 rounded bg-[var(--fill)] profile-skeleton" />
+          <div className="mt-1.5 mx-auto h-4 w-24 rounded bg-[var(--fill)] profile-skeleton" />
           <div className="mt-4 grid grid-cols-4 justify-center gap-2 max-w-[320px] mx-auto">
             {Array.from({ length: 4 }).map((_, index) => (
-              <div key={index} className="h-11 rounded bg-[var(--fill)] animate-pulse" />
+              <div key={index} className="h-11 rounded bg-[var(--fill)] profile-skeleton" />
             ))}
           </div>
-          <div className="mt-4 h-11 rounded-[10px] bg-[var(--fill)] animate-pulse" />
-          <div className="mt-4 h-12 rounded-none bg-[var(--fill)] animate-pulse" />
+          <div className="mt-4 h-11 rounded-[10px] bg-[var(--fill)] profile-skeleton" />
+          <div className="mt-4 h-12 rounded-none bg-[var(--fill)] profile-skeleton" />
           <div className="mt-4 grid grid-cols-3 gap-px">
             {Array.from({ length: 9 }).map((_, index) => (
-              <div key={index} className="aspect-[3/4] bg-[var(--fill)] animate-pulse" />
+              <div key={index} className="aspect-[3/4] bg-[var(--fill)] profile-skeleton" />
             ))}
           </div>
         </div>
