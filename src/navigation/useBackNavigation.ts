@@ -24,6 +24,9 @@ function computeLayerDepth(): number {
   if (s.commentsVideoId !== null) {
     depth += 1;
   }
+  if (unmask.momentComposerOpen) {
+    depth += 1;
+  }
   return depth;
 }
 
@@ -41,6 +44,7 @@ export function useBackNavigation() {
   const profileStack = useNavigationStore((s) => s.profileStack);
   const notificationsOpen = useNavigationStore((s) => s.notificationsOpen);
   const commentsVideoId = useNavigationStore((s) => s.commentsVideoId);
+  const momentComposerOpen = useUnmaskStore((s) => s.momentComposerOpen);
   const appMode = useUnmaskStore((s) => s.appMode);
   const creatorScreenHistory = useUnmaskStore((s) => s.creatorScreenHistory);
 
@@ -75,6 +79,7 @@ export function useBackNavigation() {
     profileStack,
     notificationsOpen,
     commentsVideoId,
+    momentComposerOpen,
     appMode,
     creatorScreenHistory,
   ]);
@@ -90,6 +95,10 @@ export function useBackNavigation() {
       browserDepthRef.current = Math.max(0, browserDepthRef.current - 1);
 
       const unmask = useUnmaskStore.getState();
+      if (unmask.momentComposerOpen) {
+        unmask.closeMomentComposer();
+        return;
+      }
       if (unmask.appMode === "creator") {
         if (unmask.creatorScreenHistory.length > 1) {
           unmask.popCreatorScreen();
