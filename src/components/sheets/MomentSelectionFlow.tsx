@@ -299,6 +299,14 @@ export function MomentSelectionFlow() {
       const customEvent = event as CustomEvent;
       if (validatingMedia || selectedMedia || caption.trim()) {
         customEvent.preventDefault();
+        const currentDepth =
+          typeof window.history.state?.unmaskLayerDepth === "number"
+            ? window.history.state.unmaskLayerDepth
+            : 0;
+        window.history.pushState(
+          { ...window.history.state, unmaskLayerDepth: currentDepth + 1 },
+          "",
+        );
       }
       requestClose();
     };
