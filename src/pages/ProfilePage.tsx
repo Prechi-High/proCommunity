@@ -44,6 +44,9 @@ import { MomentMediaStage } from "@/components/moments/MomentMediaStage";
 import { MomentThumb } from "@/components/moments/MomentThumb";
 import { formatClock } from "@/components/moments/momentMedia";
 import { loadFollowCounts } from "@/services/momentEngagementService";
+import { supabase } from "@/services/authClient";
+import { getPublicProfiles } from "@/services/publicProfiles";
+import { FollowListsScreen, type FollowListPerson } from "@/components/profile/FollowListsScreen";
 import { CATALOG_PRODUCTS, HOME_VISUALS } from "@/data/runtimeData";
 import { useModerationStore } from "@/store/useModerationStore";
 import { useNavigationStore } from "@/store/useNavigationStore";
@@ -235,8 +238,13 @@ export function CreatorProfileExperience({
 
   const [selectedJourneyIndex, setSelectedJourneyIndex] = useState(0);
   const [shelfCategoryFilter, setShelfCategoryFilter] = useState<string>("All");
+  const [followListTab, setFollowListTab] = useState<"followers" | "following" | null>(null);
+  const [followListPeople, setFollowListPeople] = useState<FollowListPerson[]>([]);
+  const [followListLoading, setFollowListLoading] = useState(false);
+  const [followListError, setFollowListError] = useState(false);
 
   const profile = useUnmaskStore((s) => s.profile);
+  const creators = useUnmaskStore((s) => s.creators);
   const updateProfile = useUnmaskStore((s) => s.updateProfile);
   const moments = useUnmaskStore((s) => s.moments);
   const likedMoments = useUnmaskStore((s) => s.likedMoments);
@@ -345,6 +353,43 @@ export function CreatorProfileExperience({
   }, [targetId, followedCreators]);
   const followingCount = followCounts.following;
   const followersDisplay = formatCompactCount(followCounts.followers);
+
+  const loadFollowList = async (list: "followers" | "following") => {
+    if (!targetId || !supabase) return;
+    setFollowListLoading(true);
+    setFollowListError(false);
+    try {
+      const col = list === "followers" ? "follower_id" : "followee_id";
+      const match = list === "followers" ? "followee_id" : "follower_id";
+      const { data, error: queryError } = await supabase
+        .from("profile_follows")
+        .select(col)
+        .eq(match, targetId)
+        .limit(50);
+      if (queryError) throw queryError;
+      const ids = [...new Set((data ?? []).map((row) => String((row as Record<string, unknown>)[col])))];
+      const publicProfiles = await getPublicProfiles(supabase, ids);
+      setFollowListPeople(ids.filter((id) => id !== targetId).map((id) => {
+        const local = creators.find((person) => person.id === id);
+        const publicProfile = publicProfiles.get(id);
+        return {
+          id,
+          name: publicProfile?.displayName || local?.name || "Member",
+          handle: local?.handle || "",
+          avatar: publicProfile?.avatarUrl || local?.avatar || "",
+          verified: Boolean(local?.brandMusePartner),
+        };
+      }));
+    } catch {
+      setFollowListError(true);
+    } finally {
+      setFollowListLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (followListTab) void loadFollowList(followListTab);
+  }, [followListTab, targetId, creators]);
 
   const selectedMoment: PulseMoment | undefined = useMemo(
     () =>
@@ -812,7 +857,7 @@ export function CreatorProfileExperience({
         onOpenFollowSuggestions={() => setRoute("discover")}
         onOpenAddToProfile={() => setCreateSheetOpen(true)}
         onShareExperience={() => openAskModal()}
-        onOpenStat={() => setRoute("discover")}
+        onOpenStat={(kind) => { if (kind === "followers" || kind === "following") setFollowListTab(kind); }}
         onOpenPost={(id) => navigateContext({ type: "post", id })}
         onOpenRoutine={(routineId) => navigateContext({ type: "routine", id: routineId })}
         onOpenJourney={(journeyId) => navigateContext({ type: "journey", id: journeyId })}
@@ -993,7 +1038,52 @@ export function ProfilePage() {
   const setAuthModalOpen = useUnmaskStore((s) => s.setAuthModalOpen);
 
   if (!isAuthenticated) {
+    if (followListTab) {
+    const suggestedPeople: FollowListPerson[] = creators
+      .filter((person) => person.id !== profile.id && !followedCreators[person.id])
+      .slice(0, 30)
+      .map((person) => ({
+        id: person.id,
+        name: person.name,
+        handle: person.handle,
+        avatar: person.avatar,
+        verified: Boolean(person.brandMusePartner),
+      }));
     return (
+      <FollowListsScreen
+        initialTab={followListTab}
+        handle={handle}
+        counts={followCounts}
+        isOwner={mode === "self"}
+        people={followListPeople}
+        suggestions={suggestedPeople}
+        loading={followListLoading}
+        error={followListError}
+        onBack={() => setFollowListTab(null)}
+        onRetry={() => void loadFollowList(followListTab)}
+        onOpenPerson={(id) => {
+          setFollowListTab(null);
+          navigateContext({ type: "creator", id });
+        }}
+        followed={followedCreators}
+        onToggleFollow={(id) => toggleFollowCreator(id)}
+        onDismissSuggestion={() => undefined}
+        onReportPerson={(person) => openReportSheet({
+          targetId: person.id,
+          targetType: "comment",
+          creatorId: person.id,
+          creatorName: person.name,
+          creatorHandle: person.handle ? `@${person.handle}` : "",
+          creatorAvatar: person.avatar,
+          contentPreview: person.name,
+          fullContent: person.name,
+          contextLabel: "Profile",
+        })}
+      />
+    );
+  }
+
+  return (
       <div className="min-h-[calc(100vh-88px)] flex items-center justify-center px-6 py-12 bg-white dark:bg-[#0A0607]">
         <div className="w-full max-w-sm text-center">
           <div className="mx-auto mb-5 w-[72px] h-[72px] rounded-full bg-[#F6EEEE] dark:bg-[#1B1316] text-[#690719] dark:text-[#D1687A] flex items-center justify-center ring-1 ring-[#E8D5D8] dark:ring-[#2C2023]">
