@@ -80,6 +80,28 @@
   --unmask-space-card: 16px;
   --unmask-space-card-gap: 12px;
   --unmask-space-row-gap: 12px;
+
+  /* One 4px-quantized scale for all new and updated UI. */
+  --space-0: 0px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  --layout-content-max: 1200px;
+  --layout-reading-max: 68ch;
+  --layout-page-gutter: 16px;
+  --layout-grid-columns: 4;
+  --layout-grid-gap: 16px;
+  --type-body-size: 1rem;
+  --type-body-leading: 1.5;
+  --type-small-size: 0.875rem;
+  --type-label-size: 0.875rem;
 }
 
 .dark {
@@ -101,6 +123,55 @@
 
 * {
   box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  line-height: var(--type-body-leading);
+}
+
+body,
+#root {
+  font-size: var(--type-body-size);
+}
+
+.ui-container {
+  width: min(100% - (2 * var(--layout-page-gutter)), var(--layout-content-max));
+  margin-inline: auto;
+}
+
+.ui-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--layout-grid-columns), minmax(0, 1fr));
+  gap: var(--layout-grid-gap);
+}
+
+.ui-reading {
+  max-width: var(--layout-reading-max);
+}
+
+:where(button, input, select, textarea, [role="button"]) {
+  font: inherit;
+}
+
+:where(button, [role="button"]) {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+:where(input, select, textarea) {
+  min-height: 44px;
+}
+
+:where(button, a, input, select, textarea, [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 3px solid var(--unmask-maroon);
+  outline-offset: 2px;
+}
+
+:where(button, [role="button"]):disabled,
+:where(button, [role="button"])[aria-disabled="true"] {
+  cursor: not-allowed;
 }
 
 html,
@@ -133,6 +204,32 @@ body,
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --layout-page-gutter: 24px;
+    --layout-grid-columns: 8;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --layout-grid-columns: 12;
+    --layout-grid-gap: 24px;
+  }
+}
+
+@media (min-width: 1280px) {
+  :root {
+    --layout-page-gutter: 32px;
+  }
+}
+
+@media (max-width: 767px) {
+  :where(input, select, textarea) {
+    font-size: 16px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
