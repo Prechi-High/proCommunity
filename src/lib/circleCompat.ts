@@ -84,6 +84,7 @@ export function rowToCircleListItem(
     description: row.description || "",
     tagline: row.tagline || "Circle",
     coverImage: storagePathToPublicUrl(row.cover_path),
+    avatarImage: storagePathToPublicUrl(row.avatar_path || row.cover_path),
     creatorId: row.owner_id,
     creatorName: opts?.creatorName || "Creator",
     creatorAvatar: opts?.creatorAvatar || COVER_FALLBACK,

@@ -106,7 +106,7 @@ function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props
     setCircleLoading(true);
     void getCircleIdentity(ctx.circleId)
       .then(async (row) => {
-        const nextAvatar = row?.avatar_path ? await signedCircleMediaUrl(row.avatar_path) : null;
+        const nextAvatar = row?.avatar_path || row?.cover_path ? await signedCircleMediaUrl(row.avatar_path || row.cover_path!) : null;
         if (!active) return;
         setCircle(row);
         setAvatar(nextAvatar);
@@ -262,7 +262,7 @@ function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props
     if (!text && !mediaAssets.length) return;
     setBusy(true);
     setErr(null);
-    let homeSyncFailed = false;
+    let homePostId: string | null = communityPostId;
     try {
       if ((type === "question" || type === "experience") && circle?.visibility === "public" && isUuidId(ctx.circleId)) {
         const tags: TagWriteInput[] = [
@@ -297,14 +297,17 @@ function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props
             tags,
             publish: true,
           });
+          homePostId = post.id;
           setCommunityPostId(post.id);
           if (post.warning || post.status === "under_review") {
             setErr(post.warning || "This post needs review before it can appear in the Circle.");
             return;
           }
           await refreshCommunityFeed();
-        } catch {
-          homeSyncFailed = true;
+        } catch (syncError) {
+          // The Circle post is the primary publish target. Keep its successful publish
+          // successful if the optional Home mirror encounters an RPC error.
+          console.warn("Circle post was published; Home copy sync failed", syncError);
         }
       }
 
@@ -333,12 +336,18 @@ function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props
           sort_order: sortOrder,
         });
         if (mediaError) throw mediaError;
+        if (homePostId) {
+          const { error: homeMediaError } = await supabase.from("community_post_media").insert({
+            post_id: homePostId,
+            storage_path: path,
+            media_type: kind,
+            sort_order: sortOrder,
+          });
+          if (homeMediaError) console.warn("Circle post media was saved but Home media could not be linked", homeMediaError);
+        }
         setUploadedMediaIds((current) => new Set(current).add(asset.id));
       }
-      if (homeSyncFailed) {
-        setErr("Posted to the Circle, but it could not sync to Home. Tap Post again to retry the Home copy.");
-        return;
-      }
+      if (homePostId) await refreshCommunityFeed();
       setTitle("");
       setBody("");
       setTag(null);
@@ -454,13 +463,8 @@ function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props
                     <h2 className="text-[16px] font-bold">Attach to post</h2>
                     <button type="button" aria-label="Close attachments" onClick={() => setAttachOpen(false)} className="flex size-11 items-center justify-center rounded-full bg-white/10"><X size={18} /></button>
                   </div>
-                  <ContextAttachmentPicker value={added} onChange={setAdded} focusKind={focusKind} />
+                  <ContextAttachmentPicker value={added} onChange={setAdded} focusKind={focusKind} onDone={() => { setAttachOpen(false); setFocusKind(undefined); }} />
                 </section>
-              </div>
-            ) : null}
-            {emojiOpen ? (
-              <div className="mb-3 flex gap-2 rounded-2xl border border-[#4B0719]/10 bg-[#FFF5F7] p-2" aria-label="Choose an emoji">
-                {["🙂", "✨", "❤️", "👏"].map((emoji) => <button key={emoji} type="button" aria-label={`Insert ${emoji}`} onClick={() => { insertTextAtCaret(emoji); setEmojiOpen(false); }} className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#4B0719]/5 text-xl">{emoji}</button>)}
               </div>
             ) : null}
 
@@ -540,6 +544,13 @@ function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props
                   </button>
                 ))}
               </div>
+            </section>
+          </div>
+        ) : null}
+        {emojiOpen ? (
+          <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/45 p-4 sm:items-center" onClick={() => setEmojiOpen(false)}>
+            <section role="dialog" aria-modal="true" aria-label="Choose an emoji" onClick={(event) => event.stopPropagation()} className="flex w-full max-w-sm gap-2 rounded-[20px] bg-[#FFF5F7] p-4 text-[#4B0719] shadow-xl">
+              {["🙂", "✨", "❤️", "👏"].map((emoji) => <button key={emoji} type="button" aria-label={`Insert ${emoji}`} onClick={() => { insertTextAtCaret(emoji); setEmojiOpen(false); }} className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#4B0719]/5 text-xl">{emoji}</button>)}
             </section>
           </div>
         ) : null}

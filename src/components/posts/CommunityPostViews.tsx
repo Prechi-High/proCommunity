@@ -24,6 +24,7 @@ import {
 } from "@/services/communityPostService";
 import { formatPostTimeAgo, postAudienceLabel, sharedSkinChip, usedDurationChip } from "@/services/communityPostRules";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
+import { CirclePostMediaGrid } from "@/components/circles/CirclePostMediaGrid";
 
 export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
   const navigateContext = useUnmaskStore((s) => s.navigateContext);
@@ -232,6 +233,12 @@ export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
           </button>
         ) : null}
       </div>
+
+      {post.media?.length ? (
+        <div onClick={(event) => event.stopPropagation()}>
+          <CirclePostMediaGrid media={post.media} />
+        </div>
+      ) : null}
 
       {/* 5. Attachments */}
       {post.tags.length ? (

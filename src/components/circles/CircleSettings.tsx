@@ -201,7 +201,7 @@ export function CircleSettings({ circle, onSaved, onManageRoles }: Props) {
         <section className={`${card} space-y-3`}>
           <h3 className="text-[15px] font-bold">What members can post</h3>
           <div className="flex flex-wrap gap-2">
-            {(["moments", "questions", "experiences"] as const).map((item) => (
+            {(["moments", "questions", "experiences", "activities"] as const).map((item) => (
               <Chip
                 key={item}
                 selected={content[item]}

@@ -5,6 +5,7 @@
 
 import { supabase } from "@/services/authClient";
 import { loadableProductImage } from "@/services/productImageUrl";
+import { signedCircleMediaUrl } from "@/services/circleProgramService";
 import {
   POST_BODY_LIMIT_MESSAGE,
   POST_BODY_MAX,
@@ -60,6 +61,7 @@ export interface CommunityPostRecord {
   body: string;
   status: PostStatus;
   tags: ResolvedTag[];
+  media: Array<{ url: string; media_type: "image" | "video" }>;
   skinTypeSnapshot?: string | null;
   shareSkinType: boolean;
   createdAt: string;
@@ -181,6 +183,7 @@ export function mapCommunityPost(row: Record<string, unknown>): CommunityPostRec
     body: String(row.body ?? ""),
     status: (row.status as PostStatus) || "draft",
     tags,
+    media: [],
     skinTypeSnapshot: (row.skinTypeSnapshot as string | null) ?? (row.skin_type_snapshot as string | null) ?? null,
     shareSkinType: Boolean(row.shareSkinType ?? row.share_skin_type),
     createdAt: String(row.createdAt ?? row.created_at ?? ""),
@@ -225,6 +228,36 @@ export async function saveCommunityPost(input: WritePostInput): Promise<Communit
   return post;
 }
 
+export async function saveCommunityPostMedia(postId: string, files: File[]) {
+  if (!files.length) return;
+  const db = client();
+  const { data: session } = await db.auth.getSession();
+  const userId = session.session?.user?.id;
+  if (!userId) throw new Error("Sign in required.");
+  const uploaded: string[] = [];
+  try {
+    for (const [index, file] of files.entries()) {
+      if (!file.type.startsWith("image/") && !file.type.startsWith("video/")) throw new Error("Use a photo or video for your post.");
+      if (file.size > 80 * 1024 * 1024) throw new Error("Each post file must be smaller than 80 MB.");
+      const ext = file.name.split(".").pop()?.replace(/[^a-zA-Z0-9]/g, "") || "bin";
+      const path = `${userId}/community/${postId}/post-${Date.now()}-${index}.${ext}`;
+      const { error } = await db.storage.from("circle-media").upload(path, file, { contentType: file.type, upsert: false });
+      if (error) throw error;
+      uploaded.push(path);
+    }
+    const { error } = await db.from("community_post_media").upsert(uploaded.map((storage_path, index) => ({
+      post_id: postId,
+      storage_path,
+      media_type: files[index].type.startsWith("video/") ? "video" : "image",
+      sort_order: index,
+    })), { onConflict: "post_id,sort_order" });
+    if (error) throw error;
+  } catch (error) {
+    if (uploaded.length) await db.storage.from("circle-media").remove(uploaded);
+    throw error;
+  }
+}
+
 export async function hideCommunityPost(postId: string): Promise<CommunityPostRecord> {
   const data = await rpc<Record<string, unknown>>("transition_community_post", {
     p_post_id: postId,
@@ -265,15 +298,37 @@ export async function fetchCommunityFeed(page = 1, pageSize = 10): Promise<{
     p_page: page,
     p_page_size: pageSize,
   });
+  const items = (data.items ?? []).map(mapCommunityPost);
+  await hydratePostMedia(items);
   return {
-    items: (data.items ?? []).map(mapCommunityPost),
+    items,
     hasMore: Boolean(data.hasMore),
   };
 }
 
 export async function fetchCommunityPost(postId: string): Promise<CommunityPostRecord | null> {
   const data = await rpc<Record<string, unknown> | null>("fetch_community_post", { p_post_id: postId });
-  return data ? mapCommunityPost(data) : null;
+  if (!data) return null;
+  const post = mapCommunityPost(data);
+  await hydratePostMedia([post]);
+  return post;
+}
+
+async function hydratePostMedia(posts: CommunityPostRecord[]) {
+  const ids = posts.map((post) => post.id);
+  if (!ids.length) return;
+  const { data, error } = await client().from("community_post_media")
+    .select("post_id, storage_path, media_type, sort_order")
+    .in("post_id", ids)
+    .order("sort_order", { ascending: true });
+  if (error) return;
+  const byId = new Map(posts.map((post) => [post.id, post]));
+  await Promise.all((data ?? []).map(async (row) => {
+    const post = byId.get(String(row.post_id));
+    if (!post) return;
+    const url = await signedCircleMediaUrl(String(row.storage_path));
+    if (url) post.media.push({ url, media_type: row.media_type === "video" ? "video" : "image" });
+  }));
 }
 
 export async function fetchProductCommunityPosts(productId: string): Promise<{

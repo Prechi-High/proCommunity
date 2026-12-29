@@ -412,6 +412,7 @@ export interface Circle {
   activeNowCount: number;
   isLiveNow?: boolean;
   coverImage: string;
+  avatarImage?: string;
   recentActivity: string;
   visibility?: "public" | "private";
   sharedRoutineId?: string;

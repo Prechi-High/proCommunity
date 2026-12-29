@@ -2513,7 +2513,7 @@ function CircleDetailView({ id }: { id: string }) {
   const announcement = circle.announcement || {
     id: `ann-${circle.id}`,
     text: `${sharedRoutine?.title || circle.name} Routine Session is active! Bring your routine products and check in live inside the Room.`,
-    previewThumb: circle.coverImage,
+    previewThumb: circle.avatarImage || circle.coverImage,
     sessionId: primarySession?.id || "sess-sunday-reset",
     postedAgo: "2h ago",
   };
@@ -2552,9 +2552,9 @@ function CircleDetailView({ id }: { id: string }) {
 
   const memberAvatars = [
     circle.creatorAvatar,
-    moments[1]?.face || circle.coverImage,
+    moments[1]?.face || circle.avatarImage || circle.coverImage,
     moments[2]?.face || circle.creatorAvatar,
-    moments[3]?.face || circle.coverImage,
+    moments[3]?.face || circle.avatarImage || circle.coverImage,
   ];
 
   const handleShareCircle = () => {

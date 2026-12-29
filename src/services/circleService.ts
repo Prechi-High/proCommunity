@@ -18,16 +18,18 @@ function client() {
 
 /** circle-media is private, so uploaded covers need signed URLs before an <img> can load them. */
 async function toListItems(rows: CircleRow[], opts?: (row: CircleRow) => Parameters<typeof rowToCircleListItem>[1]): Promise<Circle[]> {
-  const uploaded = rows.flatMap((row) => (row.cover_path && !/^(https?:|\/)/.test(row.cover_path) ? [row.cover_path] : []));
+  const uploaded = rows.flatMap((row) => [row.avatar_path, row.cover_path].filter((path): path is string => Boolean(path && !/^(https?:|\/)/.test(path))));
   const signed = new Map<string, string>();
   if (uploaded.length) {
     const { data } = await client().storage.from("circle-media").createSignedUrls(uploaded, 60 * 60);
     for (const item of data ?? []) if (item.path && item.signedUrl) signed.set(item.path, item.signedUrl);
   }
   return rows.map((row) => {
-    const path = row.cover_path;
-    const cover = path && uploaded.includes(path) ? (signed.get(path) ?? null) : path;
-    return rowToCircleListItem({ ...row, cover_path: cover }, opts?.(row));
+    const coverPath = row.cover_path;
+    const avatarPath = row.avatar_path;
+    const cover = coverPath && uploaded.includes(coverPath) ? (signed.get(coverPath) ?? null) : coverPath;
+    const avatar = avatarPath && uploaded.includes(avatarPath) ? (signed.get(avatarPath) ?? null) : avatarPath;
+    return rowToCircleListItem({ ...row, avatar_path: avatar, cover_path: cover }, opts?.(row));
   });
 }
 

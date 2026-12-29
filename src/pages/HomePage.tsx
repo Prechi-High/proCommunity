@@ -50,6 +50,7 @@ export function HomePage() {
   const communityFeedPage = useUnmaskStore((s) => s.communityFeedPage);
   const refreshCommunityFeed = useUnmaskStore((s) => s.refreshCommunityFeed);
   const setCreateSheetOpen = useUnmaskStore((s) => s.setCreateSheetOpen);
+  const setPublishNotice = useUnmaskStore((s) => s.setPublishNotice);
   const publishNotice = useUnmaskStore((s) => s.publishNotice);
   const followedCreators = useUnmaskStore((s) => s.followedCreators);
   const creators = useUnmaskStore((s) => s.creators);
@@ -63,7 +64,22 @@ export function HomePage() {
   const [feedError, setFeedError] = useState<string | null>(null);
   const [circleFeed, setCircleFeed] = useState<CircleFeedLoadResult | null>(null);
   const [circleFeedLoading, setCircleFeedLoading] = useState(false);
+  const [noticeVisible, setNoticeVisible] = useState(Boolean(publishNotice));
   const peopleRailRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!publishNotice) {
+      setNoticeVisible(false);
+      return;
+    }
+    setNoticeVisible(true);
+    const fadeTimer = window.setTimeout(() => setNoticeVisible(false), 2800);
+    const clearTimer = window.setTimeout(() => setPublishNotice(null), 3200);
+    return () => {
+      window.clearTimeout(fadeTimer);
+      window.clearTimeout(clearTimer);
+    };
+  }, [publishNotice, setPublishNotice]);
 
   const targetCircleIds = useMemo(() => {
     const joined = Object.keys(joinedCircles).filter((id) => joinedCircles[id]);
@@ -398,7 +414,7 @@ export function HomePage() {
                 className="flex min-w-[88px] flex-col items-center gap-1.5 shrink-0"
               >
                 <span className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-[#F3E6E8] text-[18px] font-bold text-[#8B1E2B]">
-                  {c.coverImage ? <img src={c.coverImage} alt="" className="h-full w-full object-cover" /> : (c.name || "C").charAt(0)}
+                  {(c.avatarImage || c.coverImage) ? <img src={c.avatarImage || c.coverImage} alt="" className="h-full w-full object-cover" /> : (c.name || "C").charAt(0)}
                 </span>
                 <span className="max-w-[80px] truncate text-[11px] font-medium">{c.name}</span>
               </button>
@@ -409,7 +425,7 @@ export function HomePage() {
 
       {publishNotice ? (
         <p
-          className="rounded-[16px] bg-white dark:bg-[#1C1C1C] border border-black/[0.08] dark:border-white/[0.08] px-4 py-3 text-[13.5px] font-medium text-[#7D1A24] dark:text-[#C4949B]"
+          className={`rounded-[16px] bg-white dark:bg-[#1C1C1C] border border-black/[0.08] dark:border-white/[0.08] px-4 py-3 text-[13.5px] font-medium text-[#7D1A24] dark:text-[#C4949B] transition-opacity duration-300 ${noticeVisible ? "opacity-100" : "opacity-0"}`}
           role="status"
         >
           {publishNotice}

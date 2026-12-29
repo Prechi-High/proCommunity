@@ -117,7 +117,7 @@ export function CircleHome({ circleId, initialPostId }: { circleId: string; init
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [momentContext, setMomentContext] = useState<{ activityId?: string; circleJourneyId?: string; journeyId?: string }>({});
-  const [settings, setSettings] = useState<ContentSettings>({ questions: true, experiences: true, moments: true });
+  const [settings, setSettings] = useState<ContentSettings>({ questions: true, experiences: true, moments: true, activities: true });
   const [refreshKey, setRefreshKey] = useState(0);
   const [verified, setVerified] = useState(false);
   const [entered, setEntered] = useState(() => {
@@ -397,7 +397,8 @@ export function CircleHome({ circleId, initialPostId }: { circleId: string; init
 
   const tracking = routines.find((routine) => routine.id === trackingId);
   const isMember = membership === "active";
-  const canManage = role === "owner" || role === "moderator";
+  const isCircleOwner = role === "owner" || circle.owner_id === profileId;
+  const canManage = role === "owner" || role === "moderator" || isCircleOwner;
   useEffect(() => {
     if (!canManage) {
       setOwnerStats(null);
@@ -565,6 +566,22 @@ export function CircleHome({ circleId, initialPostId }: { circleId: string; init
 
       <div className="relative px-4">
         {actionError ? <div className="mt-3"><ErrorNote message={actionError} /></div> : null}
+
+        {isCircleOwner ? (
+          <button
+            type="button"
+            onClick={() => openView(circleId, { kind: "manage", tab: "overview" })}
+            className="mt-3 flex min-h-[72px] w-full items-center gap-3 rounded-[18px] border border-[#FF4FA0]/30 bg-gradient-to-r from-[#3A0C22] to-[#28101D] px-3.5 text-left shadow-[0_8px_24px_rgba(255,79,160,0.12)] transition-colors hover:border-[#FF4FA0]/60"
+            aria-label="Open Circle owner dashboard"
+          >
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[#FF4FA0]/15 text-[#FF8DBB]"><BarChart3 size={21} /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[14px] font-bold">Manage your Circle</span>
+              <span className="mt-0.5 block truncate text-[11px] text-white/65">Analytics, activities, members, and settings</span>
+            </span>
+            <ChevronRight size={18} className="shrink-0 text-[#FF8DBB]" />
+          </button>
+        ) : null}
 
         {!isMember ? (
           <div className="mt-4 rounded-[22px] border border-[#FFC7DC]/25 bg-white/[0.04] p-5">

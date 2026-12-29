@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
-import { Check, Plus, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, Check, ImagePlus, LockKeyhole, MessageCircle, Sparkles, Users, X } from "lucide-react";
 import { SafeImage } from "@/components/ui/Primitives";
+import { CreateCircleActivityWizard } from "@/components/circles/CreateCircleActivityWizard";
 import { supabase } from "@/services/authClient";
 import { createCircle as createCircleRemote, getCircle } from "@/services/circleService";
-import { acceptCircleTerms, updateCircleIdentity } from "@/services/circleProgramService";
+import { acceptCircleTerms, saveCircleContentSettings, updateCircleAvatar, updateCircleIdentity, uploadCircleMedia, type ContentSettings } from "@/services/circleProgramService";
 import { routineErrorMessage } from "@/services/routineLifecycleService";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 
@@ -13,227 +14,171 @@ interface CreateCircleModalProps {
   onCreated?: (circleId: string) => void;
 }
 
-const COVER_OPTIONS = [
-  "/assets/journal/shine.webp",
-  "/assets/journal/cleansing.webp",
-  "/assets/journal/sensitivity.webp",
-  "/assets/journal/skin-progress-example.webp",
+const DEFAULT_COVER = "/assets/journal/shine.webp";
+const FOCUS_OPTIONS = [
+  { id: "Skincare", icon: "✦", detail: "Share routines and build healthy skin habits." },
+  { id: "Routines", icon: "▱", detail: "Build repeatable routines together." },
+  { id: "Skin Journey", icon: "◎", detail: "Track progress through a shared journey." },
+  { id: "Beauty", icon: "✧", detail: "Explore beauty, products, and inspiration." },
+  { id: "Self-care", icon: "❀", detail: "Make space for everyday self-care." },
+  { id: "Other", icon: "•••", detail: "Create a community around another focus." },
 ];
 
-export function CreateCircleModal({
-  open,
-  onClose,
-  onCreated,
-}: CreateCircleModalProps) {
-  const createCircle = useUnmaskStore((s) => s.createCircle);
+const SETTING_OPTIONS: Array<{ key: keyof ContentSettings; label: string; detail: string; icon: typeof MessageCircle }> = [
+  { key: "questions", label: "Ask Questions", detail: "Members can ask and answer questions.", icon: MessageCircle },
+  { key: "experiences", label: "Share Experiences", detail: "Members can share product and routine experiences.", icon: Sparkles },
+  { key: "moments", label: "Create Moments", detail: "Members can post photos and videos.", icon: ImagePlus },
+  { key: "activities", label: "Participate in Activities", detail: "Members can join Circle activities.", icon: Users },
+];
 
+export function CreateCircleModal({ open, onClose, onCreated }: CreateCircleModalProps) {
+  const createCircle = useUnmaskStore((s) => s.createCircle);
+  const [step, setStep] = useState(1);
   const [name, setName] = useState("");
-  const [topic, setTopic] = useState("");
   const [description, setDescription] = useState("");
-  const [tagline, setTagline] = useState("");
-  const [selectedCover, setSelectedCover] = useState(COVER_OPTIONS[0]);
-  const [submitting, setSubmitting] = useState(false);
+  const [category, setCategory] = useState("Skincare");
+  const [otherCategory, setOtherCategory] = useState("");
   const [visibility, setVisibility] = useState<"public" | "private">("public");
+  const [settings, setSettings] = useState<ContentSettings>({ questions: true, experiences: true, moments: true, activities: true });
   const [agreed, setAgreed] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [uploadedImagePath, setUploadedImagePath] = useState<string | null>(null);
+  const [createdCircleId, setCreatedCircleId] = useState<string | null>(null);
+  const [activityOpen, setActivityOpen] = useState(false);
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
+  const previewUrl = useMemo(() => imageFile ? URL.createObjectURL(imageFile) : DEFAULT_COVER, [imageFile]);
+  const chosenCategory = category === "Other" && otherCategory.trim() ? otherCategory.trim() : category;
+
+  useEffect(() => () => {
+    if (imageFile && previewUrl !== DEFAULT_COVER) URL.revokeObjectURL(previewUrl);
+  }, [imageFile, previewUrl]);
 
   useEffect(() => {
     if (!open) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+    const previousBody = document.body.style.overflow;
+    const previousDocument = document.documentElement.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (activityOpen) setActivityOpen(false);
+      else onClose();
     };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open, onClose]);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previousBody;
+      document.documentElement.style.overflow = previousDocument;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open, activityOpen, onClose]);
+
+  useEffect(() => {
+    if (open) return;
+    setStep(1);
+    setName("");
+    setDescription("");
+    setCategory("Skincare");
+    setOtherCategory("");
+    setVisibility("public");
+    setSettings({ questions: true, experiences: true, moments: true, activities: true });
+    setAgreed(false);
+    setBusy(false);
+    setError("");
+    setImageFile(null);
+    setUploadedImagePath(null);
+    setCreatedCircleId(null);
+    setActivityOpen(false);
+  }, [open]);
 
   if (!open) return null;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim() || !topic.trim() || !description.trim() || !agreed || submitting) return;
-    setSubmitting(true);
+  const finish = (circleId: string) => {
+    onCreated?.(circleId);
+    onClose();
+  };
+
+  const create = async () => {
+    if (!name.trim() || !description.trim() || !agreed || busy) return;
+    setBusy(true);
     setError("");
     try {
-      if (supabase) {
-        const circleId = await createCircleRemote({
+      let circleId = createdCircleId;
+      if (!circleId && supabase) {
+        circleId = await createCircleRemote({
           name: name.trim(),
-          topic: topic.trim(),
+          topic: chosenCategory,
           description: description.trim(),
-          tagline: tagline.trim() || undefined,
+          tagline: `${chosenCategory} Circle`,
           visibility,
-          coverPath: selectedCover,
+          coverPath: DEFAULT_COVER,
+          avatarPath: DEFAULT_COVER,
         });
-        await updateCircleIdentity({ circleId, category: topic.trim() });
-        await acceptCircleTerms(circleId);
-        const store = useUnmaskStore.getState();
-        const created = await getCircle(circleId);
-        if (created) {
-          store.upsertServerCircle(created);
-        } else {
-          await store.ensureCircleLoaded(circleId);
-        }
-        store.joinCircle(circleId);
-        store.updateProfile({ isCreator: true });
-        onCreated?.(circleId);
-      } else {
-        const created = createCircle({
-          name: name.trim(),
-          topic: topic.trim() || "Community routines & experiences",
-          description:
-            description.trim() || "A community dedicated to steady skin progress.",
-          tagline: tagline.trim() || "Consistency Room",
-          coverImage: selectedCover,
-        });
-        onCreated?.(created.id);
+        setCreatedCircleId(circleId);
+      } else if (!circleId) {
+        const local = createCircle({ name: name.trim(), topic: chosenCategory, description: description.trim(), tagline: `${chosenCategory} Circle`, coverImage: previewUrl });
+        setCreatedCircleId(local.id);
+        setStep(6);
+        return;
       }
-      onClose();
-    } catch (err) {
-      setError(routineErrorMessage(err, "Could not create the Circle."));
+      if (imageFile && supabase) {
+        const path = uploadedImagePath || await uploadCircleMedia(circleId, imageFile, "moment");
+        if (!uploadedImagePath) setUploadedImagePath(path);
+        await updateCircleIdentity({ circleId, backgroundImagePath: path });
+        await updateCircleAvatar(circleId, path);
+      }
+      await updateCircleIdentity({ circleId, category: chosenCategory, visibility });
+      await acceptCircleTerms(circleId);
+      await saveCircleContentSettings(circleId, settings);
+      const store = useUnmaskStore.getState();
+      const circle = await getCircle(circleId);
+      if (circle) store.upsertServerCircle(circle);
+      else await store.ensureCircleLoaded(circleId);
+      store.joinCircle(circleId);
+      store.updateProfile({ isCreator: true });
+      setStep(6);
+    } catch (cause) {
+      setError(routineErrorMessage(cause, createdCircleId ? "The Circle was created, but some settings could not be saved. Retry to finish setup." : "Could not create the Circle."));
     } finally {
-      setSubmitting(false);
+      setBusy(false);
     }
   };
 
+  const stepTitle = step === 1 ? "Create Circle" : step === 2 ? "Circle Focus" : step === 3 ? "Circle Visibility" : step === 4 ? "Community Settings" : step === 5 ? "Review Circle" : "Your Circle is live!";
+
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Create a Circle"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in"
-    >
-      <div className="w-full max-w-md rounded-[28px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between">
-          <h2 className="font-serif text-[22px] font-bold text-[#22070B] dark:text-[#F5F3F2]">
-            Create a Circle
-          </h2>
-          <button
-            type="button"
-            aria-label="Close modal"
-            onClick={onClose}
-            className="w-11 h-11 rounded-full flex items-center justify-center text-[#6B575A] hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer"
-          >
-            <X size={18} />
-          </button>
-        </div>
+    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-[#240711]/55 p-0 backdrop-blur-sm sm:p-4" onClick={onClose}>
+      <section role="dialog" aria-modal="true" aria-label="Create a Circle" onClick={(event) => event.stopPropagation()} className="flex h-[100dvh] w-full max-w-[560px] flex-col overflow-hidden bg-[#FFF9F7] text-[#270B12] shadow-2xl sm:h-[min(820px,94dvh)] sm:rounded-[30px] sm:border sm:border-[#E8D7D9]">
+        <header className="flex h-[68px] shrink-0 items-center justify-between border-b border-[#F0E2E1] px-4">
+          <button type="button" aria-label={step === 1 ? "Close" : "Previous step"} onClick={() => step === 1 ? onClose() : activityOpen ? setActivityOpen(false) : setStep((current) => Math.max(1, current - 1))} className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-[#F8E9EC]">{step === 1 ? <X size={19} /> : <ArrowLeft size={20} />}</button>
+          <div className="text-center"><h2 className="text-[18px] font-bold">{activityOpen ? "Create Activity" : stepTitle}</h2>{step < 6 && !activityOpen ? <p className="text-[12px] text-[#7B6468]">Step {step} of 5</p> : null}</div>
+          <button type="button" aria-label="Close Circle creation" onClick={onClose} className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-[#F8E9EC]"><X size={19} /></button>
+        </header>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Circle Name */}
-          <div className="space-y-1.5">
-            <label className="text-[13px] font-semibold text-[#22070B] dark:text-[#F5F3F2]">
-              Circle Name *
-            </label>
-            <input
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Glow Circle 💛"
-              className="w-full min-h-[44px] px-3.5 rounded-[14px] bg-[#FAF4F4] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#261C1F] text-[14px] text-[#22070B] dark:text-[#F5F3F2] focus:outline-none focus:border-[#690719]"
-            />
-          </div>
+        {step <= 5 && !activityOpen ? <div className="shrink-0 px-5 pt-3"><div className="flex gap-1.5" aria-label={`Step ${step} of 5`}>{[1, 2, 3, 4, 5].map((item) => <span key={item} className={`h-1.5 flex-1 rounded-full ${item <= step ? "bg-[#7D103A]" : "bg-[#EBDCDD]"}`} />)}</div></div> : null}
 
-          {/* Topic / Focus */}
-          <div className="space-y-1.5">
-            <label className="text-[13px] font-semibold text-[#22070B] dark:text-[#F5F3F2]">
-              Category *
-            </label>
-            <input
-              type="text"
-              value={topic}
-              onChange={(e) => setTopic(e.target.value)}
-              placeholder="e.g. 4-week consistent routines & barrier proof"
-              className="w-full min-h-[44px] px-3.5 rounded-[14px] bg-[#FAF4F4] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#261C1F] text-[14px] text-[#22070B] dark:text-[#F5F3F2] focus:outline-none focus:border-[#690719]"
-            />
-          </div>
+        {activityOpen && createdCircleId ? (
+          <div className="min-h-0 flex-1 overflow-y-auto p-5"><CreateCircleActivityWizard circleId={createdCircleId} onBack={() => setActivityOpen(false)} onCreated={() => finish(createdCircleId)} /></div>
+        ) : null}
 
-          {/* Description */}
-          <div className="space-y-1.5">
-            <label className="text-[13px] font-semibold text-[#22070B] dark:text-[#F5F3F2]">
-              Description *
-            </label>
-            <textarea
-              rows={3}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Tell your audience what this Circle is about..."
-              className="w-full p-3.5 rounded-[14px] bg-[#FAF4F4] dark:bg-[#1B1316] border border-[#EFE2E2] dark:border-[#261C1F] text-[13px] text-[#22070B] dark:text-[#F5F3F2] focus:outline-none focus:border-[#690719] resize-none"
-            />
-          </div>
+        {!activityOpen && step === 1 ? <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
+          <div className="relative overflow-hidden rounded-[22px] bg-[#F5E7E8]"><SafeImage src={previewUrl} alt="Circle cover preview" className="h-44 w-full object-cover" /><button type="button" onClick={() => imageInputRef.current?.click()} aria-label="Choose Circle image" className="absolute bottom-3 right-3 flex h-11 w-11 items-center justify-center rounded-full bg-white text-[#6A1232] shadow-lg"><ImagePlus size={20} /></button><input ref={imageInputRef} type="file" accept="image/*" className="hidden" onChange={(event) => { const file = event.target.files?.[0] ?? null; setImageFile(file); setUploadedImagePath(null); event.target.value = ""; }} /></div>
+          <label className="block space-y-1.5"><span className="text-[13px] font-bold">Circle name *</span><input value={name} maxLength={48} onChange={(event) => setName(event.target.value)} placeholder="Name your Circle" className="min-h-12 w-full rounded-[14px] border border-[#E6D5D8] bg-white px-3.5 outline-none focus:border-[#8E1646] focus:ring-2 focus:ring-[#E8A9BE]/50" /></label>
+          <label className="block space-y-1.5"><span className="text-[13px] font-bold">Description *</span><textarea value={description} maxLength={160} rows={4} onChange={(event) => setDescription(event.target.value)} placeholder="What will your community learn, share, or work toward?" className="w-full resize-none rounded-[14px] border border-[#E6D5D8] bg-white p-3.5 outline-none focus:border-[#8E1646] focus:ring-2 focus:ring-[#E8A9BE]/50" /><span className="block text-right text-[11px] text-[#8B777B]">{description.length}/160</span></label>
+          <button type="button" disabled={!name.trim() || !description.trim()} onClick={() => setStep(2)} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#80113E] font-bold text-white disabled:opacity-40">Continue <ArrowRight size={17} /></button>
+        </div> : null}
 
-          {/* Cover Visual Selection */}
-          <div className="space-y-2">
-            <label className="text-[13px] font-semibold text-[#22070B] dark:text-[#F5F3F2]">
-              Cover Visual
-            </label>
-            <div className="grid grid-cols-4 gap-2">
-              {COVER_OPTIONS.map((img) => {
-                const active = selectedCover === img;
-                return (
-                  <button
-                    key={img}
-                    type="button"
-                    onClick={() => setSelectedCover(img)}
-                    className={`aspect-square rounded-[14px] overflow-hidden relative border cursor-pointer transition-all ${
-                      active
-                        ? "border-[#690719] ring-2 ring-[#690719]/25 scale-102"
-                        : "border-[#EFE2E2] dark:border-[#261C1F] opacity-70 hover:opacity-100"
-                    }`}
-                  >
-                    <SafeImage
-                      src={img}
-                      alt="Cover option"
-                      className="w-full h-full object-cover"
-                    />
-                    {active && (
-                      <div className="absolute inset-0 bg-black/25 flex items-center justify-center text-white">
-                        <Check size={16} strokeWidth={3} />
-                      </div>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+        {!activityOpen && step === 2 ? <div className="min-h-0 flex-1 overflow-y-auto p-5"><p className="mb-4 text-[14px] text-[#725D61]">Choose what best describes your community.</p><div className="grid grid-cols-2 gap-2.5">{FOCUS_OPTIONS.map((option) => <button key={option.id} type="button" aria-pressed={category === option.id} onClick={() => setCategory(option.id)} className={`relative min-h-[118px] rounded-[18px] border p-3 text-left transition-colors ${category === option.id ? "border-[#E26770] bg-[#FCE6E3] ring-1 ring-[#E26770]" : "border-[#EBDCDD] bg-white"}`}><span className="mb-2 flex h-9 w-9 items-center justify-center rounded-full bg-[#F7DDE1] text-[20px] text-[#711337]">{option.icon}</span><span className="block text-[14px] font-bold">{option.id}</span><span className="mt-1 block text-[11px] leading-snug text-[#725D61]">{option.detail}</span>{category === option.id ? <Check size={16} className="absolute right-3 top-3 text-[#76143A]" /> : null}</button>)}</div>{category === "Other" ? <input value={otherCategory} onChange={(event) => setOtherCategory(event.target.value)} placeholder="What is your Circle about?" className="mt-3 min-h-12 w-full rounded-xl border border-[#E6D5D8] bg-white px-3.5 outline-none focus:border-[#8E1646]" /> : null}<button type="button" disabled={category === "Other" && !otherCategory.trim()} onClick={() => setStep(3)} className="mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#80113E] font-bold text-white disabled:opacity-40">Continue <ArrowRight size={17} /></button></div> : null}
 
-          <div className="space-y-2">
-            <p className="text-[13px] font-semibold text-[#22070B] dark:text-[#F5F3F2]">Visibility *</p>
-            <div className="flex gap-2">
-              {(["public", "private"] as const).map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  aria-pressed={visibility === item}
-                  onClick={() => setVisibility(item)}
-                  className={`h-10 flex-1 rounded-full text-[13px] font-semibold ${visibility === item ? "bg-[#690719] text-white" : "bg-[#FAF4F4] dark:bg-[#1B1316]"}`}
-                >
-                  {item === "public" ? "Public" : "Private"}
-                </button>
-              ))}
-            </div>
-            <p className="text-[12px] text-[#6B575A]">
-              {visibility === "public" ? "Anyone can find and join." : "You approve every member."} You can add a background video in Circle settings.
-            </p>
-          </div>
+        {!activityOpen && step === 3 ? <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-5"><p className="mb-4 text-[14px] text-[#725D61]">Choose who can discover and join your Circle.</p>{(["public", "private"] as const).map((item) => { const selected = visibility === item; const Icon = item === "public" ? Users : LockKeyhole; return <button key={item} type="button" aria-pressed={selected} onClick={() => setVisibility(item)} className={`flex min-h-[96px] w-full items-center gap-3 rounded-[18px] border p-4 text-left ${selected ? "border-[#E26770] bg-[#FCE6E3]" : "border-[#EBDCDD] bg-white"}`}><Icon size={21} className="shrink-0 text-[#74133A]" /><span className="min-w-0 flex-1"><span className="block font-bold">{item === "public" ? "Public" : "Private"}</span><span className="mt-1 block text-[12px] leading-snug text-[#725D61]">{item === "public" ? "Anyone can discover and join your Circle." : "People need your approval to join."}</span></span>{selected ? <Check size={19} className="text-[#78163C]" /> : null}</button>; })}<button type="button" onClick={() => setStep(4)} className="mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#80113E] font-bold text-white">Continue <ArrowRight size={17} /></button></div> : null}
 
-          <label className="flex items-start gap-2 text-[13px] text-[#22070B] dark:text-[#F5F3F2]">
-            <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#690719]" />
-            <span>I agree to the Circle creator terms.</span>
-          </label>
-          {error ? <p role="alert" className="text-[13px] font-semibold text-[#8B1E3C]">{error}</p> : null}
+        {!activityOpen && step === 4 ? <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-5"><p className="mb-4 text-[14px] text-[#725D61]">Choose what Circle members can do. You can change these later.</p>{SETTING_OPTIONS.map(({ key, label, detail, icon: Icon }) => <button key={key} type="button" aria-pressed={settings[key]} onClick={() => setSettings((current) => ({ ...current, [key]: !current[key] }))} className="flex min-h-[70px] w-full items-center gap-3 rounded-[16px] border border-[#EBDCDD] bg-white px-3.5 text-left"><Icon size={19} className="shrink-0 text-[#74133A]" /><span className="min-w-0 flex-1"><span className="block text-[13px] font-bold">{label}</span><span className="mt-0.5 block text-[11px] leading-snug text-[#725D61]">{detail}</span></span><span className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${settings[key] ? "bg-[#80113E]" : "bg-[#D9C9CC]"}`}><span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-transform ${settings[key] ? "translate-x-6" : "translate-x-1"}`} /></span></button>)}<button type="button" onClick={() => setStep(5)} className="mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#80113E] font-bold text-white">Review Circle <ArrowRight size={17} /></button></div> : null}
 
-          {/* Submit */}
-          <div className="pt-2">
-            <button
-              type="submit"
-              disabled={!name.trim() || !topic.trim() || !description.trim() || !agreed || submitting}
-              className="w-full min-h-[48px] rounded-[22px] bg-gradient-to-r from-[#800A20] via-[#690719] to-[#500412] text-white font-semibold text-[14px] flex items-center justify-center gap-2 shadow-md cursor-pointer hover:opacity-95 disabled:opacity-50 transition-all"
-            >
-              <Plus size={17} strokeWidth={2.5} />
-              <span>Create Circle</span>
-            </button>
-          </div>
-        </form>
-      </div>
+        {!activityOpen && step === 5 ? <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5"><article className="overflow-hidden rounded-[20px] border border-[#EBDCDD] bg-white shadow-sm"><div className="relative h-36"><SafeImage src={uploadedImagePath || previewUrl} alt="Circle preview" className="h-full w-full object-cover" /><span className="absolute bottom-3 left-3 flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-[#F8E4E7] shadow"><SafeImage src={uploadedImagePath || previewUrl} alt="" className="h-full w-full object-cover" /></span></div><div className="space-y-3 p-4 pt-2"><h3 className="text-[18px] font-bold">{name}</h3><p className="text-[13px] leading-relaxed text-[#725D61]">{description}</p><div className="grid grid-cols-3 divide-x divide-[#EBDCDD] border-y border-[#EBDCDD] py-2 text-center text-[11px]"><span><b className="block text-[#270B12]">Category</b>{chosenCategory}</span><span><b className="block text-[#270B12]">Visibility</b>{visibility === "public" ? "Public" : "Private"}</span><span><b className="block text-[#270B12]">Features</b>{Object.values(settings).filter(Boolean).length} enabled</span></div><p className="text-[12px] text-[#725D61]">{SETTING_OPTIONS.filter(({ key }) => settings[key]).map(({ label }) => label).join(" · ") || "No member features enabled yet"}</p></div></article><label className="flex items-start gap-2.5 rounded-xl bg-[#F8EDEF] p-3 text-[12px] leading-snug"><input type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} className="mt-0.5 h-4 w-4 accent-[#80113E]" /><span>I agree to the Circle creator terms and community guidelines.</span></label>{error ? <p role="alert" className="rounded-xl bg-red-50 p-3 text-[13px] font-semibold text-red-800">{error}</p> : null}<button type="button" disabled={!agreed || busy} onClick={() => void create()} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#80113E] font-bold text-white disabled:opacity-45">{busy ? "Creating your Circle…" : <>Create Circle <Check size={17} /></>}</button></div> : null}
+
+        {!activityOpen && step === 6 ? <div className="min-h-0 flex-1 overflow-y-auto p-5"><div className="rounded-[24px] bg-gradient-to-br from-[#78143B] to-[#4F0A25] px-6 py-9 text-center text-white"><span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border-2 border-white/70"><Check size={34} /></span><h3 className="mt-4 text-[22px] font-bold">Your Circle is live! 🎉</h3><p className="mt-2 text-[14px] text-white/85">{name} has been created. Bring your community together.</p></div><h3 className="mb-3 mt-5 text-[15px] font-bold">What’s next?</h3><button type="button" onClick={() => setActivityOpen(true)} className="mb-2 flex min-h-[64px] w-full items-center gap-3 rounded-[16px] border border-[#EBDCDD] bg-white px-3 text-left"><span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F8E4E7] text-[#76143A]">▶</span><span className="min-w-0 flex-1"><b className="block text-[13px]">Create your first Activity</b><small className="text-[#725D61]">Give your community something to do together.</small></span><ArrowRight size={18} /></button><button type="button" onClick={() => createdCircleId && finish(createdCircleId)} className="mb-2 flex min-h-[64px] w-full items-center gap-3 rounded-[16px] border border-[#EBDCDD] bg-white px-3 text-left"><span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F8E4E7] text-[#76143A]">♙</span><span className="min-w-0 flex-1"><b className="block text-[13px]">Invite members</b><small className="text-[#725D61]">Bring people into your Circle.</small></span><ArrowRight size={18} /></button><button type="button" onClick={() => createdCircleId && finish(createdCircleId)} className="flex min-h-[64px] w-full items-center gap-3 rounded-[16px] border border-[#EBDCDD] bg-white px-3 text-left"><span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F8E4E7] text-[#76143A]">↗</span><span className="min-w-0 flex-1"><b className="block text-[13px]">Explore your Circle</b><small className="text-[#725D61]">See how it looks and start sharing.</small></span><ArrowRight size={18} /></button><button type="button" onClick={() => createdCircleId && finish(createdCircleId)} className="mt-4 min-h-12 w-full rounded-full bg-[#80113E] font-bold text-white">Done</button></div> : null}
+      </section>
     </div>
   );
 }

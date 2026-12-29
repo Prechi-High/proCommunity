@@ -213,7 +213,7 @@ export function CreatorStudioOverview({
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <SafeImage
-                    src={circle.coverImage || profile.avatarUrl}
+                    src={circle.avatarImage || circle.coverImage || profile.avatarUrl}
                     alt={circle.name}
                     className="w-12 h-12 rounded-[14px] object-cover bg-[#FAF2F2] dark:bg-[#1B1316] shrink-0"
                   />

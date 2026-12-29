@@ -498,12 +498,20 @@ export async function getCircleProgramSummaries(circleId: string) {
   return data as ProgramSummaries;
 }
 
-export type ContentSettings = { questions: boolean; experiences: boolean; moments: boolean };
+export type ContentSettings = { questions: boolean; experiences: boolean; moments: boolean; activities: boolean };
 
 export async function getCircleContentSettings(circleId: string): Promise<ContentSettings> {
-  const { data, error } = await client().rpc("get_circle_content_settings", { p_circle_id: circleId });
+  const { data, error } = await client().from("circle_settings")
+    .select("questions_enabled, experiences_enabled, moments_enabled, activities_enabled")
+    .eq("circle_id", circleId)
+    .maybeSingle();
   if (error) throw error;
-  return (data as ContentSettings | null) ?? { questions: true, experiences: true, moments: true };
+  return data ? {
+    questions: data.questions_enabled !== false,
+    experiences: data.experiences_enabled !== false,
+    moments: data.moments_enabled !== false,
+    activities: data.activities_enabled !== false,
+  } : { questions: true, experiences: true, moments: true, activities: true };
 }
 
 export async function saveCircleContentSettings(circleId: string, settings: ContentSettings) {
@@ -515,10 +523,16 @@ export async function saveCircleContentSettings(circleId: string, settings: Cont
         questions_enabled: settings.questions,
         experiences_enabled: settings.experiences,
         moments_enabled: settings.moments,
+        activities_enabled: settings.activities,
         updated_at: new Date().toISOString(),
       },
       { onConflict: "circle_id" },
     );
+  if (error) throw error;
+}
+
+export async function updateCircleAvatar(circleId: string, avatarPath: string) {
+  const { error } = await client().from("circles").update({ avatar_path: avatarPath }).eq("id", circleId);
   if (error) throw error;
 }
 

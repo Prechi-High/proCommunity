@@ -149,11 +149,11 @@ export function CircleManagementScreen({
               circleId={circleId}
               mode="discover"
               className="h-full w-full"
-              fallbackImage={circle?.coverImage || "/assets/journal/shine.webp"}
+              fallbackImage={circle?.avatarImage || circle?.coverImage || "/assets/journal/shine.webp"}
             />
           ) : (
             <SafeImage
-              src={circle?.coverImage || "/assets/journal/shine.webp"}
+              src={circle?.avatarImage || circle?.coverImage || "/assets/journal/shine.webp"}
               alt={circle?.name || "Circle"}
               className="h-full w-full object-cover"
             />
@@ -165,7 +165,7 @@ export function CircleManagementScreen({
           {/* Overlapping Avatar */}
           <div className="-mt-11 mb-3 relative z-10 flex items-end justify-between">
             <SafeImage
-              src={circle?.creatorAvatar || circle?.coverImage || "/assets/journal/cleansing.webp"}
+              src={circle?.avatarImage || circle?.creatorAvatar || circle?.coverImage || "/assets/journal/cleansing.webp"}
               alt={circle?.name || "Circle avatar"}
               className="w-20 h-20 rounded-[22px] object-cover ring-4 ring-[#FFFFFF] dark:ring-[#120C0E] shadow-md bg-[#FAF2F2] dark:bg-[#1B1316]"
             />

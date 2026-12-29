@@ -31,6 +31,7 @@ import {
   fetchMyDrafts,
   resolveTagPreview,
   saveCommunityPost,
+  saveCommunityPostMedia,
   searchTagTargets,
   type CommunityPostRecord,
   type ResolvedTag,
@@ -189,6 +190,7 @@ export function AskAndExperienceFlow({
   const [attached, setAttached] = useState<Attached[]>([]);
   const [shareSkinType, setShareSkinType] = useState(false);
   const [tagMenuOpen, setTagMenuOpen] = useState(false);
+  const [emojiOpen, setEmojiOpen] = useState(false);
   const [searchType, setSearchType] = useState<SearchTagType | null>(null);
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<TagSearchHit[]>([]);
@@ -598,6 +600,13 @@ export function AskAndExperienceFlow({
         return;
       }
       if (publish) {
+        if (composerMedia.length) {
+          try {
+            await saveCommunityPostMedia(post.id, composerMedia.map((asset) => asset.file));
+          } catch (mediaError) {
+            console.warn("Post was published but its Home media could not be attached", mediaError);
+          }
+        }
         const circleTag = attached.find((tag) => tag.type === "circle");
         const routineTag = attached.find((tag) => tag.type === "routine");
         const journeyTag = attached.find((tag) => tag.type === "journey");
@@ -1037,7 +1046,7 @@ export function AskAndExperienceFlow({
                 <button type="button" aria-label="Add video" onClick={() => videoRef.current?.click()} className="w-12 h-12 rounded-[17px] bg-[#FCE3EA] flex items-center justify-center">
                   <Video size={20} />
                 </button>
-                <button type="button" aria-label="Add GIF" onClick={() => fileRef.current?.click()} className="w-12 h-12 rounded-[17px] bg-[#FCE3EA] flex items-center justify-center">
+                <button type="button" aria-label="Add GIF" aria-expanded={emojiOpen} onClick={() => { setEmojiOpen((value) => !value); setTagMenuOpen(false); }} className="w-12 h-12 rounded-[17px] bg-[#FCE3EA] flex items-center justify-center">
                   <Smile size={20} />
                 </button>
                 <button
@@ -1082,6 +1091,13 @@ export function AskAndExperienceFlow({
               Discard
             </button>
           </div>
+        </div>
+      ) : null}
+      {emojiOpen ? (
+        <div className="fixed inset-0 z-[96] flex items-end justify-center bg-black/45 p-4 sm:items-center" onClick={() => setEmojiOpen(false)}>
+          <section role="dialog" aria-modal="true" aria-label="Choose an icon" onClick={(event) => event.stopPropagation()} className="flex w-full max-w-sm gap-2 rounded-[20px] bg-white p-4 text-[#690719] shadow-xl">
+            {["🙂", "✨", "❤️", "👏", "🌿", "🥰"].map((emoji) => <button key={emoji} type="button" aria-label={`Insert ${emoji}`} onClick={() => { const next = `${body.slice(0, caret)}${emoji}${body.slice(caret)}`; setBody(next); setCaret(caret + emoji.length); bumpPaint(); setEmojiOpen(false); }} className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#FCE3EA] text-xl">{emoji}</button>)}
+          </section>
         </div>
       ) : null}
     </div>

@@ -23,6 +23,7 @@ type Props = {
   activities?: Option[];
   /** Context already known from the screen, which cannot be removed here. */
   locked?: Kind[];
+  onDone?: () => void;
 };
 
 const LABELS: Record<Kind, string> = {
@@ -42,7 +43,7 @@ const KEYS: Record<Kind, keyof Attachments> = {
 };
 
 /** Reference picker shared by the Moment, question and experience composers. */
-export function ContextAttachmentPicker({ value, onChange, kinds = ["journey", "routine", "product", "shelf"], focusKind, activities = [], locked = [] }: Props) {
+export function ContextAttachmentPicker({ value, onChange, kinds = ["journey", "routine", "product", "shelf"], focusKind, activities = [], locked = [], onDone }: Props) {
   const profileId = useUnmaskStore((s) => s.profile.id);
   const journeys = useUnmaskStore((s) => s.journeys).filter((journey) => journey.authorId === profileId);
   const routines = useUnmaskStore((s) => s.routines).filter((routine) => routine.creatorId === profileId);
@@ -51,6 +52,10 @@ export function ContextAttachmentPicker({ value, onChange, kinds = ["journey", "
   const [query, setQuery] = useState("");
   const [found, setFound] = useState<Option[]>([]);
   const [picked, setPicked] = useState<Option | null>(null);
+
+  useEffect(() => {
+    if (focusKind) setOpen(focusKind);
+  }, [focusKind]);
 
   useEffect(() => {
     if (open !== "product" || query.trim().length < 2) {
@@ -84,6 +89,7 @@ export function ContextAttachmentPicker({ value, onChange, kinds = ["journey", "
     if (kind === "shelf") next.productId = shelf.find((item) => item.id === id)?.productId;
     onChange(next);
     setOpen(null);
+    onDone?.();
   };
 
   const nameOf = (kind: Kind, id: string) =>

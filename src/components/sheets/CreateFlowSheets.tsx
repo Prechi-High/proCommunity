@@ -15,6 +15,7 @@ function CreateSheet() {
   const openMomentComposer = useUnmaskStore((s) => s.openMomentComposer);
   const openAddShelfModal = useUnmaskStore((s) => s.openAddShelfModal);
   const setCreateRoutineModalOpen = useUnmaskStore((s) => s.setCreateRoutineModalOpen);
+  const navigateContext = useUnmaskStore((s) => s.navigateContext);
   const [activePostFlow, setActivePostFlow] = useState<PostType | null>(null);
   const [circleOpen, setCircleOpen] = useState(false);
 
@@ -107,7 +108,7 @@ function CreateSheet() {
           onClose={() => setActivePostFlow(null)}
         />
       ) : null}
-      <CreateCircleModal open={circleOpen} onClose={() => setCircleOpen(false)} />
+      <CreateCircleModal open={circleOpen} onClose={() => setCircleOpen(false)} onCreated={(circleId) => navigateContext({ type: "circle", id: circleId })} />
     </>
   );
 }

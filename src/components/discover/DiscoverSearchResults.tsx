@@ -208,7 +208,7 @@ export function DiscoverSearchResults({
                 className="w-full p-3.5 flex items-center gap-3 text-left hover:bg-[#F9F8F7] dark:hover:bg-[#181013] transition-colors cursor-pointer"
               >
                 <SafeImage
-                  src={circle.coverImage}
+                  src={circle.avatarImage || circle.coverImage}
                   alt={circle.name}
                   className="w-12 h-12 rounded-[12px] object-cover shrink-0 border border-[#E8E7E5] dark:border-[#261C1F]"
                 />

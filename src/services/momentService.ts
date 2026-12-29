@@ -5,7 +5,7 @@ function client() {
   return supabase;
 }
 
-export type MomentVisibility = "public" | "circle" | "private";
+export type MomentVisibility = "public" | "followers" | "circle" | "private";
 
 const MEDIA_TYPES = [
   "image/jpeg",

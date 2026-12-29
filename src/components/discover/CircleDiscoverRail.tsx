@@ -167,7 +167,7 @@ export function CircleDiscoverRail({ onSelectCircle, onJoinCircle }: Props) {
                   <CircleBackgroundMedia
                     circleId={c.id}
                     mode="discover"
-                    fallbackImage={c.coverImage}
+                    fallbackImage={c.avatarImage || c.coverImage}
                     className="h-[100px] w-full"
                   />
                   <div className="p-3.5 space-y-1.5">

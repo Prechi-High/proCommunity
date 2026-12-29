@@ -114,7 +114,7 @@ export function CircleMembersScreen({
       <div className="p-3.5 rounded-[22px] bg-[#FFFFFF] dark:bg-[#120C0E] border border-[#EFE2E2] dark:border-[#261C1F] shadow-xs flex items-center justify-between">
         <div className="flex items-center gap-3 min-w-0">
           <SafeImage
-            src={circle?.coverImage || ""}
+            src={circle?.avatarImage || circle?.coverImage || ""}
             alt={circle?.name || ""}
             className="w-12 h-12 rounded-[14px] object-cover shrink-0"
           />
