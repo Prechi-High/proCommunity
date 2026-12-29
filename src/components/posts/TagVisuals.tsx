@@ -176,6 +176,31 @@ export function InlineTag({
   );
 }
 
+export function LinkedText({ value }: { value: string }) {
+  const pattern = /\\[([^\\]]+)\\]\\((https?:\\/\\/[^\\s)]+)\\)/g;
+  const parts: ReactNode[] = [];
+  let cursor = 0;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(value))) {
+    if (match.index > cursor) parts.push(value.slice(cursor, match.index));
+    let safeHref: string | null = null;
+    try {
+      const parsed = new URL(match[2]);
+      if (parsed.protocol === "https:" || parsed.protocol === "http:") safeHref = parsed.href;
+    } catch {
+      safeHref = null;
+    }
+    parts.push(
+      safeHref
+        ? <a key={`link-${match.index}`} href={safeHref} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{match[1]}</a>
+        : match[0],
+    );
+    cursor = pattern.lastIndex;
+  }
+  if (cursor < value.length) parts.push(value.slice(cursor));
+  return <>{parts}</>;
+}
+
 export function PostBodyText({
   body,
   tags,
@@ -199,7 +224,7 @@ export function PostBodyText({
     >
       {hasTokens
         ? segments.map((segment, index) => {
-            if (segment.kind === "text") return <span key={`t-${index}`}>{segment.value}</span>;
+            if (segment.kind === "text") return <span key={`t-${index}`}><LinkedText value={segment.value} /></span>;
             return null;
           })
         : body}
