@@ -148,7 +148,7 @@ export async function loadCircleFeedContent(options: {
   const ids = contentRows.map((row) => row.id);
   const mediaRows =
     ids.length && supabase
-      ? ((await supabase.from("circle_content_media").select("content_id, storage_path, media_type").in("content_id", ids)).data ?? [])
+      ? ((await supabase.from("circle_content_media").select("content_id, storage_path, media_type, sort_order").in("content_id", ids).order("sort_order", { ascending: true })).data ?? [])
       : [];
   const urls = await Promise.all(
     mediaRows.map(async (row) => ({ ...row, url: await signedCircleMediaUrl(String(row.storage_path)) })),
