@@ -955,7 +955,7 @@ export function AskAndExperienceFlow({
               onAtTyped={() => setTagMenuOpen(true)}
               onAtCleared={() => setTagMenuOpen(false)}
             />
-            {attached.length > 0 ? (
+            {attached.length > 0 || composerMedia.length > 0 ? (
               <div className="flex flex-wrap gap-2">
                 {composerMedia.length ? (
                   <div className="mt-3 grid grid-cols-2 gap-2" aria-label={`${composerMedia.length} attached media files`}>
