@@ -177,7 +177,7 @@ export function InlineTag({
 }
 
 export function LinkedText({ value }: { value: string }) {
-  const pattern = /\\[([^\\]]+)\\]\\((https?:\\/\\/[^\\s)]+)\\)/g;
+  const pattern = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g;
   const parts: ReactNode[] = [];
   let cursor = 0;
   let match: RegExpExecArray | null;
@@ -227,8 +227,7 @@ export function PostBodyText({
             if (segment.kind === "text") return <span key={`t-${index}`}><LinkedText value={segment.value} /></span>;
             return null;
           })
-        : body}
-
+        : <LinkedText value={body} />}
     </div>
   );
 }
