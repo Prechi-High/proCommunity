@@ -519,6 +519,9 @@ export function CircleJourneyDetail(props: Props) {
   const currentDayDisplay = mine?.currentDay ?? day ?? 1;
   const totalDaysDisplay = mine?.totalDays ?? journey?.target_value ?? null;
   const dayLabel = totalDaysDisplay ? `Day ${currentDayDisplay} of ${totalDaysDisplay}` : `Day ${currentDayDisplay}`;
+  const routineCompletedToday = Boolean(
+    mine && mine.days.some((progressDay) => progressDay.date === mine.today && progressDay.state === "done"),
+  );
   const participantsCount = detail?.participants ?? 0;
   const trackedTodayCount = detail?.checkedInToday ?? 0;
   const avgConsistency =
@@ -670,14 +673,30 @@ export function CircleJourneyDetail(props: Props) {
 
             {/* Responsive 3 Action Pills */}
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              <button
-                type="button"
-                onClick={handleDoRoutine}
-                className="col-span-2 flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#E22C69] to-[#FF2E7E] px-3 py-2 text-[14px] font-bold text-white shadow-[0_4px_16px_rgba(226,44,105,0.4)] sm:col-span-1"
-              >
-                <Play size={15} fill="currentColor" />
-                <span className="truncate">{trackedRoutineId ? "Do Today's Routine" : "Set Up Routine"}</span>
-              </button>
+              <div className="relative col-span-2 sm:col-span-1">
+                {trackedRoutineId && !routineCompletedToday ? (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -inset-1 rounded-full opacity-90 blur-[3px] motion-reduce:animate-none animate-[spin_3s_linear_infinite]"
+                    style={{ background: "conic-gradient(from 0deg, transparent 0deg, #FFB4CE 48deg, transparent 108deg, transparent 180deg, #FF8DB7 236deg, transparent 300deg, transparent 360deg)" }}
+                  />
+                ) : null}
+                <button
+                  type="button"
+                  onClick={handleDoRoutine}
+                  disabled={routineCompletedToday}
+                  className={`relative z-[1] flex min-h-12 w-full min-w-0 items-center justify-center gap-2 rounded-full px-3 py-2 text-[14px] font-bold text-white transition-colors ${
+                    routineCompletedToday
+                      ? "cursor-default border border-[#B7E3C8] bg-[#245B43] shadow-[0_0_12px_rgba(102,190,139,0.2)]"
+                      : "bg-gradient-to-r from-[#E22C69] to-[#FF2E7E] shadow-[0_4px_16px_rgba(226,44,105,0.4)]"
+                  }`}
+                >
+                  {routineCompletedToday ? <CheckCircle2 size={17} /> : <Play size={15} fill="currentColor" />}
+                  <span className="truncate">
+                    {routineCompletedToday ? "Completed Today" : trackedRoutineId ? "Do Today's Routine" : "Set Up Routine"}
+                  </span>
+                </button>
+              </div>
               <button
                 type="button"
                 onClick={() => setSubScreen("routine")}

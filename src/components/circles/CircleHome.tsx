@@ -13,6 +13,7 @@ import { CircleReshareSheet } from "@/components/circles/CircleReshareSheet";
 import { SharedRoutineCard } from "@/components/circles/SharedRoutineCard";
 import { MomentThumb } from "@/components/moments/MomentThumb";
 import { LinkedText } from "@/components/posts/TagVisuals";
+import { CirclePostMediaGrid } from "@/components/circles/CirclePostMediaGrid";
 import { RoutineTracker } from "@/components/routine/RoutineTracker";
 import { ErrorNote, Skeleton, refreshStoreRoutines, secondaryButton } from "@/components/routine/routineUi";
 import * as circleService from "@/services/circleService";
@@ -1368,18 +1369,12 @@ function PostFocus({
         </div>
         {post.body ? <p className="mt-3 text-[15px] whitespace-pre-wrap"><LinkedText value={post.body} /></p> : null}
         {post.media.length ? (
-          <div className={`mt-3 grid overflow-hidden rounded-2xl ${post.media.length === 1 ? "" : "grid-cols-2 gap-1"}`}>
-            {post.media.slice(0, 4).map((asset, index) => (
-              <div key={`${asset.url}-${index}`} className={`relative min-w-0 overflow-hidden bg-[#1A0610] ${post.media.length === 1 ? "aspect-[4/5]" : "aspect-square"}`}>
-                {asset.media_type === "video" ? (
-                  <CachedVideo src={asset.url} cacheKey={asset.url} className="h-full w-full object-cover" />
-                ) : (
-                  <img src={asset.url} alt="" className="h-full w-full object-cover" />
-                )}
-                {index === 3 && post.media.length > 4 ? <span className="absolute inset-0 flex items-center justify-center bg-black/60 text-2xl font-bold text-white">+{post.media.length - 4}</span> : null}
-              </div>
-            ))}
-          </div>
+          <CirclePostMediaGrid
+            media={post.media}
+            previewLimit={post.media.length}
+            className="mt-3"
+            renderVideo={(asset, className) => <CachedVideo src={asset.url} cacheKey={asset.url} className={className} />}
+          />
         ) : null}
         <PostAttachments
           journey={post.attachedJourney}

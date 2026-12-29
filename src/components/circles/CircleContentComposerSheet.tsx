@@ -167,6 +167,17 @@ function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props
     mediaAssetsRef.current.forEach((asset) => URL.revokeObjectURL(asset.preview));
   }, []);
 
+  useEffect(() => {
+    if (!mentionMenuOpen && !userPickerOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setMentionMenuOpen(false);
+      setUserPickerOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [mentionMenuOpen, userPickerOpen]);
+
   if (!open || !ctx) return null;
 
   const onPick = async (files: FileList | null) => {
@@ -447,44 +458,12 @@ function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props
                 </section>
               </div>
             ) : null}
-            {userPickerOpen ? (
-              <div className="mb-3 rounded-2xl border border-[#4B0719]/15 bg-[#FFF5F7] p-3">
-                <label className="sr-only" htmlFor="circle-user-search">Search users to mention</label>
-                <input id="circle-user-search" value={userQuery} onChange={(event) => searchUsers(event.target.value)} placeholder="Search users" className="h-11 w-full rounded-full border border-[#4B0719]/15 bg-transparent px-4 text-[14px] outline-none placeholder:text-[#270B12]/45" />
-                <div className="mt-2 max-h-40 overflow-y-auto">
-                  {userSearching ? <p className="px-3 py-2 text-[13px] text-[#270B12]/60">Searching…</p> : null}
-                  {!userSearching && userQuery.trim().length >= 2 && userHits.length === 0 ? <p className="px-3 py-2 text-[13px] text-[#270B12]/60">No users found.</p> : null}
-                  {userHits.map((hit) => (
-                    <button key={hit.id} type="button" onClick={() => { setTaggedUsers((current) => current.some((user) => user.id === hit.id) ? current : [...current, hit]); setUserPickerOpen(false); }} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left hover:bg-[#4B0719]/5">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#4B0719] text-[12px] font-bold text-[#FFF5F7]">{hit.name.charAt(0).toUpperCase()}</span>
-                      <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{hit.name}</span>
-                      <span className="truncate text-[12px] text-[#270B12]/55">{hit.handle ? `@${hit.handle.replace(/^@/, "")}` : "Mention"}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : null}
             {emojiOpen ? (
               <div className="mb-3 flex gap-2 rounded-2xl border border-[#4B0719]/10 bg-[#FFF5F7] p-2" aria-label="Choose an emoji">
                 {["🙂", "✨", "❤️", "👏"].map((emoji) => <button key={emoji} type="button" aria-label={`Insert ${emoji}`} onClick={() => { insertTextAtCaret(emoji); setEmojiOpen(false); }} className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#4B0719]/5 text-xl">{emoji}</button>)}
               </div>
             ) : null}
 
-            {mentionMenuOpen ? (
-              <div className="mb-3 grid grid-cols-2 gap-2 rounded-2xl border border-[#4B0719]/10 bg-[#FFF5F7] p-2" role="group" aria-label="Choose something to tag">
-                {([
-                  ["journey", "Journey", TrendingUp],
-                  ["routine", "Routine", Layers],
-                  ["product", "Product", Package],
-                  ["user", "Person", UserRound],
-                ] as const).map(([kind, label, Icon]) => (
-                  <button key={kind} type="button" onClick={() => chooseMentionTarget(kind)} className="flex min-h-[56px] items-center gap-2 rounded-xl border border-[#4B0719]/10 bg-[#FCECEF] px-3 text-left text-[14px] font-semibold text-[#4B0719] transition-colors hover:bg-[#F7DDE3] active:scale-[0.98]">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/80"><Icon size={16} /></span>
-                    {label}
-                  </button>
-                ))}
-              </div>
-            ) : null}
             {err ? <p role="alert" className="mb-3 text-[13px] font-semibold text-[#4B0719]">{err}</p> : null}
           </div>
 
@@ -517,6 +496,53 @@ function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props
             <p className="flex items-center gap-2 px-1 pb-1 text-[13px] text-[#270B12]/65"><span aria-hidden="true">ⓘ</span> Everyone can reply.</p>
           </div>
         </main>
+
+        {mentionMenuOpen ? (
+          <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/45 p-4 sm:items-center" onClick={() => setMentionMenuOpen(false)}>
+            <section role="dialog" aria-modal="true" aria-label="Choose something to tag" onClick={(event) => event.stopPropagation()} className="w-full max-w-sm rounded-[20px] bg-[#FFF5F7] p-4 text-[#4B0719] shadow-xl">
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <h2 className="text-[16px] font-bold">Add to your post</h2>
+                <button type="button" aria-label="Close tag options" onClick={() => setMentionMenuOpen(false)} className="flex h-11 w-11 items-center justify-center rounded-full bg-[#4B0719]/5"><X size={18} /></button>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {([
+                  ["journey", "Journey", TrendingUp],
+                  ["routine", "Routine", Layers],
+                  ["product", "Product", Package],
+                  ["user", "Person", UserRound],
+                ] as const).map(([kind, label, Icon]) => (
+                  <button key={kind} type="button" onClick={() => chooseMentionTarget(kind)} className="flex min-h-[56px] items-center gap-2 rounded-xl border border-[#4B0719]/10 bg-[#FCECEF] px-3 text-left text-[14px] font-semibold transition-colors hover:bg-[#F7DDE3] active:scale-[0.98]">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/80"><Icon size={16} /></span>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </section>
+          </div>
+        ) : null}
+        {userPickerOpen ? (
+          <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/45 p-4 sm:items-center" onClick={() => setUserPickerOpen(false)}>
+            <section role="dialog" aria-modal="true" aria-label="Search users to mention" onClick={(event) => event.stopPropagation()} className="flex max-h-[75dvh] w-full max-w-sm flex-col rounded-[20px] bg-[#FFF5F7] p-4 text-[#4B0719] shadow-xl">
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <h2 className="text-[16px] font-bold">Mention a person</h2>
+                <button type="button" aria-label="Close person search" onClick={() => setUserPickerOpen(false)} className="flex h-11 w-11 items-center justify-center rounded-full bg-[#4B0719]/5"><X size={18} /></button>
+              </div>
+              <label className="sr-only" htmlFor="circle-user-search">Search users to mention</label>
+              <input autoFocus id="circle-user-search" value={userQuery} onChange={(event) => searchUsers(event.target.value)} placeholder="Search users" className="h-11 w-full rounded-full border border-[#4B0719]/15 bg-transparent px-4 text-[14px] outline-none placeholder:text-[#270B12]/45 focus-visible:ring-2 focus-visible:ring-[#E9165B]" />
+              <div className="mt-2 min-h-0 overflow-y-auto">
+                {userSearching ? <p className="px-3 py-2 text-[14px] text-[#270B12]/60">Searching…</p> : null}
+                {!userSearching && userQuery.trim().length >= 2 && userHits.length === 0 ? <p className="px-3 py-2 text-[14px] text-[#270B12]/60">No users found.</p> : null}
+                {userHits.map((hit) => (
+                  <button key={hit.id} type="button" onClick={() => { setTaggedUsers((current) => current.some((user) => user.id === hit.id) ? current : [...current, hit]); setUserPickerOpen(false); }} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left hover:bg-[#4B0719]/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#E9165B]">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#4B0719] text-[12px] font-bold text-[#FFF5F7]">{hit.name.charAt(0).toUpperCase()}</span>
+                    <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{hit.name}</span>
+                    <span className="truncate text-[12px] text-[#270B12]/55">{hit.handle ? `@${hit.handle.replace(/^@/, "")}` : "Mention"}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          </div>
+        ) : null}
 
         <input ref={photoRef} type="file" accept="image/*" multiple className="hidden" onChange={(event) => { void onPick(event.target.files); event.target.value = ""; }} />
         <input ref={videoRef} type="file" accept="video/*" multiple className="hidden" onChange={(event) => { void onPick(event.target.files); event.target.value = ""; }} />
