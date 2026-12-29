@@ -25,6 +25,8 @@ import {
 import { formatPostTimeAgo, postAudienceLabel, sharedSkinChip, usedDurationChip } from "@/services/communityPostRules";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import { CirclePostMediaGrid } from "@/components/circles/CirclePostMediaGrid";
+import { hashtagLabel } from "@/lib/tagLabel";
+import { navigateToJourney } from "@/lib/circleJourneyNavigation";
 
 export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
   const navigateContext = useUnmaskStore((s) => s.navigateContext);
@@ -99,6 +101,14 @@ export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1800);
     void reactToCommunityPost(post.id, "share").catch(() => undefined);
+  };
+
+  const openTag = (tag: ResolvedTag) => {
+    if (!tag.available) return;
+    if (tag.type === "journey") void navigateToJourney(tag.targetId, navigateContext);
+    else if (tag.type === "circle") navigateContext({ type: "circle", id: tag.targetId });
+    else if (tag.type === "product") navigateContext({ type: "product", id: tag.targetId });
+    else if (tag.type === "user") navigateContext({ type: "creator", id: tag.targetId });
   };
 
   const plainLen = (post.body || "").replace(/\{\{tag:\d+\}\}/g, "").length;
@@ -205,7 +215,7 @@ export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
 
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="inline-flex items-center rounded-full bg-[#FF4FA0] px-2.5 py-0.5 text-[11px] font-semibold text-white">
-            {post.type === "question" ? "Question" : "Experience"}
+            {hashtagLabel(post.type === "question" ? "Question" : "Experience")}
           </span>
           <span className="inline-flex items-center rounded-full bg-[#8B1E2B]/[0.08] dark:bg-[#C4949B]/[0.14] px-2.5 py-0.5 text-[11px] font-semibold text-[#7D1A24] dark:text-[#C4949B]">
             {postAudienceLabel()}
@@ -243,7 +253,7 @@ export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
       {/* 5. Attachments */}
       {post.tags.length ? (
         <div onClick={(e) => e.stopPropagation()}>
-          <PostTagStack tags={post.tags} interactive={false} />
+          <PostTagStack tags={post.tags} interactive onTagClick={openTag} />
         </div>
       ) : null}
 
@@ -358,7 +368,7 @@ export function CommunityPostDetail({ id }: { id: string }) {
       return;
     }
     if (tag.type === "product") navigateContext({ type: "product", id: tag.targetId });
-    else if (tag.type === "journey") navigateContext({ type: "journey", id: tag.targetId });
+    else if (tag.type === "journey") void navigateToJourney(tag.targetId, navigateContext);
     else if (tag.type === "circle") navigateContext({ type: "circle", id: tag.targetId });
     else if (tag.type === "user") navigateContext({ type: "creator", id: tag.targetId });
     else if (tag.type === "skin_type") setSkinCard(tag.name || tag.subtitle || "");
@@ -481,7 +491,7 @@ export function CommunityPostDetail({ id }: { id: string }) {
           <ArrowLeft size={20} />
         </button>
         <h1 className="text-[16px] font-semibold text-[#7D1A24] dark:text-[#FFFFFF]">
-          {post.type === "question" ? "Question" : "Experience"}
+          {hashtagLabel(post.type === "question" ? "Question" : "Experience")}
         </h1>
         <span className="w-11 h-11 shrink-0" aria-hidden="true" />
       </header>

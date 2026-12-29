@@ -25,6 +25,7 @@ import { useNavigationStore } from "@/store/useNavigationStore";
 import { LinkedText } from "@/components/posts/TagVisuals";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import { CirclePostMediaGrid } from "@/components/circles/CirclePostMediaGrid";
+import { hashtagLabel } from "@/lib/tagLabel";
 
 export function CirclePostAttachments({
   journey,
@@ -597,7 +598,7 @@ export function CircleFeedPost({
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
           {type ? (
             <span className="inline-flex items-center rounded-full bg-[#FF4FA0] px-2.5 py-0.5 text-[11px] font-semibold text-white">
-              {circleTypeLabel(type)}
+              {hashtagLabel(circleTypeLabel(type))}
             </span>
           ) : null}
           {circleName ? (

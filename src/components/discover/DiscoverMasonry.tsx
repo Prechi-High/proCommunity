@@ -5,6 +5,7 @@ import { signedCircleMediaUrl } from "@/services/circleProgramService";
 import { getPublicProfiles } from "@/services/publicProfiles";
 import { listCircleReactions, listCircleContentReplies } from "@/services/circleService";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
+import { hashtagLabel } from "@/lib/tagLabel";
 
 type Card = {
   id: string;
@@ -132,7 +133,7 @@ export function DiscoverMasonry() {
         {visible.map((card) => (
           <article key={card.id} className="mb-3 break-inside-avoid overflow-hidden rounded-[18px] border border-[#F0E4E6] bg-white text-[#2A0A1A]">
             <div className="flex items-center justify-between px-2.5 pt-2">
-              <span className="rounded-full bg-[#2A0A1A] px-2 py-0.5 text-[10px] font-semibold text-white">{LABEL[card.type] ?? card.type}</span>
+              <span className="rounded-full bg-[#2A0A1A] px-2 py-0.5 text-[10px] font-semibold text-white">{hashtagLabel(LABEL[card.type] ?? card.type)}</span>
             </div>
             {card.media ? (
               card.media.media_type === "video" ? (

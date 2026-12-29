@@ -68,15 +68,28 @@ export function CircleReshareSheet({
     };
   }, []);
 
-  // Pre-prepare branded image on open so tapping any share button calls navigator.share synchronously.
+  // Prepare media as the sheet opens so the final share tap can call navigator.share synchronously.
   useEffect(() => {
-    if (!target.mediaUrl || isVideo || preparedFile) return;
+    if (!target.mediaUrl || preparedFile) return;
     let cancelled = false;
-    void createBrandedImageFile(target.mediaUrl, shareUrl)
+    const prepare = isVideo
+      ? createBrandedVideoFile(target.mediaUrl, shareUrl, (pct) => {
+          if (!cancelled && mountedRef.current) setProgress(pct);
+        })
+      : createBrandedImageFile(target.mediaUrl, shareUrl);
+    void prepare
       .then((file) => {
-        if (!cancelled && mountedRef.current) setPreparedFile(file);
+        if (!cancelled && mountedRef.current) {
+          setPreparedFile(file);
+          setProgress(null);
+        }
       })
-      .catch(() => undefined);
+      .catch((error: unknown) => {
+        if (!cancelled && mountedRef.current) {
+          setProgress(null);
+          setStatus(error instanceof Error ? error.message : "Could not prepare branded media.");
+        }
+      });
     return () => {
       cancelled = true;
     };

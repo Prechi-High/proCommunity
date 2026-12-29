@@ -54,6 +54,7 @@ import type {
   Product,
   PulseMoment,
 } from "@/types/unmask";
+import { requestBrandedShare } from "@/lib/brandedShare";
 
 type DiscoverStage = "hub" | "search" | "product";
 type HubFilterId = "For you" | "Oily Skin" | "Dark Spots" | "Barrier Care" | "Newest";
@@ -1095,14 +1096,12 @@ export function DiscoverPage() {
                 <button
                   type="button"
                   aria-label="Share product"
-                  onClick={() => {
-                    if (navigator.share) {
-                      void navigator.share({
-                        title: `${activeProduct.name} on Unmask`,
-                        text: activeProduct.description,
-                      });
-                    }
-                  }}
+                  onClick={() => requestBrandedShare({
+                    title: `${activeProduct.name} on Unmask`,
+                    text: activeProduct.description,
+                    url: window.location.href,
+                    media: activeProduct.heroImageUrl ? [{ url: activeProduct.heroImageUrl, type: "image" }] : [],
+                  })}
                   className="w-10 h-10 rounded-full bg-white/80 dark:bg-[#1B1316]/90 backdrop-blur-sm border border-black/5 dark:border-[#2C2023] flex items-center justify-center text-[#111111] dark:text-[#F5F3F2] cursor-pointer"
                 >
                   <Share2 size={17} />

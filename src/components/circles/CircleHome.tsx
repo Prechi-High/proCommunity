@@ -90,7 +90,6 @@ export function CircleHome({ circleId, initialPostId }: { circleId: string; init
   const profileId = useUnmaskStore((s) => s.profile.id);
   const isAuthenticated = useUnmaskStore((s) => s.isAuthenticated);
   const setCreateOpen = useUnmaskStore((s) => s.setCreateRoutineModalOpen);
-  const createOpen = useUnmaskStore((s) => s.createRoutineModalOpen);
   const setCreateEntry = useRoutineViewStore((s) => s.setCreateEntry);
   const openRoutine = useRoutineViewStore((s) => s.openRoutine);
 
@@ -196,8 +195,8 @@ export function CircleHome({ circleId, initialPostId }: { circleId: string; init
   }, [circleId, isAuthenticated, feedLimit]);
 
   useEffect(() => {
-    if (!createOpen) void load();
-  }, [load, createOpen]);
+    void load();
+  }, [load]);
 
   useEffect(() => {
     if (!profileId) return;
@@ -399,6 +398,15 @@ export function CircleHome({ circleId, initialPostId }: { circleId: string; init
   const isMember = membership === "active";
   const isCircleOwner = role === "owner" || circle.owner_id === profileId;
   const canManage = role === "owner" || role === "moderator" || isCircleOwner;
+  useEffect(() => {
+    if (!isCircleOwner) return;
+    setEntered(true);
+    try {
+      sessionStorage.setItem(`circle-entered:${circleId}`, "1");
+    } catch {
+      /* Keep owner access working when session storage is unavailable. */
+    }
+  }, [circleId, isCircleOwner]);
   useEffect(() => {
     if (!canManage) {
       setOwnerStats(null);

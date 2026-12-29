@@ -26,6 +26,9 @@ import {
 } from "lucide-react";
 import { useModerationStore } from "@/store/useModerationStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
+import { requestBrandedShare } from "@/lib/brandedShare";
+import { hashtagLabel } from "@/lib/tagLabel";
+import { navigateToJourney } from "@/lib/circleJourneyNavigation";
 import type {
   BrandProfile,
   Circle,
@@ -701,7 +704,7 @@ export function MomentCard({ moment }: { moment: PulseMoment }) {
             {moment.journeyId ? (
               <button
                 type="button"
-                onClick={() => navigateContext({ type: "journey", id: moment.journeyId! })}
+                onClick={() => void navigateToJourney(moment.journeyId!, navigateContext)}
                 className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[44px] rounded-[10px] border border-[#E8E7E5] dark:border-[#261C1F] text-[12px] font-medium text-[#690719] dark:text-[#D1687A] cursor-pointer hover:bg-[#F9F8F7] dark:hover:bg-[#1B1316]"
               >
                 <span>View Journey evidence</span>
@@ -743,14 +746,15 @@ export function MomentCard({ moment }: { moment: PulseMoment }) {
 
             <button
               type="button"
-              onClick={() => {
-                if (navigator.share) {
-                  void navigator.share({
-                    title: `${moment.name} on Unmask`,
-                    text: moment.caption,
-                  });
-                }
-              }}
+              onClick={() => requestBrandedShare({
+                title: `${moment.name} on Unmask`,
+                text: moment.caption,
+                url: `${window.location.origin}/moment/${moment.id}`,
+                media: [
+                  { url: moment.media, type: moment.mediaType },
+                  ...(moment.slides ?? []).map((slide) => ({ url: slide, type: "image" as const })),
+                ].filter((item) => item.url),
+              })}
               aria-label="Share moment"
               className="min-h-[44px] min-w-[44px] rounded-[10px] inline-flex items-center justify-center text-[#6B6B6B] dark:text-[#A8A1A2] hover:bg-[#F9F8F7] dark:hover:bg-[#1B1316] transition-colors cursor-pointer"
             >
@@ -805,7 +809,7 @@ export function QuestionCard({ question }: { question: CommunityQuestion }) {
         ) : null}
         <div className="flex-1 min-w-0 space-y-1">
           <p className="text-[12px] font-medium text-[#690719] dark:text-[#D1687A]">
-            Question{question.productName ? ` · ${question.productName}` : ""}
+            {hashtagLabel("Question")}{question.productName ? ` · ${question.productName}` : ""}
           </p>
           <h3 className="text-[17px] font-semibold leading-snug text-[#111111] dark:text-[#F5F3F2]">
             {question.title}
@@ -833,7 +837,7 @@ export function QuestionCard({ question }: { question: CommunityQuestion }) {
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                navigateContext({ type: "journey", id: topAnswer.attachedJourneyId! });
+                void navigateToJourney(topAnswer.attachedJourneyId!, navigateContext);
               }}
               className="inline-flex items-center gap-1 text-[12px] font-medium text-[#690719] dark:text-[#D1687A] hover:underline cursor-pointer pt-0.5"
             >

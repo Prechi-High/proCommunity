@@ -1,10 +1,30 @@
 const BRAND_LOGO_URL = "/assets/brand/combination-white.png";
 const MAX_CACHE_ENTRIES = 24;
-const MAX_IMAGE_DIM = 2048;
-const IMAGE_JPEG_QUALITY = 0.95;
-const MAX_VIDEO_LONG_EDGE = 1920;
-const MAX_VIDEO_SHORT_EDGE = 1080;
+const MAX_IMAGE_DIM = 8192;
+const IMAGE_JPEG_QUALITY = 0.98;
 const VIDEO_FETCH_TIMEOUT_MS = 60000;
+
+export type BrandedShareMedia = { url: string; type?: "image" | "video" | "audio" };
+export type BrandedShareRequest = {
+  title: string;
+  text?: string;
+  url: string;
+  media?: BrandedShareMedia[];
+};
+
+const BRANDED_SHARE_EVENT = "unmask:branded-share";
+
+export function requestBrandedShare(request: BrandedShareRequest) {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent<BrandedShareRequest>(BRANDED_SHARE_EVENT, { detail: request }));
+}
+
+export function subscribeToBrandedShare(onRequest: (request: BrandedShareRequest) => void) {
+  if (typeof window === "undefined") return () => undefined;
+  const onEvent = (event: Event) => onRequest((event as CustomEvent<BrandedShareRequest>).detail);
+  window.addEventListener(BRANDED_SHARE_EVENT, onEvent);
+  return () => window.removeEventListener(BRANDED_SHARE_EVENT, onEvent);
+}
 
 const fileCache = new Map<string, File>();
 const inflightCache = new Map<string, Promise<File>>();
@@ -190,14 +210,14 @@ export async function createBrandedImageFile(
   }
 }
 
-function alignDimension8(value: number): number {
-  return Math.max(16, Math.round(value / 8) * 8);
+function alignDimension2(value: number): number {
+  return Math.max(2, Math.round(value / 2) * 2);
 }
 
 /**
  * Fetches the video from CDN/cache and stamps the Unmask logo + link pill onto
  * every frame using hardware-accelerated WebCodecs (via mediabunny), encoding
- * strictly to WhatsApp-compatible H.264 (AVC) + AAC MP4 at up to 1080p HD.
+ * to WhatsApp-compatible H.264 (AVC) + AAC MP4 at the source resolution.
  */
 export async function createBrandedVideoFile(
   videoUrl: string,
@@ -265,22 +285,8 @@ export async function createBrandedVideoFile(
       if (timeoutId !== null) window.clearTimeout(timeoutId);
     }
 
-    const rawContentType = (sourceBlob.type || "").split(";")[0].trim().toLowerCase();
-    const isMp4Source =
-      rawContentType === "video/mp4" ||
-      rawContentType === "application/mp4" ||
-      (!rawContentType.startsWith("video/") && /\.mp4(\?|$)/i.test(videoUrl));
-    const mp4Fallback = (): File | null =>
-      isMp4Source ? new File([sourceBlob], "unmask-video.mp4", { type: "video/mp4" }) : null;
-
     if (typeof VideoEncoder === "undefined" || typeof VideoDecoder === "undefined" || typeof document === "undefined") {
-      const fallback = mp4Fallback();
-      if (!fallback) {
-        throw new Error("This browser cannot convert non-MP4 videos for external sharing.");
-      }
-      onProgress?.(100);
-      setCachedFile(cacheKey, fallback);
-      return fallback;
+      throw new Error("This browser cannot add the Unmask logo to video. Open the share sheet in a browser with video conversion support.");
     }
 
     try {
@@ -293,18 +299,25 @@ export async function createBrandedVideoFile(
         source: new BlobSource(sourceBlob),
         formats: ALL_FORMATS,
       });
-      const durationSec = await probeInput.computeDuration().catch(() => 30);
-      const isLongClip = durationSec > 20;
-      // Keep final MP4 under ~14 MB so WhatsApp Status and Android's share-sheet metadata stripper never choke on file size.
+      const sourceVideoTrack = (await probeInput.getVideoTracks())[0];
+      if (!sourceVideoTrack) throw new Error("No video track was found in this file.");
+      const [sourceWidth, sourceHeight, sourceBitrate, audioTracks] = await Promise.all([
+        sourceVideoTrack.getDisplayWidth(),
+        sourceVideoTrack.getDisplayHeight(),
+        sourceVideoTrack.getBitrate().catch(() => 0),
+        probeInput.getAudioTracks(),
+      ]);
+      const outWidth = alignDimension2(sourceWidth || 720);
+      const outHeight = alignDimension2(sourceHeight || 1280);
+      // Retain source dimensions and allocate enough bitrate for the overlay. This avoids
+      // the old 14 MB cap, which visibly degraded longer clips before WhatsApp received them.
       const targetBitrate = Math.round(
-        Math.min(4_500_000, Math.max(1_500_000, (14 * 8 * 1024 * 1024) / Math.max(durationSec, 1) - 128_000)),
+        Math.min(28_000_000, Math.max(10_000_000, (sourceBitrate || 8_000_000) * 1.2)),
       );
       const videoQuality = new Quality({ bitrate: targetBitrate });
 
       const runConversion = async (
         audioCodec: "aac" | "mp3" | null,
-        maxLongEdge: number,
-        maxShortEdge: number,
       ) => {
         const input = new Input({
           source: new BlobSource(sourceBlob),
@@ -318,24 +331,12 @@ export async function createBrandedVideoFile(
 
         let canvas: HTMLCanvasElement | null = null;
         let ctx: CanvasRenderingContext2D | null = null;
-        let outWidth = 0;
-        let outHeight = 0;
-
         const conversion = await Conversion.init({
           input,
           output,
           // Strip all private/camera metadata boxes (udta/meta) so Android Share Sheet doesn't corrupt the MP4 while "Removing private info".
           tags: () => ({}),
           video: (track) => {
-            const rawW = track.displayWidth || 720;
-            const rawH = track.displayHeight || 1280;
-            const scale = Math.min(
-              1,
-              maxLongEdge / Math.max(rawW, rawH),
-              maxShortEdge / Math.min(rawW, rawH),
-            );
-            outWidth = alignDimension8(rawW * scale);
-            outHeight = alignDimension8(rawH * scale);
             return {
               codec: "avc",
               quality: videoQuality,
@@ -365,7 +366,6 @@ export async function createBrandedVideoFile(
           },
           audio: audioCodec
             ? {
-                // Omit quality so existing AAC audio is copied losslessly without needing AudioEncoder.
                 codec: audioCodec,
               }
             : {
@@ -376,32 +376,17 @@ export async function createBrandedVideoFile(
         return { conversion, target };
       };
 
-      const attemptConversion = async (maxLongEdge: number, maxShortEdge: number) => {
-        let res = await runConversion("aac", maxLongEdge, maxShortEdge);
+      const attemptConversion = async () => {
+        let res = await runConversion(audioTracks.length ? "aac" : null);
         if (!res.conversion.isValid) {
-          res = await runConversion("mp3", maxLongEdge, maxShortEdge);
-        }
-        if (!res.conversion.isValid) {
-          res = await runConversion(null, maxLongEdge, maxShortEdge);
+          if (audioTracks.length) res = await runConversion("mp3");
         }
         return res;
       };
 
-      let result = await attemptConversion(
-        isLongClip ? 1280 : MAX_VIDEO_LONG_EDGE,
-        isLongClip ? 720 : MAX_VIDEO_SHORT_EDGE,
-      );
-      if (!result.conversion.isValid && !isLongClip) {
-        result = await attemptConversion(1280, 720);
-      }
+      const result = await attemptConversion();
 
       if (!result.conversion.isValid) {
-        const fallback = mp4Fallback();
-        if (fallback) {
-          onProgress?.(100);
-          setCachedFile(cacheKey, fallback);
-          return fallback;
-        }
         throw new Error("Could not prepare this video format for sharing.");
       }
 
@@ -413,11 +398,6 @@ export async function createBrandedVideoFile(
       onProgress?.(100);
 
       if (!result.target.buffer || result.target.buffer.byteLength === 0) {
-        const fallback = mp4Fallback();
-        if (fallback) {
-          setCachedFile(cacheKey, fallback);
-          return fallback;
-        }
         throw new Error("Prepared video was empty.");
       }
 
@@ -425,12 +405,6 @@ export async function createBrandedVideoFile(
       setCachedFile(cacheKey, file);
       return file;
     } catch (err) {
-      const fallback = mp4Fallback();
-      if (fallback) {
-        onProgress?.(100);
-        setCachedFile(cacheKey, fallback);
-        return fallback;
-      }
       throw err instanceof Error ? err : new Error("Could not prepare video for sharing.");
     }
   })();
@@ -454,12 +428,13 @@ export function triggerFileDownload(file: File) {
   window.setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
-export function canShareFiles(file: File): boolean {
+export function canShareFiles(files: File | File[]): boolean {
   try {
+    const shareFiles = Array.isArray(files) ? files : [files];
     return (
       typeof navigator !== "undefined" &&
       typeof navigator.canShare === "function" &&
-      navigator.canShare({ files: [file] })
+      navigator.canShare({ files: shareFiles })
     );
   } catch {
     return false;

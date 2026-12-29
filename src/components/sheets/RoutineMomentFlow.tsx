@@ -36,6 +36,7 @@ import { CATALOG_PRODUCTS, EMPTY_PRODUCT } from "@/data/runtimeData";
 import { findAuthorProductJourney } from "@/lib/journeyCompat";
 import { useNavigationStore } from "@/store/useNavigationStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
+import { requestBrandedShare } from "@/lib/brandedShare";
 import type { MomentFormatId, Routine } from "@/types/unmask";
 
 const EMPTY_MEDIA = "";
@@ -426,16 +427,14 @@ export function RoutineMomentFlow({
 
   const handleExternalShare = (platform: string) => {
     const shareUrl = `${window.location.origin}/?moment=${cfg.shareSlug}`;
-    if (platform === "More" && navigator.share) {
-      void navigator.share({
-        title: `${headlineText} on Unmask`,
-        text: noticedText,
-        url: shareUrl,
-      });
-    } else if (navigator.clipboard) {
-      void navigator.clipboard.writeText(shareUrl);
-    }
-    setShareToast(`Ready for ${platform} — Moment link copied`);
+    const shareMedia = coverFrame || media;
+    requestBrandedShare({
+      title: `${headlineText} on Unmask`,
+      text: noticedText,
+      url: shareUrl,
+      media: shareMedia ? [{ url: shareMedia, type: /\.(mp4|webm|mov|m4v)(\?|$)/i.test(shareMedia) ? "video" : "image" }] : [],
+    });
+    setShareToast(`Preparing branded media for ${platform}`);
     window.setTimeout(() => setShareToast(null), 2600);
   };
 

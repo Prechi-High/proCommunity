@@ -61,6 +61,7 @@ import {
   type SearchTagType,
 } from "@/services/communityPostRules";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
+import { hashtagLabel } from "@/lib/tagLabel";
 import {
   PUBLISH_SUCCESS_MESSAGE,
   clearPendingPublish,
@@ -879,7 +880,7 @@ export function AskAndExperienceFlow({
               }}
               className="w-full min-h-[56px] p-3 rounded-[14px] border border-[#E8E7E5] text-left"
             >
-              <p className="text-[12px] font-semibold text-[#690719]">{draft.mode === "question" ? "Question" : "Experience"}</p>
+              <p className="text-[12px] font-semibold text-[#690719]">{hashtagLabel(draft.mode === "question" ? "Question" : "Experience")}</p>
               <p className="text-[14px] line-clamp-2">{plainTextFromBody(draft.body) || "Empty draft"}</p>
             </button>
           ))}
@@ -901,7 +902,7 @@ export function AskAndExperienceFlow({
               }}
               className="w-full min-h-[56px] p-3 rounded-[14px] border border-[#E8E7E5] text-left"
             >
-              <p className="text-[12px] font-semibold text-[#690719]">{draft.type === "question" ? "Question" : "Experience"}</p>
+              <p className="text-[12px] font-semibold text-[#690719]">{hashtagLabel(draft.type === "question" ? "Question" : "Experience")}</p>
               <p className="text-[14px] line-clamp-2">{plainTextFromBody(draft.body) || "Empty draft"}</p>
             </button>
           ))}

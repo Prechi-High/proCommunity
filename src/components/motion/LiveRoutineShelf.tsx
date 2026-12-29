@@ -3,6 +3,7 @@ import { m } from "motion/react";
 import { Flower2, GripVertical, Share2, Sparkles, Sticker } from "lucide-react";
 import { SafeImage } from "@/components/ui/Primitives";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
+import { requestBrandedShare } from "@/lib/brandedShare";
 import type { ShelfItem, ShelfWorldDecor } from "@/types/unmask";
 import { UNMASK_SPRINGS } from "./MotionProvider";
 
@@ -160,9 +161,7 @@ export function LiveRoutineShelf({
   const handleShareShelf = useCallback(() => {
     const blurb = `My Unmask shelf — ${items.length} products I'm actually using.`;
     setShareHint(blurb);
-    if (typeof navigator !== "undefined" && navigator.share) {
-      void navigator.share({ title: "My Unmask Shelf", text: blurb }).catch(() => undefined);
-    }
+    requestBrandedShare({ title: "My Unmask Shelf", text: blurb, url: window.location.href });
   }, [items.length]);
 
   const placeFlower = useCallback(() => {

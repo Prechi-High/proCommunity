@@ -25,6 +25,7 @@ import { createPersonalRoutine, routineErrorMessage, setRoutineState } from "@/s
 import { loadShelf } from "@/services/shelfService";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import type { Product, ShelfItem } from "@/types/unmask";
+import { requestBrandedShare } from "@/lib/brandedShare";
 
 type Tab = "comments" | "updates" | "questions";
 
@@ -266,11 +267,15 @@ export function CircleMomentStage({
           <button
             type="button"
             aria-label="Share"
-            onClick={() => {
-              const url = `${window.location.origin}/circles/${circleId}`;
-              if (navigator.share) void navigator.share({ title: title, url }).catch(() => undefined);
-              else void navigator.clipboard?.writeText(url);
-            }}
+            onClick={() => requestBrandedShare({
+              title: `${title} on Unmask`,
+              text: caption,
+              url: `${window.location.origin}/circles/${circleId}`,
+              media: moment.media.map((item) => ({
+                url: item.url,
+                type: item.media_type.startsWith("video") ? "video" : "image",
+              })),
+            })}
           >
             <Share2 size={26} />
           </button>

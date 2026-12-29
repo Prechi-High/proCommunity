@@ -43,6 +43,7 @@ import {
   type PlanItem,
 } from "@/services/routineSuggestionService";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
+import { requestBrandedShare } from "@/lib/brandedShare";
 import type { Routine, RoutineStep } from "@/types/unmask";
 
 export type DetailTab = "overview" | "progress" | "details";
@@ -627,8 +628,7 @@ export function RoutineDetail(props: Props) {
               className={secondaryButton}
               onClick={() => {
                 const url = `${window.location.origin}/my-routine/routine/${routine.id}`;
-                if (navigator.share) void navigator.share({ title: routine.title, url }).catch(() => undefined);
-                else void navigator.clipboard?.writeText(url);
+                requestBrandedShare({ title: routine.title, text: "Open this routine on Unmask.", url });
                 setSheet(null);
               }}
             >

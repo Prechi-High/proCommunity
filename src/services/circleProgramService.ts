@@ -42,6 +42,16 @@ export type CircleJourneyProgram = {
   created_at: string;
 };
 
+export async function findCircleJourneyContext(journeyId: string): Promise<{ id: string; circleId: string } | null> {
+  const db = client();
+  const byId = await db.from("circle_journeys").select("id, circle_id").eq("id", journeyId).maybeSingle();
+  if (byId.error) throw byId.error;
+  if (byId.data) return { id: String(byId.data.id), circleId: String(byId.data.circle_id) };
+  const byJourney = await db.from("circle_journeys").select("id, circle_id").eq("journey_id", journeyId).limit(1).maybeSingle();
+  if (byJourney.error) throw byJourney.error;
+  return byJourney.data ? { id: String(byJourney.data.id), circleId: String(byJourney.data.circle_id) } : null;
+}
+
 export type CircleRoutineProgram = {
   id: string;
   circle_id: string;

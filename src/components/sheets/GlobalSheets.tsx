@@ -41,6 +41,8 @@ import {
 } from "@/components/motion";
 import { CreateRoutineHost } from "@/pages/RoutinePage";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
+import { BrandedShareSheetHost } from "@/components/sheets/BrandedShareSheet";
+import { requestBrandedShare } from "@/lib/brandedShare";
 import { AnimatePresence, m } from "motion/react";
 import type { BeautyDomain, Product, Routine, ShelfItem } from "@/types/unmask";
 
@@ -1252,14 +1254,15 @@ function StoryViewer() {
               <button
                 type="button"
                 aria-label="Share story"
-                onClick={() => {
-                  if (navigator.share) {
-                    void navigator.share({
-                      title: `${active.name} on Unmask`,
-                      text: active.caption,
-                    });
-                  }
-                }}
+                onClick={() => requestBrandedShare({
+                  title: `${active.name} on Unmask`,
+                  text: active.caption,
+                  url: `${window.location.origin}/moment/${active.id}`,
+                  media: [
+                    { url: active.media, type: active.mediaType },
+                    ...(active.slides ?? []).map((slide) => ({ url: slide, type: "image" as const })),
+                  ].filter((item) => item.url),
+                })}
                 className="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center cursor-pointer"
               >
                 <Share2 size={17} />
@@ -1305,6 +1308,7 @@ export function GlobalSheets() {
       <CreateRoutineHost />
       <JourneyFlowSheets />
       <StoryViewer />
+      <BrandedShareSheetHost />
       <MessagesSheet />
       <CircleComposerSheetHost />
     </>

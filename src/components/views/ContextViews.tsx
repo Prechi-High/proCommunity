@@ -88,11 +88,13 @@ import { CreatorProfileExperience } from "@/pages/ProfilePage";
 import { useModerationStore } from "@/store/useModerationStore";
 import { useNavigationStore } from "@/store/useNavigationStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
+import { navigateToJourney } from "@/lib/circleJourneyNavigation";
 import {
   getTotalCommentsCount,
   useVideoCommentsStore,
 } from "@/store/useVideoCommentsStore";
 import type { ContextView } from "@/types/unmask";
+import { requestBrandedShare } from "@/lib/brandedShare";
 
 function ContextHeader({
   title,
@@ -368,7 +370,7 @@ function ProductDetailView({ id }: { id: string }) {
                     routine={r}
                     onSelect={() =>
                       r.journeyId
-                        ? navigateContext({ type: "journey", id: r.journeyId })
+                        ? void navigateToJourney(r.journeyId, navigateContext)
                         : navigateContext({ type: "creator", id: r.creatorId })
                     }
                   />
@@ -389,7 +391,7 @@ function ProductDetailView({ id }: { id: string }) {
                   <JourneyCard
                     key={j.id}
                     journey={j}
-                    onSelect={() => navigateContext({ type: "journey", id: j.id })}
+                    onSelect={() => void navigateToJourney(j.id, navigateContext)}
                   />
                 ))}
               </div>
@@ -729,7 +731,7 @@ function QuestionDetailView({ id }: { id: string }) {
 
         {/* Attached Journey Card (@myjourneys style, Fix 4: text-[12px]) */}
         <div
-          onClick={() => question.journeyId && navigateContext({ type: "journey", id: question.journeyId })}
+          onClick={() => question.journeyId && void navigateToJourney(question.journeyId, navigateContext)}
           className="rounded-[18px] min-h-[44px] bg-gradient-to-r from-[#2B0911] via-[#350C16] to-[#25070E] border border-[#690719]/40 p-4 text-white space-y-3 cursor-pointer hover:border-[#8C0D24] transition-colors shadow-md"
         >
           <div className="flex items-center justify-between">
@@ -1667,7 +1669,6 @@ function MomentDetailView({ id }: { id: string }) {
   const [experienceOpen, setExperienceOpen] = useState(false);
   const [quickActionsOpen, setQuickActionsOpen] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
-  const [shareCopied, setShareCopied] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const initializedForIdRef = useRef<string | null>(null);
 
@@ -1832,19 +1833,11 @@ function MomentDetailView({ id }: { id: string }) {
 
   const handleShareMoment = () => {
     const url = `${window.location.origin}/moment/${activeMoment.id}`;
-    if (navigator.share) {
-      void navigator
-        .share({
-          title: `${activeMoment.name} on Unmask`,
-          text: activeMoment.caption,
-          url,
-        })
-        .catch(() => {});
-    } else if (navigator.clipboard) {
-      void navigator.clipboard.writeText(url).catch(() => {});
-    }
-    setShareCopied(true);
-    window.setTimeout(() => setShareCopied(false), 1800);
+    const media = [
+      { url: activeMoment.media, type: activeMoment.mediaType },
+      ...(activeMoment.slides ?? []).map((slide) => ({ url: slide, type: "image" as const })),
+    ].filter((item) => item.url);
+    requestBrandedShare({ title: `${activeMoment.name} on Unmask`, text: activeMoment.caption, url, media });
   };
 
   const skinTypeLabel = activeMoment.skinType || "Combination";
@@ -2045,7 +2038,7 @@ function MomentDetailView({ id }: { id: string }) {
 
               <button
                 type="button"
-                onClick={() => linkedJourneyId && navigateContext({ type: "journey", id: linkedJourneyId })}
+                onClick={() => linkedJourneyId && void navigateToJourney(linkedJourneyId, navigateContext)}
                 className="w-full min-h-[38px] px-4 rounded-full bg-gradient-to-r from-[#690719] to-[#8C1129] hover:from-[#7A0B20] hover:to-[#9F1630] text-white text-[12.5px] font-semibold inline-flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
               >
                 <span>{journeyPillLabel}</span>
@@ -2237,7 +2230,7 @@ function MomentDetailView({ id }: { id: string }) {
               >
                 <Share2 size={21} className="text-white" />
                 <span className="text-[11px] font-semibold tabular-nums text-white">
-                  {shareCopied ? "Copied" : "Share"}
+                  Share
                 </span>
               </button>
 
@@ -2341,7 +2334,7 @@ function MomentDetailView({ id }: { id: string }) {
               {linkedJourneyId ? (
                 <button
                   type="button"
-                  onClick={() => navigateContext({ type: "journey", id: linkedJourneyId })}
+                  onClick={() => void navigateToJourney(linkedJourneyId, navigateContext)}
                   className="min-h-[38px] px-2 rounded-full bg-black/55 hover:bg-black/75 text-white border border-white/25 text-[11.5px] font-semibold inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
                 >
                   <TrendingUp size={13} />
@@ -2413,7 +2406,6 @@ function CircleDetailView({ id }: { id: string }) {
   const [roomFilter, setRoomFilter] = useState<"all" | "experiences" | "progress" | "media">("all");
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [shareCopied, setShareCopied] = useState(false);
   const [likedPostIds, setLikedPostIds] = useState<Record<string, boolean>>({});
   const [savedPostIds, setSavedPostIds] = useState<Record<string, boolean>>({});
   const [openCommentsPostId, setOpenCommentsPostId] = useState<string | null>(null);
@@ -2558,18 +2550,12 @@ function CircleDetailView({ id }: { id: string }) {
   ];
 
   const handleShareCircle = () => {
-    if (navigator.share) {
-      void navigator
-        .share({
-          title: circle.name,
-          text: circle.description,
-        })
-        .catch(() => {});
-    } else if (navigator.clipboard) {
-      void navigator.clipboard.writeText(window.location.href).catch(() => {});
-    }
-    setShareCopied(true);
-    window.setTimeout(() => setShareCopied(false), 1800);
+    requestBrandedShare({
+      title: `${circle.name} on Unmask`,
+      text: circle.description,
+      url: `${window.location.origin}/circles/${circle.id}`,
+      media: circle.coverImage ? [{ url: circle.coverImage, type: "image" }] : [],
+    });
   };
 
   const enterRoom = (initialTab: "room" | "routines" | "journeys" | "qa" = "room") => {
@@ -2621,11 +2607,6 @@ function CircleDetailView({ id }: { id: string }) {
             </button>
 
             <div className="relative flex items-center gap-2">
-              {shareCopied ? (
-                <span className="px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-semibold text-white">
-                  Link copied
-                </span>
-              ) : null}
               <button
                 type="button"
                 onClick={handleShareCircle}
@@ -3441,7 +3422,7 @@ function CircleDetailView({ id }: { id: string }) {
                   <button
                     key={j.id}
                     type="button"
-                    onClick={() => navigateContext({ type: "journey", id: j.id })}
+                    onClick={() => void navigateToJourney(j.id, navigateContext)}
                     className="w-full rounded-[18px] bg-[#180E11] border border-white/10 hover:border-white/25 p-3.5 flex items-center gap-3 text-left cursor-pointer transition-colors"
                   >
                     <SafeImage
@@ -3708,7 +3689,7 @@ function RoutineSessionView({ id }: { id: string }) {
             {linkedJourney ? (
               <button
                 type="button"
-                onClick={() => navigateContext({ type: "journey", id: linkedJourney.id })}
+                onClick={() => void navigateToJourney(linkedJourney.id, navigateContext)}
                 className="w-full rounded-[18px] bg-[#1F1014]/90 hover:bg-[#27141A] border border-white/10 p-3.5 space-y-2.5 text-left cursor-pointer transition-colors"
               >
                 <div className="flex items-center justify-between gap-3">

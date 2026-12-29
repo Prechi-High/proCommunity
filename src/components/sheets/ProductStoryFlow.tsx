@@ -43,6 +43,7 @@ import { CATALOG_PRODUCTS, EMPTY_PRODUCT } from "@/data/runtimeData";
 import { findAuthorProductJourney } from "@/lib/journeyCompat";
 import { useNavigationStore } from "@/store/useNavigationStore";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
+import { requestBrandedShare } from "@/lib/brandedShare";
 
 const EMPTY_MEDIA = "";
 
@@ -500,16 +501,14 @@ export function ProductStoryFlow({
 
   const handleExternalShare = (platform: string) => {
     const shareUrl = `${window.location.origin}/?moment=product-story`;
-    if (platform === "More" && navigator.share) {
-      void navigator.share({
-        title: `${selectedProduct.brand} Product Story on Unmask`,
-        text: storyText,
-        url: shareUrl,
-      });
-    } else if (navigator.clipboard) {
-      void navigator.clipboard.writeText(shareUrl);
-    }
-    setShareToast(`Ready for ${platform} — Product Story link copied`);
+    const shareMedia = activePreviewSlide?.src || coverFrame;
+    requestBrandedShare({
+      title: `${selectedProduct.brand} Product Story on Unmask`,
+      text: storyText,
+      url: shareUrl,
+      media: shareMedia ? [{ url: shareMedia, type: "image" }] : [],
+    });
+    setShareToast(`Preparing branded media for ${platform}`);
     window.setTimeout(() => setShareToast(null), 2600);
   };
 
