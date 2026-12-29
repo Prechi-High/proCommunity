@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AtSign, ChevronLeft, ChevronRight, Image as ImageIcon, Layers, Link2, Send, Smile, Tag, Video, X } from "lucide-react";
+import { AtSign, ChevronLeft, ChevronRight, Image as ImageIcon, Layers, Link2, Package, Send, Smile, Tag, TrendingUp, UserRound, Video, X } from "lucide-react";
 import { ContextAttachmentPicker, type Attachments, type AttachmentKind } from "@/components/circles/ContextAttachmentPicker";
 import type { CircleComposerContentType } from "@/types/unmask";
 import { publishCircleContent } from "@/services/circleService";
@@ -52,6 +52,7 @@ function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props
   const [avatar, setAvatar] = useState<string | null>(null);
   const [linkOpen, setLinkOpen] = useState(false);
   const [link, setLink] = useState("");
+  const [linkLabel, setLinkLabel] = useState("");
   const [tagOpen, setTagOpen] = useState(false);
   const [attachOpen, setAttachOpen] = useState(false);
   const [focusKind, setFocusKind] = useState<AttachmentKind | undefined>();
@@ -135,6 +136,7 @@ function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props
       setAdded({});
       setMediaAssets([]);
       setLink("");
+      setLinkLabel("");
       setTaggedUsers([]);
       setCommunityPostId(null);
       setCircleContentId(null);
@@ -231,7 +233,19 @@ function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props
   };
 
   const handlePublish = async () => {
-    const text = [title.trim(), body.trim(), link.trim() ? `Link: ${link.trim()}` : ""].filter(Boolean).join("\n\n");
+    const linkUrl = link.trim();
+    let linkText = linkLabel.trim();
+    if (linkUrl) {
+      try {
+        const parsed = new URL(linkUrl);
+        if (parsed.protocol !== "https:" && parsed.protocol !== "http:") throw new Error();
+      } catch {
+        setErr("Enter a valid http or https link.");
+        return;
+      }
+      if (!linkText) linkText = linkUrl;
+    }
+    const text = [title.trim(), body.trim(), linkUrl ? `[${linkText}](${linkUrl})` : ""].filter(Boolean).join("\n\n");
     if (!text && !mediaAssets.length) return;
     setBusy(true);
     setErr(null);
@@ -302,6 +316,7 @@ function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props
       setCircleContentId(null);
       clearMedia();
       setLink("");
+      setLinkLabel("");
       setPublishNotice("Your post is published.");
       onPublished?.();
       onClose();
@@ -327,7 +342,7 @@ function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props
             aria-live="polite"
             className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-5 text-[15px] font-bold transition-colors ${canPost ? "bg-[#E9165B] text-[#FFF5F7]" : "bg-[#FFF5F7]/15 text-[#FFF5F7]/50"}`}
           >
-            <Send size={18} aria-hidden="true" />
+            <Send size={18} aria-hidden="true" className={busy ? "animate-pulse" : ""} />
             {busy ? "Posting…" : "Post"}
           </button>
         </header>
@@ -382,9 +397,12 @@ function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props
             ) : null}
 
             {linkOpen ? (
-              <div className="mb-3 flex items-center gap-2">
-                <Link2 size={18} className="shrink-0 text-[#4B0719]" />
-                <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="Paste a link" aria-label="Link to include" className="h-11 min-w-0 flex-1 rounded-full border border-[#4B0719]/15 bg-transparent px-4 text-[14px] outline-none placeholder:text-[#270B12]/45" />
+              <div className="mb-3 grid gap-2">
+                <label className="flex items-center gap-2">
+                  <Link2 size={18} className="shrink-0 text-[#4B0719]" />
+                  <input value={link} onChange={(e) => setLink(e.target.value)} type="url" placeholder="Paste a link" aria-label="Link URL" className="h-11 min-w-0 flex-1 rounded-full border border-[#4B0719]/15 bg-transparent px-4 text-[14px] outline-none placeholder:text-[#270B12]/45" />
+                </label>
+                <input value={linkLabel} onChange={(e) => setLinkLabel(e.target.value)} placeholder="Text to show (optional)" aria-label="Link display text" className="h-11 w-full rounded-full border border-[#4B0719]/15 bg-transparent px-4 text-[14px] outline-none placeholder:text-[#270B12]/45" />
               </div>
             ) : null}
 
@@ -431,9 +449,17 @@ function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props
             ) : null}
 
             {mentionMenuOpen ? (
-              <div className="mb-3 flex flex-col gap-2 rounded-2xl border border-[#4B0719]/10 bg-[#FFF5F7] p-2" role="group" aria-label="Choose a tag type">
-                {(["journey", "routine", "product", "user"] as const).map((kind) => (
-                  <button key={kind} type="button" onClick={() => chooseMentionTarget(kind)} className="min-h-11 rounded-xl bg-[#4B0719]/5 px-3 text-left text-[14px] font-semibold capitalize hover:bg-[#4B0719]/10">{kind === "user" ? "User" : kind[0].toUpperCase() + kind.slice(1)}</button>
+              <div className="mb-3 grid grid-cols-2 gap-2 rounded-2xl border border-[#4B0719]/10 bg-[#FFF5F7] p-2" role="group" aria-label="Choose something to tag">
+                {([
+                  ["journey", "Journey", TrendingUp],
+                  ["routine", "Routine", Layers],
+                  ["product", "Product", Package],
+                  ["user", "Person", UserRound],
+                ] as const).map(([kind, label, Icon]) => (
+                  <button key={kind} type="button" onClick={() => chooseMentionTarget(kind)} className="flex min-h-[56px] items-center gap-2 rounded-xl border border-[#4B0719]/10 bg-[#FCECEF] px-3 text-left text-[14px] font-semibold text-[#4B0719] transition-colors hover:bg-[#F7DDE3] active:scale-[0.98]">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/80"><Icon size={16} /></span>
+                    {label}
+                  </button>
                 ))}
               </div>
             ) : null}
@@ -463,7 +489,6 @@ function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props
                 <button type="button" aria-label="Insert emoji" aria-expanded={emojiOpen} onClick={() => { setEmojiOpen((value) => !value); setMentionMenuOpen(false); setUserPickerOpen(false); }} className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#4B0719]/5"><Smile size={21} /></button>
                 <button type="button" aria-label="Tag a journey, routine, product, or user" aria-expanded={mentionMenuOpen} onClick={() => { setMentionMenuOpen((value) => !value); setEmojiOpen(false); setUserPickerOpen(false); }} className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#4B0719]/5"><AtSign size={21} /></button>
                 <button type="button" aria-label="Add link" aria-pressed={linkOpen} onClick={() => setLinkOpen((value) => !value)} className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#4B0719]/5"><Link2 size={20} /></button>
-                <button type="button" aria-label="Attach a journey, routine, or product" aria-expanded={attachOpen} onClick={() => { setAttachOpen((value) => !value); setFocusKind(undefined); }} className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#4B0719]/5"><Layers size={20} /></button>
               </div>
               <span className="shrink-0 text-[13px] tabular-nums text-[#270B12]/55">{body.length}/2,000</span>
             </div>
