@@ -226,7 +226,7 @@ test("Tags render bold, in the accent color, with a thumbnail, and each has a ma
   assert.equal(tagDisplayLabel({ type: "journey", available: true }), "@myjourneys");
   assert.equal(productHandle("Caro White Cream"), "@carowhite");
   const compose = read("src/components/sheets/AskAndExperienceFlow.tsx");
-  assert.match(compose, /PostTagStack/);
+  assert.doesNotMatch(compose, /PostTagStack/);
   assert.match(compose, /What's happening\?/);
   assert.match(compose, /Document how a product behaves over time./);
   assert.match(compose, /Everyone can reply./);
