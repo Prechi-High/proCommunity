@@ -22,7 +22,7 @@ import {
   type CommunityPostRecord,
   type ResolvedTag,
 } from "@/services/communityPostService";
-import { formatPostTimeAgo, postAudienceLabel, usedDurationChip } from "@/services/communityPostRules";
+import { formatPostTimeAgo, postAudienceLabel, sharedSkinChip, usedDurationChip } from "@/services/communityPostRules";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 
 export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
@@ -118,9 +118,10 @@ export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
       </div>
       <div className="min-w-0 flex-1 space-y-3">
         <div className="flex items-center gap-1.5 min-w-0">
-          <p className="min-w-0 flex-1 truncate text-[15px] font-semibold leading-tight text-[#111] dark:text-[#F5F3F2]">
-            {post.authorName}
-          </p>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[15px] font-semibold leading-tight text-[#111] dark:text-[#F5F3F2]">{post.authorName}</p>
+            {post.shareSkinType && post.skinTypeSnapshot ? <p className="mt-0.5 text-[12px] font-medium text-[#8E8E93]">{sharedSkinChip(post.skinTypeSnapshot)}</p> : null}
+          </div>
           <span className="shrink-0 truncate text-[13px] text-[#8E8E93]">
             {post.authorHandle ? `@${post.authorHandle}` : "@member"}
             <span aria-hidden="true"> · </span>
@@ -483,9 +484,8 @@ export function CommunityPostDetail({ id }: { id: string }) {
           <div className="flex items-center gap-3 min-w-0">
             <AuthorAvatar src={post.authorAvatar} name={post.authorName} className="w-11 h-11" />
             <div className="min-w-0">
-              <p className="text-[17px] font-semibold tracking-[-0.01em] text-[#7D1A24] dark:text-[#FFFFFF] truncate">
-                {post.authorName}
-              </p>
+              <p className="text-[17px] font-semibold tracking-[-0.01em] text-[#7D1A24] dark:text-[#FFFFFF] truncate">{post.authorName}</p>
+              {post.shareSkinType && post.skinTypeSnapshot ? <p className="mt-0.5 text-[12px] font-medium text-[#8E8E93]">{sharedSkinChip(post.skinTypeSnapshot)}</p> : null}
               <p className="text-[13px] text-[#8E8E93] truncate">
                 {post.authorHandle ? `@${post.authorHandle}` : "@member"}
                 <span aria-hidden="true"> · </span>

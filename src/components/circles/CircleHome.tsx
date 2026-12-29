@@ -18,7 +18,6 @@ import { ErrorNote, Skeleton, refreshStoreRoutines, secondaryButton } from "@/co
 import * as circleService from "@/services/circleService";
 import { cachedMediaUrl } from "@/lib/mediaCache";
 import { compressMedia } from "@/lib/mediaCompress";
-import { ContextAttachmentPicker, type Attachments } from "@/components/circles/ContextAttachmentPicker";
 import { uploadCircleMedia } from "@/services/circleProgramService";
 import { getPublicProfiles } from "@/services/publicProfiles";
 import { circleOwnerVerified } from "@/services/circleMomentThreadService";
@@ -1183,7 +1182,6 @@ function PostFocus({
   const followedCreators = useUnmaskStore((s) => s.followedCreators);
   const toggleFollowCreator = useUnmaskStore((s) => s.toggleFollowCreator);
   const [replies, setReplies] = useState<LoadedReply[]>([]);
-  const [added, setAdded] = useState<Attachments>({});
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -1326,7 +1324,7 @@ function PostFocus({
     setImagePreview(URL.createObjectURL(ready));
   };
 
-  const hasContent = Boolean(draft.trim() || imageFile || added.journeyId || added.routineId);
+  const hasContent = Boolean(draft.trim() || imageFile);
 
   return (
     <div className="fixed inset-0 z-[80] flex flex-col bg-[#1A0610] text-white">
@@ -1460,13 +1458,10 @@ function PostFocus({
                 const path = await uploadCircleMedia(circleId, imageFile, "image");
                 tokens.push(`[[attach:image:${path}]]`);
               }
-              if (added.journeyId) tokens.push(`[[attach:journey:${added.journeyId}]]`);
-              if (added.routineId) tokens.push(`[[attach:routine:${added.routineId}]]`);
               const body = [draft.trim(), ...tokens].filter(Boolean).join("\n");
               await circleService.addCircleContentReply(post.id, body);
               onReplyCountChange?.(replies.length + 1);
               setDraft("");
-              setAdded({});
               clearImage();
               await load();
             } catch (e) {
@@ -1475,7 +1470,7 @@ function PostFocus({
               setBusy(false);
             }
           }}>
-            {imagePreview || added.journeyId || added.routineId ? (
+            {imagePreview ? (
               <div className="space-y-2">
                 {imagePreview ? (
                   <div className="relative w-fit overflow-hidden rounded-2xl border border-white/10">
@@ -1487,48 +1482,6 @@ function PostFocus({
                       className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/65 text-white"
                     >
                       <X size={13} />
-                    </button>
-                  </div>
-                ) : null}
-                {added.journeyId ? (
-                  <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-2">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10 text-[12px] font-bold">J</span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[13px] font-semibold">
-                        {resolveJourneyCard(null, added.journeyId)?.title ??
-                          userJourneys.find((j) => j.id === added.journeyId)?.title ??
-                          "Journey"}
-                      </span>
-                      <span className="block text-[11px] text-white/60">Journey attached</span>
-                    </span>
-                    <button
-                      type="button"
-                      aria-label="Remove Journey"
-                      onClick={() => setAdded((prev) => ({ ...prev, journeyId: undefined }))}
-                      className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10"
-                    >
-                      <X size={14} />
-                    </button>
-                  </div>
-                ) : null}
-                {added.routineId ? (
-                  <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-2">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10"><Layers size={16} /></span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[13px] font-semibold">
-                        {resolveRoutineCard(added.routineId)?.title ??
-                          userRoutines.find((r) => r.id === added.routineId)?.title ??
-                          "Routine"}
-                      </span>
-                      <span className="block text-[11px] text-white/60">Routine attached</span>
-                    </span>
-                    <button
-                      type="button"
-                      aria-label="Remove Routine"
-                      onClick={() => setAdded((prev) => ({ ...prev, routineId: undefined }))}
-                      className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10"
-                    >
-                      <X size={14} />
                     </button>
                   </div>
                 ) : null}
@@ -1556,7 +1509,6 @@ function PostFocus({
                 {busy ? "…" : "Send"}
               </button>
             </div>
-            <ContextAttachmentPicker value={added} onChange={setAdded} kinds={["journey", "routine"]} />
           </form>
         </div>
       </div>

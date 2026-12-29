@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   Calendar,
   ChevronRight,
@@ -13,7 +13,6 @@ import { SafeImage } from "@/components/ui/Primitives";
 import {
   INLINE_TAG_THUMB_PX,
   TAG_THUMB_PX,
-  feedSkinMetaLabel,
   journeyWeekLabel,
   parseComposeBody,
   productHandle,
@@ -24,6 +23,7 @@ import {
   type TagType,
 } from "@/services/communityPostRules";
 import type { CommunityPostRecord, ResolvedTag } from "@/services/communityPostService";
+import { getCircleIdentity, signedCircleMediaUrl } from "@/services/circleProgramService";
 
 const ACCENT = "text-[#7D1A24] dark:text-[#C4949B]";
 const INLINE_ACCENT = "text-[#7D1A24] dark:text-[#C4949B]";
@@ -84,12 +84,26 @@ export function TagThumb({
   size = TAG_THUMB_PX,
   bracket = false,
 }: {
-  tag: Pick<ResolvedTag, "type" | "available" | "thumbnailUrl" | "label" | "name">;
+  tag: Pick<ResolvedTag, "type" | "targetId" | "available" | "thumbnailUrl" | "label" | "name">;
   size?: number;
   bracket?: boolean;
 }) {
+  const [circleAvatar, setCircleAvatar] = useState<string | null>(null);
   const unavailable = tag.available === false;
-  const showImage = !unavailable && !!tag.thumbnailUrl;
+  useEffect(() => {
+    if (tag.type !== "circle" || unavailable || !tag.targetId) {
+      setCircleAvatar(null);
+      return;
+    }
+    let active = true;
+    void getCircleIdentity(tag.targetId)
+      .then((circle) => signedCircleMediaUrl(circle?.avatar_path || circle?.cover_path))
+      .then((url) => { if (active) setCircleAvatar(url); })
+      .catch(() => { if (active) setCircleAvatar(null); });
+    return () => { active = false; };
+  }, [tag.type, tag.targetId, unavailable]);
+  const imageUrl = tag.type === "circle" ? circleAvatar : tag.thumbnailUrl;
+  const showImage = !unavailable && !!imageUrl;
   const alt = unavailable ? "Unavailable" : tag.name || tag.label || "Attachment";
   const isSmall = size <= INLINE_TAG_THUMB_PX;
   const radius = isSmall ? "rounded-[3px]" : "rounded-[8px]";
@@ -107,7 +121,7 @@ export function TagThumb({
       data-tag-thumb={unavailable ? "unavailable" : showImage ? "image" : "placeholder"}
     >
       {showImage ? (
-        <SafeImage src={tag.thumbnailUrl!} alt={alt} className={imgFit} />
+        <SafeImage src={imageUrl!} alt={alt} className={imgFit} />
       ) : (
         <span role="img" aria-label={alt} className="inline-flex items-center justify-center">
           <TypeIcon type={unavailable ? "unavailable" : tag.type} size={Math.max(10, Math.round(size * 0.56))} />
@@ -178,11 +192,12 @@ export function InlineTag({
 
 export function LinkedText({ value }: { value: string }) {
   const pattern = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g;
+  const source = value.replaceAll("\\[", "[").replaceAll("\\]", "]").replaceAll("\\(", "(").replaceAll("\\)", ")").replaceAll("\\/", "/");
   const parts: ReactNode[] = [];
   let cursor = 0;
   let match: RegExpExecArray | null;
-  while ((match = pattern.exec(value))) {
-    if (match.index > cursor) parts.push(value.slice(cursor, match.index));
+  while ((match = pattern.exec(source))) {
+    if (match.index > cursor) parts.push(source.slice(cursor, match.index));
     let safeHref: string | null = null;
     try {
       const parsed = new URL(match[2]);
@@ -192,12 +207,12 @@ export function LinkedText({ value }: { value: string }) {
     }
     parts.push(
       safeHref
-        ? <a key={`link-${match.index}`} href={safeHref} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{match[1]}</a>
+        ? <a key={`link-${match.index}`} href={safeHref} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#E9165B] underline underline-offset-2 dark:text-[#FF6A99]">{match[1]}</a>
         : match[0],
     );
     cursor = pattern.lastIndex;
   }
-  if (cursor < value.length) parts.push(value.slice(cursor));
+  if (cursor < source.length) parts.push(source.slice(cursor));
   return <>{parts}</>;
 }
 
@@ -321,8 +336,10 @@ export function PostTagStack({
   onTagClick?: (tag: ResolvedTag) => void;
 }) {
   if (!tags.length) return null;
-  const chips = tags.filter((tag) => tag.type === "product" || tag.type === "skin_type" || tag.available === false);
-  const cards = tags.filter((tag) => tag.available !== false && tag.type !== "product" && tag.type !== "skin_type");
+  const visibleTags = tags.filter((tag) => tag.type !== "skin_type");
+  if (!visibleTags.length) return null;
+  const chips = visibleTags.filter((tag) => tag.type === "product" || tag.available === false);
+  const cards = visibleTags.filter((tag) => tag.available !== false && tag.type !== "product");
   const durations = tags.filter((tag) => tag.usageDuration);
 
   return (
@@ -443,37 +460,12 @@ export function PostFeedMetaChips({
   interactive?: boolean;
   onTagClick?: (tag: ResolvedTag) => void;
 }) {
-  const skinTag = post.tags.find((tag) => tag.type === "skin_type" && tag.available !== false);
-  const skinLabel =
-    skinTag != null
-      ? feedSkinMetaLabel(post.type, skinTag.name || skinTag.subtitle)
-      : post.shareSkinType && post.skinTypeSnapshot
-        ? feedSkinMetaLabel(post.type, post.skinTypeSnapshot)
-        : null;
   const durationTag = post.tags.find((tag) => tag.usageDuration);
   const durationLabel = usedDurationChip(durationTag?.usageDuration ?? null);
-  if (!skinLabel && !durationLabel) return null;
+  if (!durationLabel) return null;
 
   return (
     <div className="flex flex-wrap gap-2" onClick={(event) => event.stopPropagation()}>
-      {skinLabel ? (
-        skinTag && interactive && onTagClick ? (
-          <button
-            type="button"
-            onClick={() => onTagClick(skinTag)}
-            aria-label={tagAccessibleLabel(skinTag)}
-            className={`min-h-[36px] px-3 rounded-full border border-[#8E8E93]/[0.16] dark:border-white/[0.08] bg-white dark:bg-[#1C1C1C] inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#111111] dark:text-[#F5F3F2] ${FOCUS}`}
-          >
-            <Droplets size={14} className="text-[#8B1E2B] dark:text-[#C4949B] shrink-0" aria-hidden="true" />
-            {skinLabel}
-          </button>
-        ) : (
-          <span className="min-h-[36px] px-3 rounded-full border border-[#8E8E93]/[0.16] dark:border-white/[0.08] bg-white dark:bg-[#1C1C1C] inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#111111] dark:text-[#F5F3F2]">
-            <Droplets size={14} className="text-[#8B1E2B] dark:text-[#C4949B] shrink-0" aria-hidden="true" />
-            {skinLabel}
-          </span>
-        )
-      ) : null}
       {durationLabel ? (
         <span className="min-h-[36px] px-3 rounded-full bg-[#FAF7F7] dark:bg-[#1C1C1C] inline-flex items-center text-[12px] font-bold text-[#8B1E2B] dark:text-[#C4949B]">
           {durationLabel}

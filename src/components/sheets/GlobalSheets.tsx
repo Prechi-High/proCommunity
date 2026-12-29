@@ -1274,8 +1274,12 @@ function StoryViewer() {
 
 function CircleComposerSheetHost() {
   const open = useUnmaskStore((s) => s.circleComposerOpen);
+  const context = useUnmaskStore((s) => s.circleComposerContext);
   const close = useUnmaskStore((s) => s.closeCircleComposer);
-  return <CircleContentComposerSheet open={open} onClose={close} />;
+  const navigateContext = useUnmaskStore((s) => s.navigateContext);
+  return <CircleContentComposerSheet open={open} onClose={close} onPublished={(postId) => {
+    if (context?.circleId) navigateContext({ type: "circle", id: context.circleId, postId });
+  }} />;
 }
 
 function AskQuestionFromModal() {

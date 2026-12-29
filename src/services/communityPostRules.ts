@@ -191,7 +191,6 @@ export function composeBodyForSave(
     else if (keep.has(segment.index)) out += `{{tag:${keep.get(segment.index)}}}`;
   }
   out = out.replace(/[ \t]{2,}/g, " ").trim();
-  if (shareSkinType) out = `${out} {{tag:${nextIndex}}}`.trim();
   return out;
 }
 

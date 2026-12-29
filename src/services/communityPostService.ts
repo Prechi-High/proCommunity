@@ -209,7 +209,7 @@ export async function saveCommunityPost(input: WritePostInput): Promise<Communit
     p_post_id: input.postId || null,
     p_type: input.type,
     p_body: input.body,
-    p_tags: input.tags.map((tag) => ({
+    p_tags: input.tags.filter((tag) => tag.type !== "skin_type").map((tag) => ({
       type: tag.type,
       target_id: tag.targetId,
       usage_duration: tag.usageDuration ?? null,

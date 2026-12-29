@@ -15,7 +15,7 @@ type MediaDraft = { id: string; file: File; preview: string };
 type Props = {
   open: boolean;
   onClose: () => void;
-  onPublished?: () => void;
+  onPublished?: (contentId?: string) => void;
 };
 
 const MAX_MEDIA_ASSETS = 10;
@@ -64,6 +64,7 @@ function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props
   const [userSearching, setUserSearching] = useState(false);
   const [communityPostId, setCommunityPostId] = useState<string | null>(null);
   const [circleContentId, setCircleContentId] = useState<string | null>(null);
+  const [uploadedMediaIds, setUploadedMediaIds] = useState<Set<string>>(() => new Set());
   const [emojiOpen, setEmojiOpen] = useState(false);
   const photoRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLInputElement>(null);
@@ -140,6 +141,7 @@ function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props
       setTaggedUsers([]);
       setCommunityPostId(null);
       setCircleContentId(null);
+      setUploadedMediaIds(new Set());
       setMentionMenuOpen(false);
       setUserPickerOpen(false);
       setUserQuery("");
@@ -243,7 +245,7 @@ function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props
         setErr("Enter a valid http or https link.");
         return;
       }
-      if (!linkText) linkText = linkUrl;
+      if (!linkText) linkText = "Open link";
     }
     const text = [title.trim(), body.trim(), linkUrl ? `[${linkText}](${linkUrl})` : ""].filter(Boolean).join("\n\n");
     if (!text && !mediaAssets.length) return;
@@ -254,11 +256,28 @@ function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props
       if ((type === "question" || type === "experience") && circle?.visibility === "public" && isUuidId(ctx.circleId)) {
         const tags: TagWriteInput[] = [
           { type: "circle", targetId: ctx.circleId },
-          ...(attached.journeyId ? [{ type: "journey" as const, targetId: attached.journeyId }] : []),
-          ...(attached.routineId ? [{ type: "routine" as const, targetId: attached.routineId }] : []),
           ...(attached.productId ? [{ type: "product" as const, targetId: attached.productId }] : []),
           ...taggedUsers.map((user) => ({ type: "user" as const, targetId: user.id })),
         ];
+        const shareableJourney = attached.journeyId
+          ? journeys.find((journey) => journey.id === attached.journeyId && journey.visibility === "public")
+          : undefined;
+        if (shareableJourney) tags.push({ type: "journey", targetId: shareableJourney.id });
+        if (attached.routineId && supabase) {
+          try {
+            const { data: routine, error: routineError } = await supabase
+              .from("routines")
+              .select("id, visibility")
+              .eq("id", attached.routineId)
+              .maybeSingle();
+            if (!routineError && routine && routine.visibility !== "private") {
+              tags.push({ type: "routine", targetId: attached.routineId });
+            }
+          } catch {
+            // The Circle attachment is still published below; a private or unavailable routine
+            // should not prevent its Home copy from syncing.
+          }
+        }
         try {
           const post = await saveCommunityPost({
             postId: communityPostId,
@@ -293,6 +312,7 @@ function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props
         setCircleContentId(contentId);
       }
       for (const [sortOrder, asset] of mediaAssets.entries()) {
+        if (uploadedMediaIds.has(asset.id)) continue;
         const kind = asset.file.type.startsWith("video/") ? "video" : "image";
         const path = await uploadCircleMedia(ctx.circleId, asset.file, kind);
         const { error: mediaError } = await supabase.from("circle_content_media").insert({
@@ -302,6 +322,7 @@ function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props
           sort_order: sortOrder,
         });
         if (mediaError) throw mediaError;
+        setUploadedMediaIds((current) => new Set(current).add(asset.id));
       }
       if (homeSyncFailed) {
         setErr("Posted to the Circle, but it could not sync to Home. Tap Post again to retry the Home copy.");
@@ -314,11 +335,12 @@ function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props
       setTaggedUsers([]);
       setCommunityPostId(null);
       setCircleContentId(null);
+      setUploadedMediaIds(new Set());
       clearMedia();
       setLink("");
       setLinkLabel("");
       setPublishNotice("Your post is published.");
-      onPublished?.();
+      onPublished?.(contentId);
       onClose();
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Publish failed");
@@ -477,7 +499,7 @@ function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props
               {tagOpen ? (
                 <div className="mt-2 flex gap-2 overflow-x-auto pb-1 no-scrollbar">
                   {TAGS.map((item) => (
-                    <button key={item.id} type="button" aria-pressed={tag === item.id} onClick={() => setTag(item.id)} className={`min-h-10 shrink-0 rounded-full px-3 text-[13px] font-bold ${tag === item.id ? "bg-[#E9165B] text-[#FFF5F7]" : "bg-[#FFF5F7]/10 text-[#FFF5F7]"}`}>{item.label}</button>
+                    <button key={item.id} type="button" aria-pressed={tag === item.id} onClick={() => { setTag(item.id); setTagOpen(false); }} className={`min-h-10 shrink-0 rounded-full px-3 text-[13px] font-bold ${tag === item.id ? "bg-[#E9165B] text-[#FFF5F7]" : "bg-[#FFF5F7]/10 text-[#FFF5F7]"}`}>{item.label}</button>
                   ))}
                 </div>
               ) : null}

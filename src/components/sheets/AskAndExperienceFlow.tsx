@@ -994,7 +994,7 @@ export function AskAndExperienceFlow({
                     : "border-[#E8E7E5] text-[#690719]"
                 }`}
               >
-                {shareSkinType ? sharedSkinChip(profile.skinType) : "Share skin type"}
+                {shareSkinType ? sharedSkinChip(profile.skinType) : "Show skin type under your name"}
               </button>
             ) : null}
 
