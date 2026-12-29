@@ -239,8 +239,12 @@ test("Selected tags insert at the caret and can be removed", () => {
   const compose = read("src/components/sheets/AskAndExperienceFlow.tsx");
   const editor = read("src/components/posts/ComposeBodyEditor.tsx");
   assert.match(compose, /ComposeBodyEditor/);
+  assert.match(compose, /tag\.name \|\| tagDisplayLabel\(tag\)/);
+  assert.doesNotMatch(compose, /PostTagStack/);
+  assert.doesNotMatch(compose, /Days used/);
   assert.match(editor, /data-tag-thumb/);
-  assert.match(editor, /#690719/);
+  assert.match(editor, /aria-hidden="true"/);
+  assert.match(editor, /display:none/);
 });
 
 test("A tag with no image shows the placeholder square", () => {

@@ -21,7 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { ComposeBodyEditor } from "@/components/posts/ComposeBodyEditor";
-import { PostTagStack, TagThumb } from "@/components/posts/TagVisuals";
+import { TagThumb } from "@/components/posts/TagVisuals";
 import { mirrorToCircleContent } from "@/services/circleContentSync";
 import {
   fetchCommunityPost,
@@ -899,7 +899,7 @@ export function AskAndExperienceFlow({
                     className="min-h-[44px] px-2 inline-flex items-center gap-1 rounded-full border border-[#E8E7E5]"
                   >
                     <TagThumb tag={tag} />
-                    <span className="font-bold text-[#690719] dark:text-[#E78796]">{tagDisplayLabel(tag)}</span>
+                    <span className="font-bold text-[#690719] dark:text-[#E78796]">{tag.name || tagDisplayLabel(tag)}</span>
                     <X size={14} />
                   </button>
                 ))}
@@ -920,30 +920,6 @@ export function AskAndExperienceFlow({
               </button>
             ) : null}
 
-            {attached.some((tag) => tag.type === "product") ? (
-              <div className="space-y-2">
-                {attached.map((tag, index) =>
-                  tag.type === "product" ? (
-                    <label key={`dur-${tag.targetId}`} className="flex items-center gap-2 text-[13px]">
-                      <span className="font-semibold text-[#690719]">{tagDisplayLabel(tag)}</span>
-                      <input
-                        value={tag.usageDuration || ""}
-                        onChange={(event) => {
-                          const value = event.target.value;
-                          setAttached((rows) =>
-                            rows.map((row, rowIndex) => (rowIndex === index ? { ...row, usageDuration: value } : row)),
-                          );
-                        }}
-                        placeholder="Days used, e.g. 21 days"
-                        className="flex-1 h-11 px-3 rounded-full bg-[#F4F1F1] dark:bg-[#1B1316] outline-none"
-                      />
-                    </label>
-                  ) : null,
-                )}
-              </div>
-            ) : null}
-
-            {attached.length > 0 ? <PostTagStack tags={attached} /> : null}
 
             {limitMessage && !searchType ? (
               <p className="text-[12.5px] text-[#690719] font-semibold">{limitMessage}</p>
