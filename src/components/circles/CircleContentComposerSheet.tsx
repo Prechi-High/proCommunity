@@ -24,10 +24,17 @@ const TAGS: Array<{ id: string; label: string; type: CircleComposerContentType }
   { id: "tips", label: "#Tips", type: "experience" },
 ];
 
-export function CircleContentComposerSheet({ open, onClose, onPublished }: Props) {
+export function CircleContentComposerSheet(props: Props) {
+  const ctx = useUnmaskStore((s) => s.circleComposerContext);
+  if (!props.open || !ctx) return null;
+  return <CircleContentComposerSheetContent {...props} />;
+}
+
+function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props) {
   const ctx = useUnmaskStore((s) => s.circleComposerContext);
   const journeys = useUnmaskStore((s) => s.journeys);
   const refreshCommunityFeed = useUnmaskStore((s) => s.refreshCommunityFeed);
+  const setPublishNotice = useUnmaskStore((s) => s.setPublishNotice);
   const routines = useUnmaskStore((s) => s.routines);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -43,7 +50,7 @@ export function CircleContentComposerSheet({ open, onClose, onPublished }: Props
   const [avatar, setAvatar] = useState<string | null>(null);
   const [linkOpen, setLinkOpen] = useState(false);
   const [link, setLink] = useState("");
-  const [tagOpen, setTagOpen] = useState(true);
+  const [tagOpen, setTagOpen] = useState(false);
   const [attachOpen, setAttachOpen] = useState(false);
   const [focusKind, setFocusKind] = useState<AttachmentKind | undefined>();
   const [mentionMenuOpen, setMentionMenuOpen] = useState(false);
@@ -60,6 +67,18 @@ export function CircleContentComposerSheet({ open, onClose, onPublished }: Props
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const userSearchVersion = useRef(0);
   const lastComposerCircleId = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const previousBodyOverflow = document.body.style.overflow;
+    const previousDocumentOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousBodyOverflow;
+      document.documentElement.style.overflow = previousDocumentOverflow;
+    };
+  }, [open]);
 
   const type = useMemo(() => TAGS.find((item) => item.id === tag)?.type ?? ctx?.contentType ?? "experience", [tag, ctx]);
   const attached: Attachments = {
@@ -124,11 +143,16 @@ export function CircleContentComposerSheet({ open, onClose, onPublished }: Props
       setEmojiOpen(false);
       setAttachOpen(false);
       setFocusKind(undefined);
-      setTagOpen(true);
+      setTagOpen(false);
       userSearchVersion.current += 1;
     }
     lastComposerCircleId.current = circleId;
   }, [ctx?.circleId, mediaPreview]);
+
+  useEffect(() => {
+    if (!mediaPreview) return;
+    return () => URL.revokeObjectURL(mediaPreview);
+  }, [mediaPreview]);
 
   if (!open || !ctx) return null;
 
@@ -144,7 +168,6 @@ export function CircleContentComposerSheet({ open, onClose, onPublished }: Props
   const clearMedia = () => {
     setMediaName(null);
     setMediaFile(null);
-    if (mediaPreview) URL.revokeObjectURL(mediaPreview);
     setMediaPreview(null);
   };
 
@@ -268,6 +291,7 @@ export function CircleContentComposerSheet({ open, onClose, onPublished }: Props
       setCircleContentId(null);
       clearMedia();
       setLink("");
+      setPublishNotice("Your post is published.");
       onPublished?.();
       onClose();
     } catch (e) {
@@ -289,6 +313,7 @@ export function CircleContentComposerSheet({ open, onClose, onPublished }: Props
             onClick={() => void handlePublish()}
             disabled={busy || !canPost || circleLoading}
             aria-label="Post to Circle"
+            aria-live="polite"
             className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-5 text-[15px] font-bold transition-colors ${canPost ? "bg-[#E9165B] text-[#FFF5F7]" : "bg-[#FFF5F7]/15 text-[#FFF5F7]/50"}`}
           >
             <Send size={18} aria-hidden="true" />
@@ -329,9 +354,13 @@ export function CircleContentComposerSheet({ open, onClose, onPublished }: Props
             </div>
 
             {mediaPreview ? (
-              <div className="relative mb-3 overflow-hidden rounded-2xl">
-                {mediaFile?.type.startsWith("video/") ? <video src={mediaPreview} className="max-h-[220px] w-full object-cover" muted playsInline /> : <img src={mediaPreview} alt="Selected upload preview" className="max-h-[220px] w-full object-cover" />}
-                <button type="button" aria-label="Remove media" onClick={clearMedia} className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-[#4B0719]/85 text-[#FFF5F7]"><X size={16} /></button>
+              <div className="relative mb-3 aspect-video w-full overflow-hidden rounded-2xl bg-[#270B12]">
+                {mediaFile?.type.startsWith("video/") ? (
+                  <video src={mediaPreview} className="h-full w-full object-contain" controls playsInline preload="metadata" aria-label="Selected video preview" />
+                ) : (
+                  <img src={mediaPreview} alt="Selected upload preview" className="h-full w-full object-contain" />
+                )}
+                <button type="button" aria-label="Remove media" onClick={clearMedia} className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-full bg-[#4B0719]/85 text-[#FFF5F7]"><X size={16} /></button>
               </div>
             ) : null}
 
@@ -351,8 +380,14 @@ export function CircleContentComposerSheet({ open, onClose, onPublished }: Props
             ) : null}
 
             {attachOpen ? (
-              <div className="mb-3 rounded-2xl bg-[#4B0719] p-3 text-[#FFF5F7]">
-                <ContextAttachmentPicker value={added} onChange={setAdded} focusKind={focusKind} />
+              <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/45 p-4" onClick={() => setAttachOpen(false)}>
+                <section role="dialog" aria-modal="true" aria-label="Attach a reference" onClick={(event) => event.stopPropagation()} className="max-h-[75dvh] w-full max-w-sm overflow-y-auto rounded-2xl bg-[#4B0719] p-4 text-[#FFF5F7] shadow-xl">
+                  <div className="mb-3 flex items-center justify-between gap-3">
+                    <h2 className="text-[16px] font-bold">Attach to post</h2>
+                    <button type="button" aria-label="Close attachments" onClick={() => setAttachOpen(false)} className="flex size-11 items-center justify-center rounded-full bg-white/10"><X size={18} /></button>
+                  </div>
+                  <ContextAttachmentPicker value={added} onChange={setAdded} focusKind={focusKind} />
+                </section>
               </div>
             ) : null}
             {userPickerOpen ? (
@@ -363,7 +398,7 @@ export function CircleContentComposerSheet({ open, onClose, onPublished }: Props
                   {userSearching ? <p className="px-3 py-2 text-[13px] text-[#270B12]/60">Searching…</p> : null}
                   {!userSearching && userQuery.trim().length >= 2 && userHits.length === 0 ? <p className="px-3 py-2 text-[13px] text-[#270B12]/60">No users found.</p> : null}
                   {userHits.map((hit) => (
-                    <button key={hit.id} type="button" onClick={() => { const handle = (hit.handle || hit.name).replace(/^@/, ""); insertTextAtCaret(`@${handle}`); setTaggedUsers((current) => current.some((user) => user.id === hit.id) ? current : [...current, hit]); setUserPickerOpen(false); }} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left hover:bg-[#4B0719]/5">
+                    <button key={hit.id} type="button" onClick={() => { setTaggedUsers((current) => current.some((user) => user.id === hit.id) ? current : [...current, hit]); setUserPickerOpen(false); }} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left hover:bg-[#4B0719]/5">
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#4B0719] text-[12px] font-bold text-[#FFF5F7]">{hit.name.charAt(0).toUpperCase()}</span>
                       <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{hit.name}</span>
                       <span className="truncate text-[12px] text-[#270B12]/55">{hit.handle ? `@${hit.handle.replace(/^@/, "")}` : "Mention"}</span>
@@ -379,7 +414,7 @@ export function CircleContentComposerSheet({ open, onClose, onPublished }: Props
             ) : null}
 
             {mentionMenuOpen ? (
-              <div className="mb-3 grid grid-cols-2 gap-2 rounded-2xl border border-[#4B0719]/10 bg-[#FFF5F7] p-2" role="group" aria-label="Choose a tag type">
+              <div className="mb-3 flex flex-col gap-2 rounded-2xl border border-[#4B0719]/10 bg-[#FFF5F7] p-2" role="group" aria-label="Choose a tag type">
                 {(["journey", "routine", "product", "user"] as const).map((kind) => (
                   <button key={kind} type="button" onClick={() => chooseMentionTarget(kind)} className="min-h-11 rounded-xl bg-[#4B0719]/5 px-3 text-left text-[14px] font-semibold capitalize hover:bg-[#4B0719]/10">{kind === "user" ? "User" : kind[0].toUpperCase() + kind.slice(1)}</button>
                 ))}
@@ -419,8 +454,8 @@ export function CircleContentComposerSheet({ open, onClose, onPublished }: Props
           </div>
         </main>
 
-        <input ref={photoRef} type="file" accept="image/*" className="hidden" onChange={(e) => void onPick(e.target.files?.[0])} />
-        <input ref={videoRef} type="file" accept="video/*" className="hidden" onChange={(e) => void onPick(e.target.files?.[0])} />
+        <input ref={photoRef} type="file" accept="image/*" className="hidden" onChange={(event) => { void onPick(event.target.files?.[0]); event.target.value = ""; }} />
+        <input ref={videoRef} type="file" accept="video/*" className="hidden" onChange={(event) => { void onPick(event.target.files?.[0]); event.target.value = ""; }} />
       </div>
     </div>
   );

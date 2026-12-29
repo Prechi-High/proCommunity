@@ -105,113 +105,113 @@ export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
 
   return (
     <article
-      className="rounded-[12px] border border-black/[0.07] dark:border-white/[0.08] bg-white dark:bg-[#1C1C1C] shadow-[0_4px_16px_rgba(0,0,0,0.06)] dark:shadow-none p-4 space-y-3 cursor-pointer relative transition-colors"
+      className="flex cursor-pointer gap-3 rounded-[12px] border border-black/[0.07] dark:border-white/[0.08] bg-white dark:bg-[#1C1C1C] shadow-[0_4px_16px_rgba(0,0,0,0.06)] dark:shadow-none p-4 text-[#111] dark:text-[#F5F3F2] transition-colors"
       data-feed-card="true"
       onClick={() => navigateContext({ type: "post", id: post.id })}
     >
-      {/* 1. Compact label pill + overflow menu aligned on one tight row */}
-      <div className="flex items-center justify-between -mt-1 -mr-2">
-        <span className="inline-flex h-[22px] items-center rounded-full bg-[#8B1E2B]/[0.08] dark:bg-[#C4949B]/[0.14] px-2.5 text-[11px] font-semibold tracking-[0.01em] text-[#7D1A24] dark:text-[#C4949B]">
-          {post.type === "question" ? "Question" : "Experience"}
-        </span>
-
-        <div ref={menuRef} className="relative" onClick={(e) => e.stopPropagation()}>
-          <button
-            type="button"
-            aria-label="More options"
-            aria-expanded={menuOpen}
-            className="w-11 h-11 -my-2.5 rounded-full flex items-center justify-center text-[#8E8E93] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] hover:text-[#7D1A24] dark:hover:text-[#F5F3F2] cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B]"
-            onClick={() => setMenuOpen((prev) => !prev)}
-          >
-            <MoreHorizontal size={18} strokeWidth={1.9} />
-          </button>
-
-          {menuOpen ? (
-            <div
-              role="menu"
-              aria-label="Post actions"
-              className="absolute right-1 top-[calc(100%+4px)] z-30 w-48 rounded-[16px] bg-white dark:bg-[#1C1C1C] border border-black/[0.08] dark:border-white/[0.1] shadow-[0_12px_32px_rgba(0,0,0,0.14)] py-1.5 text-[14px]"
-            >
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  const next = !saved;
-                  setSaved(next);
-                  setMenuOpen(false);
-                  showNotice(next ? "Saved to your profile" : "Removed from saved");
-                }}
-                className="w-full min-h-[42px] px-4 text-left flex items-center gap-2.5 text-[#7D1A24] dark:text-[#FFFFFF] hover:bg-[#FAF7F7] dark:hover:bg-white/[0.06] cursor-pointer"
-              >
-                <Bookmark size={16} strokeWidth={1.8} className={saved ? "fill-[#8B1E2B] text-[#8B1E2B]" : ""} />
-                <span>{saved ? "Saved" : "Save"}</span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  const shareUrl = `${window.location.origin}/post/${post.id}`;
-                  void navigator.clipboard?.writeText(shareUrl).catch(() => undefined);
-                  setMenuOpen(false);
-                  showNotice("Link copied");
-                }}
-                className="w-full min-h-[42px] px-4 text-left flex items-center gap-2.5 text-[#7D1A24] dark:text-[#FFFFFF] hover:bg-[#FAF7F7] dark:hover:bg-white/[0.06] cursor-pointer"
-              >
-                <Share2 size={16} strokeWidth={1.8} />
-                <span>Copy link</span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false);
-                  showNotice("Reported for review");
-                }}
-                className="w-full min-h-[42px] px-4 text-left flex items-center gap-2.5 text-[#8B1E2B] dark:text-[#C4949B] hover:bg-[#FAF7F7] dark:hover:bg-white/[0.06] cursor-pointer"
-              >
-                <Flag size={16} strokeWidth={1.8} />
-                <span>Report</span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setHidden(true);
-                  setMenuOpen(false);
-                }}
-                className="w-full min-h-[42px] px-4 text-left flex items-center gap-2.5 text-[#8E8E93] hover:bg-[#FAF7F7] dark:hover:bg-white/[0.06] cursor-pointer"
-              >
-                <EyeOff size={16} strokeWidth={1.8} />
-                <span>Hide post</span>
-              </button>
-            </div>
-          ) : null}
-        </div>
-      </div>
-
-      {/* 2. Author Row */}
-      <div className="flex items-center gap-3 min-w-0">
+      <div className="shrink-0 pt-0.5">
         <AuthorAvatar
           src={post.authorAvatar}
           name={post.authorName}
-          className="w-11 h-11"
+          className="h-10 w-10"
         />
-        <div className="min-w-0 flex-1">
-          <p className="text-[16px] font-semibold tracking-[-0.01em] leading-snug truncate text-[#7D1A24] dark:text-[#FFFFFF]">
+      </div>
+      <div className="min-w-0 flex-1 space-y-3">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <p className="min-w-0 flex-1 truncate text-[15px] font-semibold leading-tight text-[#111] dark:text-[#F5F3F2]">
             {post.authorName}
           </p>
-          <p className="text-[12.5px] leading-snug text-[#8E8E93] truncate">
+          <span className="shrink-0 truncate text-[13px] text-[#8E8E93]">
             {post.authorHandle ? `@${post.authorHandle}` : "@member"}
             <span aria-hidden="true"> · </span>
             {formatPostTimeAgo(post.publishedAt || post.createdAt)}
-            <span aria-hidden="true"> · </span>
-            {postAudienceLabel()}
-          </p>
+          </span>
+
+          <div ref={menuRef} className="relative shrink-0" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              aria-label="More options"
+              aria-expanded={menuOpen}
+              className="flex h-10 w-10 items-center justify-center rounded-full text-[#8E8E93] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] hover:text-[#7D1A24] dark:hover:text-[#F5F3F2] cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B]"
+              onClick={() => setMenuOpen((prev) => !prev)}
+            >
+              <MoreHorizontal size={18} strokeWidth={1.9} />
+            </button>
+
+            {menuOpen ? (
+              <div
+                role="menu"
+                aria-label="Post actions"
+                className="absolute right-1 top-[calc(100%+4px)] z-30 w-48 rounded-[16px] bg-white dark:bg-[#1C1C1C] border border-black/[0.08] dark:border-white/[0.1] shadow-[0_12px_32px_rgba(0,0,0,0.14)] py-1.5 text-[14px]"
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    const next = !saved;
+                    setSaved(next);
+                    setMenuOpen(false);
+                    showNotice(next ? "Saved to your profile" : "Removed from saved");
+                  }}
+                  className="w-full min-h-[42px] px-4 text-left flex items-center gap-2.5 text-[#7D1A24] dark:text-[#FFFFFF] hover:bg-[#FAF7F7] dark:hover:bg-white/[0.06] cursor-pointer"
+                >
+                  <Bookmark size={16} strokeWidth={1.8} className={saved ? "fill-[#8B1E2B] text-[#8B1E2B]" : ""} />
+                  <span>{saved ? "Saved" : "Save"}</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    const shareUrl = `${window.location.origin}/post/${post.id}`;
+                    void navigator.clipboard?.writeText(shareUrl).catch(() => undefined);
+                    setMenuOpen(false);
+                    showNotice("Link copied");
+                  }}
+                  className="w-full min-h-[42px] px-4 text-left flex items-center gap-2.5 text-[#7D1A24] dark:text-[#FFFFFF] hover:bg-[#FAF7F7] dark:hover:bg-white/[0.06] cursor-pointer"
+                >
+                  <Share2 size={16} strokeWidth={1.8} />
+                  <span>Copy link</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    showNotice("Reported for review");
+                  }}
+                  className="w-full min-h-[42px] px-4 text-left flex items-center gap-2.5 text-[#8B1E2B] dark:text-[#C4949B] hover:bg-[#FAF7F7] dark:hover:bg-white/[0.06] cursor-pointer"
+                >
+                  <Flag size={16} strokeWidth={1.8} />
+                  <span>Report</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setHidden(true);
+                    setMenuOpen(false);
+                  }}
+                  className="w-full min-h-[42px] px-4 text-left flex items-center gap-2.5 text-[#8E8E93] hover:bg-[#FAF7F7] dark:hover:bg-white/[0.06] cursor-pointer"
+                >
+                  <EyeOff size={16} strokeWidth={1.8} />
+                  <span>Hide post</span>
+                </button>
+              </div>
+            ) : null}
+          </div>
         </div>
-      </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="inline-flex items-center rounded-full bg-[#FF4FA0] px-2.5 py-0.5 text-[11px] font-semibold text-white">
+            {post.type === "question" ? "Question" : "Experience"}
+          </span>
+          <span className="inline-flex items-center rounded-full bg-[#8B1E2B]/[0.08] dark:bg-[#C4949B]/[0.14] px-2.5 py-0.5 text-[11px] font-semibold text-[#7D1A24] dark:text-[#C4949B]">
+            {postAudienceLabel()}
+          </span>
+        </div>
 
       {/* 3. Body Text (max 4 lines with rose More... link) */}
-      <div className="space-y-1">
+      <div className="mt-1.5 space-y-1 text-[15px] leading-relaxed">
         <PostBodyText
           body={post.body}
           tags={post.tags}
@@ -249,64 +249,41 @@ export function CommunityFeedCard({ post }: { post: CommunityPostRecord }) {
         </p>
       ) : null}
 
-      {/* 6. Action Row: 3 calm pill buttons (like, comment, share right) */}
       <div
-        className="pt-1 flex items-center justify-between gap-2"
+        className="mt-3 flex items-center gap-5 text-[#6B575A] dark:text-[#A8A1A2]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            aria-label={`Like, ${likeCount}`}
-            aria-pressed={liked}
-            onClick={handleLike}
-            className="min-h-[44px] -my-1 inline-flex items-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B] rounded-full"
-          >
-            <span
-              className={`h-9 px-3.5 rounded-full inline-flex items-center gap-1.5 text-[13px] font-semibold tabular-nums transition-colors ${
-                liked
-                  ? "bg-[#8B1E2B]/[0.1] dark:bg-[#C4949B]/[0.16] text-[#8B1E2B] dark:text-[#C4949B]"
-                  : "bg-[#F3EFEF] dark:bg-[#262628] text-[#7D1A24] dark:text-[#FFFFFF] hover:bg-[#EAE4E4] dark:hover:bg-[#303033]"
-              }`}
-            >
-              <Heart
-                size={15.5}
-                strokeWidth={1.85}
-                className={liked ? "fill-[#8B1E2B] text-[#8B1E2B] dark:fill-[#C4949B] dark:text-[#C4949B]" : "text-[#8E8E93]"}
-                aria-hidden="true"
-              />
-              <span>{likeCount}</span>
-            </span>
-          </button>
+        <button
+          type="button"
+          aria-label={`Like, ${likeCount}`}
+          aria-pressed={liked}
+          onClick={handleLike}
+          className={`flex min-h-11 items-center gap-1 text-[13px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B] rounded-full ${liked ? "text-[#8B1E2B] dark:text-[#FF4FA0]" : ""}`}
+        >
+          <Heart size={20} fill={liked ? "currentColor" : "none"} aria-hidden="true" />
+          {likeCount || ""}
+        </button>
 
-          <button
-            type="button"
-            aria-label={`Comment, ${post.answerCount}`}
-            onClick={() => navigateContext({ type: "post", id: post.id })}
-            className="min-h-[44px] -my-1 inline-flex items-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B] rounded-full"
-          >
-            <span className="h-9 px-3.5 rounded-full bg-[#F3EFEF] dark:bg-[#262628] hover:bg-[#EAE4E4] dark:hover:bg-[#303033] inline-flex items-center gap-1.5 text-[13px] font-semibold tabular-nums text-[#7D1A24] dark:text-[#FFFFFF] transition-colors">
-              <MessageSquare size={15.5} strokeWidth={1.85} className="text-[#8E8E93]" aria-hidden="true" />
-              <span>{post.answerCount}</span>
-            </span>
-          </button>
-        </div>
+        <button
+          type="button"
+          aria-label={`Comment, ${post.answerCount}`}
+          onClick={() => navigateContext({ type: "post", id: post.id })}
+          className="flex min-h-11 items-center gap-1 text-[13px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B] rounded-full"
+        >
+          <MessageSquare size={20} aria-hidden="true" />
+          {post.answerCount || ""}
+        </button>
 
         <button
           type="button"
           aria-label={`Share, ${shareCount}`}
           onClick={handleShare}
-          className="min-h-[44px] -my-1 inline-flex items-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B] rounded-full"
+          className="ml-auto flex min-h-11 items-center gap-1 text-[13px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B1E2B] rounded-full"
         >
-          <span className="h-9 px-3.5 rounded-full bg-[#F3EFEF] dark:bg-[#262628] hover:bg-[#EAE4E4] dark:hover:bg-[#303033] inline-flex items-center gap-1.5 text-[13px] font-semibold tabular-nums text-[#7D1A24] dark:text-[#FFFFFF] transition-colors">
-            {copied ? (
-              <Check size={15.5} strokeWidth={2.2} className="text-[#8B1E2B] dark:text-[#C4949B]" aria-hidden="true" />
-            ) : (
-              <Share2 size={15.5} strokeWidth={1.85} className="text-[#8E8E93]" aria-hidden="true" />
-            )}
-            <span>{shareCount}</span>
-          </span>
+          {copied ? <Check size={20} aria-hidden="true" /> : <Share2 size={20} aria-hidden="true" />}
+          {shareCount || ""}
         </button>
+      </div>
       </div>
     </article>
   );
