@@ -201,7 +201,7 @@ export function PostBodyText({
         ? segments.map((segment, index) => {
             if (segment.kind === "text") return <span key={`t-${index}`}>{segment.value}</span>;
             const tag = tags[segment.index];
-            if (!tag) return null;
+            if (!tag || tag.type === "journey" || tag.type === "routine") return null;
             return (
               <InlineTag
                 key={`g-${index}`}
@@ -214,7 +214,7 @@ export function PostBodyText({
         : body}
       {!hasTokens
         ? tags
-            .filter((tag) => tag.type !== "skin_type")
+            .filter((tag) => tag.type !== "skin_type" && tag.type !== "journey" && tag.type !== "routine")
             .map((tag) => (
               <span key={`${tag.type}-${tag.targetId}`}>
                 {" "}
