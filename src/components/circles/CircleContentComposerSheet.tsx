@@ -10,11 +10,15 @@ import { useUnmaskStore } from "@/store/useUnmaskStore";
 import { saveCommunityPost, searchTagTargets, type TagSearchHit, type TagWriteInput } from "@/services/communityPostService";
 import { isUuidId } from "@/lib/circleCompat";
 
+type MediaDraft = { id: string; file: File; preview: string };
+
 type Props = {
   open: boolean;
   onClose: () => void;
   onPublished?: () => void;
 };
+
+const MAX_MEDIA_ASSETS = 10;
 
 const TAGS: Array<{ id: string; label: string; type: CircleComposerContentType }> = [
   { id: "question", label: "#Question", type: "question" },
@@ -42,9 +46,7 @@ function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [added, setAdded] = useState<Attachments>({});
-  const [mediaName, setMediaName] = useState<string | null>(null);
-  const [mediaPreview, setMediaPreview] = useState<string | null>(null);
-  const [mediaFile, setMediaFile] = useState<File | null>(null);
+  const [mediaAssets, setMediaAssets] = useState<MediaDraft[]>([]);
   const [circle, setCircle] = useState<CircleIdentity | null>(null);
   const [circleLoading, setCircleLoading] = useState(false);
   const [avatar, setAvatar] = useState<string | null>(null);
@@ -64,6 +66,7 @@ function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props
   const [emojiOpen, setEmojiOpen] = useState(false);
   const photoRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLInputElement>(null);
+  const mediaAssetsRef = useRef<MediaDraft[]>([]);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const userSearchVersion = useRef(0);
   const lastComposerCircleId = useRef<string | null>(null);
@@ -87,7 +90,7 @@ function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props
     productId: ctx?.productId,
     ...added,
   };
-  const canPost = Boolean(title.trim() || body.trim() || mediaName);
+  const canPost = Boolean(title.trim() || body.trim() || mediaAssets.length);
   const selectedTag = TAGS.find((item) => item.id === tag);
 
   useEffect(() => {
@@ -124,14 +127,13 @@ function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props
     const circleId = ctx?.circleId;
     if (!circleId) return;
     if (lastComposerCircleId.current && lastComposerCircleId.current !== circleId) {
-      if (mediaPreview) URL.revokeObjectURL(mediaPreview);
+      mediaAssetsRef.current.forEach((asset) => URL.revokeObjectURL(asset.preview));
+      mediaAssetsRef.current = [];
       setTitle("");
       setBody("");
       setTag(null);
       setAdded({});
-      setMediaName(null);
-      setMediaFile(null);
-      setMediaPreview(null);
+      setMediaAssets([]);
       setLink("");
       setTaggedUsers([]);
       setCommunityPostId(null);
@@ -147,29 +149,38 @@ function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props
       userSearchVersion.current += 1;
     }
     lastComposerCircleId.current = circleId;
-  }, [ctx?.circleId, mediaPreview]);
+  }, [ctx?.circleId]);
 
   useEffect(() => {
-    if (!mediaPreview) return;
-    return () => URL.revokeObjectURL(mediaPreview);
-  }, [mediaPreview]);
+    const nextIds = new Set(mediaAssets.map((asset) => asset.id));
+    for (const previous of mediaAssetsRef.current) {
+      if (!nextIds.has(previous.id)) URL.revokeObjectURL(previous.preview);
+    }
+    mediaAssetsRef.current = mediaAssets;
+  }, [mediaAssets]);
+
+  useEffect(() => () => {
+    mediaAssetsRef.current.forEach((asset) => URL.revokeObjectURL(asset.preview));
+  }, []);
 
   if (!open || !ctx) return null;
 
-  const onPick = async (file: File | undefined) => {
-    if (!file) return;
-    const compressed = await compressMedia(file).catch(() => null);
-    const ready = compressed?.file ?? file;
-    setMediaName(ready.name);
-    setMediaFile(ready);
-    setMediaPreview(URL.createObjectURL(ready));
+  const onPick = async (files: FileList | null) => {
+    if (!files?.length) return;
+    const incoming = Array.from(files);
+    const remaining = Math.max(0, MAX_MEDIA_ASSETS - mediaAssets.length);
+    const selected = incoming.slice(0, remaining);
+    const readyAssets = await Promise.all(selected.map(async (file) => {
+      const compressed = file.type.startsWith("image/") ? await compressMedia(file).catch(() => null) : null;
+      const ready = compressed?.file ?? file;
+      return { id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, file: ready, preview: URL.createObjectURL(ready) };
+    }));
+    setMediaAssets((current) => [...current, ...readyAssets]);
+    if (incoming.length > remaining) setErr(`You can add up to ${MAX_MEDIA_ASSETS} media files per post.`);
   };
 
-  const clearMedia = () => {
-    setMediaName(null);
-    setMediaFile(null);
-    setMediaPreview(null);
-  };
+  const removeMedia = (id: string) => setMediaAssets((current) => current.filter((asset) => asset.id !== id));
+  const clearMedia = () => setMediaAssets([]);
 
   const searchUsers = (value: string) => {
     setUserQuery(value);
@@ -221,7 +232,7 @@ function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props
 
   const handlePublish = async () => {
     const text = [title.trim(), body.trim(), link.trim() ? `Link: ${link.trim()}` : ""].filter(Boolean).join("\n\n");
-    if (!text && !mediaName) return;
+    if (!text && !mediaAssets.length) return;
     setBusy(true);
     setErr(null);
     let homeSyncFailed = false;
@@ -238,7 +249,7 @@ function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props
           const post = await saveCommunityPost({
             postId: communityPostId,
             type,
-            body: text || mediaName || "",
+            body: text || mediaAssets.map((asset) => asset.file.name).join(", ") || "",
             tags,
             publish: true,
           });
@@ -258,7 +269,7 @@ function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props
         contentId = await publishCircleContent({
           circleId: ctx.circleId,
           type,
-          body: text || mediaName || "",
+          body: text || mediaAssets.map((asset) => asset.file.name).join(", ") || "",
           activityId: ctx.activityId,
           visibility: circle?.visibility === "public" ? "circle_plus_unmask" : "circle_only",
           journeyId: attached.journeyId,
@@ -267,14 +278,14 @@ function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props
         });
         setCircleContentId(contentId);
       }
-      if (mediaFile) {
-        const kind = mediaFile.type.startsWith("video/") ? "video" : "image";
-        const path = await uploadCircleMedia(ctx.circleId, mediaFile, kind);
+      for (const [sortOrder, asset] of mediaAssets.entries()) {
+        const kind = asset.file.type.startsWith("video/") ? "video" : "image";
+        const path = await uploadCircleMedia(ctx.circleId, asset.file, kind);
         const { error: mediaError } = await supabase.from("circle_content_media").insert({
           content_id: contentId,
           storage_path: path,
           media_type: kind,
-          sort_order: 0,
+          sort_order: sortOrder,
         });
         if (mediaError) throw mediaError;
       }
@@ -341,7 +352,7 @@ function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props
               aria-label="Post title, optional"
               className="mt-5 h-10 w-full border-b border-[#4B0719]/10 bg-transparent text-[15px] font-semibold outline-none placeholder:font-normal placeholder:text-[#270B12]/45"
             />
-            <div className="relative flex min-h-[190px] flex-1 flex-col pt-3">
+            <div className="relative flex h-[190px] min-h-[150px] shrink-0 flex-col pt-3">
               <textarea
                 ref={bodyRef}
                 value={body}
@@ -349,18 +360,24 @@ function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props
                 placeholder="What's on your mind?"
                 aria-label="Post text"
                 rows={5}
-                className="min-h-[170px] w-full flex-1 resize-none bg-transparent text-[19px] leading-relaxed outline-none placeholder:text-[#270B12]/45"
+                className="h-full min-h-0 w-full flex-1 resize-none bg-transparent text-[19px] leading-relaxed outline-none placeholder:text-[#270B12]/45"
               />
             </div>
 
-            {mediaPreview ? (
-              <div className="relative mb-3 aspect-video w-full overflow-hidden rounded-2xl bg-[#270B12]">
-                {mediaFile?.type.startsWith("video/") ? (
-                  <video src={mediaPreview} className="h-full w-full object-contain" controls playsInline preload="metadata" aria-label="Selected video preview" />
-                ) : (
-                  <img src={mediaPreview} alt="Selected upload preview" className="h-full w-full object-contain" />
-                )}
-                <button type="button" aria-label="Remove media" onClick={clearMedia} className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-full bg-[#4B0719]/85 text-[#FFF5F7]"><X size={16} /></button>
+            {mediaAssets.length ? (
+              <div className="mb-3 grid shrink-0 grid-cols-2 gap-2" aria-label={`${mediaAssets.length} attached media files`}>
+                {mediaAssets.slice(0, 4).map((asset, index) => {
+                  const remaining = mediaAssets.length - 4;
+                  const showMore = index === 3 && remaining > 0;
+                  const isVideo = asset.file.type.startsWith("video/");
+                  return (
+                    <div key={asset.id} className={`relative aspect-square min-w-0 overflow-hidden rounded-2xl bg-[#270B12] ${mediaAssets.length === 1 ? "col-span-2 aspect-video" : ""}`}>
+                      {isVideo ? <video src={asset.preview} className="h-full w-full object-cover" muted playsInline preload="metadata" aria-label={`Selected video ${index + 1}`} /> : <img src={asset.preview} alt={`Selected image ${index + 1}`} className="h-full w-full object-cover" />}
+                      {showMore ? <div className="absolute inset-0 flex items-center justify-center bg-[#270B12]/65 text-2xl font-bold text-white">+{remaining}</div> : null}
+                      <button type="button" aria-label={`Remove media ${index + 1}`} onClick={() => removeMedia(asset.id)} className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-[#4B0719]/85 text-[#FFF5F7]"><X size={16} /></button>
+                    </div>
+                  );
+                })}
               </div>
             ) : null}
 
@@ -423,7 +440,7 @@ function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props
             {err ? <p role="alert" className="mb-3 text-[13px] font-semibold text-[#4B0719]">{err}</p> : null}
           </div>
 
-          <div className="shrink-0 border-t border-[#4B0719]/10 bg-[#FFF5F7] px-4 pb-2 pt-3">
+          <div className="relative z-10 shrink-0 border-t border-[#4B0719]/10 bg-[#FFF5F7] px-4 pb-2 pt-3">
             <div className="rounded-[20px] bg-[#4B0719] px-3 py-3 text-[#FFF5F7]">
               <button type="button" aria-expanded={tagOpen} onClick={() => setTagOpen((value) => !value)} className="flex min-h-10 w-full items-center gap-2 text-left">
                 <Tag size={20} />
@@ -441,8 +458,8 @@ function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props
             </div>
             <div className="flex items-center justify-between gap-2 py-2 text-[#4B0719]">
               <div className="flex items-center gap-1">
-                <button type="button" aria-label="Upload image" onClick={() => photoRef.current?.click()} className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#4B0719]/5"><ImageIcon size={21} /></button>
-                <button type="button" aria-label="Upload video" onClick={() => videoRef.current?.click()} className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#4B0719]/5"><Video size={21} /></button>
+                <button type="button" aria-label="Upload image" onClick={() => { setErr(null); photoRef.current?.click(); }} className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#4B0719]/5"><ImageIcon size={21} /></button>
+                <button type="button" aria-label="Upload video" onClick={() => { setErr(null); videoRef.current?.click(); }} className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#4B0719]/5"><Video size={21} /></button>
                 <button type="button" aria-label="Insert emoji" aria-expanded={emojiOpen} onClick={() => { setEmojiOpen((value) => !value); setMentionMenuOpen(false); setUserPickerOpen(false); }} className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#4B0719]/5"><Smile size={21} /></button>
                 <button type="button" aria-label="Tag a journey, routine, product, or user" aria-expanded={mentionMenuOpen} onClick={() => { setMentionMenuOpen((value) => !value); setEmojiOpen(false); setUserPickerOpen(false); }} className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#4B0719]/5"><AtSign size={21} /></button>
                 <button type="button" aria-label="Add link" aria-pressed={linkOpen} onClick={() => setLinkOpen((value) => !value)} className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#4B0719]/5"><Link2 size={20} /></button>
@@ -454,8 +471,8 @@ function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props
           </div>
         </main>
 
-        <input ref={photoRef} type="file" accept="image/*" className="hidden" onChange={(event) => { void onPick(event.target.files?.[0]); event.target.value = ""; }} />
-        <input ref={videoRef} type="file" accept="video/*" className="hidden" onChange={(event) => { void onPick(event.target.files?.[0]); event.target.value = ""; }} />
+        <input ref={photoRef} type="file" accept="image/*" multiple className="hidden" onChange={(event) => { void onPick(event.target.files); event.target.value = ""; }} />
+        <input ref={videoRef} type="file" accept="video/*" multiple className="hidden" onChange={(event) => { void onPick(event.target.files); event.target.value = ""; }} />
       </div>
     </div>
   );
