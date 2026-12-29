@@ -200,32 +200,10 @@ export function PostBodyText({
       {hasTokens
         ? segments.map((segment, index) => {
             if (segment.kind === "text") return <span key={`t-${index}`}>{segment.value}</span>;
-            const tag = tags[segment.index];
-            if (!tag || tag.type === "journey" || tag.type === "routine") return null;
-            return (
-              <InlineTag
-                key={`g-${index}`}
-                tag={tag}
-                interactive={interactive}
-                onClick={onTagClick ? () => onTagClick(tag) : undefined}
-              />
-            );
+            return null;
           })
         : body}
-      {!hasTokens
-        ? tags
-            .filter((tag) => tag.type !== "skin_type" && tag.type !== "journey" && tag.type !== "routine")
-            .map((tag) => (
-              <span key={`${tag.type}-${tag.targetId}`}>
-                {" "}
-                <InlineTag
-                  tag={tag}
-                  interactive={interactive}
-                  onClick={onTagClick ? () => onTagClick(tag) : undefined}
-                />
-              </span>
-            ))
-        : null}
+
     </div>
   );
 }
