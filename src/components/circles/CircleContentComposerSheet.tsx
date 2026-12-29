@@ -24,7 +24,13 @@ const TAGS: Array<{ id: string; label: string; type: CircleComposerContentType }
   { id: "tips", label: "#Tips", type: "experience" },
 ];
 
-export function CircleContentComposerSheet({ open, onClose, onPublished }: Props) {
+export function CircleContentComposerSheet(props: Props) {
+  const ctx = useUnmaskStore((s) => s.circleComposerContext);
+  if (!props.open || !ctx) return null;
+  return <CircleContentComposerSheetContent {...props} />;
+}
+
+function CircleContentComposerSheetContent({ open, onClose, onPublished }: Props) {
   const ctx = useUnmaskStore((s) => s.circleComposerContext);
   const journeys = useUnmaskStore((s) => s.journeys);
   const refreshCommunityFeed = useUnmaskStore((s) => s.refreshCommunityFeed);
