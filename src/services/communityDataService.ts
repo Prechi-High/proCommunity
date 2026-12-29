@@ -73,6 +73,8 @@ export async function createMoment(input: {
   slides?: string[];
   sound?: string;
   kind?: PulseMoment["kind"];
+  visibility?: "public" | "circle" | "private";
+  styles?: string[];
 }): Promise<PulseMoment> {
   const sources = [input.media, ...(input.slides ?? []).filter((slide) => slide !== input.media), input.sound].filter(
     (source): source is string => Boolean(source),
@@ -82,12 +84,12 @@ export async function createMoment(input: {
   const circleId = uuid(input.circleId);
   const published = await publishMoment({
     body: input.caption,
-    visibility: circleId ? "circle" : "public",
+    visibility: input.visibility === "circle" ? "circle" : input.visibility === "private" ? "private" : circleId ? "circle" : "public",
     circleId,
     journeyId: uuid(input.journeyId),
     routineId: uuid(input.routineId),
     productId: uuid(input.productId),
-    styles: input.momentBeat.trim() ? [`beat:${input.momentBeat.trim()}`] : [],
+    styles: [...(input.styles ?? []), ...(input.momentBeat.trim() ? [`beat:${input.momentBeat.trim()}`] : [])],
     files,
   });
   return {

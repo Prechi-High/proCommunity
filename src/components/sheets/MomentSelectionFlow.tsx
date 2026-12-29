@@ -30,6 +30,7 @@ import imgMomentMorning from "@/assets/images/unmask_moment_morning_179604360130
 import imgMomentStudio from "@/assets/images/unmask_moment_studio_1796043602069.jpg";
 import imgProdSerum from "@/assets/images/unmask_product_serum_1796043603146.jpg";
 import { GrwmMomentFlow } from "@/components/sheets/GrwmMomentFlow";
+import { MomentCreationFlow } from "@/components/sheets/MomentCreationFlow";
 import { ProductStoryFlow } from "@/components/sheets/ProductStoryFlow";
 import {
   RoutineMomentFlow,
@@ -169,6 +170,7 @@ function formatFromBeat(beat?: string): MomentFormatConfig | null {
 }
 
 export function MomentSelectionFlow() {
+  const [momentFlowOpen, setMomentFlowOpen] = useState(false);
   const open = useUnmaskStore((s) => s.momentComposerOpen);
   const initialBeat = useUnmaskStore((s) => s.momentComposerInitialBeat);
   const initialCircleId = useUnmaskStore((s) => s.momentComposerInitialCircleId);
@@ -184,6 +186,10 @@ export function MomentSelectionFlow() {
   const circles = useUnmaskStore((s) => s.circles);
   const momentDrafts = useUnmaskStore((s) => s.momentDrafts);
   const unreadCount = useUnmaskStore((s) => s.unreadCount);
+
+  useEffect(() => {
+    if (!open) setMomentFlowOpen(false);
+  }, [open]);
 
   const [step, setStep] = useState<
     "studio" | "formats" | "compose" | "routine" | "grwm" | "product-story"
@@ -451,6 +457,15 @@ export function MomentSelectionFlow() {
             : "sm:h-auto sm:max-h-[90vh]"
         } sm:max-w-[440px] sm:rounded-[30px] overflow-hidden bg-[#FCF9F8] dark:bg-[#0D0708] text-[#111111] dark:text-[#F5F3F2] border-0 sm:border sm:border-[#EAE0DF] dark:sm:border-[#261C1F] shadow-2xl flex flex-col`}
       >
+        {momentFlowOpen ? (
+          <MomentCreationFlow
+            initialCircleId={initialCircleId || undefined}
+            onClose={() => {
+              setMomentFlowOpen(false);
+              close();
+            }}
+          />
+        ) : null}
       {/* Hidden native inputs for Gallery & Mobile Camera */}
       <input
         ref={galleryInputRef}
@@ -683,7 +698,7 @@ export function MomentSelectionFlow() {
                   {/* Stacked Tilted Preview Thumbnails */}
                   <button
                     type="button"
-                    onClick={() => setUploadSheetOpen(true)}
+                    onClick={() => setMomentFlowOpen(true)}
                     aria-label="Open phone gallery picker"
                     className="relative w-[132px] h-[116px] shrink-0 cursor-pointer group"
                   >
@@ -715,10 +730,10 @@ export function MomentSelectionFlow() {
                 {/* Inner Frosted Pill CTA: Choose from Gallery -> */}
                 <button
                   type="button"
-                  onClick={() => setUploadSheetOpen(true)}
+                  onClick={() => setMomentFlowOpen(true)}
                   className="w-full min-h-[46px] rounded-full bg-gradient-to-b from-[#FFFFFF] to-[#F7ECEA] text-[#3A020C] text-[14px] font-bold inline-flex items-center justify-center gap-2 shadow-sm hover:brightness-98 active:scale-[0.99] transition-all cursor-pointer"
                 >
-                  <span>Choose from Gallery</span>
+                  <span>Create a Moment ✨</span>
                   <ArrowRight size={16} strokeWidth={2.3} />
                 </button>
               </div>
@@ -726,7 +741,7 @@ export function MomentSelectionFlow() {
               {/* Camera Row */}
               <button
                 type="button"
-                onClick={() => setCameraOpen(true)}
+                onClick={() => setMomentFlowOpen(true)}
                 className="w-full min-h-[68px] px-4 py-3 rounded-[20px] bg-[#FFFFFF] dark:bg-[#171012] border border-[#EFE6E5] dark:border-[#261C1F] hover:border-[#690719]/35 flex items-center gap-3.5 text-left transition-colors cursor-pointer shadow-[0_2px_8px_rgba(0,0,0,0.02)]"
               >
                 <span className="w-10 h-10 rounded-[12px] bg-[#FAF2F2] dark:bg-[#231418] text-[#4A0410] dark:text-[#E78796] flex items-center justify-center shrink-0">
@@ -1176,7 +1191,7 @@ export function MomentSelectionFlow() {
                   className="w-full min-h-[48px] rounded-full bg-gradient-to-r from-[#850C22] via-[#690719] to-[#450410] dark:from-[#8F122A] dark:to-[#690719] text-white text-[14.5px] font-semibold inline-flex items-center justify-center gap-2 shadow-sm hover:opacity-95 active:scale-[0.99] transition-all cursor-pointer"
                 >
                   <ImageIcon size={18} strokeWidth={2} />
-                  <span>Choose from Gallery</span>
+                  <span>Create a Moment ✨</span>
                 </button>
 
                 {/* Secondary CTA: Camera */}

@@ -309,6 +309,8 @@ interface UnmaskState {
     draftId?: string;
     keepOpen?: boolean;
     skipFeed?: boolean;
+    visibility?: "public" | "circle" | "private";
+    styles?: string[];
   }) => void;
   saveMomentDraft: (draft: Omit<MomentDraft, "id" | "updatedAt"> & { id?: string }) => void;
   deleteMomentDraft: (draftId: string) => void;
@@ -1108,6 +1110,8 @@ export const useUnmaskStore = create<UnmaskState>()(
           location: input.location,
           taggedPeople: input.taggedPeople,
           slides: input.slides,
+          visibility: input.visibility,
+          styles: input.styles,
           kind: input.kind,
         })
           .then((persistedMoment) => {

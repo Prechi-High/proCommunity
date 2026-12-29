@@ -84,12 +84,13 @@ export function cleanCirclePostBody(body: string | null | undefined): string {
 }
 
 export function circleTypeLabel(type: string): string {
-  if (type === "question") return "Question";
-  if (type === "experience") return "Experience";
-  if (type === "progress") return "Progress";
-  if (type === "tip") return "Tips";
-  if (type === "update") return "Update";
-  return type ? type[0].toUpperCase() + type.slice(1) : "Post";
+  if (type === "question") return "#Question";
+  if (type === "experience") return "#Experience";
+  if (type === "progress") return "#Progress";
+  if (type === "tip") return "#Tips";
+  if (type === "update") return "#Update";
+  if (type.startsWith("#")) return type;
+  return type ? `#${type[0].toUpperCase()}${type.slice(1)}` : "#Post";
 }
 
 /**

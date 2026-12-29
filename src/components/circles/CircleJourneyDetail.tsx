@@ -669,11 +669,11 @@ export function CircleJourneyDetail(props: Props) {
             </div>
 
             {/* Responsive 3 Action Pills */}
-            <div className="flex items-center gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               <button
                 type="button"
                 onClick={handleDoRoutine}
-                className="flex h-12 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#E22C69] to-[#FF2E7E] px-3 text-[13px] font-bold text-white shadow-[0_4px_16px_rgba(226,44,105,0.4)] sm:text-[14px]"
+                className="col-span-2 flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#E22C69] to-[#FF2E7E] px-3 py-2 text-[14px] font-bold text-white shadow-[0_4px_16px_rgba(226,44,105,0.4)] sm:col-span-1"
               >
                 <Play size={15} fill="currentColor" />
                 <span className="truncate">{trackedRoutineId ? "Do Today's Routine" : "Set Up Routine"}</span>
@@ -681,7 +681,7 @@ export function CircleJourneyDetail(props: Props) {
               <button
                 type="button"
                 onClick={() => setSubScreen("routine")}
-                className="flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#EF8CAE]/75 bg-[#451326]/80 px-3 text-[12px] font-semibold text-white hover:bg-[#5A1A32] sm:text-[13px]"
+                className="flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-full border border-[#EF8CAE]/75 bg-[#451326]/80 px-3 py-2 text-[13px] font-semibold text-white hover:bg-[#5A1A32]"
               >
                 <Layers size={15} />
                 <span>My Routine</span>
@@ -689,7 +689,7 @@ export function CircleJourneyDetail(props: Props) {
               <button
                 type="button"
                 onClick={() => setProgressSheetOpen(true)}
-                className="flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#EF8CAE]/75 bg-[#451326]/80 px-3 text-[12px] font-semibold text-white hover:bg-[#5A1A32] sm:text-[13px]"
+                className="flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-full border border-[#EF8CAE]/75 bg-[#451326]/80 px-3 py-2 text-[13px] font-semibold text-white hover:bg-[#5A1A32]"
               >
                 <BarChart3 size={15} />
                 <span>My Progress</span>

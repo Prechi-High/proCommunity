@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BadgeCheck, Bookmark, Camera, ChevronRight, Flag, Heart, Layers, MessageCircle, MoreHorizontal, Package, Pin, Play, Send, Share2, ShoppingBag, X } from "lucide-react";
 import { useSignedMedia } from "@/components/circles/circleDetailUi";
 import { searchProducts } from "@/services/catalogService";
@@ -64,6 +64,7 @@ export function CircleMomentStage({
   const routines = useUnmaskStore((s) => s.routines);
   const media = moment.media[0];
   const [playing, setPlaying] = useState(false);
+  const resumeAfterCover = useRef(false);
   const [duration, setDuration] = useState<string | null>(null);
   const [thread, setThread] = useState<MomentThread | null>(null);
   const [tab, setTab] = useState<Tab>("comments");
@@ -144,6 +145,29 @@ export function CircleMomentStage({
   const roots = comments.filter((comment) => !comment.parentId);
   const repliesOf = (id: string) => comments.filter((comment) => comment.parentId === id);
 
+  useEffect(() => {
+    const syncPlayback = () => {
+      const video = document.querySelector<HTMLVideoElement>(".circle-moment-stage video");
+      if (!video) return;
+      const rect = video.getBoundingClientRect();
+      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      const overlay = hit?.closest('[role="dialog"], [aria-modal="true"], .fixed.inset-0');
+      const covered = Boolean(overlay && !overlay.contains(video));
+      if (document.visibilityState !== "visible" || covered) {
+        if (!video.paused) resumeAfterCover.current = true;
+        video.pause();
+        setPlaying(false);
+      } else if (resumeAfterCover.current) {
+        resumeAfterCover.current = false;
+        void video.play().then(() => setPlaying(true)).catch(() => undefined);
+      }
+    };
+    document.addEventListener("visibilitychange", syncPlayback);
+    const observer = new MutationObserver(syncPlayback);
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["role", "aria-modal", "class"] });
+    return () => { document.removeEventListener("visibilitychange", syncPlayback); observer.disconnect(); };
+  }, []);
+
   const run = async (action: () => Promise<void>, fallback: string) => {
     setBusy(true);
     setError(null);
@@ -157,14 +181,18 @@ export function CircleMomentStage({
   };
 
   return (
-    <div className="fixed inset-0 z-[70] mx-auto flex max-w-[480px] flex-col bg-[#14060A] text-white">
+    <div className="circle-moment-stage fixed inset-0 z-[70] mx-auto flex max-w-[480px] flex-col bg-[#14060A] text-white">
       <div className="relative min-h-0 flex-1">
         {media?.media_type === "video" ? (
           <video
             src={media.url}
             playsInline
-            controls={playing}
-            className="h-full w-full object-cover"
+            className="h-full w-full cursor-pointer object-cover"
+            onClick={(event) => {
+              const video = event.currentTarget;
+              if (video.paused) { void video.play().catch(() => undefined); setPlaying(true); }
+              else { video.pause(); setPlaying(false); }
+            }}
             onLoadedMetadata={(event) => {
               const seconds = Math.round(event.currentTarget.duration || 0);
               setDuration(`${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`);
@@ -202,20 +230,6 @@ export function CircleMomentStage({
         </div>
         {scope === "following" && !followingMoment ? (
           <p className="absolute inset-x-6 top-24 rounded-2xl bg-black/55 px-4 py-3 text-center text-[13px]">No followed creators have posted in this Circle yet.</p>
-        ) : null}
-        {media?.media_type === "video" && !playing ? (
-          <button
-            type="button"
-            aria-label="Play"
-            onClick={(event) => {
-              const video = event.currentTarget.parentElement?.querySelector("video");
-              void video?.play();
-              setPlaying(true);
-            }}
-            className="absolute left-1/2 top-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/80 text-white"
-          >
-            <Play size={26} fill="currentColor" />
-          </button>
         ) : null}
         <div className="absolute bottom-28 right-3 z-10 flex flex-col items-center gap-4">
           <button

@@ -69,12 +69,34 @@ export function CircleBackgroundMedia({ circleId, mode, className, fallbackImage
         setMuted(false);
       }
     };
+    const inViewRef = { current: false };
+    const canPlay = () => {
+      const rect = containerRef.current?.getBoundingClientRect();
+      if (!rect || document.visibilityState !== "visible" || !inViewRef.current) return false;
+      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      const overlay = hit?.closest('[role="dialog"], [aria-modal="true"], .fixed.inset-0');
+      return !overlay || Boolean(containerRef.current && overlay.contains(containerRef.current));
+    };
     const play = () => {
+      if (!canPlay()) {
+        video.pause();
+        return;
+      }
       void video.play().then(unmute).catch(() => {
         video.muted = true;
-        void video.play().then(unmute).catch(() => setFailed(true));
+        if (canPlay()) void video.play().then(unmute).catch(() => setFailed(true));
       });
     };
+    const container = containerRef.current;
+    const intersection = new IntersectionObserver((entries) => {
+      inViewRef.current = Boolean(entries[0]?.isIntersecting && entries[0].intersectionRatio >= 0.35);
+      if (inViewRef.current) play(); else video.pause();
+    }, { threshold: [0, 0.35] });
+    if (container) intersection.observe(container);
+    const sync = () => { if (canPlay()) play(); else video.pause(); };
+    const mutations = new MutationObserver(sync);
+    mutations.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["role", "aria-modal", "class"] });
+    document.addEventListener("visibilitychange", sync);
     play();
     video.addEventListener("canplay", play);
     // If the browser blocks unmuted autoplay, unmute on the first tap.
@@ -83,6 +105,10 @@ export function CircleBackgroundMedia({ circleId, mode, className, fallbackImage
     return () => {
       video.removeEventListener("canplay", play);
       document.removeEventListener("pointerdown", onGesture);
+      document.removeEventListener("visibilitychange", sync);
+      mutations.disconnect();
+      intersection.disconnect();
+      video.pause();
     };
   }, [videoUrl, reducedMotion, failed, suspended, paused, mode, muted]);
 

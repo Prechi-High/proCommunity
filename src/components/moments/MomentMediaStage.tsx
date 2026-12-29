@@ -22,6 +22,7 @@ export function MomentMediaStage({
   const frames = [moment.media, ...(moment.slides ?? [])].filter((src) => src && !isAudioSource(src, moment.mediaType));
   const [index, setIndex] = useState(0);
   const [muted, setMuted] = useState(false);
+  const [visible, setVisible] = useState(true);
   const localVideo = useRef<HTMLVideoElement | null>(null);
   const localAudio = useRef<HTMLAudioElement | null>(null);
   const swipeStart = useRef<number | null>(null);
@@ -34,10 +35,35 @@ export function MomentMediaStage({
   }, [moment.id]);
 
   useEffect(() => {
+    const el = localVideo.current;
+    if (!el) return;
+    const sync = () => {
+      const rect = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      const overlay = hit?.closest('[role="dialog"], [aria-modal="true"], .fixed.inset-0');
+      const covered = Boolean(overlay && !overlay.contains(el));
+      const width = Math.max(0, Math.min(rect.right, window.innerWidth) - Math.max(rect.left, 0));
+      const height = Math.max(0, Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0));
+      const ratio = rect.width * rect.height ? (width * height) / (rect.width * rect.height) : 0;
+      setVisible(document.visibilityState === "visible" && !covered && ratio >= 0.5);
+    };
+    const observer = new IntersectionObserver((entries) => {
+      const entry = entries[0];
+      setVisible(Boolean(entry?.isIntersecting && entry.intersectionRatio >= 0.5 && document.visibilityState === "visible"));
+      sync();
+    }, { threshold: [0, 0.5] });
+    observer.observe(el);
+    document.addEventListener("visibilitychange", sync);
+    const mutations = new MutationObserver(sync);
+    mutations.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["role", "aria-modal", "class"] });
+    return () => { observer.disconnect(); mutations.disconnect(); document.removeEventListener("visibilitychange", sync); };
+  }, [active, video]);
+
+  useEffect(() => {
     const el = videoRef?.current ?? localVideo.current;
     if (el) {
       el.muted = muted;
-      if (playing) void el.play().catch(() => {
+      if (playing && visible) void el.play().catch(() => {
         el.muted = true;
         setMuted(true);
         void el.play().catch(() => {});
@@ -47,10 +73,10 @@ export function MomentMediaStage({
     const audio = audioRef?.current ?? localAudio.current;
     if (audio) {
       audio.muted = muted;
-      if (playing && !video) void audio.play().catch(() => {});
+      if (playing && visible && !video) void audio.play().catch(() => {});
       else audio.pause();
     }
-  }, [playing, muted, active, video, sound, videoRef, audioRef, moment.id]);
+  }, [playing, visible, muted, active, video, sound, videoRef, audioRef, moment.id]);
 
   const setVideoNode = (node: HTMLVideoElement | null) => {
     localVideo.current = node;

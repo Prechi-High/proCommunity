@@ -9,6 +9,7 @@ import {
   Repeat2,
   Volume2,
   VolumeX,
+  X,
 } from "lucide-react";
 import { useSignedMedia } from "@/components/circles/circleDetailUi";
 import { CircleReshareSheet } from "@/components/circles/CircleReshareSheet";
@@ -141,9 +142,11 @@ export function CircleCachedVideo({ src, cacheKey, className }: { src: string; c
   const containerRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const userPausedRef = useRef(false);
+  const inViewRef = useRef(false);
   const [url, setUrl] = useState(src);
   const [muted, setMuted] = useState(true);
   const [progress, setProgress] = useState(0);
+  const [focused, setFocused] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -186,17 +189,17 @@ export function CircleCachedVideo({ src, cacheKey, className }: { src: string; c
         const entry = entries[0];
         if (!entry) return;
         const inView = entry.isIntersecting && entry.intersectionRatio >= 0.4;
-        if (inView) {
-          if (!userPausedRef.current && (!currentActiveFeedVideoId || currentActiveFeedVideoId === instanceId)) {
-            void video.play().catch(() => undefined);
-          }
-        } else {
-          if (!video.paused) {
-            video.pause();
-          }
-          if (currentActiveFeedVideoId === instanceId) {
-            setActiveFeedVideo(null);
-          }
+        inViewRef.current = inView;
+        const center = el.getBoundingClientRect();
+        const hit = document.elementFromPoint(center.left + center.width / 2, center.top + center.height / 2);
+        const overlay = hit?.closest('[role="dialog"], [aria-modal="true"], .fixed.inset-0');
+        const covered = Boolean(overlay && !overlay.contains(el));
+        const canPlay = inView && !covered && document.visibilityState === "visible";
+        if (canPlay && !userPausedRef.current && (!currentActiveFeedVideoId || currentActiveFeedVideoId === instanceId)) {
+          void video.play().catch(() => undefined);
+        } else if (!canPlay) {
+          video.pause();
+          if (currentActiveFeedVideoId === instanceId) setActiveFeedVideo(null);
         }
       },
       { threshold: [0, 0.4] },
@@ -208,6 +211,31 @@ export function CircleCachedVideo({ src, cacheKey, className }: { src: string; c
       if (currentActiveFeedVideoId === instanceId) {
         setActiveFeedVideo(null);
       }
+    };
+  }, [instanceId, url]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    const el = containerRef.current;
+    if (!video || !el) return;
+    const sync = () => {
+      const rect = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      const overlay = hit?.closest('[role="dialog"], [aria-modal="true"], .fixed.inset-0');
+      const covered = Boolean(overlay && !overlay.contains(el));
+      if (document.visibilityState !== "visible" || !inViewRef.current || covered) video.pause();
+      else if (!userPausedRef.current && (!currentActiveFeedVideoId || currentActiveFeedVideoId === instanceId)) void video.play().catch(() => undefined);
+    };
+    document.addEventListener("visibilitychange", sync);
+    window.addEventListener("focus", sync);
+    window.addEventListener("blur", sync);
+    const observer = new MutationObserver(sync);
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-modal", "role", "class"] });
+    return () => {
+      document.removeEventListener("visibilitychange", sync);
+      window.removeEventListener("focus", sync);
+      window.removeEventListener("blur", sync);
+      observer.disconnect();
     };
   }, [instanceId, url]);
 
@@ -262,6 +290,7 @@ export function CircleCachedVideo({ src, cacheKey, className }: { src: string; c
     const video = videoRef.current;
     if (!video) return;
 
+    if (!focused) setFocused(true);
     if (video.muted) {
       video.muted = false;
       setMuted(false);
@@ -302,7 +331,7 @@ export function CircleCachedVideo({ src, cacheKey, className }: { src: string; c
   };
 
   return (
-    <div ref={containerRef} onClick={handleVideoTap} className="relative h-full w-full cursor-pointer">
+    <div ref={containerRef} onClick={handleVideoTap} className={focused ? "fixed inset-0 z-[100] flex cursor-pointer items-center justify-center bg-black" : "relative h-full w-full cursor-pointer"}>
       <video
         ref={videoRef}
         src={url}
@@ -311,8 +340,9 @@ export function CircleCachedVideo({ src, cacheKey, className }: { src: string; c
         loop
         playsInline
         preload="metadata"
-        className={className}
+        className={focused ? "max-h-full max-w-full object-contain" : className}
       />
+      {focused ? <button type="button" aria-label="Close video focus" onClick={(event) => { event.stopPropagation(); setFocused(false); userPausedRef.current = true; videoRef.current?.pause(); }} className="absolute right-4 top-4 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-black/55 text-white"><X size={20} /></button> : null}
       <button
         type="button"
         onClick={handleToggleMute}
