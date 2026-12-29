@@ -21,6 +21,7 @@ import {
 } from "@/services/circleFeedService";
 import * as circleService from "@/services/circleService";
 import { useNavigationStore } from "@/store/useNavigationStore";
+import { LinkedText } from "@/components/posts/TagVisuals";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 
 export function CirclePostAttachments({
@@ -585,14 +586,19 @@ export function CircleFeedPost({
             </button>
           ) : null}
         </div>
-        {body ? <p className="mt-1.5 whitespace-pre-wrap text-[15px] leading-relaxed">{body}</p> : null}
-        {first ? (
-          <div className="relative mt-2.5 aspect-[4/5] w-full overflow-hidden rounded-[18px]">
-            {first.media_type === "video" ? (
-              <CircleCachedVideo src={first.url} cacheKey={first.url} className="h-full w-full object-cover" />
-            ) : (
-              <img src={first.url} alt="" className="h-full w-full object-cover" />
-            )}
+        {body ? <p className="mt-1.5 whitespace-pre-wrap text-[15px] leading-relaxed"><LinkedText value={body} /></p> : null}
+        {media.length ? (
+          <div className={`mt-2.5 grid overflow-hidden rounded-[18px] ${media.length === 1 ? "" : "grid-cols-2 gap-1"}`}>
+            {media.slice(0, 4).map((asset, index) => (
+              <div key={`${asset.url}-${index}`} className={`relative min-w-0 overflow-hidden bg-black ${media.length === 1 ? "aspect-[4/5]" : "aspect-square"}`}>
+                {asset.media_type === "video" ? (
+                  <CircleCachedVideo src={asset.url} cacheKey={asset.url} className="h-full w-full object-cover" />
+                ) : (
+                  <img src={asset.url} alt="" className="h-full w-full object-cover" />
+                )}
+                {index === 3 && media.length > 4 ? <span className="absolute inset-0 flex items-center justify-center bg-black/60 text-2xl font-bold text-white">+{media.length - 4}</span> : null}
+              </div>
+            ))}
           </div>
         ) : null}
         <div onClick={(event) => event.stopPropagation()}>
