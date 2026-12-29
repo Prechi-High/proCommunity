@@ -94,6 +94,10 @@ function useVisibleViewport(active: boolean) {
   const [box, setBox] = useState({ top: 0, height: 0 });
   useEffect(() => {
     if (!active) return;
+    const previousBodyOverflow = document.body.style.overflow;
+    const previousDocumentOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
     const update = () => {
       const viewport = window.visualViewport;
       setBox({
@@ -109,6 +113,8 @@ function useVisibleViewport(active: boolean) {
       window.visualViewport?.removeEventListener("resize", update);
       window.visualViewport?.removeEventListener("scroll", update);
       window.removeEventListener("resize", update);
+      document.body.style.overflow = previousBodyOverflow;
+      document.documentElement.style.overflow = previousDocumentOverflow;
     };
   }, [active]);
   return box;
@@ -673,6 +679,21 @@ export function AskAndExperienceFlow({
         <button
           type="button"
           onClick={() => {
+            if (searchType) {
+              setSearchType(null);
+              setQuery("");
+              setHits([]);
+              setLimitMessage(null);
+              return;
+            }
+            if (draftsOpen) {
+              setDraftsOpen(false);
+              return;
+            }
+            if (tagMenuOpen) {
+              setTagMenuOpen(false);
+              return;
+            }
             if (body.trim() || attached.length) setClosePrompt(true);
             else onClose();
           }}
@@ -711,9 +732,9 @@ export function AskAndExperienceFlow({
             onClick={() => void persist(true)}
             className="min-h-[44px] px-4 rounded-full bg-[#E9165B] text-white text-[14px] font-bold disabled:bg-[#690719]/40 disabled:text-white disabled:opacity-40"
           >
-            <span className="inline-flex items-center justify-center gap-2">
+            <span className="inline-flex items-center justify-center gap-2" aria-live="polite">
               <Send size={17} aria-hidden="true" />
-              Post
+              {busy ? "Posting…" : "Post"}
             </span>
           </button>
         </div>

@@ -111,7 +111,7 @@ export function ContextAttachmentPicker({ value, onChange, kinds = ["journey", "
           ))}
         </div>
       ) : null}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-col gap-2">
         {selectableKinds
           .filter((kind) => !value[KEYS[kind]])
           .map((kind) => (
