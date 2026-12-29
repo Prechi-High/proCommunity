@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import {
   AtSign,
-  Camera,
+  Video,
   Check,
   CircleHelp,
   ChevronDown,
@@ -23,6 +23,9 @@ import {
 import { ComposeBodyEditor } from "@/components/posts/ComposeBodyEditor";
 import { TagThumb } from "@/components/posts/TagVisuals";
 import { mirrorToCircleContent } from "@/services/circleContentSync";
+import { compressMedia } from "@/lib/mediaCompress";
+import { uploadCircleMedia } from "@/services/circleProgramService";
+import { supabase } from "@/services/authClient";
 import {
   fetchCommunityPost,
   fetchMyDrafts,
@@ -81,6 +84,7 @@ interface AskAndExperienceFlowProps {
 }
 
 type Attached = ResolvedTag & { searchName: string };
+type ComposerMediaDraft = { id: string; file: File; preview: string };
 
 function iconFor(type: SearchTagType) {
   if (type === "product") return Package;
@@ -181,6 +185,7 @@ export function AskAndExperienceFlow({
 
   const [composerMode, setComposerMode] = useState<PostType>(mode);
   const [body, setBody] = useState("");
+  const [composerMedia, setComposerMedia] = useState<ComposerMediaDraft[]>([]);
   const [attached, setAttached] = useState<Attached[]>([]);
   const [shareSkinType, setShareSkinType] = useState(false);
   const [tagMenuOpen, setTagMenuOpen] = useState(false);
@@ -200,10 +205,36 @@ export function AskAndExperienceFlow({
   const [caret, setCaret] = useState(0);
   const [paintKey, setPaintKey] = useState("0");
   const fileRef = useRef<HTMLInputElement | null>(null);
-  const cameraRef = useRef<HTMLInputElement | null>(null);
+  const videoRef = useRef<HTMLInputElement | null>(null);
+  const mediaRef = useRef<ComposerMediaDraft[]>([]);
   const publishedClosed = useRef(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const selectedHitsRef = useRef<Map<string, TagSearchHit>>(new Map());
+
+  useEffect(() => {
+    const nextIds = new Set(composerMedia.map((asset) => asset.id));
+    for (const previous of mediaRef.current) {
+      if (!nextIds.has(previous.id)) URL.revokeObjectURL(previous.preview);
+    }
+    mediaRef.current = composerMedia;
+  }, [composerMedia]);
+
+  useEffect(() => () => {
+    mediaRef.current.forEach((asset) => URL.revokeObjectURL(asset.preview));
+  }, []);
+
+  const pickComposerMedia = async (files: FileList | null) => {
+    if (!files?.length) return;
+    const incoming = Array.from(files);
+    const remaining = Math.max(0, 10 - composerMedia.length);
+    const ready = await Promise.all(incoming.slice(0, remaining).map(async (file) => {
+      const compressed = file.type.startsWith("image/") ? await compressMedia(file).catch(() => null) : null;
+      const selected = compressed?.file ?? file;
+      return { id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, file: selected, preview: URL.createObjectURL(selected) };
+    }));
+    setComposerMedia((current) => [...current, ...ready]);
+    if (incoming.length > remaining) setError("You can add up to 10 photos or videos.");
+  };
 
   const placeholder =
     composerMode === "question" ? "What's happening?" : "Document how a product behaves over time.";
@@ -227,6 +258,7 @@ export function AskAndExperienceFlow({
   useEffect(() => {
     if (!open) return;
     setComposerMode(mode);
+    setComposerMedia([]);
     const restored = readWorkingDraft();
     setTagMenuOpen(false);
     setSearchType(null);
@@ -571,7 +603,7 @@ export function AskAndExperienceFlow({
         const journeyTag = attached.find((tag) => tag.type === "journey");
         const productTag = attached.find((tag) => tag.type === "product");
         if (circleTag) {
-          void mirrorToCircleContent({
+          const circleContentId = await mirrorToCircleContent({
             circleId: circleTag.targetId,
             type: composerMode === "experience" ? "experience" : "question",
             body: plainTextFromBody(body),
@@ -579,9 +611,23 @@ export function AskAndExperienceFlow({
             journeyId: journeyTag?.targetId,
             productId: productTag?.targetId,
           });
+          if (circleContentId && composerMedia.length && supabase) {
+            for (const [sortOrder, asset] of composerMedia.entries()) {
+              const mediaType = asset.file.type.startsWith("video/") ? "video" : "image";
+              const storagePath = await uploadCircleMedia(circleTag.targetId, asset.file, mediaType);
+              const { error: mediaError } = await supabase.from("circle_content_media").insert({
+                content_id: circleContentId,
+                storage_path: storagePath,
+                media_type: mediaType,
+                sort_order: sortOrder,
+              });
+              if (mediaError) throw mediaError;
+            }
+          }
         }
         publishedClosed.current = true;
         setBody("");
+        setComposerMedia([]);
         setAttached([]);
         setDraftId(null);
         clearWorkingDraft();
@@ -734,7 +780,7 @@ export function AskAndExperienceFlow({
           >
             <span className="inline-flex items-center justify-center gap-2" aria-live="polite">
               <Send size={17} aria-hidden="true" />
-              {busy ? "Posting…" : "Post"}
+              {busy ? <span className="inline-flex items-center gap-2"><Send size={15} className="animate-pulse" /> Posting…</span> : "Post"}
             </span>
           </button>
         </div>
@@ -911,6 +957,17 @@ export function AskAndExperienceFlow({
             />
             {attached.length > 0 ? (
               <div className="flex flex-wrap gap-2">
+                {composerMedia.length ? (
+                  <div className="mt-3 grid grid-cols-2 gap-2" aria-label={`${composerMedia.length} attached media files`}>
+                    {composerMedia.slice(0, 4).map((asset, index) => (
+                      <div key={asset.id} className={`relative aspect-square overflow-hidden rounded-2xl bg-[#2A0A1A] ${composerMedia.length === 1 ? "col-span-2 aspect-video" : ""}`}>
+                        {asset.file.type.startsWith("video/") ? <video src={asset.preview} muted playsInline preload="metadata" className="h-full w-full object-cover" /> : <img src={asset.preview} alt={`Selected image ${index + 1}`} className="h-full w-full object-cover" />}
+                        {index === 3 && composerMedia.length > 4 ? <span className="absolute inset-0 flex items-center justify-center bg-black/60 text-2xl font-bold text-white">+{composerMedia.length - 4}</span> : null}
+                        <button type="button" aria-label={`Remove media ${index + 1}`} onClick={() => setComposerMedia((current) => current.filter((item) => item.id !== asset.id))} className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-black/70 text-white"><X size={16} /></button>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
                 {attached.map((tag, index) => (
                   <button
                     key={`${tag.type}-${tag.targetId}`}
@@ -977,8 +1034,8 @@ export function AskAndExperienceFlow({
                 <button type="button" aria-label="Add image" onClick={() => fileRef.current?.click()} className="w-12 h-12 rounded-[17px] bg-[#FCE3EA] flex items-center justify-center">
                   <ImageIcon size={20} />
                 </button>
-                <button type="button" aria-label="Open camera" onClick={() => cameraRef.current?.click()} className="w-12 h-12 rounded-[17px] bg-[#FCE3EA] flex items-center justify-center">
-                  <Camera size={20} />
+                <button type="button" aria-label="Add video" onClick={() => videoRef.current?.click()} className="w-12 h-12 rounded-[17px] bg-[#FCE3EA] flex items-center justify-center">
+                  <Video size={20} />
                 </button>
                 <button type="button" aria-label="Add GIF" onClick={() => fileRef.current?.click()} className="w-12 h-12 rounded-[17px] bg-[#FCE3EA] flex items-center justify-center">
                   <Smile size={20} />
@@ -1002,8 +1059,8 @@ export function AskAndExperienceFlow({
             </div>
           </div>
           <p className="shrink-0 px-5 pb-4 text-[14px] text-[#6B6B6B]">Everyone can reply.</p>
-          <input ref={fileRef} type="file" accept="image/*" className="hidden" />
-          <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" />
+          <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={(event) => { void pickComposerMedia(event.target.files); event.target.value = ""; }} />
+          <input ref={videoRef} type="file" accept="video/*" multiple className="hidden" onChange={(event) => { void pickComposerMedia(event.target.files); event.target.value = ""; }} />
         </>
       )}
       {closePrompt ? (
