@@ -958,7 +958,7 @@ export function AskAndExperienceFlow({
             {attached.length > 0 || composerMedia.length > 0 ? (
               <div className="flex flex-wrap gap-2">
                 {composerMedia.length ? (
-                  <div className="mt-3 grid grid-cols-2 gap-2" aria-label={`${composerMedia.length} attached media files`}>
+                  <div className="mt-3 grid w-full grid-cols-2 gap-2" aria-label={`${composerMedia.length} attached media files`}>
                     {composerMedia.slice(0, 4).map((asset, index) => (
                       <div key={asset.id} className={`relative aspect-square overflow-hidden rounded-2xl bg-[#2A0A1A] ${composerMedia.length === 1 ? "col-span-2 aspect-video" : ""}`}>
                         {asset.file.type.startsWith("video/") ? <video src={asset.preview} muted playsInline preload="metadata" className="h-full w-full object-cover" /> : <img src={asset.preview} alt={`Selected image ${index + 1}`} className="h-full w-full object-cover" />}
