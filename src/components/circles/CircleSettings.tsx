@@ -6,6 +6,8 @@ import {
   getCircleContentSettings,
   saveCircleContentSettings,
   updateCircleIdentity,
+  updateCircleAvatar,
+  updateCircleCover,
   uploadCircleMedia,
   type CircleIdentity,
   type ContentSettings,
@@ -104,7 +106,20 @@ export function CircleSettings({ circle, onSaved, onManageRoles }: Props) {
 
       {section === "cover" ? (
       <section className={`${card} space-y-3`}>
-        <h3 className="text-[15px] font-bold">Background</h3>
+        <h3 className="text-[15px] font-bold">Circle profile and background</h3>
+        {(["profile", "background"] as const).map((kind) => <label key={kind} className={`${secondaryButton} cursor-pointer`}>
+          {kind === "profile" ? "Change profile picture" : "Change Circle background"}
+          <input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={(event) => {
+            const file = event.target.files?.[0]; event.target.value = "";
+            if (!file) return;
+            void run(async () => {
+              const path = await uploadCircleMedia(circle.id, file, "image");
+              if (kind === "profile") await updateCircleAvatar(circle.id, path);
+              else await updateCircleCover(circle.id, path);
+            }, "Circle image updated.");
+          }} />
+        </label>)}
+        <h3 className="text-[15px] font-bold">Entrance media</h3>
         <p className={`text-[12px] ${muted}`}>Preview, exactly as people will see it.</p>
         <div className="relative">
           <CircleBackgroundMedia key={previewVersion} circleId={circle.id} mode="circle-home" className="h-52 rounded-2xl" />

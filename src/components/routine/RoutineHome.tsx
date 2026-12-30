@@ -208,7 +208,7 @@ export function RoutineHome(props: Props) {
                 ) : null}
                 {status === "active" ? (
                   <button type="button" disabled={routine.allDueComplete} onClick={() => props.onCheckIn(routine.id)} className={primaryButton}>
-                    {routine.allDueComplete ? "Done for now" : "Continue Today's Routine"}
+                    {routine.allDueComplete ? "Done for today" : "Continue Today's Routine"}
                   </button>
                 ) : (
                   <button type="button" onClick={() => props.onOpen(routine.id)} className={`${secondaryButton} w-full`}>

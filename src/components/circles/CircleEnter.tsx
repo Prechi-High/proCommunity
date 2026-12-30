@@ -42,7 +42,7 @@ export function CircleEnter({
     <div className="relative mx-auto min-h-[100dvh] max-w-[480px] overflow-hidden bg-black text-white" style={{ height: "100dvh" }}>
       <CircleBackgroundMedia
         circleId={circle.id}
-        mode="circle-home"
+        mode="entrance"
         chrome={false}
         className="absolute inset-0"
       />

@@ -7,7 +7,7 @@ const MUTE_KEY = "unmask-circle-mute";
 
 type Props = {
   circleId: string;
-  mode: "discover" | "circle-home";
+  mode: "discover" | "circle-home" | "entrance";
   className?: string;
   /** Shown when the circle has no background image of its own. */
   fallbackImage?: string;
@@ -39,8 +39,8 @@ export function CircleBackgroundMedia({ circleId, mode, className, fallbackImage
       .then(async (circle) => {
         if (!circle || cancelled) return;
         const [video, image] = await Promise.all([
-          signedCircleMediaUrl(circle.background_video_path),
-          signedCircleMediaUrl(circle.background_image_path || circle.cover_path),
+          signedCircleMediaUrl(mode === "circle-home" ? null : circle.background_video_path),
+          signedCircleMediaUrl(mode === "circle-home" ? circle.cover_path || circle.avatar_path : circle.background_image_path || circle.cover_path),
         ]);
         if (cancelled) return;
         setVideoUrl(video);
@@ -52,7 +52,7 @@ export function CircleBackgroundMedia({ circleId, mode, className, fallbackImage
     return () => {
       cancelled = true;
     };
-  }, [circleId]);
+  }, [circleId, mode]);
 
   useEffect(() => {
     const video = videoRef.current;

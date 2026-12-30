@@ -546,6 +546,11 @@ export async function updateCircleAvatar(circleId: string, avatarPath: string) {
   if (error) throw error;
 }
 
+export async function updateCircleCover(circleId: string, coverPath: string) {
+  const { error } = await client().from("circles").update({ cover_path: coverPath }).eq("id", circleId);
+  if (error) throw error;
+}
+
 export async function setCircleMemberRole(circleId: string, userId: string, role: "member" | "moderator") {
   const { error } = await client().rpc("set_circle_member_role", { p_circle_id: circleId, p_user_id: userId, p_role: role });
   if (error) throw error;
