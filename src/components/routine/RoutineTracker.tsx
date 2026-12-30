@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Calendar, Camera, Check, ChevronRight, ImagePlus, Zap } from "lucide-react";
 import { AnimatePresence, m } from "motion/react";
-import { CircleMomentComposer } from "@/components/circles/CircleMomentComposer";
 import { ErrorNote, refreshStoreRoutines } from "@/components/routine/routineUi";
 import { decreasePercentPerUse } from "@/services/depletion";
 import { trackRoutineProduct } from "@/services/routineService";
@@ -16,6 +15,7 @@ import {
 } from "@/services/routineLifecycleService";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import type { Routine } from "@/types/unmask";
+import { isRoutineStepDue } from "@/services/routineSchedule";
 
 type Props = {
   routine: Routine;
@@ -33,10 +33,11 @@ type Phase = "step" | "photo" | "done";
  */
 export function RoutineTracker({ routine, meta, onClose, onOpenCircle }: Props) {
   const profile = useUnmaskStore((s) => s.profile);
+  const openMomentComposer = useUnmaskStore((s) => s.openMomentComposer);
   const adjustRoutineQuantity = useUnmaskStore((s) => s.adjustRoutineQuantity);
 
   const [stepIds] = useState(() =>
-    routine.steps.filter((step) => step.dueNow !== false && step.sessionState !== "not_due").map((step) => step.id),
+    routine.steps.filter((step) => isRoutineStepDue(step) && step.sessionState !== "missed").map((step) => step.id),
   );
   const steps = useMemo(
     () => stepIds.map((id) => routine.steps.find((step) => step.id === id)).filter((step) => step !== undefined),
@@ -53,7 +54,6 @@ export function RoutineTracker({ routine, meta, onClose, onOpenCircle }: Props) 
   const [previous, setPrevious] = useState<DayPhoto | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
-  const [sharing, setSharing] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draftPercent, setDraftPercent] = useState(100);
   const [sessionId, setSessionId] = useState<string | null>(routine.currentSessionId ?? null);
@@ -111,6 +111,10 @@ export function RoutineTracker({ routine, meta, onClose, onOpenCircle }: Props) 
 
   const mark = async (action: "used" | "skipped", remainingAfter?: number) => {
     if (!step) return;
+    if (!isRoutineStepDue(step) || step.sessionState === "missed") {
+      setError("This scheduled time has passed. Check in during the next scheduled session.");
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -165,20 +169,6 @@ export function RoutineTracker({ routine, meta, onClose, onOpenCircle }: Props) 
       setBusy(false);
     }
   };
-
-  if (sharing) {
-    return (
-      <CircleMomentComposer
-        circleId={meta?.sourceCircleId ?? undefined}
-        activityId={meta?.sourceActivityId ?? undefined}
-        journeyId={meta?.journeyId ?? undefined}
-        circleJourneyId={meta?.circleJourneyId ?? undefined}
-        routineId={routine.id}
-        onClose={() => setSharing(false)}
-        onPublished={() => setSharing(false)}
-      />
-    );
-  }
 
   const shell = "fixed inset-0 z-[80] mx-auto flex max-w-[480px] flex-col bg-gradient-to-b from-[#1C080E] via-[#2C0B14] to-[#4E1524] text-white";
 
@@ -392,8 +382,11 @@ export function RoutineTracker({ routine, meta, onClose, onOpenCircle }: Props) 
       </div>
       {error ? <div className="mt-4 w-full"><ErrorNote message={error} /></div> : null}
       <div className="mt-8 w-full space-y-2">
-        <button type="button" onClick={() => setSharing(true)} className="h-12 w-full rounded-full bg-[#E22C69] text-[14px] font-semibold">
-          Share My Check-in
+        <button type="button" onClick={() => {
+          onClose();
+          openMomentComposer("Progress", meta?.sourceCircleId ?? undefined, { routineId: routine.id, journeyId: meta?.journeyId ?? undefined });
+        }} className="h-12 w-full rounded-full bg-[#E22C69] text-[14px] font-semibold">
+          {meta?.sourceCircleId ? "Share this Moment with Circle" : "Share this Moment"}
         </button>
         {meta?.sourceCircleId && onOpenCircle ? (
           <button type="button" onClick={() => onOpenCircle(meta.sourceCircleId!)} className="h-12 w-full text-[14px] font-semibold text-white">

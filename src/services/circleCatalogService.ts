@@ -30,6 +30,7 @@ export type ProgramProduct = {
 };
 
 export type ProgramRoutine = {
+  participationMode?: "required" | "recommended" | "open";
   /** circle_routines id, or the activity id for activity-linked routines */
   id: string;
   source: "program" | "activity";
@@ -213,7 +214,7 @@ export async function loadCircleCatalog(circleId: string): Promise<CircleCatalog
       .limit(30),
     db
       .from("circle_routines")
-      .select("id,name,description,definition,duration_days,status")
+      .select("id,name,description,definition,duration_days,status,participation_mode")
       .eq("circle_id", circleId)
       .in("status", ["scheduled", "active"])
       .order("created_at", { ascending: false })
@@ -245,6 +246,7 @@ export async function loadCircleCatalog(circleId: string): Promise<CircleCatalog
   const routines: ProgramRoutine[] = (routinesRes.data ?? []).map((row) => ({
     id: String(row.id),
     source: "program",
+    participationMode: row.participation_mode,
     name: row.name,
     description: row.description ?? null,
     durationDays: row.duration_days ?? (row.definition as any)?.durationDays ?? null,

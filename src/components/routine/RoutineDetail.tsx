@@ -368,6 +368,10 @@ export function RoutineDetail(props: Props) {
               ))
             )}
           </section>
+          {status !== "paused" && routine.steps.some((step) => step.sessionState === "missed") && <section className={`${card} space-y-2`}>
+            <h2 className="text-[15px] font-bold">Missed today</h2>
+            {routine.steps.filter((step) => step.sessionState === "missed").map((step) => <p key={step.id} className="text-sm">{step.productName} · Missed</p>)}
+          </section>}
         </>
       ) : null}
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { BarChart3, Camera, CheckCircle2, ChevronRight, Flag, FlaskConical, Layers, MessageCircle, MoreHorizontal, PieChart, Users } from "lucide-react";
+import { ArrowLeft, BarChart3, Camera, CheckCircle2, ChevronRight, Flag, FlaskConical, Layers, MessageCircle, MoreHorizontal, PieChart, Settings, Users } from "lucide-react";
+import { CircleBackgroundMedia } from "@/components/circles/CircleBackgroundMedia";
 import { ActivityForm, JourneyForm, RoutineProgramForm } from "@/components/circles/CircleProgramForms";
 import { CircleMomentComposer } from "@/components/circles/CircleMomentComposer";
 import { CircleSettings } from "@/components/circles/CircleSettings";
@@ -37,6 +38,20 @@ import { useUnmaskStore } from "@/store/useUnmaskStore";
 type Form = "pick" | "journey" | "routine" | "activity" | "moment" | null;
 type Filter = "all" | "journeys" | "routines" | "products";
 type Panel = "dashboard" | "analytics";
+
+function ManagementNavigation({ active, onHome, onManage, onCommunity }: {
+  active: "overview" | "manage" | "community";
+  onHome: () => void;
+  onManage: () => void;
+  onCommunity: () => void;
+}) {
+  return <nav aria-label="Circle management" className={`grid grid-cols-3 border-b ${active === "manage" ? "border-[#663044] bg-[#1C080E]" : "border-[#E9D4D9] bg-[#FFF7F8]"}`}>
+    {([["overview", "Overview", onHome], ["manage", "Manage", onManage], ["community", "Community", onCommunity]] as const).map(([key, label, action]) =>
+      <button key={key} type="button" onClick={action} aria-current={active === key ? "page" : undefined}
+        className={`min-h-12 border-b-[3px] px-1 text-[14px] font-semibold ${active === key ? active === "manage" ? "border-[#FF4FA0] text-[#FF9CC5]" : "border-[#E22C69] text-[#A31147]" : active === "manage" ? "border-transparent text-white/75" : "border-transparent text-[#6B575A]"}`}>{label}</button>
+    )}
+  </nav>;
+}
 
 type Audience = Awaited<ReturnType<typeof getCircleAudience>>;
 type Members = Awaited<ReturnType<typeof getCircleMembers>>;
@@ -153,6 +168,7 @@ export function CircleManage({
   onClose: () => void;
 }) {
   const profileId = useUnmaskStore((s) => s.profile.id);
+  const navigateContext = useUnmaskStore((s) => s.navigateContext);
   const openView = useCircleViewStore((s) => s.open);
   const replaceView = useCircleViewStore((s) => s.replace);
   const setTab = (next: Tab) => replaceView({ kind: "manage", tab: next });
@@ -161,6 +177,7 @@ export function CircleManage({
   const [confirmRole, setConfirmRole] = useState<string | null>(null);
   const [form, setForm] = useState<Form>(startForm ?? null);
   const [circle, setCircle] = useState<CircleIdentity | null>(null);
+  const avatar = useSignedMedia(circle?.avatar_path || circle?.cover_path);
   const [range, setRange] = useState(30);
   const [stats, setStats] = useState<Record<string, number> | null>(null);
   const [today, setToday] = useState<Record<string, number> | null>(null);
@@ -181,20 +198,25 @@ export function CircleManage({
   const load = useCallback(async () => {
     setError(null);
     try {
-      const [identity, journeyRows, routineRows, activityRows, audienceRow, summaryRow] = await Promise.all([
-        getCircleIdentity(circleId),
+      const identity = await getCircleIdentity(circleId);
+      if (!identity) throw new Error("Circle unavailable.");
+      setCircle(identity);
+      const results = await Promise.allSettled([
         listCircleJourneys(circleId),
         listCircleRoutines(circleId),
         getCircleActivities(circleId),
         getCircleAudience(circleId),
         getCircleProgramSummaries(circleId),
       ]);
-      setSummaries(summaryRow);
-      setCircle(identity);
-      setJourneys(journeyRows);
-      setRoutines(routineRows);
-      setActivities(activityRows);
-      setAudience(audienceRow);
+      const [journeyRows, routineRows, activityRows, audienceRow, summaryRow] = results;
+      if (journeyRows.status === "fulfilled") setJourneys(journeyRows.value);
+      if (routineRows.status === "fulfilled") setRoutines(routineRows.value);
+      if (activityRows.status === "fulfilled") setActivities(activityRows.value);
+      if (audienceRow.status === "fulfilled") setAudience(audienceRow.value);
+      if (summaryRow.status === "fulfilled") setSummaries(summaryRow.value);
+      if (results.some((result) => result.status === "rejected")) {
+        setError("Some Circle management data could not be loaded. Please retry.");
+      }
     } catch (err) {
       setError(routineErrorMessage(err, "Could not load Circle management."));
     } finally {
@@ -353,12 +375,69 @@ export function CircleManage({
     return <CircleMomentComposer circleId={circleId} onClose={() => setForm(null)} onPublished={() => setForm(null)} />;
   }
 
+  const navigation = <ManagementNavigation active={tab === "home" ? "overview" : "manage"}
+    onHome={() => { setPanel("dashboard"); setTab("home"); }}
+    onManage={() => { setPanel("dashboard"); setTab("overview"); }}
+    onCommunity={onClose} />;
+
+  if (tab === "home" && circle && !loading) {
+    const actions = [
+      { label: "Create Journey", icon: Flag, action: () => setForm("journey") },
+      { label: "Create Routine", icon: Layers, action: () => setForm("routine") },
+      { label: "Create Moment", icon: Camera, action: () => setForm("moment") },
+      { label: "Circle Settings", icon: Settings, action: () => setTab("settings") },
+    ];
+    return <div role="dialog" aria-modal="true" aria-label="Circle Home" className="fixed inset-0 z-[70] flex justify-center bg-[#240711]/55 backdrop-blur-sm">
+      <div className="flex h-full w-full max-w-[620px] flex-col overflow-hidden bg-[#FFF7F8] text-[#270B12] sm:my-4 sm:h-[calc(100%-2rem)] sm:rounded-[28px]">
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="relative isolate overflow-hidden bg-[#360B1C] text-white">
+            <CircleBackgroundMedia circleId={circleId} mode="entrance" fallbackImage={circle.cover_path || undefined} chrome={false}
+              className="absolute inset-0 -z-10 h-full w-full" />
+            <div className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-b from-black/30 via-[#300918]/35 to-[#390B20]" />
+            <button type="button" aria-label="Back to Circle" onClick={onClose} className="m-4 flex h-10 w-10 items-center justify-center rounded-full bg-black/25"><ArrowLeft size={21} /></button>
+            <div className="space-y-3 px-5 pb-6 pt-20">
+              <span className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-[#80113E] text-2xl font-bold">
+                {avatar ? <img src={avatar} alt="" className="h-full w-full object-cover" /> : circle.name.charAt(0)}
+              </span>
+              <h1 className="text-3xl font-bold leading-tight">{circle.name}</h1>
+              <p className="flex items-center gap-2 text-sm text-white/85"><Users size={16} /> {circle.member_count.toLocaleString()} members · {circle.visibility === "public" ? "Public" : "Private"}</p>
+            </div>
+          </div>
+          {navigation}
+          <div className="space-y-5 p-5">
+            <div className="grid grid-cols-3 gap-3">
+              {[
+                { label: "Members", value: circle.member_count, icon: Users },
+                { label: "Journey participants", value: stats?.journeyParticipants, icon: CheckCircle2 },
+                { label: "Participation", value: stats ? `${participation}%` : undefined, icon: BarChart3 },
+              ].map(({ label, value, icon: Icon }) => <div key={label} className="flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border border-[#EBD1D8] bg-[#FBE4EA] px-2 py-3 text-center">
+                <Icon size={20} className="text-[#A31147]" />
+                <span className="text-xl font-bold tabular-nums">{value == null ? "—" : typeof value === "number" ? value.toLocaleString() : value}</span>
+                <span className="text-xs text-[#6B575A]">{label}</span>
+              </div>)}
+            </div>
+            <section className="space-y-3">
+              <h2 className="text-xl font-bold">Quick Actions</h2>
+              {actions.map(({ label, icon: Icon, action }) => <button key={label} type="button" onClick={action}
+                className="flex min-h-14 w-full items-center gap-3 rounded-2xl border border-[#EBD1D8] bg-white px-4 py-3 text-left font-semibold">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FBE4EA] text-[#A31147]"><Icon size={18} /></span>
+                <span className="flex-1">{label}</span><ChevronRight size={18} className="text-[#A31147]" />
+              </button>)}
+            </section>
+            {error && <ErrorNote message={error} onRetry={() => void load()} />}
+          </div>
+        </div>
+      </div>
+    </div>;
+  }
+
   return (
     <FlowScreen
       tone="sheet"
       title={title}
+      headerBelow={!form && tab === "overview" && panel === "dashboard" ? navigation : undefined}
       onClose={onClose}
-      onBack={form ? () => setForm(null) : panel === "analytics" ? () => setPanel("dashboard") : onClose}
+      onBack={form ? () => setForm(null) : panel === "analytics" ? () => setPanel("dashboard") : tab !== "overview" && tab !== "home" ? () => setTab("overview") : tab === "overview" ? () => setTab("home") : onClose}
     >
       {error ? <ErrorNote message={error} onRetry={() => void load()} /> : null}
       {loading ? (
@@ -423,18 +502,21 @@ export function CircleManage({
                 [`${today?.questions ?? 0} new questions today`, 2],
               ] as Array<[string, number]>
             ).map(([label, index]) => {
-              const face = members[index];
+              const Icon = index === 0 ? Users : index === 1 ? CheckCircle2 : MessageCircle;
               return (
-                <p key={label} className="flex items-center gap-3 text-[13px]">
-                  <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-[#FBE9EE] text-[12px] font-bold text-[#B0194A]">
-                    {face?.avatar_url ? <img src={face.avatar_url} alt="" className="h-full w-full object-cover" /> : (face?.display_name ?? "C").charAt(0)}
-                  </span>
+                <button key={label} type="button" onClick={() => {
+                  if (index === 0) setTab("members");
+                  else if (index === 1) setPanel("analytics");
+                  else setTab("activities");
+                }} className="flex min-h-12 w-full items-center gap-3 rounded-xl bg-[#FFF4F6] px-3 py-2 text-left text-[13px]">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FBE9EE] text-[#B0194A]"><Icon size={18} /></span>
                   <span className="flex-1">{label}</span>
                   <ChevronRight size={16} className="text-[#B0194A]" />
-                </p>
+                </button>
               );
             })}
           </section>
+          <button type="button" onClick={() => setForm("pick")} className={managePrimary}>Create Activity</button>
         </>
       ) : null}
 
@@ -660,7 +742,7 @@ export function CircleManage({
               <p className={`text-[12px] ${manageMuted}`}>Based on member routines and shelves.</p>
               {audience.popularProducts.length === 0 ? <p className={`text-[13px] ${manageMuted}`}>No product is shared by enough members yet.</p> : null}
               {audience.popularProducts.map((row) => (
-                <p key={row.productId} className="flex items-center gap-3 text-[13px]">
+                <button key={row.productId} type="button" onClick={() => { onClose(); navigateContext({ type: "product", id: row.productId }); }} className="flex w-full items-center gap-3 rounded-xl p-2 text-left text-[13px] hover:bg-[#FBE9EE]">
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FBE9EE] text-[12px] font-bold text-[#B0194A]">
                     {(row.brand || row.name).charAt(0)}
                   </span>
@@ -669,7 +751,7 @@ export function CircleManage({
                   </span>
                   <span className="shrink-0 tabular-nums">{row.members} members</span>
                   <ChevronRight size={16} className="text-[#B0194A]" />
-                </p>
+                </button>
               ))}
             </section>
           </>

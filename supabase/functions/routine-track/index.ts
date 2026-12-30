@@ -126,6 +126,26 @@ Deno.serve(async (req) => {
 
     const now = new Date();
     const nowIso = now.toISOString();
+    if (action === "used" || action === "skipped") {
+      const { data: product, error: productError } = await db.from("routine_products")
+        .select("routine_category_id").eq("id", String(b.routineProductId ?? "")).eq("routine_id", routineId).maybeSingle();
+      if (productError) throw productError;
+      if (!product) return json({ error: "Routine product not found." }, 404);
+      const { data: category } = await db.from("routine_categories").select("section_id").eq("id", product.routine_category_id).maybeSingle();
+      const { data: section } = category?.section_id
+        ? await db.from("routine_sections").select("section_type,start_time,end_time").eq("id", category.section_id).maybeSingle()
+        : { data: null };
+      if (section && section.section_type !== "anytime") {
+        const parts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {
+          timeZone: routine.timezone || "UTC", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+        }).formatToParts(now).map((part) => [part.type, part.value]));
+        const time = `${parts.hour}:${parts.minute}`;
+        const start = section.start_time?.slice(0, 5) || (section.section_type === "morning" ? "00:00" : section.section_type === "afternoon" ? "12:00" : "18:00");
+        const end = section.end_time?.slice(0, 5) || (section.section_type === "morning" ? "12:00" : section.section_type === "afternoon" ? "18:00" : "24:00");
+        const within = start <= end ? time >= start && time < end : time >= start || time < end;
+        if (!within) return json({ error: "This scheduled time has passed or has not started. Check in during the next scheduled session." }, 400);
+      }
+    }
     const dayNumber = routine.start_at
       ? Math.max(1, Math.floor((now.getTime() - new Date(routine.start_at).getTime()) / 86400000) + 1)
       : 1;

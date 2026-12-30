@@ -4,7 +4,7 @@ import { BottomSheet } from "@/components/ui/Primitives";
 import { AddShelfFlow } from "@/components/sheets/AddShelfFlow";
 import { MomentSelectionFlow } from "@/components/sheets/MomentSelectionFlow";
 import { AskAndExperienceFlow } from "@/components/sheets/AskAndExperienceFlow";
-import { CreateCircleModal } from "@/components/creator-studio/CreateCircleModal";
+import { CircleCreationLanding } from "@/components/creator-studio/CircleCreationLanding";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
 import type { PostType } from "@/services/communityPostService";
@@ -108,7 +108,9 @@ function CreateSheet() {
           onClose={() => setActivePostFlow(null)}
         />
       ) : null}
-      <CreateCircleModal open={circleOpen} onClose={() => setCircleOpen(false)} onCreated={(circleId) => navigateContext({ type: "circle", id: circleId })} />
+      <CircleCreationLanding open={circleOpen} onClose={() => setCircleOpen(false)}
+        onSelect={(circleId) => { setCircleOpen(false); navigateContext({ type: "circle", id: circleId }); }}
+        onCreated={(circleId) => navigateContext({ type: "circle", id: circleId })} />
     </>
   );
 }

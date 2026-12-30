@@ -829,6 +829,7 @@ export function AskAndExperienceFlow({
                     <TagThumb
                       tag={{
                         type: searchType,
+                        targetId: hit.id,
                         available: true,
                         thumbnailUrl: hit.thumbnailUrl,
                         label: hit.name,

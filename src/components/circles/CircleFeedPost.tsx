@@ -31,12 +31,14 @@ export function CirclePostAttachments({
   journey,
   routine,
   canSuggest = false,
+  preview = false,
   onOpenJourney,
   onOpenRoutine,
 }: {
   journey?: AttachedJourneyCard | null;
   routine?: AttachedRoutineCard | null;
   canSuggest?: boolean;
+  preview?: boolean;
   onOpenJourney?: (id: string) => void;
   onOpenRoutine?: (routine: AttachedRoutineCard) => void;
 }) {
@@ -47,14 +49,14 @@ export function CirclePostAttachments({
   if (!journey && !routine) return null;
 
   return (
-    <div className="mt-3 space-y-2">
+    <div className={preview ? "mt-3 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2" : "mt-3 space-y-2"}>
       {journey ? (
         <button
           type="button"
           onClick={() => {
             if (journey.circleJourneyId && onOpenJourney) onOpenJourney(journey.circleJourneyId);
           }}
-          disabled={!journey.circleJourneyId || !onOpenJourney}
+          disabled={preview || !journey.circleJourneyId || !onOpenJourney}
           className="flex w-full items-center gap-3 rounded-[16px] bg-[#FDDCE5] px-3 py-2.5 text-left disabled:opacity-95"
         >
           {journeyCover ? (
@@ -68,7 +70,7 @@ export function CirclePostAttachments({
             <span className="block truncate text-[14px] font-bold text-[#2A0A1A]">{journey.title}</span>
             <span className="block text-[12px] text-[#2A0A1A]/70">{journey.subtitle}</span>
           </span>
-          {journey.circleJourneyId && onOpenJourney ? (
+          {!preview && journey.circleJourneyId && onOpenJourney ? (
             <ChevronRight size={16} className="shrink-0 text-[#2A0A1A]" />
           ) : null}
         </button>
@@ -97,7 +99,7 @@ export function CirclePostAttachments({
               <span className="block truncate text-[14px] font-bold text-[#2A0A1A]">{routine.title}</span>
               <span className="block text-[12px] text-[#2A0A1A]/70">{routine.subtitle}</span>
             </span>
-            {routine.contentId || routine.isOwned ? (
+            {!preview && (routine.contentId || routine.isOwned) ? (
               <ChevronRight
                 size={16}
                 className={`shrink-0 text-[#2A0A1A] transition-transform ${routineExpanded ? "rotate-90" : ""}`}

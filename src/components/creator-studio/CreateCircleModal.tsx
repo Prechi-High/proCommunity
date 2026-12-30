@@ -15,6 +15,11 @@ interface CreateCircleModalProps {
 }
 
 const DEFAULT_COVER = "/assets/journal/shine.webp";
+const CIRCLE_DRAFT_KEY = "unmask:create-circle:draft";
+function readCircleDraft(): { name?: string; description?: string; categories?: string[]; otherCategory?: string; visibility?: "public" | "private"; settings?: ContentSettings; step?: number } {
+  try { return JSON.parse(localStorage.getItem(CIRCLE_DRAFT_KEY) || "{}"); }
+  catch { return {}; }
+}
 const FOCUS_OPTIONS = [
   { id: "Skincare", icon: "✦", detail: "Share routines and build healthy skin habits." },
   { id: "Routines", icon: "▱", detail: "Build repeatable routines together." },
@@ -32,15 +37,16 @@ const SETTING_OPTIONS: Array<{ key: keyof ContentSettings; label: string; detail
 ];
 
 export function CreateCircleModal({ open, onClose, onCreated }: CreateCircleModalProps) {
+  const [draft] = useState(readCircleDraft);
   const createCircle = useUnmaskStore((s) => s.createCircle);
-  const [step, setStep] = useState(1);
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
+  const [step, setStep] = useState(draft.step && draft.step <= 5 ? draft.step : 1);
+  const [name, setName] = useState(draft.name ?? "");
+  const [description, setDescription] = useState(draft.description ?? "");
   const [identityDialog, setIdentityDialog] = useState<"name" | "description" | null>(null);
-  const [categories, setCategories] = useState<string[]>(["Skincare"]);
-  const [otherCategory, setOtherCategory] = useState("");
-  const [visibility, setVisibility] = useState<"public" | "private">("public");
-  const [settings, setSettings] = useState<ContentSettings>({ questions: true, experiences: true, moments: true, activities: true });
+  const [categories, setCategories] = useState<string[]>(draft.categories ?? ["Skincare"]);
+  const [otherCategory, setOtherCategory] = useState(draft.otherCategory ?? "");
+  const [visibility, setVisibility] = useState<"public" | "private">(draft.visibility ?? "public");
+  const [settings, setSettings] = useState<ContentSettings>(draft.settings ?? { questions: true, experiences: true, moments: true, activities: true });
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -53,12 +59,14 @@ export function CreateCircleModal({ open, onClose, onCreated }: CreateCircleModa
   const [createdCircleId, setCreatedCircleId] = useState<string | null>(null);
   const [activityOpen, setActivityOpen] = useState(false);
   const imageInputRef = useRef<HTMLInputElement | null>(null);
-  const previewUrl = useMemo(() => imageFile ? URL.createObjectURL(imageFile) : DEFAULT_COVER, [imageFile]);
+  const videoInputRef = useRef<HTMLInputElement | null>(null);
+  const previewUrl = useMemo(() => imageFile ? URL.createObjectURL(imageFile) : null, [imageFile]);
+  const entrancePreview = previewUrl || avatarPreview;
   const chosenCategories = categories.map((value) => value === "Other" ? otherCategory.trim() : value).filter(Boolean);
   const chosenCategory = chosenCategories.join(", ");
 
   useEffect(() => () => {
-    if (imageFile && previewUrl !== DEFAULT_COVER) URL.revokeObjectURL(previewUrl);
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
   }, [imageFile, previewUrl]);
 
   useEffect(() => {
@@ -81,7 +89,26 @@ export function CreateCircleModal({ open, onClose, onCreated }: CreateCircleModa
   }, [open, activityOpen, onClose]);
 
   useEffect(() => {
-    if (open) return;
+    if (!open || createdCircleId) return;
+    try {
+      localStorage.setItem(CIRCLE_DRAFT_KEY, JSON.stringify({
+        name, description, categories, otherCategory, visibility, settings, step,
+      }));
+    } catch {
+      /* Storage may be unavailable. The open component retains its state. */
+    }
+  }, [open, createdCircleId, name, description, categories, otherCategory, visibility, settings, step]);
+
+  if (!open) return null;
+
+  const finish = (circleId: string) => {
+    try { localStorage.removeItem(CIRCLE_DRAFT_KEY); } catch { /* Storage unavailable. */ }
+    try {
+      sessionStorage.setItem(`circle-entered:${circleId}`, "1");
+    } catch {
+      /* CircleHome will also recognize the owner and skip the entry screen. */
+    }
+    onCreated?.(circleId);
     setStep(1);
     setName("");
     setDescription("");
@@ -90,24 +117,13 @@ export function CreateCircleModal({ open, onClose, onCreated }: CreateCircleModa
     setVisibility("public");
     setSettings({ questions: true, experiences: true, moments: true, activities: true });
     setAgreed(false);
-    setBusy(false);
+    setIdentityDialog(null);
     setError("");
     setImageFile(null);
-      setAvatarFile(null);
+    setAvatarFile(null);
     setUploadedImagePath(null);
     setCreatedCircleId(null);
     setActivityOpen(false);
-  }, [open]);
-
-  if (!open) return null;
-
-  const finish = (circleId: string) => {
-    try {
-      sessionStorage.setItem(`circle-entered:${circleId}`, "1");
-    } catch {
-      /* CircleHome will also recognize the owner and skip the entry screen. */
-    }
-    onCreated?.(circleId);
     onClose();
   };
 
@@ -129,7 +145,7 @@ export function CreateCircleModal({ open, onClose, onCreated }: CreateCircleModa
         });
         setCreatedCircleId(circleId);
       } else if (!circleId) {
-        const local = createCircle({ name: name.trim(), topic: chosenCategory, description: description.trim(), tagline: `${chosenCategories[0] || "Community"} Circle`, coverImage: previewUrl });
+        const local = createCircle({ name: name.trim(), topic: chosenCategory, description: description.trim(), tagline: `${chosenCategories[0] || "Community"} Circle`, coverImage: entrancePreview });
         setCreatedCircleId(local.id);
         setStep(6);
         return;
@@ -166,25 +182,26 @@ export function CreateCircleModal({ open, onClose, onCreated }: CreateCircleModa
 
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center bg-[#240711]/55 p-0 backdrop-blur-sm sm:p-4" onClick={onClose}>
-      <section role="dialog" aria-modal="true" aria-label="Create a Circle" onClick={(event) => event.stopPropagation()} className="flex h-[100dvh] w-full max-w-[560px] flex-col overflow-hidden bg-[#FFF9F7] text-[#270B12] shadow-2xl sm:h-[min(820px,94dvh)] sm:rounded-[30px] sm:border sm:border-[#E8D7D9]">
-        <header className="flex h-[68px] shrink-0 items-center justify-between border-b border-[#F0E2E1] px-4">
+      <section role="dialog" aria-modal="true" aria-label="Create a Circle" onClick={(event) => event.stopPropagation()} className="relative isolate flex h-[100dvh] w-full max-w-[560px] flex-col overflow-hidden bg-[#FFF9F7] text-[#270B12] shadow-2xl sm:h-[min(820px,94dvh)] sm:rounded-[30px] sm:border sm:border-[#E8D7D9]">
+        {step === 1 && !activityOpen && <div className="pointer-events-none absolute inset-0 -z-10 bg-[#280B16]">
+          {imageFile?.type.startsWith("video/") ? <video src={entrancePreview} autoPlay muted loop playsInline className="h-full w-full object-cover" /> : <SafeImage src={entrancePreview} alt="" className="h-full w-full object-cover" />}
+          <div className="absolute inset-0 bg-gradient-to-b from-[#280B16]/75 via-[#280B16]/35 to-[#280B16]" />
+        </div>}
+        <header className={`flex h-[68px] shrink-0 items-center justify-between border-b px-4 ${step === 1 && !activityOpen ? "border-white/20 text-white" : "border-[#F0E2E1]"}`}>
           <button type="button" aria-label={step === 1 ? "Close" : "Previous step"} onClick={() => step === 1 ? onClose() : activityOpen ? setActivityOpen(false) : setStep((current) => Math.max(1, current - 1))} className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-[#F8E9EC]">{step === 1 ? <X size={19} /> : <ArrowLeft size={20} />}</button>
-          <div className="text-center"><h2 className="text-[18px] font-bold">{activityOpen ? "Create Activity" : stepTitle}</h2>{step < 6 && !activityOpen ? <p className="text-[12px] text-[#7B6468]">Step {step} of 5</p> : null}</div>
+          <div className="text-center"><h2 className="text-[18px] font-bold">{activityOpen ? "Create Activity" : stepTitle}</h2>{step < 6 && !activityOpen ? <p className={`text-[12px] ${step === 1 ? "text-white/80" : "text-[#7B6468]"}`}>Step {step} of 5</p> : null}</div>
           <button type="button" aria-label="Close Circle creation" onClick={onClose} className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-[#F8E9EC]"><X size={19} /></button>
         </header>
 
-        {step <= 5 && !activityOpen ? <div className="shrink-0 px-5 pt-3"><div className="flex gap-1.5" aria-label={`Step ${step} of 5`}>{[1, 2, 3, 4, 5].map((item) => <span key={item} className={`h-1.5 flex-1 rounded-full ${item <= step ? "bg-[#7D103A]" : "bg-[#EBDCDD]"}`} />)}</div></div> : null}
+        {step <= 5 && !activityOpen ? <div className="shrink-0 px-5 pt-3"><div className="flex gap-1.5" aria-label={`Step ${step} of 5`}>{[1, 2, 3, 4, 5].map((item) => <span key={item} className={`h-1.5 flex-1 rounded-full ${step === 1 ? (item <= step ? "bg-white" : "bg-white/35") : item <= step ? "bg-[#7D103A]" : "bg-[#EBDCDD]"}`} />)}</div></div> : null}
 
         {activityOpen && createdCircleId ? (
           <div className="min-h-0 flex-1 overflow-y-auto p-5"><CreateCircleActivityWizard circleId={createdCircleId} onBack={() => setActivityOpen(false)} onCreated={() => finish(createdCircleId)} /></div>
         ) : null}
 
-        {!activityOpen && step === 1 ? <div className="relative isolate flex min-h-0 flex-1 flex-col overflow-y-auto bg-[#280B16] p-5 text-white">
-          <div className="pointer-events-none absolute inset-0 -z-10">
-            {imageFile?.type.startsWith("video/") ? <video src={previewUrl} autoPlay muted loop playsInline className="h-full w-full object-cover" /> : <SafeImage src={previewUrl} alt="" className="h-full w-full object-cover" />}
-            <div className="absolute inset-0 bg-gradient-to-t from-[#280B16] via-[#280B16]/60 to-black/25" />
-          </div>
+        {!activityOpen && step === 1 ? <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto p-5 text-white">
           <input ref={imageInputRef} type="file" accept="image/*,video/*" className="hidden" onChange={(event) => { const file = event.target.files?.[0] ?? null; if (file) { setImageFile(file); setUploadedImagePath(null); } event.target.value = ""; }} />
+          <input ref={videoInputRef} type="file" accept="video/*" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) { setImageFile(file); setUploadedImagePath(null); } event.target.value = ""; }} />
           <div className="mt-auto space-y-4 pt-32">
             <p className="text-xs font-semibold uppercase tracking-widest text-white/75">Circle entrance preview</p>
             <h3 className="text-3xl font-bold">{name || "Your Circle name"}</h3>
@@ -194,9 +211,14 @@ export function CreateCircleModal({ open, onClose, onCreated }: CreateCircleModa
             <input ref={avatarInputRef} type="file" accept="image/*" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file?.type.startsWith("image/")) setAvatarFile(file); event.target.value = ""; }} />
             <button type="button" onClick={() => avatarInputRef.current?.click()} className="flex w-full items-center gap-3 rounded-2xl border border-white/50 px-4 py-2 text-left">
               <SafeImage src={avatarPreview} alt="" className="h-10 w-10 rounded-full object-cover" />
-              <span className="flex-1"><span className="block font-semibold">{avatarFile ? "Change profile picture" : "Choose profile picture"}</span><span className="block text-xs text-white/75">Used for the Circle icon and default background.</span></span>
+              <span className="flex-1"><span className="block font-semibold">{avatarFile ? "Change profile picture" : "Choose profile picture"}</span><span className="block text-xs text-white/75">Used for the Circle icon and entrance when no entrance media is selected.</span></span>
             </button>
-            <button type="button" disabled={!name.trim() || !description.trim()} onClick={() => imageInputRef.current?.click()} className="w-full rounded-full border border-white/50 px-4 py-3 disabled:opacity-40">{imageFile ? "Change entrance media" : "Select entrance video or image"}</button>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => imageInputRef.current?.click()} className="rounded-full border border-white/50 px-3 py-3">Choose image</button>
+              <button type="button" onClick={() => videoInputRef.current?.click()} className="rounded-full border border-white/50 px-3 py-3">Choose video</button>
+            </div>
+            {imageFile && <button type="button" onClick={() => { setImageFile(null); setUploadedImagePath(null); }} className="w-full rounded-full border border-white/50 px-3 py-3">Use profile picture for entrance</button>}
+            <p className="text-xs leading-relaxed text-white/80">A live video can give your entrance a more cinematic feel and help draw members in. A still image works too.</p>
             <button type="button" disabled={!name.trim() || !description.trim()} onClick={() => setStep(2)} className="w-full rounded-full bg-white px-4 py-3 font-bold text-[#641032] disabled:opacity-40">Continue →</button>
           </div>
           {identityDialog && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-5"><form onSubmit={(event) => { event.preventDefault(); setIdentityDialog(identityDialog === "name" ? "description" : null); }} className="w-full max-w-sm space-y-4 rounded-2xl bg-[#FFF7F8] p-5 text-[#270B12]">
@@ -216,7 +238,7 @@ export function CreateCircleModal({ open, onClose, onCreated }: CreateCircleModa
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
             <article className="overflow-hidden rounded-[20px] border border-[#EBDCDD] bg-white shadow-sm">
               <div className="relative h-36">
-                {imageFile?.type.startsWith("video/") ? <video src={previewUrl} muted autoPlay loop playsInline className="h-full w-full object-cover" /> : <SafeImage src={previewUrl} alt="Circle preview" className="h-full w-full object-cover" />}
+                {imageFile?.type.startsWith("video/") ? <video src={entrancePreview} muted autoPlay loop playsInline className="h-full w-full object-cover" /> : <SafeImage src={entrancePreview} alt="Circle entrance preview" className="h-full w-full object-cover" />}
                 <button type="button" onClick={() => setStep(1)} className="absolute right-3 top-3 min-h-10 rounded-full bg-white px-3 text-[12px] font-bold text-[#76143A] shadow">Edit identity</button>
                 <span className="absolute bottom-3 left-3 flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-[#F8E4E7] shadow"><SafeImage src={avatarPreview} alt="" className="h-full w-full object-cover" /></span>
               </div>
@@ -245,7 +267,7 @@ export function CreateCircleModal({ open, onClose, onCreated }: CreateCircleModa
         {!activityOpen && step === 6 ? <div className="min-h-0 flex-1 overflow-y-auto p-5">
           <div className="relative isolate overflow-hidden rounded-[24px] bg-[#4F0A25] px-5 py-9 text-center text-white">
             <div className="absolute inset-0 -z-10">
-              {imageFile?.type.startsWith("video/") ? <video src={previewUrl} autoPlay muted loop playsInline className="h-full w-full object-cover" /> : <SafeImage src={previewUrl} alt="" className="h-full w-full object-cover" />}
+              {imageFile?.type.startsWith("video/") ? <video src={entrancePreview} autoPlay muted loop playsInline className="h-full w-full object-cover" /> : <SafeImage src={entrancePreview} alt="" className="h-full w-full object-cover" />}
               <div className="absolute inset-0 bg-[#35091D]/65" />
             </div>
             <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-white/75 bg-white/15"><Check size={30} strokeWidth={2} /></span>

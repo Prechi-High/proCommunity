@@ -532,7 +532,7 @@ export function CircleHome({ circleId, initialPostId }: { circleId: string; init
       {menuOpen ? (
         <div className="absolute right-3 top-14 z-20 w-52 rounded-[18px] border border-[#FFC7DC]/25 bg-[#2A0A1A]/95 p-3 text-[13px] shadow-xl">
           {canManage ? (
-            <button type="button" className="block w-full py-2 text-left font-semibold" onClick={() => { setMenuOpen(false); openView(circleId, { kind: "manage", tab: "overview" }); }}>
+            <button type="button" className="block w-full py-2 text-left font-semibold" onClick={() => { setMenuOpen(false); openView(circleId, { kind: "manage", tab: "home" }); }}>
               Manage Circle
             </button>
           ) : null}
@@ -578,7 +578,7 @@ export function CircleHome({ circleId, initialPostId }: { circleId: string; init
         {isCircleOwner ? (
           <button
             type="button"
-            onClick={() => openView(circleId, { kind: "manage", tab: "overview" })}
+            onClick={() => openView(circleId, { kind: "manage", tab: "home" })}
             className="mt-4 mb-5 flex min-h-[84px] w-full items-center gap-3.5 rounded-[18px] border border-[#FF4FA0]/30 bg-gradient-to-r from-[#3A0C22] to-[#28101D] px-4 py-4 text-left transition-colors hover:border-[#FF4FA0]/60"
             aria-label="Open Circle owner dashboard"
           >

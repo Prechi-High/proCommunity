@@ -213,6 +213,7 @@ interface UnmaskState {
   momentComposerOpen: boolean;
   momentComposerInitialBeat?: string;
   momentComposerInitialCircleId?: string;
+  momentComposerContext?: { routineId?: string; journeyId?: string };
   askModalOpen: boolean;
   askModalProductId?: string;
   askModalCircleId?: string;
@@ -239,7 +240,7 @@ interface UnmaskState {
 
   // Sheet Triggers
   setCreateSheetOpen: (open: boolean) => void;
-  openMomentComposer: (beat?: string, circleId?: string) => void;
+  openMomentComposer: (beat?: string, circleId?: string, context?: { routineId?: string; journeyId?: string }) => void;
   closeMomentComposer: () => void;
   openAskModal: (productId?: string, circleId?: string) => void;
   closeAskModal: () => void;
@@ -738,11 +739,11 @@ export const useUnmaskStore = create<UnmaskState>()(
       setThemeMode: (themeMode) => set({ themeMode }),
 
       setCreateSheetOpen: (createSheetOpen) => set({ createSheetOpen }),
-      openMomentComposer: (beat, circleId) => {
+      openMomentComposer: (beat, circleId, context) => {
         const state = get();
         if (!state.isAuthenticated) {
           state.setAuthModalOpen(true, "gateway", () => {
-            useUnmaskStore.getState().openMomentComposer(beat, circleId);
+            useUnmaskStore.getState().openMomentComposer(beat, circleId, context);
           });
           return;
         }
@@ -751,6 +752,7 @@ export const useUnmaskStore = create<UnmaskState>()(
           momentComposerOpen: true,
           momentComposerInitialBeat: beat,
           momentComposerInitialCircleId: circleId,
+          momentComposerContext: context,
         });
       },
       closeMomentComposer: () =>
@@ -758,6 +760,7 @@ export const useUnmaskStore = create<UnmaskState>()(
           momentComposerOpen: false,
           momentComposerInitialBeat: undefined,
           momentComposerInitialCircleId: undefined,
+          momentComposerContext: undefined,
         }),
       openAskModal: (productId, circleId) =>
         set({

@@ -30,7 +30,11 @@ function matchesFrequency(step: RoutineStep, now: Date): boolean {
  * is daily or was completed earlier.
  */
 export function isRoutineStepDue(step: RoutineStep, now = new Date()): boolean {
-  if (step.sessionState === "not_due" || step.dueNow === false) return false;
+  if (step.sessionState === "not_due" || step.sessionState === "missed" || step.dueNow === false) return false;
+  const hour = now.getHours();
+  if (step.sectionType === "morning" && hour >= 12) return false;
+  if (step.sectionType === "afternoon" && (hour < 12 || hour >= 18)) return false;
+  if (step.sectionType === "night" && hour < 18) return false;
   if (step.dueNow === true || step.completedToday || step.skippedToday) return true;
   return matchesFrequency(step, now);
 }

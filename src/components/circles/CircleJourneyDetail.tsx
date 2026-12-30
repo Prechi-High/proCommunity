@@ -112,6 +112,11 @@ export function CircleJourneyDetail(props: Props) {
 
   const [chosenRoutine, setChosenRoutine] = useState<string | null>(null);
   const [pickingRoutine, setPickingRoutine] = useState(false);
+  function openRoutineCatalog() {
+    setPickingRoutine(false);
+    setReviewingRoutine(false);
+    if (journey) props.onSetup(journey.id);
+  }
   const [reviewingRoutine, setReviewingRoutine] = useState(false);
   const [trackingCounts, setTrackingCounts] = useState<Record<string, number>>({});
   const [journey, setJourney] = useState<CircleJourneyProgram | null>(null);
@@ -441,7 +446,7 @@ export function CircleJourneyDetail(props: Props) {
           if (trackedRoutineId) {
             props.onCheckIn(trackedRoutineId);
           } else if (isMember && open) {
-            setPickingRoutine(true);
+            openRoutineCatalog();
           }
         }}
         onShareMoment={() => props.onMoment(journey.id, participation)}
@@ -460,15 +465,15 @@ export function CircleJourneyDetail(props: Props) {
         onBack={() => setSubScreen("main")}
         onCheckIn={() => {
           if (trackedRoutineId) props.onCheckIn(trackedRoutineId);
-          else if (isMember && open) setPickingRoutine(true);
+          else if (isMember && open) openRoutineCatalog();
         }}
         onSetup={() => {
-          if (routines.length > 0) setPickingRoutine(true);
+          if (routines.length > 0) openRoutineCatalog();
           else props.onSetup(journey.id);
         }}
         onEditRoutine={() => {
           if (trackedRoutineId) props.onViewRoutine(trackedRoutineId);
-          else setPickingRoutine(true);
+          else openRoutineCatalog();
         }}
       />
     );
@@ -533,7 +538,7 @@ export function CircleJourneyDetail(props: Props) {
     if (trackedRoutineId) {
       props.onCheckIn(trackedRoutineId);
     } else if (isMember && open) {
-      if (routines.length > 0) setPickingRoutine(true);
+      if (routines.length > 0) openRoutineCatalog();
       else if (journey) props.onSetup(journey.id);
     }
   };

@@ -3,7 +3,7 @@ import { isUuidId } from "@/lib/circleCompat";
 import { AudienceInsightsScreen } from "@/components/creator-studio/AudienceInsightsScreen";
 import { CircleManagementScreen } from "@/components/creator-studio/CircleManagementScreen";
 import { CircleMembersScreen } from "@/components/creator-studio/CircleMembersScreen";
-import { CreateCircleModal } from "@/components/creator-studio/CreateCircleModal";
+import { CircleCreationLanding } from "@/components/creator-studio/CircleCreationLanding";
 import { CreatorActivityScreen } from "@/components/creator-studio/CreatorActivityScreen";
 import { CreatorContentScreen } from "@/components/creator-studio/CreatorContentScreen";
 import { CreatorQuestionsScreen } from "@/components/creator-studio/CreatorQuestionsScreen";
@@ -190,9 +190,10 @@ export function CreatorStudioPage() {
       />
 
       {/* Create Circle Modal */}
-      <CreateCircleModal
+      <CircleCreationLanding
         open={createCircleModalOpen}
         onClose={() => setCreateCircleModalOpen(false)}
+        onSelect={(circleId) => { setCreateCircleModalOpen(false); handleSelectCircle(circleId); }}
         onCreated={handleCreateCircleSuccess}
       />
 

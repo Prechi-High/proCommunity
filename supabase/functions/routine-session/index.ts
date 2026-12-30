@@ -353,8 +353,8 @@ Deno.serve(async (req) => {
       const sections = (r.routine_sections ?? []).sort((a: any, b: any) => a.sort_order - b.sort_order);
       const catMap = new Map((r.routine_categories ?? []).map((c: any) => [c.id, c]));
       const rSessions = (sessionsByRoutine.get(r.id) ?? []).filter((s: any) => s.session_date === local.dateStr);
-      const activeSection = sections.find((s: any) => isCurrentSection(s, local.hhmm)) ?? sections[0] ?? null;
-      const currentSession = rSessions.find((s: any) => s.section_id === activeSection?.id) ?? rSessions[0] ?? null;
+      const activeSection = sections.find((s: any) => isCurrentSection(s, local.hhmm)) ?? null;
+      const currentSession = activeSection ? rSessions.find((s: any) => s.section_id === activeSection.id) ?? null : null;
       const itemStateMap = new Map(
         (currentSession?.routine_session_items ?? []).map((it: any) => [it.routine_product_id, it]),
       );
@@ -370,10 +370,19 @@ Deno.serve(async (req) => {
             rp.routine_product_containers?.[0];
           const container = activeContainerLink?.product_containers;
           const asset3d = (variant?.product_3d_assets ?? []).find((a: any) => a.status === "ready") ?? null;
-          const sessionItem: any = itemStateMap.get(rp.id);
+          const productSection = sections.find((s: any) => s.id === cat?.section_id);
+          const productSession = rSessions.find((s: any) => s.section_id === productSection?.id);
+          const sessionItem: any = (productSession?.routine_session_items ?? []).find((it: any) => it.routine_product_id === rp.id) ?? itemStateMap.get(rp.id);
           const dueNow = activeSection
             ? isProductDueInSection({ ...rp, _sectionId: cat?.section_id }, r, activeSection, local.weekday, now)
-            : true;
+            : false;
+          const sectionEnd = productSection?.end_time ? String(productSection.end_time).slice(0, 5)
+            : productSection?.section_type === "morning" ? "12:00"
+            : productSection?.section_type === "afternoon" ? "18:00" : "24:00";
+          const started = getLocalDateParts(new Date(r.start_at ?? r.created_at), r.timezone || "UTC");
+          const passed = productSection && productSection.section_type !== "anytime" && local.hhmm >= sectionEnd
+            && (started.dateStr < local.dateStr || (started.dateStr === local.dateStr && started.hhmm < sectionEnd))
+            && isProductDueInSection({ ...rp, _sectionId: cat?.section_id }, r, productSection, local.weekday, now);
 
           return {
             id: rp.id,
@@ -400,7 +409,7 @@ Deno.serve(async (req) => {
             model3dUrl: asset3d?.model_url ?? null,
             model3dThumbnailUrl: asset3d?.thumbnail_url ?? null,
             dueNow,
-            sessionState: sessionItem?.state ?? (dueNow ? "due" : "not_due"),
+            sessionState: sessionItem?.state === "completed" || sessionItem?.state === "skipped" ? sessionItem.state : dueNow ? "due" : passed ? "missed" : "not_due",
             completedToday: sessionItem?.state === "completed",
             skippedToday: sessionItem?.state === "skipped",
           };

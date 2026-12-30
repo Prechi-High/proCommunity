@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-export type ManageTab = "overview" | "activities" | "members" | "insights" | "settings";
+export type ManageTab = "home" | "overview" | "activities" | "members" | "insights" | "settings";
 
 export type CircleView =
   | { kind: "manage"; tab: ManageTab }
@@ -41,7 +41,7 @@ export const circleScreen = (state: State, circleId: string): CircleView | null 
 export function circlePath(circleId: string, view: CircleView | null): string {
   const base = `/circles/${circleId}`;
   if (!view) return base;
-  if (view.kind === "manage") return view.tab === "overview" ? `${base}/manage` : `${base}/manage/${view.tab}`;
+  if (view.kind === "manage") return view.tab === "home" ? `${base}/manage` : `${base}/manage/${view.tab === "overview" ? "dashboard" : view.tab}`;
   if (view.kind === "moment") return `${base}/moment/new`;
   if (view.kind === "watch") return `${base}/moments/${view.id}`;
   return `${base}/${view.kind === "journey" ? "journeys" : "activities"}/${view.id}`;
@@ -54,8 +54,8 @@ export function parseCirclePath(pathname: string): { circleId: string; view: Cir
   const circleId = match[1];
   const rest = match[2] ?? "";
   let part: RegExpMatchArray | null;
-  if ((part = rest.match(/^manage(?:\/(activities|members|insights|settings))?$/))) {
-    return { circleId, view: { kind: "manage", tab: (part[1] as ManageTab | undefined) ?? "overview" } };
+  if ((part = rest.match(/^manage(?:\/(dashboard|activities|members|insights|settings))?$/))) {
+    return { circleId, view: { kind: "manage", tab: part[1] === "dashboard" ? "overview" : (part[1] as ManageTab | undefined) ?? "home" } };
   }
   if ((part = rest.match(new RegExp(`^(journeys|activities)/${id}$`)))) {
     return { circleId, view: { kind: part[1] === "journeys" ? "journey" : "activity", id: part[2] } };

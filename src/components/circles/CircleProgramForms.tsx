@@ -138,7 +138,7 @@ export function JourneyForm({
     });
   };
 
-  const invalid = busy || title.trim().length < 2 || badDates;
+  const invalid = busy || title.trim().length < 2 || !goal.trim() || badDates;
 
   if (creatingRoutine) return <RoutineProgramForm circleId={circleId} onClose={() => setCreatingRoutine(false)} onSaved={() => {
     void listCircleRoutines(circleId).then((items) => {
@@ -157,7 +157,7 @@ export function JourneyForm({
           {error ? <ErrorNote message={error} /> : null}
           {badDates ? <ErrorNote message="The end date is before the start date." /> : null}
           {step < 3 ? (
-            <button type="button" disabled={step === 1 && (invalid || !positiveDays(duration) || !start)} onClick={() => setStep(3)} className={circlePrimary}>
+            <button type="button" disabled={step === 1 && (invalid || !positiveDays(duration) || !start)} onClick={() => setStep(step + 1)} className={circlePrimary}>
               Next →
             </button>
           ) : (
@@ -176,7 +176,7 @@ export function JourneyForm({
         </>
       }
     >
-      <p className={`text-[12px] ${muted}`}>{step === 1 ? "1 of 2: Journey Details" : "2 of 2: Routines"}</p>
+      <p className={`text-[12px] ${muted}`}>{step === 1 ? "1 of 3: Journey Details" : step === 2 ? "2 of 3: Routines" : "3 of 3: Review"}</p>
       <div className="flex gap-1" aria-hidden>
         {[1, 2, 3].map((item) => (
           <span key={item} className={`h-1.5 flex-1 rounded-full ${item <= step ? "bg-[#E22C69]" : "bg-[#F0D5DC]"}`} />
@@ -189,6 +189,9 @@ export function JourneyForm({
       </Label>
       <Label text="Goal *">
         <input value={goal} maxLength={160} onChange={(e) => setGoal(e.target.value)} className={field} />
+      </Label>
+      <Label text="Description">
+        <textarea value={description} maxLength={600} rows={3} onChange={(e) => setDescription(e.target.value)} className={`${field} py-2`} />
       </Label>
       <Label text="Duration *">
         <select value={customDuration ? "custom" : duration} onChange={(e) => { setCustomDuration(e.target.value === "custom"); if (e.target.value !== "custom") { setDuration(e.target.value); setScheduleOpen(true); } }} className={field}>
@@ -212,19 +215,6 @@ export function JourneyForm({
         </>
       ) : null}
       {step === 2 ? (
-        <>
-      <Label text="Description">
-        <textarea value={description} maxLength={600} rows={3} onChange={(e) => setDescription(e.target.value)} className={`${field} py-2`} />
-      </Label>
-      <Label text="Start date">
-        <input type="date" value={start} onChange={(e) => setStart(e.target.value)} className={field} />
-      </Label>
-      <Label text="End date (optional, otherwise start plus duration)">
-        <input type="date" value={end} onChange={(e) => setEnd(e.target.value)} className={field} />
-      </Label>
-        </>
-      ) : null}
-      {step === 3 ? (
         <>
       <div className="space-y-3">
         <h3 className="text-[17px] font-bold">How should members use routines?</h3>
@@ -288,6 +278,14 @@ export function JourneyForm({
       </div>
         </>
       ) : null}
+      {step === 3 && <section className="space-y-3 rounded-2xl border border-[#E4CCD3] bg-white p-4">
+        <h3 className="text-lg font-bold">{title}</h3>
+        <p className="text-sm">{goal}</p>
+        {description && <p className={`text-sm ${muted}`}>{description}</p>}
+        <p className={`text-sm ${muted}`}>{duration} days · {start} to {end || calculatedEnd(start)}</p>
+        <p className="text-sm font-semibold capitalize">{policy} routines</p>
+        <p className={`text-sm ${muted}`}>{[...routines, ...newRoutines].filter((routine) => routineIds.includes(routine.id)).map((routine) => routine.name).join(", ") || "No routines attached"}</p>
+      </section>}
     </FlowScreen>
   );
 }
@@ -389,7 +387,7 @@ export function RoutineProgramForm({ circleId, onClose, onSaved }: FormProps) {
     >
       <p className={`text-[12px] ${muted}`}>{step} of 2: {step === 1 ? "Routine Setup" : "Review"}</p>
       <div className="flex gap-1" aria-hidden>
-        {[1, 2, 3].map((item) => (
+        {[1, 2].map((item) => (
           <span key={item} className={`h-1.5 flex-1 rounded-full ${item === 1 || (step === 2 && item === 2) ? "bg-[#E22C69]" : "bg-[#F0D5DC]"}`} />
         ))}
       </div>
@@ -417,7 +415,7 @@ export function RoutineProgramForm({ circleId, onClose, onSaved }: FormProps) {
       </div>
         </>
       ) : null}
-      <div className="space-y-2">
+      {step === 1 && <div className="space-y-2">
         <p className="text-[13px] font-semibold">Add Products *</p>
         <div className="space-y-2 rounded-2xl border border-[#EBDCDD] bg-white p-3">
           <p className="text-[13px] font-semibold">Search the product catalog</p>
@@ -471,7 +469,14 @@ export function RoutineProgramForm({ circleId, onClose, onSaved }: FormProps) {
         <button type="button" onClick={() => openAddShelfModal()} className="text-[13px] font-semibold text-[#B0194A]">
           + Add a product to your Shelf
         </button>
-      </div>
+      </div>}
+      {step === 2 && <section className="space-y-3 rounded-2xl border border-[#E4CCD3] bg-white p-4">
+        <h3 className="font-bold">Products and schedule</h3>
+        {rows.length ? rows.map((row) => <p key={row.shelfItemId} className="text-sm">
+          <span className="font-semibold">{row.name}</span> · {row.times.join(", ")} · {row.frequency.replaceAll("_", " ")}
+        </p>) : <p className={`text-sm ${muted}`}>No products attached.</p>}
+        <button type="button" onClick={() => setStep(1)} className="text-sm font-semibold text-[#B0194A]">Edit products and schedule</button>
+      </section>}
     </FlowScreen>
   );
 }

@@ -118,7 +118,7 @@ export function CreateRoutineFlow({ entry, onClose, onView, onTrack }: Props) {
     entry?.circleId ? { id: entry.circleId, name: "" } : null,
   );
   const [catalog, setCatalog] = useState<CircleCatalog | null>(null);
-  const [mode, setMode] = useState<"journeys" | "routines">("journeys");
+  const [mode, setMode] = useState<"journeys" | "routines">(entry?.circleId && !entry?.circleJourneyId ? "routines" : "journeys");
   const [programJourney, setProgramJourney] = useState<ProgramJourney | null>(null);
   const [programRoutine, setProgramRoutine] = useState<ProgramRoutine | null>(null);
   const [matches, setMatches] = useState<Record<string, string | "ignore">>({});
@@ -190,7 +190,8 @@ export function CreateRoutineFlow({ entry, onClose, onView, onTrack }: Props) {
         chooseRoutine(routine, journey);
       } else if (journey) {
         appliedEntry.current = true;
-        chooseJourney(journey);
+        setProgramJourney(journey);
+        setMode("routines");
       }
     } else if (entry?.programRoutineId) {
       const routine = catalog.routines.find((item) => item.id === entry.programRoutineId);
@@ -235,6 +236,8 @@ export function CreateRoutineFlow({ entry, onClose, onView, onTrack }: Props) {
       }),
     [programRoutine, matches, shelf],
   );
+  const routineMode = programJourney?.routinePolicy ?? programRoutine?.participationMode ?? "recommended";
+  const fixedRoutine = Boolean(programRoutine);
 
   const continueFromMatch = () => {
     const seen = new Set<string>();
@@ -432,7 +435,7 @@ export function CreateRoutineFlow({ entry, onClose, onView, onTrack }: Props) {
                 {routine.products.length} {routine.products.length === 1 ? "product" : "products"}{routine.durationDays ? ` · ${routine.durationDays} days` : ""}
                 {routine.source === "program" ? ` · ${routine.tracking} tracking` : ""}
               </p>
-              <button type="button" disabled={routine.products.length === 0} onClick={() => chooseRoutine(routine, null)} className={circlePrimary}>
+              <button type="button" disabled={routine.products.length === 0 && routine.participationMode !== "open"} onClick={() => chooseRoutine(routine, programJourney)} className={circlePrimary}>
                 Use This Routine
               </button>
             </div>
@@ -491,7 +494,7 @@ export function CreateRoutineFlow({ entry, onClose, onView, onTrack }: Props) {
         onBack={back}
         onClose={onClose}
         footer={
-          <button type="button" disabled={usable === 0} onClick={continueFromMatch} className={circlePrimary}>
+          <button type="button" disabled={usable === 0 || (routineMode === "required" && usable !== resolvedMatches.length)} onClick={continueFromMatch} className={circlePrimary}>
             Continue →
           </button>
         }
@@ -506,6 +509,12 @@ export function CreateRoutineFlow({ entry, onClose, onView, onTrack }: Props) {
           </span>
         </div>
         <p className={`text-[13px] ${muted}`}>Set up your {programRoutine.name} using products from your shelf.</p>
+        {routineMode !== "required" && <button type="button" className={secondaryButton} onClick={() => {
+          setProgramRoutine(null);
+          setSelected([]);
+          setRows([]);
+          go("products");
+        }}>Create my own routine instead</button>}
         <p className="text-[14px] font-semibold">Match With Your Shelf</p>
         {resolvedMatches.map(({ product, item, ignored }) => (
           <div key={product.key} className={`${card} space-y-3`}>
@@ -539,16 +548,16 @@ export function CreateRoutineFlow({ entry, onClose, onView, onTrack }: Props) {
                 >
                   I Have It, Add to Shelf
                 </button>
-                <button
+                {routineMode !== "required" && <button
                   type="button"
                   onClick={() => setMatches((current) => ({ ...current, [product.key]: "ignore" }))}
                   className={secondaryButton}
                 >
                   Ignore
-                </button>
+                </button>}
               </div>
             ) : null}
-            {shelf.length ? (
+            {shelf.length && routineMode !== "required" ? (
               <select
                 aria-label={`Use a Shelf product for ${product.name}`}
                 value={item?.id ?? (ignored ? "ignore" : "")}
@@ -725,7 +734,14 @@ export function CreateRoutineFlow({ entry, onClose, onView, onTrack }: Props) {
         <p className={`text-[13px] ${muted}`}>
           Choose when and how often to use each product{programRoutine ? ` for ${programRoutine.name}` : ""}. A product appears in check-in only for its time and day.
         </p>
-        <ScheduleEditor rows={rows} onChange={setRows} />
+        {fixedRoutine ? <div className="space-y-3">
+          <p className="text-sm font-semibold">Creator’s routine · Read only</p>
+          {rows.map((row) => <div key={row.shelfItemId} className={card}>
+            <p className="font-bold">{row.name}</p>
+            <p className={muted}>{row.brand}</p>
+            <p className="mt-2 text-xs">{scheduleRowSummary(row)}</p>
+          </div>)}
+        </div> : <ScheduleEditor rows={rows} onChange={setRows} />}
       </FlowScreen>
     );
   }
