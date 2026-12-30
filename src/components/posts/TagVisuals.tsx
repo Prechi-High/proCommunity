@@ -426,22 +426,6 @@ export function PostTagStack({
                     ))}
                   </span>
                 ) : null}
-                {tag.type === "journey" && (tag.weekTotal || 0) > 0 ? (
-                  <span className="mt-2 flex items-center justify-between px-1">
-                    {Array.from({ length: tag.weekTotal || 0 }, (_, index) => (
-                      <span
-                        key={index}
-                        className={`w-6 h-6 rounded-full text-[10px] font-bold inline-flex items-center justify-center ${
-                          index < (tag.weekCurrent || 1)
-                            ? "bg-[#690719] text-white"
-                            : "border border-[#8E8E93]/[0.16] text-[#5C5658]"
-                        }`}
-                      >
-                        {index + 1}
-                      </span>
-                    ))}
-                  </span>
-                ) : null}
               </AttachmentCard>
             );
           })}

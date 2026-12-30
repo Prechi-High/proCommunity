@@ -87,6 +87,7 @@ export interface PostAnswerRecord {
 }
 
 export interface TagSearchHit {
+  routineVisibility?: string;
   id: string;
   name: string;
   subtitle: string;
@@ -355,6 +356,34 @@ export async function searchTagTargets(
   query: string,
   postText: string,
 ): Promise<TagSearchHit[]> {
+  if (type === "routine") {
+    if (!supabase) throw new Error("Supabase client is not initialized.");
+    const { data: auth, error: authError } = await supabase.auth.getUser();
+    if (authError) throw authError;
+    if (!auth.user) throw new Error("Sign in to search routines.");
+    const { data: owned, error } = await supabase.from("routines")
+      .select("id,name,visibility")
+      .eq("user_id", auth.user.id)
+      .order("name");
+    if (error) throw error;
+    const term = query.trim().toLowerCase();
+    const rows = (owned ?? []).filter((row) => !term || String(row.name ?? "").toLowerCase().includes(term));
+    // Use the existing tag results for thumbnails when available.
+    let previews: Record<string, unknown>[] = [];
+    try {
+      previews = await rpc<Record<string, unknown>[]>("search_community_tag_targets", {
+        p_type: type, p_query: query, p_post_text: postText,
+      }) ?? [];
+    } catch { /* The owner's list remains available if previews cannot be loaded. */ }
+    const byId = new Map(previews.map((row) => [String(row.id), row]));
+    return rows.map((row) => ({
+      id: String(row.id), name: String(row.name ?? "Routine"),
+      subtitle: row.visibility === "private" ? "Private · Make public to tag" : String(byId.get(String(row.id))?.subtitle ?? "Routine"),
+      routineVisibility: String(row.visibility ?? "private"),
+      thumbnailUrl: loadableProductImage((byId.get(String(row.id))?.thumbnailUrl as string | null) ?? null),
+      handle: null,
+    }));
+  }
   const data = await rpc<Record<string, unknown>[]>("search_community_tag_targets", {
     p_type: type,
     p_query: query,

@@ -20,6 +20,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
+import { setRoutineVisibility } from "@/services/routineLifecycleService";
 import { ComposeBodyEditor } from "@/components/posts/ComposeBodyEditor";
 import { TagThumb } from "@/components/posts/TagVisuals";
 import { mirrorToCircleContent } from "@/services/circleContentSync";
@@ -194,6 +195,9 @@ export function AskAndExperienceFlow({
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [searchType, setSearchType] = useState<SearchTagType | null>(null);
   const [query, setQuery] = useState("");
+  const [publishingRoutine, setPublishingRoutine] = useState<string | null>(null);
+  const [confirmPublic, setConfirmPublic] = useState<string | null>(null);
+  const [searchError, setSearchError] = useState<string | null>(null);
   const [hits, setHits] = useState<TagSearchHit[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [limitMessage, setLimitMessage] = useState<string | null>(null);
@@ -354,12 +358,14 @@ export function AskAndExperienceFlow({
   useEffect(() => {
     if (!searchType) return;
     let active = true;
+    setSearchError(null);
+    setHits([]);
     void searchTagTargets(searchType, query, plainTextFromBody(body))
       .then((rows) => {
         if (active) setHits(rows);
       })
       .catch(() => {
-        if (active) setHits([]);
+        if (active) { setHits([]); setSearchError("Could not load tags. Try searching again."); }
       });
     return () => {
       active = false;
@@ -443,6 +449,19 @@ export function AskAndExperienceFlow({
       return next;
     });
     bumpPaint();
+  };
+
+  const makeRoutinePublic = async (id: string) => {
+    setPublishingRoutine(id);
+    setSearchError(null);
+    try {
+      await setRoutineVisibility(id, "public");
+      setHits((items) => items.map((item) => item.id === id
+        ? { ...item, routineVisibility: "public", subtitle: "Public routine" } : item));
+      setConfirmPublic(null);
+    } catch {
+      setSearchError("Could not change this routine's visibility. Please try again.");
+    } finally { setPublishingRoutine(null); }
   };
 
   const toggleHit = (hit: TagSearchHit) => {
@@ -808,7 +827,8 @@ export function AskAndExperienceFlow({
             {limitMessage ? <p className="mt-2 text-[12.5px] text-[#690719] font-semibold">{limitMessage}</p> : null}
           </div>
           <div className="flex-1 overflow-y-auto px-3">
-            {hits.length === 0 ? (
+            {searchError && <p role="alert" className="px-2 py-3 text-sm text-red-700">{searchError}</p>}
+            {hits.length === 0 && !searchError ? (
               <p className="text-center text-[14px] text-[#6B6B6B] py-10">
                 {searchType === "routine"
                   ? "No matches. Private routines stay hidden until you set them to Public."
@@ -819,6 +839,17 @@ export function AskAndExperienceFlow({
             ) : (
               hits.map((hit) => {
                 const checked = selectedIds.includes(hit.id);
+                if (searchType === "routine" && hit.routineVisibility !== "public") return (
+                  <div key={hit.id} className="space-y-2 border-b border-[#E8E7E5] px-2 py-3">
+                    <p className="text-sm font-semibold">{hit.name}</p>
+                    <p className="text-xs text-[#6B6B6B]">{hit.subtitle}</p>
+                    {confirmPublic === hit.id ? <>
+                      <p className="text-xs">Making this public lets other people see your routine.</p>
+                      <button type="button" disabled={publishingRoutine === hit.id} onClick={() => void makeRoutinePublic(hit.id)} className="rounded-full bg-[#690719] px-4 py-2 text-xs font-semibold text-white">Confirm public</button>
+                      <button type="button" onClick={() => setConfirmPublic(null)} className="ml-3 text-xs">Cancel</button>
+                    </> : <button type="button" onClick={() => setConfirmPublic(hit.id)} className="text-xs font-semibold text-[#690719]">Make public to tag</button>}
+                  </div>
+                );
                 return (
                   <button
                     key={hit.id}
