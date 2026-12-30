@@ -396,7 +396,7 @@ export function CircleHome({ circleId, initialPostId }: { circleId: string; init
 
   const tracking = routines.find((routine) => routine.id === trackingId);
   const isMember = membership === "active";
-  const isCircleOwner = role === "owner" || circle.owner_id === profileId;
+  const isCircleOwner = role === "owner" || Boolean(circle && circle.owner_id === profileId);
   const canManage = role === "owner" || role === "moderator" || isCircleOwner;
   useEffect(() => {
     if (!isCircleOwner) return;
