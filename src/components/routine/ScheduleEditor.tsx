@@ -117,7 +117,7 @@ export function ScheduleEditor({
             className={field}
           >
             <option value="daily">Daily</option>
-            <option value="every_other_day">Every other day</option>
+            {row.frequency === "every_other_day" && <option value="every_other_day" disabled>Every other day (existing)</option>}
             <option value="specific_days">Specific days</option>
             <option value="custom">Custom (every N days)</option>
           </select>

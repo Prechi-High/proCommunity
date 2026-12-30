@@ -292,7 +292,6 @@ export function CircleJourneyDetail(props: Props) {
               void run(async () => {
                 await joinCircleJourneyProgram(journey.id);
                 void useUnmaskStore.getState().refreshJourneysFromServer();
-                setPickingRoutine(true);
               }, "Could not join this journey.")
             }
             className="mt-6 h-12 w-full rounded-full bg-[#E22C69] text-[15px] font-bold"

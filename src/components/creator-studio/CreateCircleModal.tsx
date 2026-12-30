@@ -129,10 +129,11 @@ export function CreateCircleModal({ open, onClose, onCreated }: CreateCircleModa
         return;
       }
       if (imageFile && supabase) {
-        const path = uploadedImagePath || await uploadCircleMedia(circleId, imageFile, "moment");
+        const isVideo = imageFile.type.startsWith("video/");
+        const path = uploadedImagePath || await uploadCircleMedia(circleId, imageFile, isVideo ? "video" : "image");
         if (!uploadedImagePath) setUploadedImagePath(path);
-        await updateCircleIdentity({ circleId, backgroundImagePath: path });
-        await updateCircleAvatar(circleId, path);
+        await updateCircleIdentity(isVideo ? { circleId, backgroundVideoPath: path } : { circleId, backgroundImagePath: path });
+        if (!isVideo) await updateCircleAvatar(circleId, path);
       }
       await updateCircleIdentity({ circleId, category: chosenCategory, visibility });
       await acceptCircleTerms(circleId);
@@ -169,7 +170,8 @@ export function CreateCircleModal({ open, onClose, onCreated }: CreateCircleModa
         ) : null}
 
         {!activityOpen && step === 1 ? <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
-          <div className="relative overflow-hidden rounded-[22px] bg-[#F5E7E8]"><SafeImage src={previewUrl} alt="Circle cover preview" className="h-44 w-full object-cover" /><button type="button" onClick={() => imageInputRef.current?.click()} aria-label="Choose Circle image" className="absolute bottom-3 right-3 flex h-11 w-11 items-center justify-center rounded-full bg-white text-[#6A1232] shadow-lg"><ImagePlus size={20} /></button><input ref={imageInputRef} type="file" accept="image/*" className="hidden" onChange={(event) => { const file = event.target.files?.[0] ?? null; setImageFile(file); setUploadedImagePath(null); event.target.value = ""; }} /></div>
+          <div className="relative overflow-hidden rounded-[22px] bg-[#F5E7E8]">{imageFile?.type.startsWith("video/") ? <video src={previewUrl} muted autoPlay loop playsInline className="h-44 w-full object-cover" /> : <SafeImage src={previewUrl} alt="Circle cover preview" className="h-44 w-full object-cover" />}<button type="button" onClick={() => imageInputRef.current?.click()} aria-label="Choose Circle image or video" className="absolute bottom-3 right-3 flex h-11 w-11 items-center justify-center rounded-full bg-white text-[#6A1232] shadow-lg"><ImagePlus size={20} /></button><input ref={imageInputRef} type="file" accept="image/*,video/*" className="hidden" onChange={(event) => { const file = event.target.files?.[0] ?? null; setImageFile(file); setUploadedImagePath(null); event.target.value = ""; }} /></div>
+          <p className="text-[12px] text-[#725D61]">Choose an image or video for your Circle background.</p>
           <label className="block space-y-1.5"><span className="text-[13px] font-bold">Circle name *</span><input value={name} maxLength={48} onChange={(event) => setName(event.target.value)} placeholder="Name your Circle" className="min-h-12 w-full rounded-[14px] border border-[#E6D5D8] bg-white px-3.5 outline-none focus:border-[#8E1646] focus:ring-2 focus:ring-[#E8A9BE]/50" /></label>
           <label className="block space-y-1.5"><span className="text-[13px] font-bold">Description *</span><textarea value={description} maxLength={160} rows={4} onChange={(event) => setDescription(event.target.value)} placeholder="What will your community learn, share, or work toward?" className="w-full resize-none rounded-[14px] border border-[#E6D5D8] bg-white p-3.5 outline-none focus:border-[#8E1646] focus:ring-2 focus:ring-[#E8A9BE]/50" /><span className="block text-right text-[11px] text-[#8B777B]">{description.length}/160</span></label>
           <button type="button" disabled={!name.trim() || !description.trim()} onClick={() => setStep(2)} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#80113E] font-bold text-white disabled:opacity-40">Continue <ArrowRight size={17} /></button>
@@ -185,9 +187,9 @@ export function CreateCircleModal({ open, onClose, onCreated }: CreateCircleModa
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
             <article className="overflow-hidden rounded-[20px] border border-[#EBDCDD] bg-white shadow-sm">
               <div className="relative h-36">
-                <SafeImage src={uploadedImagePath || previewUrl} alt="Circle preview" className="h-full w-full object-cover" />
+                {imageFile?.type.startsWith("video/") ? <video src={previewUrl} muted autoPlay loop playsInline className="h-full w-full object-cover" /> : <SafeImage src={previewUrl} alt="Circle preview" className="h-full w-full object-cover" />}
                 <button type="button" onClick={() => setStep(1)} className="absolute right-3 top-3 min-h-10 rounded-full bg-white px-3 text-[12px] font-bold text-[#76143A] shadow">Edit identity</button>
-                <span className="absolute bottom-3 left-3 flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-[#F8E4E7] shadow"><SafeImage src={uploadedImagePath || previewUrl} alt="" className="h-full w-full object-cover" /></span>
+                <span className="absolute bottom-3 left-3 flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-[#F8E4E7] shadow">{imageFile?.type.startsWith("video/") ? <ImagePlus size={20} /> : <SafeImage src={previewUrl} alt="" className="h-full w-full object-cover" />}</span>
               </div>
               <div className="space-y-3 p-4 pt-2">
                 <h3 className="text-[18px] font-bold">{name}</h3>

@@ -498,26 +498,22 @@ export function CircleHome({ circleId, initialPostId }: { circleId: string; init
   return (
     <div className="relative mx-auto min-h-[100dvh] max-w-[480px] overflow-hidden bg-[#1A0610] pb-10 text-white">
       {canManage ? (
-        <div className={`pointer-events-none absolute inset-x-0 top-0 ${isCircleOwner ? "h-64" : "h-44"}`}>
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-44">
           <CircleBackgroundMedia circleId={circleId} mode="circle-home" chrome={false} className="h-full w-full" />
           <div className="absolute inset-0 bg-gradient-to-b from-black/20 to-[#1C080E]" />
         </div>
       ) : null}
-      <header className={`relative px-3 pb-2 pt-3 ${isCircleOwner ? "flex h-56 flex-col justify-between" : ""}`}>
-        {isCircleOwner && <div className="flex items-center justify-between">
-          <button type="button" aria-label="Back" onClick={popContext} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40 text-2xl">‹</button>
-          <button type="button" aria-label="Circle settings" onClick={() => openView(circleId, { kind: "manage", tab: "settings" })} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40"><Settings size={19} /></button>
-        </div>}
+      <header className="relative px-3 pb-2 pt-3">
         <div className="flex items-center gap-2">
-          {!isCircleOwner && <button type="button" aria-label="Back" onClick={popContext} className="flex h-10 w-10 items-center justify-center">
+          <button type="button" aria-label="Back" onClick={popContext} className="flex h-10 w-10 items-center justify-center">
             <span className="text-[28px] leading-none">‹</span>
-          </button>}
+          </button>
           <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#FF4FA0] bg-[#690719] text-[16px] font-bold shadow-[0_0_16px_rgba(255,79,160,0.45)]">
             {avatar ? <img src={avatar} alt="" className="h-full w-full object-cover" /> : circle.name.charAt(0).toUpperCase()}
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1">
-              <h1 className={`truncate font-bold ${isCircleOwner ? "text-[24px]" : "text-[16px]"}`}>{circle.name}</h1>
+              <h1 className="truncate text-[16px] font-bold">{circle.name}</h1>
               {verified ? <BadgeCheck size={16} className="shrink-0 fill-[#FF4FA0] text-[#2A0A1A]" aria-label="Verified" /> : null}
             </div>
             <p className="truncate text-[12px] text-white/70">
@@ -577,27 +573,6 @@ export function CircleHome({ circleId, initialPostId }: { circleId: string; init
       ) : null}
 
       <div className="relative px-4">
-        {isCircleOwner && <section className="mt-3 space-y-3" aria-label="Circle home overview">
-          <div className="grid grid-cols-3 gap-2">
-            {[
-              { label: "Members", value: circle.member_count, tab: "members" as const },
-              { label: "Journeys", value: journeys.length, tab: "activities" as const },
-              { label: "Routines", value: programs.length, tab: "activities" as const },
-            ].map((stat) => <button key={stat.label} type="button" onClick={() => openView(circleId, { kind: "manage", tab: stat.tab })} className="rounded-2xl border border-[#E7A9BB]/30 bg-[#5A2035] p-3 text-center">
-              <span className="block text-lg font-bold">{stat.value}</span><span className="text-xs text-white/75">{stat.label}</span>
-            </button>)}
-          </div>
-          <div className="rounded-2xl border border-[#E7A9BB]/30 bg-[#3D1424] p-3">
-            <h2 className="mb-2 font-bold">Quick Actions</h2>
-            {(["journey", "routine", "moment"] as const).map((kind) => <button key={kind} type="button" onClick={() => {
-              setManageStart(kind);
-              openView(circleId, { kind: "manage", tab: "activities" });
-            }} className="mb-1 flex min-h-10 w-full items-center justify-between rounded-xl bg-white/10 px-3 text-sm">
-              Create {kind[0].toUpperCase() + kind.slice(1)} <ChevronRight size={16} />
-            </button>)}
-            <button type="button" onClick={() => openView(circleId, { kind: "manage", tab: "settings" })} className="flex min-h-10 w-full items-center justify-between rounded-xl bg-white/10 px-3 text-sm">Circle Settings <ChevronRight size={16} /></button>
-          </div>
-        </section>}
         {actionError ? <div className="mt-3"><ErrorNote message={actionError} /></div> : null}
 
         {isCircleOwner ? (
