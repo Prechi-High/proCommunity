@@ -672,23 +672,20 @@ export function CircleJourneyDetail(props: Props) {
             {/* Responsive 3 Action Pills */}
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               <div className="relative col-span-2 sm:col-span-1">
-                {trackedRoutineId && !routineCompletedToday ? (
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -inset-1 rounded-full opacity-90 blur-[3px] motion-reduce:animate-none animate-[spin_3s_linear_infinite]"
-                    style={{ background: "conic-gradient(from 0deg, transparent 0deg, #FFB4CE 48deg, transparent 108deg, transparent 180deg, #FF8DB7 236deg, transparent 300deg, transparent 360deg)" }}
-                  />
-                ) : null}
                 <button
                   type="button"
                   onClick={handleDoRoutine}
                   disabled={routineCompletedToday}
-                  className={`relative z-[1] flex min-h-12 w-full min-w-0 items-center justify-center gap-2 rounded-full px-3 py-2 text-[14px] font-bold text-white transition-colors ${
+                  className={`relative z-[1] flex min-h-12 w-full min-w-0 items-center justify-center gap-2 overflow-hidden rounded-full px-3 py-2 text-[14px] font-bold text-white transition-colors ${
                     routineCompletedToday
-                      ? "cursor-default border border-[#B7E3C8] bg-[#245B43] shadow-[0_0_12px_rgba(102,190,139,0.2)]"
-                      : "bg-gradient-to-r from-[#E22C69] to-[#FF2E7E] shadow-[0_4px_16px_rgba(226,44,105,0.4)]"
+                      ? "cursor-default border border-[#B7E3C8] bg-[#245B43]"
+                      : "bg-gradient-to-r from-[#E22C69] to-[#FF2E7E]"
                   }`}
                 >
+                  {trackedRoutineId && !routineCompletedToday && <>
+                    <style>{`@keyframes routineShine { 0%, 55% { transform: translateX(-180%) skewX(-20deg); } 85%, 100% { transform: translateX(650%) skewX(-20deg); } }`}</style>
+                    <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 w-1/4 bg-gradient-to-r from-transparent via-white/30 to-transparent motion-safe:animate-[routineShine_3.5s_ease-in-out_infinite]" />
+                  </>}
                   {routineCompletedToday ? <CheckCircle2 size={17} /> : <Play size={15} fill="currentColor" />}
                   <span className="truncate">
                     {routineCompletedToday ? "Completed Today" : trackedRoutineId ? "Do Today's Routine" : "Set Up Routine"}

@@ -110,7 +110,7 @@ export function FlowScreen({
   const sheet = tone === "sheet";
   const darkHeader = circle || sheet;
   return (
-    <div role="dialog" aria-modal="true" aria-label={title} className={`fixed inset-0 z-[45] flex justify-center ${circle ? "bg-[#1C080E]" : "bg-[#2A060D]/40 backdrop-blur-sm"}`}>
+    <div role="dialog" aria-modal="true" aria-label={title} className={`fixed inset-0 z-[70] flex justify-center ${circle ? "bg-[#1C080E]" : "bg-[#2A060D]/40 backdrop-blur-sm"}`}>
       <div className={`flex h-full w-full max-w-[520px] flex-col sm:my-4 sm:h-[calc(100%-2rem)] sm:overflow-hidden sm:rounded-[28px] ${circle ? "bg-gradient-to-b from-[#1C080E] via-[#2C0B14] to-[#4E1524] text-white" : "bg-[#FFFAFB] text-[#22070B] dark:bg-[#0A0607] dark:text-[#F5F3F2]"}`}>
         <header className={`flex items-center gap-2 px-4 pb-3 pt-4 ${sheet ? "bg-[#1C080E] text-white" : ""}`}>
           {onBack || onClose ? (

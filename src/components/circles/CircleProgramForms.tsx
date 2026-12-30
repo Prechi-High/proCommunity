@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { LockKeyhole, Sparkles, Compass, CheckCircle2 } from "lucide-react";
 import { Chip, ErrorNote, FlowScreen, circlePrimary, field, muted, primaryButton } from "@/components/routine/routineUi";
 import { ScheduleEditor, scheduleProblem, type ScheduleRow } from "@/components/routine/ScheduleEditor";
 import {
@@ -13,6 +14,8 @@ import {
 import { createCircleActivity } from "@/services/circleService";
 import { routineErrorMessage } from "@/services/routineLifecycleService";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
+import { searchProducts } from "@/services/catalogService";
+import type { Product } from "@/types/unmask";
 
 type FormProps = { circleId: string; onClose: () => void; onSaved: () => void };
 
@@ -89,6 +92,10 @@ export function JourneyForm({
   const [dateChoice, setDateChoice] = useState<"today" | "tomorrow" | "other">("today");
   const [customDuration, setCustomDuration] = useState(false);
   const [creatingRoutine, setCreatingRoutine] = useState(false);
+  const [openRoutineName, setOpenRoutineName] = useState("");
+  const [openRoutineDialog, setOpenRoutineDialog] = useState(false);
+  const [openRoutineError, setOpenRoutineError] = useState("");
+  const [savingOpenRoutine, setSavingOpenRoutine] = useState(false);
   const [newRoutines, setNewRoutines] = useState<CircleRoutineProgram[]>([]);
   const dayAt = (offset: number) => {
     const date = new Date();
@@ -219,19 +226,52 @@ export function JourneyForm({
       ) : null}
       {step === 3 ? (
         <>
-      <div className="space-y-2">
-        <p className="text-[13px] font-semibold">Routine mode</p>
-        <div className="flex gap-2">
-          {(["required", "recommended", "open"] as const).map((item) => (
-            <Chip key={item} selected={policy === item} onClick={() => setPolicy(item)}>
-              {item[0].toUpperCase() + item.slice(1)}
-            </Chip>
-          ))}
-        </div>
+      <div className="space-y-3">
+        <h3 className="text-[17px] font-bold">How should members use routines?</h3>
+        <p className="text-[13px] text-[#725D61]">Choose how much freedom members have when joining this journey.</p>
+        {([
+          { key: "required", title: "Required", icon: LockKeyhole, visual: "Shelf → Required products → Join", detail: "Members need the products in a required routine on their Shelf to join that routine.", color: "from-[#67213E] to-[#A72D59]" },
+          { key: "recommended", title: "Recommended", icon: Sparkles, visual: "Suggested routine + Personal choice", detail: "Members can follow your suggested routine or create their own and still join the journey.", color: "from-[#8A3155] to-[#CF6782]" },
+          { key: "open", title: "Open", icon: Compass, visual: "Own products → Own routine", detail: "Members can create their own routine with their own products to work toward the journey goal.", color: "from-[#56334D] to-[#92647D]" },
+        ] as const).map(({ key, title, icon: Icon, visual, detail, color }) => {
+          const selected = policy === key;
+          return <button key={key} type="button" aria-pressed={selected} onClick={() => setPolicy(key)} className={`w-full overflow-hidden rounded-[20px] border text-left transition-colors ${selected ? "border-[#C52B60] ring-2 ring-[#D95B83]/40" : "border-[#E4CCD3]"} bg-white`}>
+            <span className={`flex items-center gap-3 bg-gradient-to-r ${color} px-4 py-4 text-white`}>
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/30 bg-white/15"><Icon size={22} /></span>
+              <span className="min-w-0 flex-1"><span className="block text-base font-bold">{title}</span><span className="mt-1 block text-[11px] text-white/90">{visual}</span></span>
+              {selected && <CheckCircle2 size={21} className="shrink-0" />}
+            </span>
+            <span className="block px-4 py-3 text-[13px] leading-relaxed text-[#654D55]">{detail}</span>
+          </button>;
+        })}
       </div>
       <div className="space-y-2">
         <p className="text-[13px] font-semibold">Circle routines</p>
-        <button type="button" className="font-semibold text-[#B0194A]" onClick={() => setCreatingRoutine(true)}>+ Create a routine</button>
+        <button type="button" className="font-semibold text-[#B0194A]" onClick={() => policy === "open" ? setOpenRoutineDialog(true) : setCreatingRoutine(true)}>+ Create a routine</button>
+        {openRoutineDialog && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-5">
+          <form role="dialog" aria-label="Create open routine" className="w-full max-w-sm space-y-3 rounded-2xl bg-white p-5 text-[#270B12]" onSubmit={async (event) => {
+            event.preventDefault();
+            if (openRoutineName.trim().length < 2 || savingOpenRoutine) return;
+            setSavingOpenRoutine(true);
+            setOpenRoutineError("");
+            try {
+              const id = await createCircleRoutineProgram({ circleId, name: openRoutineName.trim(), participationMode: "open", status: "active", products: [] });
+              const items = await listCircleRoutines(circleId);
+              setNewRoutines(items.filter((item) => !routines.some((existing) => existing.id === item.id)));
+              setRoutineIds((current) => [...current, id]);
+              setOpenRoutineName("");
+              setOpenRoutineDialog(false);
+            } catch (err) { setOpenRoutineError(routineErrorMessage(err, "Could not create the routine.")); }
+            finally { setSavingOpenRoutine(false); }
+          }}>
+            <h3 className="text-lg font-bold">Create an open routine</h3>
+            <Label text="Routine name"><input value={openRoutineName} maxLength={80} onChange={(event) => setOpenRoutineName(event.target.value)} className={field} placeholder="e.g. Oily skin routine" /></Label>
+            <p className="text-sm text-[#725D61]">Members can use their own products to follow this routine and work toward the journey goal.</p>
+            {openRoutineError && <p role="alert" className="text-sm text-red-700">{openRoutineError}</p>}
+            <button type="submit" disabled={savingOpenRoutine || openRoutineName.trim().length < 2} className={circlePrimary}>{savingOpenRoutine ? "Saving…" : "Create routine"}</button>
+            <button type="button" onClick={() => setOpenRoutineDialog(false)}>Cancel</button>
+          </form>
+        </div>}
         <div className="flex flex-wrap gap-2">
           {[...routines, ...newRoutines].map((routine) => (
             <Chip
@@ -261,6 +301,27 @@ export function RoutineProgramForm({ circleId, onClose, onSaved }: FormProps) {
   const [cover, setCover] = useState<File | null>(null);
   const [mode, setMode] = useState<"required" | "recommended" | "open">("open");
   const [rows, setRows] = useState<ScheduleRow[]>([]);
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<Product[]>([]);
+  const [catalogAdded, setCatalogAdded] = useState<Record<string, Product>>({});
+  const [searchBusy, setSearchBusy] = useState(false);
+  const [searchError, setSearchError] = useState("");
+  const search = async () => {
+    if (query.trim().length < 2) return;
+    setSearchBusy(true);
+    setSearchError("");
+    try { setResults(await searchProducts(query)); }
+    catch { setSearchError("Product search is unavailable. Please try again."); }
+    finally { setSearchBusy(false); }
+  };
+  const addCatalogProduct = (product: Product) => {
+    const id = `catalog:${product.id}`;
+    setCatalogAdded((current) => ({ ...current, [id]: product }));
+    setRows((current) => current.some((row) => row.shelfItemId === id) ? current : [...current, {
+      shelfItemId: id, name: product.name, brand: product.brand, image: product.heroImageUrl || "",
+      times: ["morning"], frequency: "daily", weekdays: [], intervalDays: 3, note: "",
+    }]);
+  };
   const [step, setStep] = useState(1);
   const { busy, error, submit } = useSubmit(onSaved, "Could not create the routine.");
   const problem = scheduleProblem(rows);
@@ -284,8 +345,8 @@ export function RoutineProgramForm({ circleId, onClose, onSaved }: FormProps) {
             name: row.name,
             brand: row.brand,
             image: row.image,
-            productId: item?.productId,
-            variantId: item?.variantId,
+            productId: item?.productId || catalogAdded[row.shelfItemId]?.id,
+            variantId: item?.variantId || catalogAdded[row.shelfItemId]?.catalogVariantId,
             times: row.times,
             frequency: row.frequency,
             weekdays: row.frequency === "specific_days" ? row.weekdays : undefined,
@@ -358,6 +419,17 @@ export function RoutineProgramForm({ circleId, onClose, onSaved }: FormProps) {
       ) : null}
       <div className="space-y-2">
         <p className="text-[13px] font-semibold">Add Products *</p>
+        <div className="space-y-2 rounded-2xl border border-[#EBDCDD] bg-white p-3">
+          <p className="text-[13px] font-semibold">Search the product catalog</p>
+          <div className="flex gap-2">
+            <input value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void search(); } }} placeholder="Product or brand" className="min-w-0 flex-1 rounded-xl border border-[#E4CCD3] px-3 py-2" />
+            <button type="button" disabled={searchBusy || query.trim().length < 2} onClick={() => void search()} className="rounded-xl bg-[#80113E] px-3 text-white disabled:opacity-40">{searchBusy ? "Searching…" : "Search"}</button>
+          </div>
+          {searchError && <p role="alert" className="text-xs text-red-700">{searchError}</p>}
+          {results.map((product) => <button key={product.id} type="button" disabled={rows.some((row) => row.shelfItemId === `catalog:${product.id}`)} onClick={() => addCatalogProduct(product)} className="flex w-full items-center justify-between gap-3 rounded-xl bg-[#FBE9EE] px-3 py-3 text-left text-sm">
+            <span><b className="block">{product.name}</b><span className="text-xs text-[#725D61]">{product.brand}</span></span><span>+ Add</span>
+          </button>)}
+        </div>
         <div className="flex gap-2 overflow-x-auto">
           {rows.map((row) => (
             <span key={row.shelfItemId} className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-[#FBE9EE]">
