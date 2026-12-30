@@ -246,7 +246,6 @@ export function CircleJourneyDetail(props: Props) {
     return (
       <div className="fixed inset-0 z-[46] mx-auto flex max-w-[480px] flex-col justify-end overflow-hidden bg-[#2C130C] text-white">
         {cover ? <img src={cover} alt="" className="absolute inset-0 h-full w-full object-cover" /> : null}
-        <div className="pointer-events-none absolute left-1/2 top-[28%] h-56 w-56 -translate-x-1/2 rounded-full border border-[#FFB15A]/70 shadow-[0_0_60px_rgba(255,140,60,0.55)]" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#2C130C] via-black/35 to-black/25" />
         <button type="button" aria-label="Back" onClick={props.onClose} className="absolute left-3 top-4 z-10 flex h-10 w-10 items-center justify-center text-[28px]">
           ‹

@@ -1,9 +1,10 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Chip, ErrorNote, FlowScreen, circlePrimary, field, muted, primaryButton } from "@/components/routine/routineUi";
 import { ScheduleEditor, scheduleProblem, type ScheduleRow } from "@/components/routine/ScheduleEditor";
 import {
   createCircleJourney,
   createCircleRoutineProgram,
+  listCircleRoutines,
   updateCircleJourney,
   uploadCircleMedia,
   type CircleJourneyProgram,
@@ -54,10 +55,16 @@ function dateInput(value: string | null | undefined): string {
 }
 
 function CoverPicker({ file, hasCover, onPick }: { file: File | null; hasCover?: boolean; onPick: (file: File | null) => void }) {
-  const preview = file && file.type.startsWith("image/") ? URL.createObjectURL(file) : null;
+  const [preview, setPreview] = useState<string | null>(null);
+  useEffect(() => {
+    if (!file) { setPreview(null); return; }
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
   return (
     <label className="relative flex h-36 cursor-pointer items-end justify-center overflow-hidden rounded-[18px] border border-dashed border-[#D9B8BF] bg-[#FBE9EE] px-3 pb-3 text-[13px] font-semibold">
-      {preview ? <img src={preview} alt="" className="absolute inset-0 h-full w-full object-cover" /> : null}
+      {preview ? file?.type.startsWith("video/") ? <video src={preview} muted playsInline controls className="absolute inset-0 h-full w-full object-contain bg-black" /> : <img src={preview} alt="Selected cover" className="absolute inset-0 h-full w-full object-cover" /> : null}
       <span className="relative rounded-full bg-white/90 px-3 py-1">{file || hasCover ? "Change Media" : "Cover (Video or Image)"}</span>
       <input type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" className="sr-only" onChange={(e) => onPick(e.target.files?.[0] ?? null)} />
     </label>
@@ -78,6 +85,23 @@ export function JourneyForm({
   const [duration, setDuration] = useState(journey ? String(journey.target_value ?? "") : "30");
   const [start, setStart] = useState(dateInput(journey?.start_at));
   const [end, setEnd] = useState(dateInput(journey?.end_at));
+  const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [dateChoice, setDateChoice] = useState<"today" | "tomorrow" | "other">("today");
+  const [customDuration, setCustomDuration] = useState(false);
+  const [creatingRoutine, setCreatingRoutine] = useState(false);
+  const [newRoutines, setNewRoutines] = useState<CircleRoutineProgram[]>([]);
+  const dayAt = (offset: number) => {
+    const date = new Date();
+    date.setDate(date.getDate() + offset);
+    return dateInput(date.toISOString());
+  };
+  const chosenStart = dateChoice === "other" ? start : dayAt(dateChoice === "tomorrow" ? 1 : 0);
+  const calculatedEnd = (value: string) => {
+    if (!value || !positiveDays(duration)) return "";
+    const date = new Date(value + "T12:00:00");
+    date.setDate(date.getDate() + Number(duration) - 1);
+    return dateInput(date.toISOString());
+  };
   const [cover, setCover] = useState<File | null>(null);
   const [policy, setPolicy] = useState<"required" | "recommended" | "open">(journey?.routine_policy ?? "open");
   const [routineIds, setRoutineIds] = useState<string[]>(linkedRoutineIds ?? []);
@@ -109,6 +133,12 @@ export function JourneyForm({
 
   const invalid = busy || title.trim().length < 2 || badDates;
 
+  if (creatingRoutine) return <RoutineProgramForm circleId={circleId} onClose={() => setCreatingRoutine(false)} onSaved={() => {
+    void listCircleRoutines(circleId).then((items) => {
+      const added = items.filter((item) => !routines.some((existing) => existing.id === item.id));
+      setNewRoutines(added);
+    }).finally(() => setCreatingRoutine(false));
+  }} />;
   return (
     <FlowScreen
       tone="sheet"
@@ -120,7 +150,7 @@ export function JourneyForm({
           {error ? <ErrorNote message={error} /> : null}
           {badDates ? <ErrorNote message="The end date is before the start date." /> : null}
           {step < 3 ? (
-            <button type="button" disabled={step === 1 && invalid} onClick={() => setStep(step + 1)} className={circlePrimary}>
+            <button type="button" disabled={step === 1 && (invalid || !positiveDays(duration) || !start)} onClick={() => setStep(3)} className={circlePrimary}>
               Next →
             </button>
           ) : (
@@ -139,7 +169,7 @@ export function JourneyForm({
         </>
       }
     >
-      <p className={`text-[12px] ${muted}`}>{step} of 3: {step === 1 ? "Journey Details" : step === 2 ? "Schedule" : "Routines"}</p>
+      <p className={`text-[12px] ${muted}`}>{step === 1 ? "1 of 2: Journey Details" : "2 of 2: Routines"}</p>
       <div className="flex gap-1" aria-hidden>
         {[1, 2, 3].map((item) => (
           <span key={item} className={`h-1.5 flex-1 rounded-full ${item <= step ? "bg-[#E22C69]" : "bg-[#F0D5DC]"}`} />
@@ -154,13 +184,23 @@ export function JourneyForm({
         <input value={goal} maxLength={160} onChange={(e) => setGoal(e.target.value)} className={field} />
       </Label>
       <Label text="Duration *">
-        <select value={duration} onChange={(e) => setDuration(e.target.value)} className={field}>
+        <select value={customDuration ? "custom" : duration} onChange={(e) => { setCustomDuration(e.target.value === "custom"); if (e.target.value !== "custom") { setDuration(e.target.value); setScheduleOpen(true); } }} className={field}>
           {[7, 14, 21, 28, 30, 60, 90].map((days) => (
             <option key={days} value={String(days)}>{days} days</option>
           ))}
-          {duration && ![7, 14, 21, 28, 30, 60, 90].includes(Number(duration)) ? <option value={duration}>{duration} days</option> : null}
+          <option value="custom">Custom number of days</option>
         </select>
       </Label>
+      {customDuration && <input aria-label="Custom duration in days" type="number" min={1} value={duration} onChange={(e) => setDuration(e.target.value)} className={field} />}
+      <button type="button" onClick={() => setScheduleOpen(true)} disabled={!positiveDays(duration)} className={field}>{start ? `Starts ${start} · Ends ${end || calculatedEnd(start)}` : "Choose start date"}</button>
+      {scheduleOpen && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-5"><section role="dialog" aria-label="Choose start date" className="w-full max-w-sm space-y-3 rounded-2xl bg-[#FFF7F8] p-5 text-[#280B16]">
+        <h3 className="font-bold">When should it start?</h3>
+        <div className="flex gap-2">{(["today", "tomorrow", "other"] as const).map((choice) => <Chip key={choice} selected={dateChoice === choice} onClick={() => setDateChoice(choice)}>{choice === "other" ? "Other day" : choice === "today" ? "Today" : "Tomorrow"}</Chip>)}</div>
+        {dateChoice === "other" && <input type="date" min={dayAt(0)} value={start} onChange={(e) => setStart(e.target.value)} className={field} />}
+        <p className="text-sm">{chosenStart} → {calculatedEnd(chosenStart)}</p>
+        <button type="button" disabled={!chosenStart || !positiveDays(duration)} onClick={() => { setStart(chosenStart); setEnd(calculatedEnd(chosenStart)); setScheduleOpen(false); }} className={circlePrimary}>OK</button>
+        <button type="button" onClick={() => setScheduleOpen(false)}>Cancel</button>
+      </section></div>}
       <CoverPicker file={cover} hasCover={Boolean(journey?.cover_path)} onPick={setCover} />
         </>
       ) : null}
@@ -191,9 +231,9 @@ export function JourneyForm({
       </div>
       <div className="space-y-2">
         <p className="text-[13px] font-semibold">Circle routines</p>
-        {routines.length === 0 ? <p className={`text-[12px] ${muted}`}>No Circle routines yet. Create one first to attach it.</p> : null}
+        <button type="button" className="font-semibold text-[#B0194A]" onClick={() => setCreatingRoutine(true)}>+ Create a routine</button>
         <div className="flex flex-wrap gap-2">
-          {routines.map((routine) => (
+          {[...routines, ...newRoutines].map((routine) => (
             <Chip
               key={routine.id}
               selected={routineIds.includes(routine.id)}
