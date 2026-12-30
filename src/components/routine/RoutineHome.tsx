@@ -79,7 +79,7 @@ export function RoutineHome(props: Props) {
         <h1 className="font-editorial text-[32px] font-bold leading-none">My Routine</h1>
         <label className="flex min-w-0 max-w-[210px] flex-1 items-center gap-2 rounded-full border border-[#E6D5D8] bg-[#F7EFF1] px-3 dark:bg-[#1B1316]">
           <Search size={17} className="shrink-0" />
-          <input aria-label="Search routines" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" className="h-10 min-w-0 w-full bg-transparent text-sm outline-none" />
+          <input aria-label="Search routines" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" className="h-10 min-w-0 w-full bg-transparent text-sm outline-none focus-visible:!outline-none focus-visible:!ring-0" />
         </label>
       </header>
 

@@ -213,7 +213,7 @@ interface UnmaskState {
   momentComposerOpen: boolean;
   momentComposerInitialBeat?: string;
   momentComposerInitialCircleId?: string;
-  momentComposerContext?: { routineId?: string; journeyId?: string };
+  momentComposerContext?: { routineId?: string; journeyId?: string; circleJourneyId?: string; files?: File[]; mediaLabels?: string[]; caption?: string; styles?: string[] };
   askModalOpen: boolean;
   askModalProductId?: string;
   askModalCircleId?: string;
@@ -240,7 +240,7 @@ interface UnmaskState {
 
   // Sheet Triggers
   setCreateSheetOpen: (open: boolean) => void;
-  openMomentComposer: (beat?: string, circleId?: string, context?: { routineId?: string; journeyId?: string }) => void;
+  openMomentComposer: (beat?: string, circleId?: string, context?: { routineId?: string; journeyId?: string; circleJourneyId?: string; files?: File[]; mediaLabels?: string[]; caption?: string; styles?: string[] }) => void;
   closeMomentComposer: () => void;
   openAskModal: (productId?: string, circleId?: string) => void;
   closeAskModal: () => void;
@@ -262,6 +262,7 @@ interface UnmaskState {
     focus?: string[];
     targetType?: JourneyTargetType;
     targetValue?: number | null;
+    targetEndAt?: string | null;
     routineId?: string | null;
     circleId?: string | null;
     visibility?: "private" | "public";
@@ -846,6 +847,7 @@ export const useUnmaskStore = create<UnmaskState>()(
           focus: input.focus,
           targetType: input.targetType ?? "none",
           targetValue: input.targetValue ?? null,
+          targetEndAt: input.targetEndAt ?? null,
           routineId: input.routineId ?? null,
           circleId: input.circleId ?? null,
           visibility: input.visibility ?? "private",

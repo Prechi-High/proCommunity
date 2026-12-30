@@ -30,6 +30,7 @@ export type ProgramProduct = {
 };
 
 export type ProgramRoutine = {
+  coverPath?: string | null;
   participationMode?: "required" | "recommended" | "open";
   /** circle_routines id, or the activity id for activity-linked routines */
   id: string;
@@ -42,6 +43,7 @@ export type ProgramRoutine = {
 };
 
 export type ProgramJourney = {
+  coverPath?: string | null;
   id: string;
   title: string;
   description: string | null;
@@ -207,14 +209,14 @@ export async function loadCircleCatalog(circleId: string): Promise<CircleCatalog
   const [journeysRes, routinesRes, countsRes, activitiesRes] = await Promise.all([
     db
       .from("circle_journeys")
-      .select("id,title,description,goal,target_type,target_value,status,routine_policy,linked_circle_routine_id")
+      .select("id,title,description,goal,target_type,target_value,status,routine_policy,linked_circle_routine_id,cover_path")
       .eq("circle_id", circleId)
       .in("status", ["scheduled", "active"])
       .order("created_at", { ascending: false })
       .limit(30),
     db
       .from("circle_routines")
-      .select("id,name,description,definition,duration_days,status,participation_mode")
+      .select("id,name,description,definition,duration_days,status,participation_mode,cover_path")
       .eq("circle_id", circleId)
       .in("status", ["scheduled", "active"])
       .order("created_at", { ascending: false })
@@ -246,6 +248,7 @@ export async function loadCircleCatalog(circleId: string): Promise<CircleCatalog
   const routines: ProgramRoutine[] = (routinesRes.data ?? []).map((row) => ({
     id: String(row.id),
     source: "program",
+    coverPath: row.cover_path ?? null,
     participationMode: row.participation_mode,
     name: row.name,
     description: row.description ?? null,
@@ -296,6 +299,7 @@ export async function loadCircleCatalog(circleId: string): Promise<CircleCatalog
       return {
         id: String(row.id),
         title: row.title,
+        coverPath: row.cover_path ?? null,
         description: row.goal ?? row.description ?? null,
         durationDays: row.target_value ?? null,
         status: row.status,

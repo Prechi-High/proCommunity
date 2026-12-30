@@ -11,6 +11,9 @@ import {
 import { BottomSheet } from "@/components/ui/Primitives";
 import { targetTypeFromWeeksChoice, journeyProgressLabel } from "@/lib/journeyDisplay";
 import { useUnmaskStore } from "@/store/useUnmaskStore";
+import { listMyCircles } from "@/services/circleCatalogService";
+import { joinCircleJourneyProgram, listCircleJourneys, signedCircleMediaUrl, type CircleJourneyProgram } from "@/services/circleProgramService";
+import { navigateToJourney } from "@/lib/circleJourneyNavigation";
 import type { Circle } from "@/types/unmask";
 
 const WEEK_OPTIONS = [
@@ -119,237 +122,128 @@ export function JourneyEntrySheet() {
 export function StartJourneySheet() {
   const open = useUnmaskStore((s) => s.startJourneyOpen);
   const setOpen = useUnmaskStore((s) => s.setStartJourneyOpen);
-  const createJourneyOnServer = useUnmaskStore((s) => s.createJourneyOnServer);
-  const routines = useUnmaskStore((s) => s.routines);
-  const circles = useUnmaskStore((s) => s.circles);
-  const profile = useUnmaskStore((s) => s.profile);
+  const createJourney = useUnmaskStore((s) => s.createJourneyOnServer);
   const navigateContext = useUnmaskStore((s) => s.navigateContext);
-
-  const [step, setStep] = useState(0);
+  const refresh = useUnmaskStore((s) => s.refreshJourneysFromServer);
+  const [step, setStep] = useState<"source" | "circles" | "details" | "duration" | "review">("source");
   const [title, setTitle] = useState("");
-  const [focusText, setFocusText] = useState("");
-  const [weeksChoice, setWeeksChoice] = useState<string>("none");
-  const [circleMode, setCircleMode] = useState<"none" | "circle">("none");
-  const [circleId, setCircleId] = useState("");
-  const [routineId, setRoutineId] = useState("");
+  const [goal, setGoal] = useState("");
+  const [description, setDescription] = useState("");
+  const [duration, setDuration] = useState("30");
+  const [ongoing, setOngoing] = useState(false);
+  const [selected, setSelected] = useState<CircleJourneyProgram | null>(null);
+  const [programs, setPrograms] = useState<Array<CircleJourneyProgram & { circleName: string; image: string | null }> | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-
-  const myRoutines = useMemo(
-    () => routines.filter((r) => r.creatorId === profile.id && r.status === "active"),
-    [routines, profile.id],
-  );
-  const selectedCircle: Circle | undefined = circles.find((c) => c.id === circleId);
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     if (!open) {
-      setStep(0);
-      setTitle("");
-      setFocusText("");
-      setWeeksChoice("none");
-      setCircleMode("none");
-      setCircleId("");
-      setRoutineId("");
-      setError("");
-      setSaving(false);
+      setStep("source"); setTitle(""); setGoal(""); setDescription("");
+      setDuration("30"); setOngoing(false); setSelected(null); setPrograms(null); setError(""); setSaving(false);
     }
   }, [open]);
 
-  const target = targetTypeFromWeeksChoice(weeksChoice);
-  const focus = focusText
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
-
-  const handleCreate = async () => {
-    setError("");
-    setSaving(true);
-    try {
-      const id = await createJourneyOnServer({
-        title: title.trim(),
-        description: focus.length ? focus.join(" · ") : undefined,
-        focus,
-        targetType: target.targetType,
-        targetValue: target.targetValue,
-        routineId: routineId || null,
-        circleId: circleMode === "circle" && circleId ? circleId : null,
-      });
-      setOpen(false);
-      navigateContext({ type: "journey", id });
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not create Journey.");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <BottomSheet
-      open={open}
-      onClose={() => setOpen(false)}
-      title="Start a Journey"
-      subtitle={
-        step === 0
-          ? "What are you working toward?"
-          : step === 1
-            ? "Choose a time frame"
-            : step === 2
-              ? "Circle (optional)"
-              : "Preview"
+  useEffect(() => {
+    if (!open || step !== "circles") return;
+    let active = true;
+    setPrograms(null); setError("");
+    void (async () => {
+      try {
+        const circles = await listMyCircles();
+        const groups = await Promise.all(circles.map(async (circle) => {
+          const journeys = await listCircleJourneys(circle.id);
+          return Promise.all(journeys.filter((j) => j.status === "active").map(async (j) => ({
+            ...j, circleName: circle.name, image: await signedCircleMediaUrl(j.cover_path || circle.imagePath),
+          })));
+        }));
+        if (active) setPrograms(groups.flat());
+      } catch (cause) {
+        if (active) setError(cause instanceof Error ? cause.message : "Could not load Circle journeys.");
       }
-    >
-      <div className="space-y-4 pb-2">
-        {step === 0 ? (
-          <>
-            <input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Calm barrier, even tone, less reactivity"
-              className="w-full min-h-[48px] px-3 rounded-[12px] border border-[#E8E7E5] dark:border-[#261C1F] bg-[#F9F8F7] dark:bg-[#1B1316] text-[14px]"
-            />
-            <textarea
-              value={focusText}
-              onChange={(e) => setFocusText(e.target.value)}
-              rows={2}
-              placeholder="Focus areas (comma-separated, optional)"
-              className="w-full rounded-[12px] p-3 border border-[#E8E7E5] dark:border-[#261C1F] bg-[#F9F8F7] dark:bg-[#1B1316] text-[14px] resize-none"
-            />
-          </>
-        ) : null}
+    })();
+    return () => { active = false; };
+  }, [open, step, retry]);
 
-        {step === 1 ? (
-          <>
-            <Summary className="text-[12px] text-[#690719] dark:text-[#D1687A]">
-              You can end your Journey at any time — nothing is deleted.
-            </Summary>
-            <div className="grid grid-cols-2 gap-2">
-              {WEEK_OPTIONS.map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setWeeksChoice(opt.id)}
-                  className={`min-h-[44px] rounded-full text-[13px] font-semibold cursor-pointer ${
-                    weeksChoice === opt.id
-                      ? "bg-[#690719] text-white"
-                      : "bg-[#F6EFEF] dark:bg-[#1B1316] border border-[#EDE4E5] dark:border-[#2C2023]"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </>
-        ) : null}
-
-        {step === 2 ? (
-          <>
-            <div className="flex gap-2">
-              {(["none", "circle"] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => setCircleMode(m)}
-                  className={`flex-1 min-h-[40px] rounded-full text-[13px] font-semibold cursor-pointer ${
-                    circleMode === m ? "bg-[#690719] text-white" : "bg-[#F6EFEF] dark:bg-[#1B1316]"
-                  }`}
-                >
-                  {m === "none" ? "No Circle" : "Choose a Circle"}
-                </button>
-              ))}
-            </div>
-            {circleMode === "circle" ? (
-              <div className="space-y-2 max-h-[180px] overflow-y-auto">
-                {circles.map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => setCircleId(c.id)}
-                    className={`w-full text-left p-3 rounded-[12px] border cursor-pointer ${
-                      circleId === c.id
-                        ? "border-[#690719] bg-[#FDF6F7]"
-                        : "border-[#E8E7E5] dark:border-[#261C1F]"
-                    }`}
-                  >
-                    <p className="text-[14px] font-semibold">{c.name}</p>
-                    <p className="text-[12px] text-[#6B6B6B]">{c.topic}</p>
-                    <p className="text-[11px] text-[#8C2B3D] mt-1">
-                      Circle programs use open routine/product policy until a program is published.
-                    </p>
-                  </button>
-                ))}
-              </div>
-            ) : null}
-            <label className="block text-[12px] font-semibold text-[#6B6B6B]">Link an existing Routine (optional)</label>
-            <select
-              value={routineId}
-              onChange={(e) => setRoutineId(e.target.value)}
-              className="w-full min-h-[44px] px-3 rounded-[12px] border border-[#E8E7E5] dark:border-[#261C1F] bg-white dark:bg-[#1B1316] text-[14px]"
-            >
-              <option value="">None — build later</option>
-              {myRoutines.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.title}
-                </option>
-              ))}
-            </select>
-          </>
-        ) : null}
-
-        {step === 3 ? (
-          <div className="rounded-[16px] border border-[#EDE4E5] dark:border-[#261C1F] p-4 space-y-2">
-            <p className="text-[16px] font-bold">{title || "Your Journey"}</p>
-            <p className="text-[13px] text-[#6B6B6B]">
-              Time frame: {target.targetType === "weeks" ? `${target.targetValue} weeks` : "No time frame"}
-            </p>
-            {focus.length ? (
-              <p className="text-[13px]">Focus: {focus.join(", ")}</p>
-            ) : null}
-            {selectedCircle ? (
-              <p className="text-[13px] flex items-center gap-1">
-                <Compass size={14} /> Circle: {selectedCircle.name}
-              </p>
-            ) : null}
-            {routineId ? (
-              <p className="text-[13px] flex items-center gap-1">
-                <Layers size={14} /> Starts with linked Routine
-              </p>
-            ) : (
-              <p className="text-[13px] text-[#690719]">You can add your first Routine after creating.</p>
-            )}
-          </div>
-        ) : null}
-
-        {error ? <p className="text-[13px] text-red-600">{error}</p> : null}
-
-        <div className="flex gap-2 pt-2">
-          {step > 0 ? (
-            <button
-              type="button"
-              onClick={() => setStep((s) => s - 1)}
-              className="flex-1 min-h-[44px] rounded-full border border-[#690719] text-[#690719] font-semibold cursor-pointer"
-            >
-              Back
-            </button>
-          ) : null}
-          <button
-            type="button"
-            disabled={
-              saving ||
-              (step === 0 && !title.trim()) ||
-              (step === 2 && circleMode === "circle" && !circleId)
-            }
-            onClick={() => {
-              if (step < 3) setStep((s) => s + 1);
-              else void handleCreate();
-            }}
-            className="flex-1 min-h-[44px] rounded-full bg-[#690719] text-white font-semibold cursor-pointer disabled:opacity-50"
-          >
-            {saving ? "Creating…" : step < 3 ? "Continue" : "Create Journey"}
-          </button>
-        </div>
-      </div>
-    </BottomSheet>
-  );
+  const finish = async () => {
+    setSaving(true); setError("");
+    try {
+      if (step === "circles" && selected) {
+        if (selected.routine_policy === "required") {
+          // The Circle journey screen handles choosing its required routine.
+          setOpen(false);
+          const { useCircleViewStore } = await import("@/store/useCircleViewStore");
+          const views = useCircleViewStore.getState();
+          views.reset(); views.open(selected.circle_id, { kind: "journey", id: selected.id });
+          navigateContext({ type: "circle", id: selected.circle_id });
+          return;
+        }
+        const id = await joinCircleJourneyProgram(selected.id);
+        await refresh().catch(() => undefined);
+        setOpen(false);
+        await navigateToJourney(id, navigateContext);
+      } else {
+        const days = Number(duration);
+        const end = new Date();
+        end.setDate(end.getDate() + days);
+        const id = await createJourney({
+          title: title.trim(), description: [goal.trim(), description.trim()].filter(Boolean).join("\n"),
+          targetType: ongoing ? "none" : "date", targetEndAt: ongoing ? null : end.toISOString(),
+        });
+        setOpen(false); navigateContext({ type: "journey", id });
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not start your Journey.");
+    } finally { setSaving(false); }
+  };
+  const validDuration = ongoing || (Number.isInteger(Number(duration)) && Number(duration) >= 1 && Number(duration) <= 365);
+  const back = () => {
+    setError("");
+    setStep(step === "circles" || step === "details" ? "source" : step === "duration" ? "details" : "duration");
+  };
+  return <BottomSheet open={open} onClose={() => setOpen(false)} title="Start a Journey"
+    subtitle={step === "source" ? "Choose how to begin" : step === "circles" ? "Journeys from your Circles" : "Create your personal Journey"}>
+    <div className="space-y-4 pb-3">
+      {step === "source" && <>
+        <button type="button" onClick={() => setStep("circles")} className="flex w-full items-center gap-3 rounded-2xl border border-[#E6CBD3] bg-[#FCEAF0] p-4 text-left">
+          <Compass size={24} className="text-[#80113E]" /><span className="flex-1"><b className="block">Choose from a Circle</b><span className="text-sm text-[#725D61]">Explore journeys in Circles you belong to.</span></span><ChevronRight size={18} />
+        </button>
+        <button type="button" onClick={() => setStep("details")} className="flex w-full items-center gap-3 rounded-2xl border border-[#E6CBD3] p-4 text-left">
+          <Sparkles size={24} className="text-[#80113E]" /><span className="flex-1"><b className="block">Create a custom Journey</b><span className="text-sm text-[#725D61]">Set your own goal and duration.</span></span><ChevronRight size={18} />
+        </button>
+      </>}
+      {step === "circles" && <>
+        {!programs && !error && <p role="status">Loading Circle journeys…</p>}
+        {programs?.length === 0 && <p>No active journeys in your Circles yet.</p>}
+        {programs?.map((j) => <button key={j.id} type="button" aria-pressed={selected?.id === j.id} onClick={() => setSelected(j)}
+          className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left ${selected?.id === j.id ? "border-[#B0194A] bg-[#FCEAF0]" : "border-[#E6CBD3]"}`}>
+          {j.image ? <img src={j.image} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" /> : <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-[#FCEAF0] text-[#80113E]"><Map size={24} /></span>}
+          <span className="min-w-0 flex-1"><b className="block">{j.title}</b><span className="block text-xs">{j.circleName}{j.target_value ? ` · ${j.target_value} ${j.target_type === "weeks" ? "weeks" : "days"}` : ""}</span></span>
+        </button>)}
+        {selected && <button type="button" disabled={saving} onClick={() => void finish()} className="h-12 w-full rounded-full bg-[#690719] font-semibold text-white">{selected.routine_policy === "required" ? "Choose required routine" : "Join Journey"}</button>}
+        {error && <button type="button" onClick={() => setRetry((n) => n + 1)} className="font-semibold">Retry loading</button>}
+      </>}
+      {step === "details" && <>
+        <label className="block space-y-1"><span className="text-sm font-semibold">Journey name</span><input value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} placeholder="Name your Journey" className="min-h-12 w-full rounded-xl border border-[#E6CBD3] px-3" /></label>
+        <label className="block space-y-1"><span className="text-sm font-semibold">Goal</span><input value={goal} maxLength={160} onChange={(e) => setGoal(e.target.value)} placeholder="What do you want to achieve?" className="min-h-12 w-full rounded-xl border border-[#E6CBD3] px-3" /></label>
+        <label className="block space-y-1"><span className="text-sm font-semibold">Description (optional)</span><textarea value={description} maxLength={600} onChange={(e) => setDescription(e.target.value)} className="w-full rounded-xl border border-[#E6CBD3] p-3" /></label>
+        <button type="button" disabled={!title.trim() || !goal.trim()} onClick={() => setStep("duration")} className="h-12 w-full rounded-full bg-[#690719] font-semibold text-white disabled:opacity-40">Continue</button>
+      </>}
+      {step === "duration" && <>
+        <p className="font-semibold">Duration</p>
+        <div className="flex flex-wrap gap-2">{[7, 14, 21, 28, 30, 60, 90].map((n) => <button key={n} type="button" aria-pressed={!ongoing && duration === String(n)} onClick={() => { setOngoing(false); setDuration(String(n)); }} className={`rounded-full px-4 py-2 ${!ongoing && duration === String(n) ? "bg-[#690719] text-white" : "bg-[#FCEAF0]"}`}>{n} days</button>)}</div>
+        <label className="block text-sm">Custom days<input type="number" min={1} max={365} disabled={ongoing} value={duration} onChange={(e) => setDuration(e.target.value)} className="ml-3 w-24 rounded-xl border p-2" /></label>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={ongoing} onChange={(e) => setOngoing(e.target.checked)} /> Ongoing</label>
+        <button type="button" disabled={!validDuration} onClick={() => setStep("review")} className="h-12 w-full rounded-full bg-[#690719] font-semibold text-white disabled:opacity-40">Continue</button>
+      </>}
+      {step === "review" && <>
+        <div className="space-y-2 rounded-2xl bg-[#FCEAF0] p-4 text-[#361023]"><h3 className="text-xl font-bold">{title}</h3><p>{goal}</p>{description && <p>{description}</p>}<p className="text-sm">{ongoing ? "Ongoing" : `${duration} days`}</p></div>
+        <button type="button" disabled={saving} onClick={() => void finish()} className="h-12 w-full rounded-full bg-[#690719] font-semibold text-white">{saving ? "Creating…" : "Create Journey"}</button>
+      </>}
+      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      {step !== "source" && <button type="button" onClick={back} className="min-h-10 w-full font-semibold">Back</button>}
+    </div>
+  </BottomSheet>;
 }
 
 function Summary({ children, className }: { children: React.ReactNode; className?: string }) {

@@ -127,25 +127,26 @@ function MomentBackdrop({ file, url, soundUrl, timeline }: { file?: File; url?: 
   </div>;
 }
 
-export function MomentCreationFlow({ onClose, initialCircleId, initialContext }: { onClose: () => void; initialCircleId?: string; initialContext?: { routineId?: string; journeyId?: string } }) {
+export function MomentCreationFlow({ onClose, initialCircleId, initialContext }: { onClose: () => void; initialCircleId?: string; initialContext?: { routineId?: string; journeyId?: string; circleJourneyId?: string; files?: File[]; mediaLabels?: string[]; caption?: string; styles?: string[] } }) {
   const routines = useUnmaskStore((s) => s.routines);
   const journeys = useUnmaskStore((s) => s.journeys);
   const circles = useUnmaskStore((s) => s.circles);
   const shelf = useUnmaskStore((s) => s.shelf);
   const viewerId = useUnmaskStore((s) => s.currentUser?.id);
-  const [screen, setScreen] = useState<Screen>("media");
+  const [screen, setScreen] = useState<Screen>(initialContext ? "edit" : "media");
   const [permission, setPermission] = useState(false);
   const [directory, setDirectory] = useState<GalleryDirectory | undefined>();
   const [galleryLoading, setGalleryLoading] = useState(false);
   const [galleryError, setGalleryError] = useState("");
   const [recent, setRecent] = useState<File[]>([]);
-  const [files, setFiles] = useState<File[]>([]);
+  const [files, setFiles] = useState<File[]>(initialContext?.files ?? []);
+  const [mediaLabels, setMediaLabels] = useState<(string | undefined)[]>(initialContext?.mediaLabels ?? []);
   const [index, setIndex] = useState(0);
-  const [caption, setCaption] = useState("");
+  const [caption, setCaption] = useState(initialContext?.caption ?? "");
   const [textOpen, setTextOpen] = useState(false);
   const [textDraft, setTextDraft] = useState("");
   const [sound, setSound] = useState<File | null>(null);
-  const [styles, setStyles] = useState<string[]>([]);
+  const [styles, setStyles] = useState<string[]>(initialContext?.styles ?? []);
   const [journeyId, setJourneyId] = useState(initialContext?.journeyId ?? "");
   const [routineId, setRoutineId] = useState(initialContext?.routineId ?? "");
   const [shelfItemId, setShelfItemId] = useState("");
@@ -166,7 +167,7 @@ export function MomentCreationFlow({ onClose, initialCircleId, initialContext }:
   useEffect(() => {
     let active = true;
     void recentFiles(cacheKey).then((items) => { if (active) setRecent(items); }).catch(() => {});
-    setPermission(true);
+    if (!initialContext) setPermission(true);
     void galleryDirectory(cacheKey).then(async (handle) => {
       if (!active || !handle) return;
       const access = await handle.queryPermission?.({ mode: "read" });
@@ -223,6 +224,7 @@ export function MomentCreationFlow({ onClose, initialCircleId, initialContext }:
       setError("Choose one video or multiple photos for a moment.");
       return;
     }
+    setMediaLabels((labels) => videos.length ? [] : [...(files.some((file) => file.type.startsWith("video/")) ? [] : labels), ...visual.map(() => undefined)].slice(0, 10));
     setFiles((current) => videos.length ? [videos[0]] :
       [...(current.some((file) => file.type.startsWith("video/")) ? [] : current), ...visual].slice(0, 10));
     if (!directory && sessionStorage.getItem("moment-gallery-prompted") === "allowed") {
@@ -249,7 +251,7 @@ export function MomentCreationFlow({ onClose, initialCircleId, initialContext }:
   const order: Screen[] = ["media", "edit", "styles", "context", "preview", "share"];
   const back = () => {
     if (textOpen) { setTextOpen(false); return; }
-    const previous = order[order.indexOf(screen) - 1];
+    const previous = initialContext && screen === "preview" ? "styles" : order[order.indexOf(screen) - 1];
     if (previous) setScreen(previous); else onClose();
   };
   const share = async () => {
@@ -257,7 +259,7 @@ export function MomentCreationFlow({ onClose, initialCircleId, initialContext }:
     setBusy(true); setError("");
     try {
       const result = await publishMoment({ body: caption, visibility, circleId: visibility === "circle" ? circleId : undefined,
-        journeyId: journeyId || undefined, routineId: routineId || undefined, shelfItemId: shelfItemId || undefined,
+        journeyId: journeyId || undefined, routineId: routineId || undefined, circleJourneyId: initialContext?.circleJourneyId, shelfItemId: shelfItemId || undefined,
         productId: shelf.find((item) => item.id === shelfItemId)?.productId || undefined,
         styles, files: sound ? [...files, sound] : files });
       const persisted = await loadMomentById(result.id, viewerId).catch(() => null);
@@ -313,7 +315,8 @@ export function MomentCreationFlow({ onClose, initialCircleId, initialContext }:
       {caption && <p className="whitespace-pre-wrap text-xl font-bold drop-shadow">{caption}</p>}
       {files.length > 0 && !currentFile?.type.startsWith("video/") && <div className="pointer-events-auto flex gap-2 overflow-x-auto">{files.map((file, i) => <div key={i} className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 ${index === i ? "border-[#FF79A6]" : "border-transparent"}`}>
         <button type="button" aria-label={`Preview ${file.name}`} onClick={() => setIndex(i)} className="h-full w-full"><Media file={file} url={urls[i]} /></button>
-        <button type="button" aria-label={`Remove ${file.name}`} onClick={() => { setFiles((items) => items.filter((_, n) => n !== i)); setIndex(0); }} className="absolute right-0 top-0 rounded-bl bg-black/70 p-1"><X size={12} /></button>
+        {mediaLabels[i] && <span className="pointer-events-none absolute bottom-0 left-0 bg-black/70 px-1 text-[9px] text-white">{mediaLabels[i]}</span>}
+        <button type="button" aria-label={`Remove ${file.name}`} onClick={() => { setFiles((items) => items.filter((_, n) => n !== i)); setMediaLabels((items) => items.filter((_, n) => n !== i)); setIndex(0); }} className="absolute right-0 top-0 rounded-bl bg-black/70 p-1"><X size={12} /></button>
       </div>)}<button type="button" onClick={() => photos.current?.click()} className={`${secondary} shrink-0`}>Add photos</button></div>}
       {!files.length && !caption && <button type="button" onClick={openText} className={`${primary} pointer-events-auto`}>Add moment text</button>}
     </div>}
@@ -324,7 +327,7 @@ export function MomentCreationFlow({ onClose, initialCircleId, initialContext }:
         onClick={() => setStyles((items) => items.includes(label) ? items.filter((item) => item !== label) : [...items, label])}
         className={`relative flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl border p-2 text-sm font-semibold ${styles.includes(label) ? "border-[#FF79A6] bg-[#B31551]" : "border-[#A75873] bg-[#64233B]"}`}>
         <Icon size={23} className="text-[#FFAAC5]" />{label}{styles.includes(label) && <Check size={15} className="absolute right-2 top-2" />}
-      </button>)}</div><button type="button" onClick={() => setScreen("context")} className={`${primary} mt-auto`}>Next <ArrowRight size={17} /></button>
+      </button>)}</div><button type="button" onClick={() => setScreen(initialContext ? "preview" : "context")} className={`${primary} mt-auto`}>Next <ArrowRight size={17} /></button>
     </div>}
     {screen === "context" && <div className="relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5">
       <div className="flex gap-1.5">{[1, 2, 3].map((n) => <span key={n} className={`h-1.5 flex-1 rounded-full ${n <= 2 ? "bg-[#FF79A6]" : "bg-white/25"}`} />)}</div>

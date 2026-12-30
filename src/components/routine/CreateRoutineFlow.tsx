@@ -131,6 +131,7 @@ export function CreateRoutineFlow({ entry, onClose, onView, onTrack }: Props) {
   const [selected, setSelected] = useState<string[]>([]);
   const [rows, setRows] = useState<ScheduleRow[]>([]);
   const [name, setName] = useState("");
+  const [programImages, setProgramImages] = useState<Record<string, string>>({});
   const [duration, setDuration] = useState<number | null>(30);
   const [startDate, setStartDate] = useState(localDateString());
   const [busy, setBusy] = useState(false);
@@ -171,6 +172,8 @@ export function CreateRoutineFlow({ entry, onClose, onView, onTrack }: Props) {
       .then((data) => {
         if (cancelled) return;
         setCatalog(data);
+        void Promise.all([...data.journeys, ...data.routines].map(async (item) => [item.id, await signedCircleMediaUrl(item.coverPath)] as const))
+          .then((entries) => { if (!cancelled) setProgramImages(Object.fromEntries(entries.filter((entry): entry is readonly [string, string] => Boolean(entry[1])))); });
         if (!data.journeys.length) setMode("routines");
       })
       .catch((err) => !cancelled && setLoadError(routineErrorMessage(err, "This Circle is unavailable right now.")));
@@ -416,6 +419,7 @@ export function CreateRoutineFlow({ entry, onClose, onView, onTrack }: Props) {
         ) : mode === "journeys" ? (
           catalog?.journeys.map((journey) => (
             <div key={journey.id} className={`${circleCard} space-y-2`}>
+              {programImages[journey.id] && <img src={programImages[journey.id]} alt="" className="h-32 w-full rounded-xl object-cover" />}
               <p className="text-[16px] font-bold">{journey.title}</p>
               {journey.description ? <p className={`text-[13px] ${circleMuted}`}>{journey.description}</p> : null}
               <p className={`text-[12px] ${circleMuted}`}>
@@ -429,6 +433,7 @@ export function CreateRoutineFlow({ entry, onClose, onView, onTrack }: Props) {
         ) : (
           catalog?.routines.map((routine) => (
             <div key={routine.id} className={`${circleCard} space-y-2`}>
+              {programImages[routine.id] && <img src={programImages[routine.id]} alt="" className="h-32 w-full rounded-xl object-cover" />}
               <p className="text-[16px] font-bold">{routine.name}</p>
               {routine.description ? <p className={`text-[13px] ${circleMuted}`}>{routine.description}</p> : null}
               <p className={`text-[12px] ${circleMuted}`}>
@@ -605,11 +610,16 @@ export function CreateRoutineFlow({ entry, onClose, onView, onTrack }: Props) {
         onBack={back}
         onClose={onClose}
         footer={
-          <button type="button" disabled={!goal || (goal === "other" && !goalLabel.trim())} onClick={() => go("journey")} className={circlePrimary}>
+          <button type="button" disabled={!name.trim() || !goal || (goal === "other" && !goalLabel.trim())} onClick={() => go("journey")} className={circlePrimary}>
             Continue
           </button>
         }
       >
+        <label className="block space-y-1">
+          <span className="text-[13px] font-semibold">Routine name</span>
+          <input value={name} maxLength={120} onChange={(e) => setName(e.target.value)} placeholder="e.g. Morning Routine" className={field} />
+        </label>
+        <p className="text-[15px] font-semibold">What is your goal?</p>
         <div className="grid grid-cols-2 gap-2">
           {GOAL_OPTIONS.map((option) => (
             <button

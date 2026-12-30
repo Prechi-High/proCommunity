@@ -54,6 +54,7 @@ export function RoutineTracker({ routine, meta, onClose, onOpenCircle }: Props) 
   const [previous, setPrevious] = useState<DayPhoto | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
+  const [preparingMoment, setPreparingMoment] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draftPercent, setDraftPercent] = useState(100);
   const [sessionId, setSessionId] = useState<string | null>(routine.currentSessionId ?? null);
@@ -64,9 +65,9 @@ export function RoutineTracker({ routine, meta, onClose, onOpenCircle }: Props) 
 
   useEffect(() => {
     listDayPhotos(routine.id)
-      .then((photos) => setPrevious(photos[photos.length - 1] ?? null))
+      .then((photos) => setPrevious(photos.find((photo) => photo.routineDay != null && photo.routineDay < day && Boolean(photo.url)) ?? null))
       .catch(() => setPrevious(null));
-  }, [routine.id]);
+  }, [routine.id, day]);
 
   useEffect(() => {
     if (phase !== "done" || !sessionId || points != null) return;
@@ -167,6 +168,38 @@ export function RoutineTracker({ routine, meta, onClose, onOpenCircle }: Props) 
       setError(routineErrorMessage(err, "Photo upload failed. Retry, or skip for now."));
     } finally {
       setBusy(false);
+    }
+  };
+
+  const shareProgress = async () => {
+    if (preparingMoment) return;
+    setPreparingMoment(true);
+    setError(null);
+    try {
+      const media: File[] = [];
+      if (file && previous?.url) {
+        const response = await fetch(previous.url);
+        if (!response.ok) throw new Error("Could not load your earlier progress photo. Please retry.");
+        const blob = await response.blob();
+        if (!blob.type.startsWith("image/")) throw new Error("The earlier progress photo could not be loaded.");
+        const extension = blob.type === "image/png" ? "png" : blob.type === "image/webp" ? "webp" : blob.type === "image/gif" ? "gif" : "jpg";
+        media.push(new File([blob], `progress-day-${previous.routineDay ?? "previous"}.${extension}`, { type: blob.type }));
+      }
+      if (file) media.push(file);
+      const periodStyle = routine.timeOfDay === "Morning" ? "Morning Routine" : routine.timeOfDay === "Evening" ? "Evening Routine" : null;
+      const caption = previous?.routineDay != null && file
+        ? `My progress from Day ${previous.routineDay} to Day ${day} of ${routine.title}.`
+        : `Day ${day} progress on ${routine.title}.`;
+      onClose();
+      openMomentComposer("Progress", meta?.sourceCircleId ?? undefined, {
+        routineId: routine.id, journeyId: meta?.journeyId ?? undefined,
+        circleJourneyId: meta?.circleJourneyId ?? undefined,
+        files: media, mediaLabels: file && previous?.url ? [`Day ${previous.routineDay}`, `Day ${day}`] : file ? [`Day ${day}`] : [], caption, styles: [...(periodStyle ? [periodStyle] : []), "Progress"],
+      });
+    } catch (cause) {
+      setError(routineErrorMessage(cause, "Could not prepare your progress photos. Please retry."));
+    } finally {
+      setPreparingMoment(false);
     }
   };
 
@@ -327,7 +360,7 @@ export function RoutineTracker({ routine, meta, onClose, onOpenCircle }: Props) 
         </div>
         {error ? <div className="px-4 pt-3"><ErrorNote message={error} /></div> : null}
         <div className="mt-auto flex items-center gap-3 px-4 pb-8">
-          <button type="button" disabled={busy} onClick={() => setPhase("done")} className="h-12 shrink-0 px-2 text-[14px] font-semibold text-white/85">
+          <button type="button" disabled={busy} onClick={() => { setFile(null); setPhase("done"); }} className="h-12 shrink-0 px-2 text-[14px] font-semibold text-white/85">
             Skip for Now
           </button>
           <button type="button" disabled={busy || !file} onClick={() => void savePhoto()} className="h-12 flex-1 rounded-full bg-[#E22C69] text-[14px] font-semibold disabled:opacity-40">
@@ -382,11 +415,8 @@ export function RoutineTracker({ routine, meta, onClose, onOpenCircle }: Props) 
       </div>
       {error ? <div className="mt-4 w-full"><ErrorNote message={error} /></div> : null}
       <div className="mt-8 w-full space-y-2">
-        <button type="button" onClick={() => {
-          onClose();
-          openMomentComposer("Progress", meta?.sourceCircleId ?? undefined, { routineId: routine.id, journeyId: meta?.journeyId ?? undefined });
-        }} className="h-12 w-full rounded-full bg-[#E22C69] text-[14px] font-semibold">
-          {meta?.sourceCircleId ? "Share this Moment with Circle" : "Share this Moment"}
+        <button type="button" disabled={preparingMoment} onClick={() => void shareProgress()} className="h-12 w-full rounded-full bg-[#E22C69] text-[14px] font-semibold">
+          {preparingMoment ? "Preparing your Moment..." : meta?.sourceCircleId ? "Share this Moment with Circle" : "Share this Moment"}
         </button>
         {meta?.sourceCircleId && onOpenCircle ? (
           <button type="button" onClick={() => onOpenCircle(meta.sourceCircleId!)} className="h-12 w-full text-[14px] font-semibold text-white">
